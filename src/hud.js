@@ -1,7 +1,8 @@
+import { JOBS, BRANCHES, ART, remaining, missionReady } from './careers.js';
 import { area, section } from './regions.js';
 import { portal, siteName, frontier, collapseTime } from './expedition.js';
 import { capacity, stored, RESOURCES } from './workshop.js';
-import { GOODS, TALENTS, level, GATE } from './data.js';
+import { BASE, GOODS, TALENTS, level, GATE } from './data.js';
 import { inside, near } from './physics.js';
 import { canDoor, nearestItem } from './game.js';
 import { avatar } from '../assets/actors.js';
@@ -43,14 +44,18 @@ function goal(s) {
   if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+boss.hp+' / '+boss.max+'　·　擊倒後可開啟寶庫';
   if(f.room<0 && f.zones.length && !boss && !f.sites.at(-1).done && p.x>f.end-650) return '守衛已倒下　·　往右開啟寶庫';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
+  if(missionReady(s)) return inside(p)?'分支達成 · 點頭像進入分支領獎':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
-  if(p.carry) return inside(p)?'找塊空地放下家具':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
+  if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
   if(inside(p) && !s.home.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
   if(p.points && inside(p)) return '點頭像分配 '+p.points+' 點進化點數';
+  if(inside(p) && s.home.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
   if(inside(p) && f.started && !f.open) return '可重新開門，或換樓離開';
   if(inside(p) && f.banked) return '物資已入庫  ·  關門後可換樓';
   if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
+  const k=p.career.branch;
+  if(k!==null && !f.mission.claimed) return BRANCHES[k].name+' · '+BRANCHES[k].goal+'　'+f.mission.counts[k]+' / '+BRANCHES[k].quota;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
 export function hud() {
@@ -63,12 +68,14 @@ export function hud() {
   function update(s,point) {
     const p=s.hero,f=s.floor;
     if(color!==p.color) {color=p.color;avatar(el('face').getContext('2d'),color);}
-    put('player','Lv.'+p.rank+' · '+(p.points?'可進化':'倖存者'));
+    const job=JOBS[p.career.job];
+    const names=p.career.slots.map(k=>remaining(p,k)?Math.ceil(remaining(p,k))+'秒':ART[k].name);
+    put('player','Lv.'+p.rank+' · '+(p.points?'可進化':job?.name||'倖存者'));
     put('tier','Lv.'+(s.home.tier+1));
-    put('skill',p.skill?Math.ceil(p.skill)+' 秒':'共鳴');
+    put('skill',names[0]);put('second',names[1]);
     el('track').style.left=Math.max(0,100*(p.x-GATE)/(f.end-GATE))+'%';
     el('limit').style.width=Math.max(0,100*(frontier(f)-GATE)/(f.end-GATE))+'%';
-    put('trait',TALENTS[p.traits[0]].slice(0,2).join(' '));
+    put('trait',TALENTS[p.traits[0]]?.slice(0,2).join(' ')||'待抽取');
     put('life',p.hp+' / '+p.max);
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
@@ -99,7 +106,7 @@ export function hud() {
     };
     const door=portal(s)?'互動':!canDoor(s)?'互動':!s.home.door?'修門':f.open?'關門':'開門';
     label('door',door);put('doorLabel',door);
-    label('skill',p.skill?Math.ceil(p.skill)+'秒':'共鳴');
+    label('skill',names[0]);label('second',names[1]);
     label('moveItem',p.carry?'放下':'搬起');
   }
   return {note,update};

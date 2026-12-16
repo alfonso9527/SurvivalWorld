@@ -1,0 +1,63 @@
+import { BASE, GATE, GOODS } from './data.js';
+
+// 上層由門側向左延伸。主艙與各層都以右邊界對齊，每間艙室共用相同的高度。
+export const BAY=170;
+export const DECK=170;
+export const CLEAR=126;
+export const widths=h=>[1+h.tier-h.decks.reduce((sum,n)=>sum+n,0),...h.decks];
+export const deckLeft=(h,i=0)=>-(widths(h)[i]-1)*BAY;
+export const bottom=o=>BASE-(o.rise||0);
+export const deckOf=o=>Math.floor((o.rise||0)/DECK);
+export const footDeck=p=>Math.max(0,Math.floor((BASE-p.y+.01)/DECK));
+export function layouts(total,max=total) {
+  if(!total) return [[]];
+  const plans=[];
+  for(let n=Math.min(total,max);n>0;n--) for(const tail of layouts(total-n,n)) plans.push([n,...tail]);
+  return plans;
+}
+export function fitsCabin(h,item,skip=-1) {
+  const d=GOODS[item.type],r=item.rise??0,i=deckOf(item);
+  if(!d || !Number.isFinite(item.x) || !Number.isFinite(r) || r<0 || i>h.decks.length) return false;
+  if(r%DECK+d.h>CLEAR || item.x-d.w/2<deckLeft(h,i)+20 || item.x+d.w/2>GATE-14) return false;
+  return !h.items.some((o,j)=>j!==skip && Math.abs(item.x-o.x)<(GOODS[o.type].w+d.w)/2+2 &&
+    r<(o.rise||0)+GOODS[o.type].h && (o.rise||0)<r+d.h);
+}
+export function buildAllowed(s) {
+  return !s.dead && !s.travel && s.floor.room===-1 && s.hero.x<=GATE-12;
+}
+export function reshape(s,plan) {
+  if(!buildAllowed(s) || !Array.isArray(plan) || !layouts(s.home.tier+1).some(q=>q.join()===plan.join() && plan.every(Number.isInteger))) return false;
+  const temp={...s.home,decks:plan.slice(1)};
+  if(s.home.items.some((o,i)=>!fitsCabin(temp,o,i))) return false;
+  const hand=s.hero.carry;
+  if(hand && hand.x<GATE && !hand.packed && !fitsCabin(temp,hand)) return false;
+  if(s.floor.enemies.some(m=>m.x<deckLeft(temp)+22)) return false;
+  s.home.decks=temp.decks;
+  Object.assign(s.hero,{x:140,y:BASE,vx:0,vy:0,grounded:true});
+  return true;
+}
+export function sourceItem(s,kind,index) {
+  if(!Number.isInteger(index) || index<0) return;
+  if(kind==='hand') return s.hero.carry;
+  if(kind==='room') return s.home.items[index];
+  if(kind==='packed') return s.home.packed[index];
+}
+export function arrange(s,kind,index,x,rise) {
+  if(!buildAllowed(s)) return false;
+  const h=s.home,src=sourceItem(s,kind,index);
+  if(!src) return false;
+  const item={type:src.type,id:src.id,x,rise};
+  if(!fitsCabin(h,item,kind==='room'?index:-1)) return false;
+  if(kind==='room') h.items[index]=item;
+  else {
+    if(kind==='hand') s.hero.carry=null;
+    else h.packed.splice(index,1);
+    h.items.push(item);
+  }
+  return true;
+}
+export function putAway(s,index) {
+  if(!buildAllowed(s) || !sourceItem(s,'room',index)) return false;
+  s.home.packed.push(s.home.items.splice(index,1)[0]);
+  return true;
+}

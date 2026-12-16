@@ -1,3 +1,5 @@
+import { upstairs, artEffect } from '../assets/powers.js';
+import { bottom } from './building.js';
 import { landscape, extension, landmark, companion } from '../assets/world.js';
 import { area } from './regions.js';
 import { collapseTime } from './expedition.js';
@@ -47,12 +49,14 @@ export function makeView(canvas) {
     const cam=Math.round(camera+shake*Math.sin(115*t));
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
     const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
-    c.save();c.translate(-cam,0);
+    const lift=p.x<GATE && s.home.decks.length ? Math.max(0,Math.round(BASE-p.y-40)):0;
+    c.save();c.translate(-cam,lift);
     if(a===f && cam<LENGTH) {
       c.drawImage(sky,Math.round(cam*.62),0);
       c.drawImage(street,0,0);
       extension(c,s.home);
       gate(c,f,s.home,t);
+      upstairs(c,s.home);
       if(s.home.crew) companion(c,79,BASE,t,true);
     }
     for(const z of a===f?f.zones:[a]) {
@@ -70,13 +74,16 @@ export function makeView(canvas) {
       c.fillStyle='#07101ebd';c.beginPath();c.ellipse(x,BASE+2,w,3,0,0,Math.PI*2);c.fill();
     }
     for(const o of furniture(s)) if(visible(o)) {
-      shadow(o.x,GOODS[o.type].w*.65);
-      prop(c,o.type,o.x,BASE);
+      const y=bottom(o);
+      if(y===BASE) shadow(o.x,GOODS[o.type].w*.65);
+      else rect(c,o.x-GOODS[o.type].w/2,y,GOODS[o.type].w,2,'#b6935d');
+      prop(c,o.type,o.x,y);
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     for(const m of a.enemies) if(visible(m)) {
       shadow(m.x,m.big?33:21);
       foe(c,m,t);
+      if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
     if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);
     if(p.pulse) {
@@ -94,13 +101,14 @@ export function makeView(canvas) {
     if(p.carry) {
       const item=placement(s);
       if(item) {
-        c.globalAlpha=.42;prop(c,item.type,item.x,BASE);c.globalAlpha=1;
-        rect(c,item.x-GOODS[item.type].w/2,BASE,GOODS[item.type].w,2,'#77ffb4');
+        c.globalAlpha=.42;prop(c,item.type,item.x,bottom(item));c.globalAlpha=1;
+        rect(c,item.x-GOODS[item.type].w/2,bottom(item),GOODS[item.type].w,2,'#77ffb4');
       }
       c.save();c.translate(Math.round(p.x),Math.round(p.y)-55);
       c.scale(.75,.75);prop(c,p.carry.type,0,0);c.restore();
     }
     hero(c,p,t,s.dead);
+    artEffect(c,p,t);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.vy+=320*dt;v.life-=dt;
       rect(c,v.x,v.y,2,2,v.color);
@@ -133,7 +141,7 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    return {x:(p.x-cam)/w*100,y:((p.y-(p.carry?112:62))/360)*100};
+    return {x:(p.x-cam)/w*100,y:((p.y+lift-(p.carry?112:62))/360)*100};
   }
   return { draw,effect };
 }

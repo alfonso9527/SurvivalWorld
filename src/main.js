@@ -1,3 +1,6 @@
+import { inside } from './physics.js';
+import { newArrival } from './routes.js';
+import { setupEditor } from './editor.js';
 import { STEP } from './data.js';
 import { start, step, successor } from './game.js';
 import { makeView } from './view.js';
@@ -13,32 +16,46 @@ const save=storage(()=>localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=save.read() || start();
+const state=save.read() || start(Math.random,true);
 const modal=el('modal');
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,()=>!page && !state.dead,sound);
 function persist() { save.write(state);dirty=false; }
 function display(name) {
+  if(!state.dead && state.hero.career.stage!=='play' && !state.travel) name='arrival';
+  if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();tick=0;
   if(page) {
     persist();panel(state,page);
     if(!modal.open) modal.showModal();
+    if(page==='build') setupEditor(state,persist);
     el('confirm').focus({preventScroll:true});
   } else {
     modal.close(); el('screen').focus();
   }
 }
 function toggleMenu(name) {
-  if(!state.dead && !state.travel) display(page===name || (name==='pause' && page)?'':name);
+  if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
 }
 el('confirm').onclick=()=>{
-  if(state.dead) {successor(state);persist();ui.note('新角色已繼承電梯');}
+  if(page==='arrival') {
+    const a=state.hero.career;
+    if(newArrival(state,({talent:'birth',job:'job',route:'start'})[a.stage])) {
+      sound.unlock();sound.play('arrive');persist();display(a.stage==='play'?'':'arrival');
+    }
+    return;
+  }
+  if(state.dead) {successor(state,Math.random,true);persist();ui.note('新角色已繼承電梯');}
   display('');
 };
 modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  if(page==='arrival') {
+    if(newArrival(state,cmd)) {persist();panel(state,page);sound.play('pickup');}
+    return;
+  }
   if(cmd.startsWith('tab-')) return display(cmd.slice(4));
   const message=menuCommand(state,cmd);
   if(!message) return;
@@ -48,7 +65,7 @@ modal.addEventListener('click',event=>{
   else panel(state,page,message);
 });
 el('secondary').onclick=()=>display(page==='pause'?'inventory':'pause');
-modal.oncancel=e=>{e.preventDefault();if(!state.dead && !state.travel) display('');};
+modal.oncancel=e=>{e.preventDefault();if(!state.dead && page!=='arrival') display('');};
 el('hint').onclick=()=>controls.tap(el('hint').dataset.action);
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {
@@ -75,11 +92,13 @@ function frame(now) {
     }
     if(dirty || now-lastSave>=1200) {persist();lastSave=now;}
     if(state.dead) display('dead');
+    else if(!state.travel && state.hero.career.stage!=='play') display('arrival');
   }
   const point=view.draw(state,time,page?0:dt);
   ui.update(state,point);
   requestAnimationFrame(frame);
 }
 persist();
-if(state.floor.started && !state.dead) display('pause');
+if(!state.dead && !state.travel && state.hero.career.stage!=='play') display('arrival');
+else if(state.floor.started && !state.dead && !state.travel) display('pause');
 requestAnimationFrame(frame);

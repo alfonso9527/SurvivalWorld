@@ -160,7 +160,7 @@ export function landscape(zone,indoor) {
 }
 
 export function extension(c,h) {
-  for(let n=1;n<=h.tier;n++) {
+  for(let n=1;n<=h.tier-h.decks.reduce((v,k)=>v+k,0);n++) {
     const x=-170*n;
     rect(c,x,0,189,360,'#081221');
     rect(c,x+4,92,182,173,'#211e2a');

@@ -1,5 +1,5 @@
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
-  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyK:'skill',KeyJ:'attack',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
+  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyK:'skill',KeyL:'second',KeyJ:'attack',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
 
 export function input(menu,active,sound) {
   const held=new Map();
@@ -17,9 +17,9 @@ export function input(menu,active,sound) {
   }
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey) return;
-    if(e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC') {
+    if(e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN') {
       e.preventDefault();
-      if(!e.repeat) menu(({KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character'})[e.code] || 'pause');
+      if(!e.repeat) menu(({KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build'})[e.code] || 'pause');
       return;
     }
     if(e.code==='KeyM' && !e.repeat) sound.toggle();

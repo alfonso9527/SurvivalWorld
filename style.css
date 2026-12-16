@@ -184,3 +184,68 @@ footer{margin-top:.85em}
   .identity{gap:.2rem}
   #face{width:2.8rem;height:2.8rem}
 }
+
+/* 創角、職業及技能 */
+#bar{gap:clamp(8px,1.3vw,32px)}
+#bar [data-key=second],#bar [data-key=second] kbd{color:var(--mint)}
+#pad .special[data-key=second]{bottom:calc(var(--rad) + .6rem);border-color:#c8afff;color:#e3c9ff;background:#322755de}
+#tabs button{min-width:0}
+#confirm:disabled{background:#2a3a4d;color:#abbacc;cursor:default}
+dialog[data-page=arrival]{border-color:#648898;background:linear-gradient(160deg,#172f41,#0b1828 50%);max-width:550px}
+dialog[data-page=arrival] #content{padding:0}
+.steps,.loadout,.routes{display:flex;gap:.55em}
+.steps span{flex:1;text-align:center;padding:.56em .1em;color:#86a0b8;border-bottom:3px solid #314359;font-size:.9em}
+.steps .lit{border-color:#ffcf78;color:#ffcf78}
+.summon{display:grid;justify-items:center;gap:.45em;isolation:isolate;overflow:hidden;margin:1em 0 .6em;padding:1.6em .45em 1.2em;border:1px solid #38566c;border-radius:8px;background:radial-gradient(ellipse at 50% 36%,#236466 0%,#142c41 39%,#0c192c 73%)}
+.summon b{font-size:1.15em;color:#ffdf9c;letter-spacing:.08em}
+.summon span{color:#b5cbdb;font-size:.87em}
+.sign{width:7.1em;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;position:relative;box-shadow:0 0 40px #61efda3d,inset 0 0 16px #62ffe929;border:1px solid #81daca;margin:.7em auto 1.22em}
+.sign:before,.sign:after{content:'';inset:8%;border:1px solid #d6b678;position:absolute;transform:rotate(45deg);box-shadow:0 0 14px #65fff455}
+.sign:after{transform:rotate(0deg);border-color:#84f6d9;animation:spin 16s linear infinite}
+.sign i{display:grid;place-items:center;border-radius:50%;color:#ffdb95;font:900 2.1em serif;font-style:normal;border:1px dashed #bfffe7;width:2em;height:2em;background:#0a212a;z-index:1;text-shadow:0 0 .25em #ffb256}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes reveal{from{opacity:.15;transform:translateY(8px)}to{opacity:1;transform:none}}
+.talent,.vocation{padding:.7em .9em;display:flex;align-items:center;gap:.9em;margin:.5em 0;background:linear-gradient(110deg,color-mix(in srgb,var(--glint) 16%,#091729),#0a1627);border:1px solid #385167;border-left:3px solid var(--glint);border-radius:5px}
+[data-page=arrival] .talent,[data-page=arrival] .vocation{animation:reveal .32s ease-out}
+.talent b,.vocation i{width:2.5em;flex:none;text-align:center;color:var(--glint);font:900 1.25em monospace;letter-spacing:.05em}
+.vocation i{font:900 1.45em serif;border:1px solid var(--glint);border-radius:50%;padding:.32em 0;width:2em}
+.vocation strong,.talent strong,.loadout b{color:var(--glint)}
+.talent span,.vocation span,.routes span,.routes em{display:block;color:#c6d4df;font-size:.9em;font-weight:500;line-height:1.45;margin-top:.15em}
+.routes button,.loadout b{flex:1;border:1px solid #395268;border-radius:6px;padding:.75em;text-align:left;background:#0e1c2f;line-height:1.45}
+.routes button[aria-pressed=true],.do.current{background:#133b42;color:var(--mint);border-color:var(--mint)}
+.routes button[aria-pressed=false]:hover{border-color:#99b3c7}
+.routes em{color:#ffd382;font-size:.84em;font-style:normal;margin-top:.45em}
+.loadout kbd{margin-right:.6em}
+.art .do{padding:.6em;min-width:3.55em}
+.art .quick{flex:none}
+#atelier{display:grid;grid-template-columns:minmax(0,1fr);gap:.65em}
+#atelier h2,#atelier p{margin:0}
+#atelier .draftWindow{overflow:auto;border:1px solid #456783;border-radius:5px;background:#091828;scrollbar-color:#48758a #0a1726;scrollbar-width:auto;touch-action:pan-x pan-y}
+#board{display:block;margin:auto;touch-action:none;cursor:grab;outline:none}
+#board:active{cursor:grabbing}
+.editrow{display:flex;flex-wrap:wrap;gap:.42em}
+.editrow button{min-width:3em;padding:.5em .72em}
+#editTools button:nth-child(-n+4){font:900 1.2em sans-serif;min-width:2.25em}
+#editTools [data-edit=place]:enabled{background:#ffce72;color:#172435;border-color:#ffce72}
+@media(max-height:480px){
+  .summon{grid-template-columns:7em auto;padding:.7em;gap:.2em;align-items:center}
+  .sign{grid-row:1/3;width:4.7em;font-size:.9em}
+  .sign i{font-size:1.35em}
+  .routes button{padding:.5em}
+  .steps span{padding:.2em}
+  #tabs .do{padding:.36em 0}
+}
+@media(max-aspect-ratio:1/1){
+  #pad .special[data-key=second]{bottom:calc(var(--rad)*2 + 1.2rem);right:0}
+  #objective{bottom:calc(var(--rad)*2 + 7%);max-width:65%}
+  .routes{gap:.35em}
+  .routes button{padding:.55em;font-size:.93em}
+  .art .do{min-width:3em}
+}
+@media(max-width:550px){
+  #tabs .do{font-size:.87em;letter-spacing:0;min-width:0;padding:.5em 0}
+  #tabs{gap:.1em}
+  .steps span{font-size:.8em}
+  .quick .do{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){.sign:after,[data-page=arrival] .talent,[data-page=arrival] .vocation{animation:none}}

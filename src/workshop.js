@@ -13,10 +13,10 @@ export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
-export const attackPower=p=>1+Number(p.traits.includes(4))+p.paths[0];
+export const attackPower=p=>1+Number(p.traits.includes(4))+p.paths[0]+Number(p.career.job===0 && p.hp<=p.max/2);
 export const pulseRange=p=>114+Math.min(120,p.paths[2]*12);
-export const pulsePower=p=>3+p.paths[2]+(p.wear.focus?2:0)+(p.traits.includes(12)?3:0);
-export const speedOf=p=>(p.traits.includes(0)?215:182)+(p.wear.boots?32:0)+Math.min(60,p.paths[4]*6);
+export const pulsePower=p=>3+Number(p.career.job===2)+p.paths[2]+(p.wear.focus?2:0)+(p.traits.includes(12)?3:0);
+export const speedOf=p=>(p.traits.includes(0)?215:182)+(p.wear.boots?32:0)+Math.min(60,p.paths[4]*6)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
 export function award(p,amount) {
   p.xp+=amount+(p.traits.includes(9)?1:0);
   const old=p.rank;
@@ -113,6 +113,7 @@ export function salvage(s) {
   else p.gear++;
   if(k==='shelf'||k==='bench') p.gear++;
   if(p.traits.includes(7)) p.wood++;
+  if(p.career.job===4) p.gear++;
   deposit(s);
   return true;
 }

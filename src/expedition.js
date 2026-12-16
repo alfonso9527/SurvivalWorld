@@ -1,3 +1,4 @@
+import { progressMission } from './careers.js';
 import { BASE, GATE, LENGTH, monster, drop } from './data.js';
 import { area, EVENTS } from './regions.js';
 import { inside, bound, near, edges, obstacles } from './physics.js';
@@ -35,7 +36,14 @@ export function interact(s,o,emit) {
     if(o.x>frontier(f)) return emit('note','通道已崩塌');
     f.room=o.type==='enter'?o.to:-1;
     warp(p,o.x);
-    if(f.room>=0) area(f).visited=true;
+    if(f.room>=0) {
+      const room=area(f);
+      room.visited=true;
+      if(p.career.branch===1 && !room.surveyed) {
+        room.surveyed=true;
+        progressMission(s,1,emit);
+      }
+    }
     return emit('place',f.room<0?'回到主街':area(f).name);
   }
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king')) return emit('note','先擊倒沿途的晶冠守衛');

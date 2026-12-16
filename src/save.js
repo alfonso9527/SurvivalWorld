@@ -1,10 +1,12 @@
+import { career, mission, JOBS, ART, known, BRANCHES } from './careers.js';
+import { fitsCabin, widths } from './building.js';
 import { GOODS, LENGTH, BASE, ARMOR, monster, TALENTS } from './data.js';
 import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './regions.js';
 import { RESOURCES, PATHS, EQUIP, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
 const KEY='survivalworld:prototype:v1';
-const BACKUP=KEY+':backup-v1';
+const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
@@ -20,7 +22,7 @@ function basic(s) {
   return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','limit','repair','aperture'])
     && Number.isFinite(s.travel) && Number.isFinite(h.door) && h.armor<=ARMOR.max
     && [p.id,p.food,p.gear,p.kills,h.food,h.gear,h.armor,f.n,f.theme].every(count)
-    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<TALENTS.length) && p.traits.length>0
+    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<TALENTS.length) && (p.traits.length>0 || p.career?.stage==='talent')
     && list(h.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
 }
 function migrate(s) {
@@ -31,12 +33,35 @@ function migrate(s) {
   else Object.assign(f,{room:-1,rooms:[],zones:[],end:LENGTH,sites:[],events:[],ev:0,float:0,recalled:false});
   return s;
 }
+function upgradeRole(s) {
+  s.hero.career=career('job');
+  s.floor.mission=mission();
+  s.home.decks=[];
+  return s;
+}
+function validRole(p,h,f) {
+  const a=p.career,m=f.mission;
+  const route=i=>count(i) && i<BRANCHES.length;
+  if(!a || !m || !['talent','job','route','play'].includes(a.stage)) return false;
+  if((a.stage==='talent')!==(p.traits.length===0)) return false;
+  if(a.stage==='job' || a.stage==='talent') {
+    if(a.job!==null || a.branch!==null) return false;
+  } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
+  if(!list(h.decks,i=>count(i) && i>0) || h.decks.length>h.tier) return false;
+  if(!widths(h).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
+  return h.items.every((o,i)=>fitsCabin(h,o,i))
+    && list(a.slots,k=>Object.hasOwn(ART,k) && known(p,k)) && a.slots.length===2 && a.slots[0]!==a.slots[1]
+    && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && Number.isFinite(v) && v>=0)
+    && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx))
+    && list(a.earned,route) && list(a.bonus,i=>p.traits.includes(i))
+    && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
+}
 function valid(s) {
   if(!basic(s)) return false;
   const {hero:p,home:h,floor:f}=s;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+  return validRole(p,h,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [h.tier,h.store,h.serial,p.points,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && list(p.paths,count) && p.paths.length===PATHS.length
@@ -57,11 +82,12 @@ export function storage(getStore,notify) {
       old=getStore().getItem(KEY);
       if(old===null) return null;
       const data=JSON.parse(old);
-      if(data.version===1 && basic(data.state)) {
-        backup=true;
-        if(valid(migrate(data.state))) return data.state;
+      if([1,2].includes(data.version) && basic(data.state) && data.state.hero.traits.length) {
+        backup=data.version;
+        if(data.version===1) migrate(data.state);
+        if(valid(upgradeRole(data.state))) return data.state;
       }
-      if(data.version===2 && valid(data.state)) return data.state;
+      if(data.version===3 && valid(data.state)) return data.state;
       stop('存檔格式不同，已保留原檔。本次僅暫存。');
     } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
     return null;
@@ -72,9 +98,9 @@ export function storage(getStore,notify) {
       const store=getStore();
       if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
       if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
-      const next=JSON.stringify({version:2,state});
+      const next=JSON.stringify({version:3,state});
       if(next===old) return;
-      if(backup && store.getItem(BACKUP)===null) store.setItem(BACKUP,old);
+      if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
       backup=false;
       store.setItem(KEY,next);
       old=next;

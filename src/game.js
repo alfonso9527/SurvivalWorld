@@ -1,26 +1,35 @@
+import { DECK, deckLeft, bottom, footDeck, fitsCabin } from './building.js';
+import { beginArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
 import { portal, interact, expeditionTick, frontier } from './expedition.js';
 import { ARMOR, BASE, GATE, GOODS, drop, floorState, newHero } from './data.js';
-import { bound, furniture, inside, near, sealed, obstacles, integrate, edges, leftEnd } from './physics.js';
+import { bound, furniture, inside, near, sealed, obstacles, integrate, edges } from './physics.js';
 
-export function start(random=Math.random) {
-  return { hero:newHero(1,random), floor:floorState(1,random),
+export function start(random=Math.random,interactive=false) {
+  return { hero:newHero(1,random,interactive), floor:floorState(1,random),
     home:{...baseCamp(),food:0,gear:0,items:[],armor:0,door:100}, dead:false, travel:0 };
 }
 export function nearestItem(s) {
   const p=s.hero;
-  if(p.y<BASE-13) return null;
-  return furniture(s).filter(o=>near(p,o,38) && (o.x<GATE)===inside(p))
+  if(!p.grounded) return null;
+  return furniture(s).filter(o=>Math.abs(p.y-bottom(o))<=13 && near(p,o,38) && (o.x<GATE)===inside(p))
     .sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0] || null;
 }
 export function placement(s) {
   const p=s.hero;
-  if (!p.carry || !p.grounded || p.y<BASE-1) return null;
+  if (!p.carry || !p.grounded || (!inside(p) && p.y<BASE-1)) return null;
+  if(inside(p)) {
+    const d=GOODS[p.carry.type], rise=Math.round(BASE-p.y), i=Math.floor(rise/DECK);
+    if(i>s.home.decks.length) return null;
+    const x=bound(Math.round(p.x),deckLeft(s.home,i)+20+d.w/2,GATE-14-d.w/2);
+    const item={type:p.carry.type,id:p.carry.id,x,rise};
+    return fitsCabin(s.home,item)?item:null;
+  }
   const w=GOODS[p.carry.type].w;
   const [lo,hi]=edges(s);
-  const min=inside(p)?leftEnd(s.home)+20+w/2:Math.max(lo+12,GATE+14)+w/2;
-  const max=inside(p)? GATE-14-w/2 : hi-10-w/2;
+  const min=Math.max(lo+12,GATE+14)+w/2;
+  const max=hi-10-w/2;
   const x=bound(Math.round(p.x),min,max);
   const item={type:p.carry.type,id:p.carry.id,x};
   if(furniture(s).some(o=>near(item,o,(GOODS[o.type].w+w)/2+2))) return null;
@@ -69,7 +78,7 @@ function bank(s,emit) {
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
-  return (s.home.items.some(o=>o.type==='fridge')?50:30)+(s.hero.traits.includes(8)?10:0);
+  return (s.home.items.some(o=>o.type==='fridge')?50:30)+(s.hero.traits.includes(8)?10:0)+(s.hero.career.job===1?10:0);
 }
 function eat(s,emit) {
   const p=s.hero;
@@ -112,37 +121,39 @@ function die(s, emit, cause) {
   const p=s.hero;
   // 搬動家園內原有家具時陣亡，將它歸回原位。
   if(p.carry?.packed || p.carry?.crafted) s.home.packed.push(p.carry);
-  else if(p.carry && p.carry.x<GATE) s.home.items.push(p.carry);
+  else if(p.carry && p.carry.x<GATE) {
+    if(fitsCabin(s.home,p.carry)) s.home.items.push(p.carry);
+    else s.home.packed.push(p.carry);
+  }
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
   p.hp=p.kits=0;p.keep={};
   s.dead=cause;
   emit('dead');
 }
-export function successor(s,random=Math.random) {
+export function successor(s,random=Math.random,interactive=false) {
   if(!s.dead) return;
-  s.hero=newHero(s.hero.id+1,random);
+  s.hero=newHero(s.hero.id+1,random,interactive);
   s.floor=floorState(s.floor.n+1,random);
   s.home.door=100;
   s.dead=false;
   s.travel=0;
 }
-function strike(s,emit,pulse=false) {
+function strike(s,emit,art=null) {
   const p=s.hero, f=area(s.floor);
-  if(pulse) {
-    p.skill=Math.max(2,7-p.paths[4]*.45-(p.traits.includes(11)?2:0));
-    p.pulse=.4;
-  }
+  const pulse=art==='echo' || art==='frost';
+  if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
   p.swing=.34;
   emit('swing');
-  const inFront=o=>pulse?near(p,o,pulseRange(p)):(o.x-p.x)*p.dir>=-13 && near(p,o,64);
+  const inFront=o=>pulse?near(p,o,art==='frost'?150:pulseRange(p)):(o.x-p.x)*p.dir>=-13 && near(p,o,art==='wave'?168:64);
   const walls=obstacles(s);
   const b=walls.find(o=>!o.door && inFront(o));
-  if(!pulse && b && p.y>BASE-b.h) {
-    b.hp=Math.max(0,b.hp-(p.traits.includes(1)?2:1));
+  if(!art && b && p.y>BASE-b.h) {
+    b.hp=Math.max(0,b.hp-(p.traits.includes(1)?2:1)-Number(p.career.branch===2));
     emit('hit','',b.x,BASE-48);
     if(!b.hp) {
+      progressMission(s,2,emit);
       f.loot.push(drop(b.x,BASE,'gear'));
       emit('break',b.secret?'發現密室！在入口按 E':'路障已破壞',b.x,BASE-42);
     }
@@ -150,7 +161,9 @@ function strike(s,emit,pulse=false) {
   for(const m of f.enemies) {
     if(!inFront(m) || Math.abs(p.y-m.y)>(pulse?110:m.big?53:39)) continue;
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
-    m.hp-=pulse?pulsePower(p):attackPower(p);
+    const damage=art==='frost'?2+p.paths[2]:pulse?pulsePower(p):attackPower(p)*(art==='wave'?3:1);
+    m.hp-=damage+(p.career.branch===0 && m.big?2:0);
+    if(art==='frost') m.ice=2;
     m.hurt=.16;
     if(m.target!=='shock' || !m.wind) m.wind=0;
     m.rest=.16;
@@ -158,7 +171,7 @@ function strike(s,emit,pulse=false) {
     m.knock=(pulse?Math.sign(m.x-p.x):p.dir)*(m.big?53:130);
     emit('hit','',m.x,m.y-19);
     if(m.hp<=0) {
-      p.kills++;
+      p.kills++;progressMission(s,0,emit);
       p.hp=Math.min(p.max,p.hp+2*p.paths[1]+(p.traits.includes(5)?10:0));
       if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','升階！可在角色頁分配能力');
       if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
@@ -170,6 +183,7 @@ function strike(s,emit,pulse=false) {
 }
 function hunt(s,m,dt,walls,emit) {
   const f=s.floor,p=s.hero;
+  if(m.ice>0) {m.ice=Math.max(0,m.ice-dt);return;}
   const distance=Math.abs(p.x-m.x);
   m.hurt=Math.max(0,m.hurt-dt);
   m.rest=Math.max(0,m.rest-dt);
@@ -205,9 +219,9 @@ function hunt(s,m,dt,walls,emit) {
         if(wave) { m.burst=.22;emit('break','',m.x,BASE); }
         const hit=wave?distance<156 && p.y>BASE-25:m.target==='hero' && close;
         m.target='';
-        if(!hit || p.hurt) return;
+        if(!hit || p.hurt || p.career.ward) return;
         const damage=wave?30:m.kind==='king'?36:m.big?25:14;
-        p.hp=Math.max(0,p.hp-damage+(p.wear.coat?5:0)+(p.traits.includes(10)?3:0));
+        p.hp=Math.max(0,p.hp-damage+(p.wear.coat?5:0)+(p.traits.includes(10)?3:0)+(p.career.job===3?2:0));
         p.hurt=.72;
         emit('hurt','',p.x,p.y-26);
         if(!p.hp) die(s,emit,'遭怪物擊倒');
@@ -232,7 +246,7 @@ export function edge(f) {
   return frontier(f);
 }
 export function step(s,i,dt,emit=()=>{},random=Math.random) {
-  if(s.dead) return;
+  if(s.dead || !s.hero.traits.length) return;
   if(s.travel>0) {
     s.travel-=dt;
     if(s.travel<=0) arrive(s,random,emit);
@@ -260,6 +274,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     f.elapsed=Math.min(f.limit,f.elapsed+dt);
     expeditionTick(s,dt,emit);
   }
+  advanceArts(p,dt);
   p.pulse=Math.max(0,p.pulse-dt);
   p.skill=Math.max(0,p.skill-dt);
   p.hurt=Math.max(0,p.hurt-dt);
@@ -269,22 +284,23 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !p.traits.includes(3);
   if(p.jumpBuffer && p.grace) {
-    p.vy=burden?-337:-430;
+    const up=footDeck(p)+1;
+    if(inside(p) && up<=s.home.decks.length && p.x>=deckLeft(s.home,up)+22) {
+      const g=f.theme===2 || f.float>0 ? 630 : 985;
+      p.vy=-Math.sqrt(2*g*(DECK+16));
+    } else p.vy=burden?-337:-430;
     p.grace=p.jumpBuffer=0;
     p.grounded=false;
     emit('jump');
   }
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
-  const speed=speedOf(p)*(burden?.65:1);
+  const speed=speedOf(p)*(burden && p.career.branch!==2?.65:1);
   const desired=axis*speed*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
-  if(i.skill) {
-    if(p.carry) emit('note','先放下家具');
-    else if(p.skill) emit('note','共鳴充能中');
-    else strike(s,emit,true);
-  }
+  const art=i.skill || i.second ? beginArt(p,i.skill?0:1,emit) : null;
+  if(art==='echo' || art==='frost' || art==='wave') strike(s,emit,art);
   if(!p.carry && !p.swing && i.attack) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,64) && (!sealed(s) || inside(m)===inside(p)))
@@ -294,9 +310,11 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     strike(s,emit);
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
+  const reach=art==='pull'?230:Math.max(s.home.pet?55:20,p.career.branch===1?70:0);
+  const height=art==='pull'?180:Math.max(s.home.pet?48:30,p.career.branch===1?60:0);
   a.loot=a.loot.filter(o=>{
-    if(!near(o,p,s.home.pet?55:20) || Math.abs(o.y-p.y)>(s.home.pet?48:30)) return true;
-    if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && p.y>BASE-w.h)) return true;
+    if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
+    if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (art==='pull' || p.y>BASE-w.h))) return true;
     p[o.type]++;
     emit('pickup',MATERIALS[o.type]+' +1',o.x,o.y-9);
     return false;

@@ -1,0 +1,70 @@
+import { ART } from '../src/careers.js';
+import { DECK, BAY, widths } from '../src/building.js';
+import { BASE, GATE } from '../src/data.js';
+import { rect, glow, fade, textAt, line } from './paint.js';
+import { stripe } from './city.js';
+
+export function upstairs(c,h) {
+  const rows=widths(h);
+  for(let j=1;j<rows.length;j++) {
+    const y=BASE-DECK*j;
+    for(let i=0;i<rows[j];i++) {
+      const x=16-i*BAY;
+      rect(c,x-6,y-167,201,170,'#0a1524');
+      fade(c,x,y-150,187,150,'#295469','#132533');
+      for(let k=0;k<5;k++) {
+        const a=x+k*36;
+        rect(c,a,y-136,34,130,'#06213688');
+        rect(c,a,y-136,2,130,'#466278');
+        for(const b of [-132,-14]) rect(c,a+5,y+b,24,2,'#0d1f32');
+      }
+      rect(c,x+6,y-49,174,6,'#081524');rect(c,x+6,y-48,174,1,'#5688a2');
+      rect(c,x+28,y-142,119,3,'#a1f8ff');glow(c,x+86,y-140,80,'#64e2ff52');
+      rect(c,x+49,y-124,78,20,'#0c1725');
+      textAt(c,(j+1)+' 層　'+(i+1)+' 號',x+88,y-114,10,'#b4effd');
+      rect(c,x,y,192,6,'#233749');stripe(c,x,y,192,4,'#78b3be');
+    }
+    rect(c,GATE-7,y-162,7,167,'#243c51');
+  }
+  if(h.decks.length) {
+    for(let j=0;j<h.decks.length;j++) {
+      const y=BASE-DECK*j-18;
+      for(let k=0;k<3;k++) {
+        line(c,158,y-k*5,162,y-k*5-4,'#8efaff',2);
+        line(c,162,y-k*5-4,166,y-k*5,'#8efaff',2);
+      }
+    }
+  }
+}
+export function artEffect(c,p,t) {
+  const a=p.career;
+  if(a.ward>0) {
+    glow(c,p.x,p.y-23,43,'#bc90ff7a');
+    c.beginPath();c.arc(p.x,p.y-23,33,0,Math.PI*2);
+    c.strokeStyle='#ddbbff';c.lineWidth=1.6;c.stroke();
+  }
+  if(a.sprint>0) for(let i=0;i<4;i++) {
+    const x=p.x-p.dir*(16+Math.round((t*110+i*16)%40));
+    rect(c,x,p.y-6-i*5,14,2,'#ffdf87bd');
+  }
+  if(a.flash<=0 || a.fx==='echo' || !ART[a.fx]) return;
+  const progress=1-a.flash/.42,col=ART[a.fx].color;
+  c.save();c.translate(p.x,p.y-21);c.scale(p.dir,1);c.globalAlpha=1-progress;
+  if(a.fx==='wave') {
+    for(let i=0;i<4;i++) {
+      c.beginPath();c.arc(12+progress*123-i*6,0,34,-1.1,1.1);
+      c.strokeStyle=col;c.lineWidth=3;c.stroke();
+    }
+  } else if(a.fx==='heal') {
+    for(let i=0;i<8;i++) {
+      const x=Math.sin(i*4)*33,y=12-progress*60+i*3;
+      rect(c,x-4,y-1,9,3,col);rect(c,x-1,y-4,3,9,col);
+    }
+  } else {
+    const radius=a.fx==='pull'?230*(1-progress):a.fx==='frost'?150*progress:41*progress;
+    glow(c,0,0,Math.max(2,radius),col+'77');
+    c.beginPath();c.arc(0,0,radius,0,Math.PI*2);
+    c.lineWidth=3;c.strokeStyle=col;c.stroke();
+  }
+  c.restore();
+}

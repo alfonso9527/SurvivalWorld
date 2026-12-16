@@ -1,0 +1,84 @@
+// 各職業的順序與五系進化欄位相同。名稱、效果、冷卻和分支皆為試玩資料。
+export const JOBS=[
+  {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
+  {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
+  {name:'霜術師',skill:'frost',passive:'共鳴傷害 +1',mark:'霜'},
+  {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
+  {name:'機巧師',skill:'pull',passive:'拆解家具多得 1 個零件',mark:'機'},
+];
+export const ART={
+  echo:{name:'共鳴',desc:'震退周圍敵人，傷害與範圍受魔法影響',seconds:7,color:'#68edff'},
+  sprint:{name:'疾行',desc:'4 秒內提高移速，可在搬運時使用',seconds:10,color:'#ffdc75'},
+  wave:{name:'破空',desc:'對前方敵人造成三倍普攻傷害',seconds:5,color:'#ff9263'},
+  heal:{name:'回春',desc:'回復 30 點生命，每階修仙再增加 4 點',seconds:15,color:'#86ffad'},
+  frost:{name:'霜環',desc:'凍結周圍敵人 2 秒並造成魔法傷害',seconds:9,color:'#94c5ff'},
+  ward:{name:'守界',desc:'4 秒內抵擋怪物傷害，無法抵擋崩塌',seconds:12,color:'#cc9bff'},
+  pull:{name:'磁引',desc:'收取周圍未被牆壁阻隔的物資',seconds:6,color:'#ffce67'},
+};
+export const BRANCHES=[
+  {name:'狩獵',goal:'擊倒 3 隻怪物',perk:'對巨獸與守衛的每次攻擊 +2',quota:3},
+  {name:'探勘',goal:'進入 2 個不同的室內區域',perk:'擴大撿拾範圍，移動速度 +20',quota:2},
+  {name:'營造',goal:'拆除 2 道路障',perk:'拆路障傷害 +1，搬運不再減速',quota:2},
+];
+export function career(stage='job') {
+  return {stage,job:null,branch:null,slots:['echo','sprint'],timers:{},ward:0,sprint:0,
+    fx:'',flash:0,earned:[],bonus:[]};
+}
+export function mission() { return {counts:[0,0,0],claimed:false}; }
+export function drawJob(p,random=Math.random) {
+  const a=p.career;
+  if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
+  a.job=Math.floor(random()*JOBS.length);
+  a.slots[1]=JOBS[a.job].skill;
+  a.stage='route';
+  return true;
+}
+export function follow(p,index) {
+  const a=p.career;
+  if(a.job===null || !Number.isInteger(index) || !BRANCHES[index] || a.branch===index) return false;
+  a.branch=index;
+  return true;
+}
+export function known(p,k) {
+  if(k==='echo'||k==='sprint') return true;
+  const i=JOBS.findIndex(j=>j.skill===k);
+  return i>=0 && (i===p.career.job || p.paths[i]>0);
+}
+export function equipArt(p,slot,k) {
+  if(![0,1].includes(slot) || !known(p,k)) return false;
+  const a=p.career,old=a.slots[slot];
+  if(old===k) return false;
+  if(a.slots[1-slot]===k) a.slots[1-slot]=old;
+  a.slots[slot]=k;
+  return true;
+}
+export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
+export const recharge=(p,k)=>k==='echo'?Math.max(2,ART.echo.seconds-p.paths[4]*.45-(p.traits.includes(11)?2:0)):ART[k].seconds;
+export function advanceArts(p,dt) {
+  const a=p.career;
+  for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
+  for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
+}
+export function beginArt(p,slot,emit) {
+  const a=p.career,key=a.slots[slot],spec=ART[key];
+  if(!known(p,key)) return;
+  if(p.carry && key!=='sprint') {emit('note','先放下家具');return;}
+  if(remaining(p,key)>0) {emit('note',spec.name+'充能中');return;}
+  if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
+  if(key==='echo') p.skill=recharge(p,key);
+  else a.timers[key]=recharge(p,key);
+  if(key==='heal') p.hp=Math.min(p.max,p.hp+30+4*p.paths[1]);
+  if(key==='ward' || key==='sprint') a[key]=4;
+  a.fx=key;a.flash=.42;
+  emit('place',spec.name);
+  return key;
+}
+export function progressMission(s,index,emit) {
+  const m=s.floor.mission,b=BRANCHES[index];
+  if(s.hero.career.branch!==index || m.claimed || m.counts[index]>=b.quota) return;
+  if(++m.counts[index]===b.quota) emit('bank',b.name+'目標完成，回電梯領取');
+}
+export function missionReady(s) {
+  const m=s.floor.mission,i=s.hero.career.branch;
+  return i!==null && !m.claimed && m.counts[i]>=BRANCHES[i].quota;
+}

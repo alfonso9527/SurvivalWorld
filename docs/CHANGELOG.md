@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-17 | v0.3.0 | 由 [35148ff](https://github.com/alfonso9527/SurvivalWorld/commit/35148ff0a9bd082723044184c2780d8f56757538) 接續，提交「實作 v0.3.0 天賦與職業抽獎、技能替換、玩法分支及多層自由建造」。新增可操作創角、五職、七技能、分支獎勵、加蓋、重排與家具拖曳。快照升為第 3 版，保留舊角色與家園。 | 40 項測試、語法、單檔建置、三種畫布及兩種建造預覽寬度模擬通過。推送後部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-16 | v0.2.0 | 由 `592b56a` 接續，提交「擴充 v0.2.0 單機探索、電梯家園、工坊與角色進化」。新增大地圖、室內支線、事件與守衛、電梯及材料倉擴建、家具、設備、製作、進化、夥伴與快照遷移。 | 29 項測試、語法與單檔建置、三種畫布尺寸模擬通過。公開站部署結果依 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions) 為準。 |
 | 2026-12-16 | v0.1.0 公開入口 | 從 `8378409` 更新 GitHub Pages 試玩入口與靜態發布設定，遊戲程式和存檔格式不變。 | Pages 已啟用，15 項測試通過，已核對資源相對路徑。發布狀態見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-16 | v0.1.0 部署 | 以 [ce06caa](https://github.com/alfonso9527/SurvivalWorld/commit/ce06caa3ed1de7ebcaf69fdac1f94a73e6558cb0) 發布擁有者專用的線上試玩站，未變更遊戲或存檔格式。 | 15 項測試通過，Chrome 預覽可開門、移動、拾取、擊倒怪物及查看背包。私人站已發布，確認登入入口，手機實機待測。 |

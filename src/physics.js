@@ -1,6 +1,7 @@
+import { DECK, deckLeft, bottom, footDeck } from './building.js';
 import { BASE, GATE, GOODS } from './data.js';
 import { area } from './regions.js';
-export const leftEnd = h => -h.tier*170;
+export const leftEnd = h => deckLeft(h);
 export function edges(s) {
   const f=s.floor;
   return f.room>=0 ? [area(f).left,area(f).right] : [leftEnd(s.home),f.end];
@@ -30,14 +31,21 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
     if (previous<=left && x>left) x=left;
     if (previous>=right && x<right) x=right;
   }
+  // 只有電梯底層有出口。上層的邊牆不會被跳躍或低重力穿越。
+  const decks=player && s.floor.room<0 && inside(actor) ? s.home.decks.length : 0;
+  if(decks && actor.y<=BASE-DECK) x=bound(x,deckLeft(s.home,Math.min(decks,footDeck(actor)))+22,GATE-12);
   actor.x=x;
   actor.vy+= (s.floor.theme===2 || s.floor.float>0 ? 630 : 985)*dt;
   const y=actor.y+actor.vy*dt;
   let floor=BASE;
   if(player && !through && actor.vy>=0) {
+    for(let i=1;i<=decks;i++) {
+      const top=BASE-i*DECK;
+      if(actor.y<=top && y>=top && x>=deckLeft(s.home,i)+22 && x<=GATE-12) floor=Math.min(floor,top);
+    }
     for(const b of [...area(s.floor).ledges,...furniture(s)]) {
       const d=GOODS[b.type] || b;
-      const top=BASE-d.h;
+      const top=bottom(b)-d.h;
       if(actor.y<=top && y>=top && near(actor,b,d.w/2+5)) floor=Math.min(floor,top);
     }
   }
@@ -46,6 +54,13 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
     if(actor.y<=top && y>=top && near(actor,b,b.w/2+r-0.01)) floor=Math.min(floor,top);
   }
   actor.grounded=y>=floor;
-  actor.y=bound(y,60,floor);
-  if(actor.grounded || actor.y===60) actor.vy=0;
+  // 上層較窄時，以腳下這一列的屋頂為界，避免從高家具跳起被拉進隔壁艙房。
+  let ceiling=60;
+  if(decks && x<=GATE-12) {
+    let top=decks;
+    while(top && x<deckLeft(s.home,top)+22) top--;
+    ceiling=BASE-(top+1)*DECK+6;
+  }
+  actor.y=bound(y,ceiling,floor);
+  if(actor.grounded || actor.y===ceiling) actor.vy=0;
 }

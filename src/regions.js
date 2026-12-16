@@ -1,3 +1,4 @@
+import { mission } from './careers.js';
 // 每層只在建立時抽取區段、側室與事件。存檔直接保存產生的結果。
 export const WIDTH=1200;
 export const DISTRICTS=[
@@ -26,11 +27,12 @@ export function adventure() {
     color:0,skill:0,pulse:0,keep:{}};
 }
 export function baseCamp() {
-  return {...extras(),tier:0,store:0,serial:0,crew:false,pet:false,packed:[]};
+  return {...extras(),decks:[],tier:0,store:0,serial:0,crew:false,pet:false,packed:[]};
 }
 export function trialFloor(f,rand,monster,base,entry) {
   const pick=n=>Math.floor(rand()*n);
   const loot=(x,type,h=0)=>({x,y:base-h,type});
+  f.mission=mission();
   f.room=-1;
   f.rooms=[];
   f.zones=[];
