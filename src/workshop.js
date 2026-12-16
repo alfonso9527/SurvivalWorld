@@ -1,0 +1,139 @@
+import { ARMOR, GOODS, GATE } from './data.js';
+import { inside, leftEnd } from './physics.js';
+
+export const MATERIALS={food:'罐頭',gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
+export const RESOURCES=Object.keys(MATERIALS);
+export const PATHS=[
+  ['武道','每階攻擊 +1'],['修仙','每階擊倒回復 2 點生命'],['魔法','提高共鳴傷害，前 10 階也擴大範圍'],
+  ['異能','每階生命上限 +10'],['科技','加快移速與充能，最高 12 階'],
+];
+export const EQUIP={coat:'護甲',boots:'風行靴',focus:'共鳴石'};
+export const DYES=['琥珀','薄荷','星紫','櫻紅'];
+export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
+export const capacity=h=>12+12*h.store;
+export const stored=h=>h.wood+h.herb+h.gem;
+export const needed=p=>3+p.rank;
+export const attackPower=p=>1+Number(p.traits.includes(4))+p.paths[0];
+export const pulseRange=p=>114+Math.min(120,p.paths[2]*12);
+export const pulsePower=p=>3+p.paths[2]+(p.wear.focus?2:0)+(p.traits.includes(12)?3:0);
+export const speedOf=p=>(p.traits.includes(0)?215:182)+(p.wear.boots?32:0)+Math.min(60,p.paths[4]*6);
+export function award(p,amount) {
+  p.xp+=amount+(p.traits.includes(9)?1:0);
+  const old=p.rank;
+  while(p.xp>=needed(p)) {
+    p.xp-=needed(p);
+    p.rank++;p.points++;
+  }
+  return old!==p.rank;
+}
+export function deposit(s,onlyMaterials=false) {
+  const h=s.home,p=s.hero;
+  let total=0;
+  if(!inside(p)) {
+    if(p.x>GATE+12 && Object.keys(p.keep).length) p.keep={};
+    return 0;
+  }
+  for(const k of RESOURCES) {
+    if(onlyMaterials && (k==='food'||k==='gear')) continue;
+    const available=p[k]-(p.keep[k] || 0);
+    const n=k==='food'||k==='gear'?available:Math.min(available,Math.max(0,capacity(h)-stored(h)));
+    h[k]+=n;
+    p[k]-=n;
+    total+=n;
+  }
+  s.floor.banked+=total;
+  return total;
+}
+// 手動提領的物品保留到走出門口，避免下一幀立即存回。
+export function transfer(s,k,out) {
+  const p=s.hero,h=s.home;
+  if(!RESOURCES.includes(k) || !inside(p) || s.dead || s.travel) return false;
+  if(out) {
+    if(!h[k]) return false;
+    h[k]--;p[k]++;p.keep[k]=(p.keep[k]||0)+1;
+  } else {
+    if(!p[k] || (k!=='food' && k!=='gear' && stored(h)>=capacity(h))) return false;
+    p[k]--;h[k]++;
+    if(p.keep[k]) p.keep[k]--;
+  }
+  return true;
+}
+export const RECIPES={
+  tier:['擴建電梯','向左增加一間可走入的艙房',{gear:2,wood:2}],
+  store:['擴建材料倉','新增 12 格，罐頭與零件不限量',{gear:2,wood:2}],
+  armor:['強化門板','每階降低 '+ARMOR.reduction+' 點撞擊傷害',{gear:ARMOR.cost}],
+  bench:['工作台','解鎖裝備、發電機與回程信標',{wood:2,gear:2}],
+  generator:['發電機','供電給信標，每次換樓修復 20 點耐久',{gear:3,gem:1},'bench'],
+  beacon:['回程信標','供電後每層可帶著戰利品返回一次',{gear:2,gem:2},'bench'],
+  fridge:['冰箱','安置後罐頭回復提高到 50',{gear:3,wood:1}],
+  shelf:['貨架','可搬移的大型踏板',{wood:2,gear:1}],
+  box:['木箱','可搬移的小型踏板',{wood:2}],
+  kits:['隨身藥包','在外可用，回復 45 點生命',{herb:2}],
+  coat:['護甲','穿戴時每次少受 5 點傷害',{gear:3,wood:1},'bench'],
+  boots:['風行靴','穿戴時增加 32 移速',{gear:2,herb:1},'bench'],
+  focus:['共鳴石','穿戴時共鳴傷害 +2',{gear:1,gem:1},'bench'],
+};
+export function quote(s,key) {
+  const h=s.home,p=s.hero;
+  const [name,desc,base,device]=RECIPES[key];
+  const cost={...base};
+  const tier=key==='tier', store=key==='store';
+  if(tier || store) cost.gear+=h[key];
+  const cap=tier?5:store?6:key==='armor'?ARMOR.max:0;
+  let reason='';
+  if(s.dead || s.travel) reason='暫時無法操作';
+  else if(!inside(p)) reason='回電梯製作';
+  else if(cap && h[key]>=cap) reason='已升滿';
+  else if(EQUIP[key] && p.owned[key]) reason='已製作';
+  else if(GOODS[key] && p.carry) reason='請先放下手中家具';
+  else if(device && !hasDevice(h,device)) reason='需先安置'+GOODS[device].name;
+  else if(['bench','generator','beacon'].includes(key) && hasDevice(h,key)) reason='已安置';
+  else reason=Object.entries(cost).filter(([k,n])=>h[k]<n)
+    .map(([k,n])=>'缺'+MATERIALS[k]+(n-h[k])).join('、');
+  return {name,desc,cost,cap,reason};
+}
+// 配方和介面共用檢查條件。只有實際完成時才扣除庫存。
+export function craft(s,key) {
+  if(!Object.hasOwn(RECIPES,key) || quote(s,key).reason) return false;
+  const h=s.home,p=s.hero;
+  for(const [k,n] of Object.entries(quote(s,key).cost)) h[k]-=n;
+  if(GOODS[key]) p.carry={type:key,id:'工坊-'+(++h.serial),x:GATE+1,crafted:true};
+  else if(EQUIP[key]) p.wear[key]=p.owned[key]=true;
+  else if(key==='kits') p.kits++;
+  else h[key]++;
+  deposit(s,true);
+  return true;
+}
+export function salvage(s) {
+  const p=s.hero;
+  if(!p.carry || s.dead || s.travel) return false;
+  const k=p.carry.type;
+  p.carry=null;
+  if(k==='box'||k==='shelf') p.wood++;
+  else p.gear++;
+  if(k==='shelf'||k==='bench') p.gear++;
+  if(p.traits.includes(7)) p.wood++;
+  deposit(s);
+  return true;
+}
+export function train(p,index) {
+  if(p.points<1 || !Number.isInteger(index) || !PATHS[index] || (index===4 && p.paths[4]>=12)) return false;
+  p.points--;
+  p.paths[index]++;
+  if(index===3) {p.max+=10;p.hp+=10;}
+  return true;
+}
+export function homeSize(h) { return Math.round((GATE-leftEnd(h)-20)/10); }
+export function pack(s) {
+  const p=s.hero;
+  if(!inside(p) || s.dead || s.travel || !p.carry) return false;
+  s.home.packed.push(p.carry);
+  p.carry=null;
+  return true;
+}
+export function unpack(s,index) {
+  const p=s.hero;
+  if(!inside(p) || s.dead || s.travel || p.carry || !Number.isInteger(index) || !s.home.packed[index]) return false;
+  p.carry={...s.home.packed.splice(index,1)[0],packed:true};
+  return true;
+}

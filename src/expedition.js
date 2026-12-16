@@ -1,0 +1,92 @@
+import { BASE, GATE, LENGTH, monster, drop } from './data.js';
+import { area, EVENTS } from './regions.js';
+import { inside, bound, near, edges, obstacles } from './physics.js';
+import { award, deposit, hasDevice } from './workshop.js';
+
+export const collapseTime=f=>f.end===LENGTH ? 45 : 145;
+export function frontier(f) {
+  const remaining=f.limit-f.elapsed;
+  if(remaining<=45) return LENGTH*Math.max(0,remaining/45);
+  return LENGTH+(f.end-LENGTH)*Math.min(1,(remaining-45)/100);
+}
+export function portal(s) {
+  const f=s.floor,p=s.hero;
+  if(!p.grounded || p.y!==BASE) return null;
+  return area(f).sites.find(o=>!o.done && !(o.type==='enter' && f.blocks.some(b=>b.secret && b.x===o.x && b.hp)) && near(o,p,42) &&
+    !(o.type==='crew'&&s.home.crew || o.type==='pet'&&s.home.pet));
+}
+export function siteName(f,o) {
+  if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
+  if(o.type==='exit') return '返回主街';
+  if(o.type==='crew') return '招募維修師';
+  if(o.type==='pet') return '餵食收服星狐';
+  if(o.type==='vault') return '開啟守衛寶庫';
+  return '搜索補給箱';
+}
+function warp(p,x) {
+  p.x=x;p.y=BASE;
+  p.vx=p.vy=p.swing=p.jumpBuffer=0;
+  p.grounded=true;
+}
+export function interact(s,o,emit) {
+  const p=s.hero,f=s.floor,h=s.home;
+  if(!o || o!==portal(s) || s.dead || s.travel) return;
+  if(o.type==='enter' || o.type==='exit') {
+    if(o.x>frontier(f)) return emit('note','通道已崩塌');
+    f.room=o.type==='enter'?o.to:-1;
+    warp(p,o.x);
+    if(f.room>=0) area(f).visited=true;
+    return emit('place',f.room<0?'回到主街':area(f).name);
+  }
+  if(o.type==='vault' && f.enemies.some(m=>m.kind==='king')) return emit('note','先擊倒沿途的晶冠守衛');
+  if(o.type==='crew') {
+    h.crew=true;
+    emit('bank','維修師加入，每次換樓修復 25 點耐久');
+  } else if(o.type==='pet') {
+    if(!p.food) return emit('note','需要 1 份隨身罐頭');
+    p.food--;h.pet=true;
+    emit('bank','星狐加入，擴大拾取範圍');
+  } else {
+    const vault=o.type==='vault';
+    p.gear+=vault?6:2;p.gem+=vault?4:1;p.wood+=2;
+    emit('bank',vault?'守衛寶庫 · 零件 +6　晶石 +4　木材 +2':'零件 +2　晶石 +1　木材 +2');
+  }
+  o.done=true;
+  if(award(p,2)) emit('bank','升階！可在角色頁分配能力');
+}
+export function recallReason(s) {
+  if(inside(s.hero)) return '已在電梯內';
+  if(s.floor.recalled) return '本層已使用';
+  if(!hasDevice(s.home,'beacon')) return '需安置信標';
+  if(!hasDevice(s.home,'generator')) return '需安置發電機';
+  if(!s.floor.open || s.floor.aperture<1) return '電梯門未開';
+  return '';
+}
+export function recall(s) {
+  if(s.dead || s.travel || recallReason(s)) return false;
+  s.floor.room=-1;
+  s.floor.recalled=true;
+  warp(s.hero,140);
+  deposit(s);
+  return true;
+}
+export function expeditionTick(s,dt,emit) {
+  const f=s.floor,p=s.hero,a=area(f);
+  f.float=Math.max(0,f.float-dt);
+  if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*45) return;
+  const id=f.events[f.ev++];
+  const [lo,hi]=edges(s);
+  const x=bound(p.x+110,Math.max(GATE+80,lo+70),hi-120);
+  if(id===0) a.loot.push(drop(x,BASE,'gear'),drop(x+38,BASE,'herb'));
+  if(id===1) {
+    for(const dx of [0,60]) {
+      const m=monster(x+dx);
+      if(obstacles(s).some(b=>near(m,b,b.w/2+10))) m.x-=58;
+      m.alert=true;
+      a.enemies.push(m);
+    }
+  }
+  if(id===2) f.float=22;
+  if(id===3) s.home.door=Math.min(s.home.door,Math.max(1,s.home.door-12));
+  emit('gate',EVENTS[id].name+' · '+EVENTS[id].description);
+}

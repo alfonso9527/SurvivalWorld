@@ -1,9 +1,10 @@
 import { STEP } from './data.js';
-import { start, step, successor, reinforce } from './game.js';
+import { start, step, successor } from './game.js';
 import { makeView } from './view.js';
 import { storage } from './save.js';
 import { input, audio } from './controls.js';
-import { hud, el, panel } from './hud.js';
+import { panel, menuCommand } from './menus.js';
+import { hud, el } from './hud.js';
 
 const ui=hud();
 const view=makeView(el('screen'));
@@ -28,23 +29,28 @@ function display(name) {
   }
 }
 function toggleMenu(name) {
-  if(!state.dead) display(page===name || (name==='pause' && page)?'':name);
+  if(!state.dead && !state.travel) display(page===name || (name==='pause' && page)?'':name);
 }
 el('confirm').onclick=()=>{
   if(state.dead) {successor(state);persist();ui.note('新角色已繼承電梯');}
   display('');
 };
-el('upgrade').onclick=()=>{
-  if(page==='inventory' && reinforce(state)) {
-    persist();
-    sound.play('bank');
-    panel(state,page);
-  }
-};
-el('secondary').onclick=()=>display(page==='inventory'?'pause':'inventory');
-modal.oncancel=e=>{e.preventDefault();if(!state.dead) display('');};
+modal.addEventListener('click',event=>{
+  const button=event.target.closest('[data-act]');
+  if(!button || button.disabled || state.dead) return;
+  const cmd=button.dataset.act;
+  if(cmd.startsWith('tab-')) return display(cmd.slice(4));
+  const message=menuCommand(state,cmd);
+  if(!message) return;
+  sound.play('bank');
+  persist();
+  if(cmd==='recall') {display('');ui.note(message);}
+  else panel(state,page,message);
+});
+el('secondary').onclick=()=>display(page==='pause'?'inventory':'pause');
+modal.oncancel=e=>{e.preventDefault();if(!state.dead && !state.travel) display('');};
 el('hint').onclick=()=>controls.tap(el('hint').dataset.action);
-document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>display(b.dataset.menu));
+document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {
   controls.clear();persist();
   if(!page && state.floor.started) display('pause');

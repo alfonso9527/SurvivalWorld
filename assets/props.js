@@ -73,7 +73,22 @@ export function prop(c,type,cx,y) {
   const x=cx-w/2;
   y-=h;
   rect(c,x-1,y-1,w+2,h+1,'#07101c');
-  if(type==='box') {
+  if(type==='bench') {
+    for(const dx of [3,34]) rect(c,x+dx,y+14,7,22,'#855136');
+    rect(c,x+1,y+12,w-2,8,'#bb693a');rect(c,x,y+12,w,2,'#ffcf72');
+    rect(c,x+4,y+3,17,9,'#dc5846');rect(c,x+8,y,9,3,'#ffc377');
+    rect(c,x+27,y+6,10,5,'#7bcfcb');rect(c,x+31,y+1,3,6,'#bdffdf');
+  } else if(type==='generator') {
+    for(let i=0;i<4;i++) rect(c,x+2+i*5,y+2,3,39,'#637491');
+    rect(c,x+19,y+4,23,33,'#c9792e');rect(c,x+21,y+7,19,24,'#1e2434');
+    poly(c,[[x+30,y+9],[x+24,y+21],[x+30,y+20],[x+27,y+29],[x+37,y+16],[x+31,y+17],[x+35,y+9]],'#ffdc6d');
+    stripe(c,x+2,y+36,40,5);
+  } else if(type==='beacon') {
+    rect(c,x+2,y+2,w-4,h-3,'#29425e');rect(c,x+5,y+5,w-10,34,'#0a1932');
+    for(let i=0;i<3;i++) rect(c,x+7,y+43+i*4,18,2,'#5bc8dc');
+    poly(c,[[x+16,y+6],[x+24,y+22],[x+16,y+35],[x+8,y+22]],'#64f7ec');
+    glow(c,x+16,y+22,27,'#4be5ff84');
+  } else if(type==='box') {
     rect(c,x,y,w,h-2,'#6b3e31');
     for(let i=1;i<32;i+=6) rect(c,x+i,y+2,5,30,'#96603b');
     for(const j of [0,27]) {
@@ -113,9 +128,22 @@ export function prop(c,type,cx,y) {
   }
 }
 export function prize(c,type,x,y,t) {
-  const a=type==='food'?'#ffb04a':'#58fff1';
+  const a=({food:'#ffb04a',wood:'#e7ab5e',herb:'#8def6d',gem:'#d495ff'})[type]||'#58fff1';
   glow(c,x,y,19,a+'64');
-  if(type==='food') {
+  if(type==='wood') {
+    for(const d of [-4,2]) {
+      rect(c,x-8,y+d,16,6,'#81412b');rect(c,x-7,y+d,13,2,'#e8a655');rect(c,x+4,y+d,4,5,'#ffdf9a');
+    }
+    rect(c,x-3,y-5,3,14,'#ecc497');
+  } else if(type==='herb') {
+    for(const i of [-1,1]) {
+      line(c,x,y+4,x+i*6,y-5,'#449d57',3);rect(c,x+i*6-2,y-6,6,4,a);
+    }
+    rect(c,x-1,y-7,3,14,'#b4ed66');rect(c,x-3,y+3,7,2,'#ffc65c');
+  } else if(type==='gem') {
+    poly(c,[[x,y-10],[x+7,y-2],[x,y+9],[x-7,y-2]],a);
+    line(c,x-5,y-2,x,y-8,'#f8dcff',2);rect(c,x-3,y,6,3,'#aa66ed');
+  } else if(type==='food') {
     rect(c,x-6,y-7,12,14,'#381f26');rect(c,x-5,y-6,10,12,'#f15c3b');
     rect(c,x-5,y-3,10,6,'#ffca5e');rect(c,x-3,y-2,6,4,'#fffcbd');
     for(const j of [-6,5]) rect(c,x-5,y+j,10,2,'#fff2bb');

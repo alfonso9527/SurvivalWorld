@@ -32,7 +32,7 @@ test('跳上木箱，再向下穿過平台，角色落回地面',()=>{
 test('實走超市、擊倒怪物、搬回冰箱、入庫與換樓',()=>{
   const s=fresh();open(s);
   move(s,1,338);run(s,{attack:true},110);
-  assert.equal(s.hero.kills,1);assert.equal(s.floor.enemies.length,4);
+  assert.equal(s.hero.kills,1);assert.equal(s.floor.enemies.filter(m=>m.x<1610).length,4);
   move(s,1,542);assert.equal(s.hero.gear,1);assert.equal(s.hero.food,1);
   run(s,{moveItem:true});assert.equal(s.hero.carry.type,'fridge');
   move(s,-1,128);run(s,{moveItem:true});
@@ -46,8 +46,9 @@ test('實走超市、擊倒怪物、搬回冰箱、入庫與換樓',()=>{
 test('路障阻止前進，拆除一次後可過並掉落一份零件',()=>{
   const s=fresh();s.floor.enemies=[];open(s);
   run(s,{axis:1},260);assert.equal(s.hero.x,679);
+  const before=s.hero.gear;
   run(s,{attack:true},104);assert.equal(s.floor.blocks[0].hp,0);
-  run(s,{axis:1},35);assert.ok(s.hero.x>704);assert.equal(s.hero.gear,1);
+  run(s,{axis:1},35);assert.ok(s.hero.x>704);assert.equal(s.hero.gear,before+1);
 });
 test('卡在門縫內不能關門，也不能在外面呼叫下一層',()=>{
   const s=fresh();open(s);
@@ -80,7 +81,7 @@ test('放置不能重疊或堵住門，搬運時不能攻擊與換樓',()=>{
 test('樓層從右邊崩塌，死亡只結算一次，不能復活或重抽',()=>{
   const s=fresh();open(s);
   s.hero.x=900;s.hero.gear=8;s.home.gear=4;s.home.food=1;
-  s.home.items=[{type:'fridge',x:100,id:'old'}];s.floor.elapsed=138;
+  s.home.items=[{type:'fridge',x:100,id:'old'}];s.floor.elapsed=s.floor.limit-12;
   assert.ok(edge(s.floor)<900);run(s,{},5);assert.ok(s.dead);
   assert.equal(s.hero.gear,0);assert.equal(s.home.gear,4);
   const snapshot=JSON.stringify(s);run(s,{next:true},300);assert.equal(JSON.stringify(s),snapshot);
@@ -95,7 +96,7 @@ test('陣亡時恢復正在搬動的家園家具，外出物資不繼承',()=>{
   run(s,{},80);assert.ok(s.dead);assert.equal(s.home.items.length,1);assert.equal(s.hero.carry,null);
 });
 test('電梯內等到倒數結束只換一次樓，倉庫保留',()=>{
-  const s=fresh();open(s);s.home.gear=3;s.floor.elapsed=149.95;
+  const s=fresh();open(s);s.home.gear=3;s.floor.elapsed=s.floor.limit-.05;
   run(s,{},150);assert.equal(s.floor.n,2);assert.equal(s.home.gear,3);
   assert.equal(s.floor.elapsed,0);
 });

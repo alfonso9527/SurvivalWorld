@@ -1,25 +1,67 @@
-// 原型單獨使用一筆快照，同步保存樓層、角色與家園，避免一邊扣除另一邊未入帳。
+import { GOODS, LENGTH, BASE, ARMOR, monster, TALENTS } from './data.js';
+import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './regions.js';
+import { RESOURCES, PATHS, EQUIP, DYES } from './workshop.js';
+
+// 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
 const KEY='survivalworld:prototype:v1';
-function valid(s) {
+const BACKUP=KEY+':backup-v1';
+const count=n=>Number.isSafeInteger(n) && n>=0;
+const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
+const list=(a,check)=>Array.isArray(a) && a.every(check);
+const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type);
+function zoneOK(z) {
+  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && RESOURCES.includes(o.type))
+    && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
+    && list(z.enemies,o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']));
+}
+function basic(s) {
   if(!s?.hero || !s?.home || !s?.floor) return false;
   const {hero:p,home:h,floor:f}=s;
-  return [p.x,p.y,p.hp,p.id,p.food,p.gear,h.food,h.gear,h.door,h.armor,f.elapsed,f.n,s.travel].every(Number.isFinite)
-    && Number.isInteger(h.armor) && h.armor>=0 && h.armor<=3
-    && [p.food,p.gear,p.kills,h.food,h.gear,f.n].every(n=>Number.isSafeInteger(n) && n>=0)
-    && f.n>0 && Number.isInteger(f.theme) && f.theme>=0 && f.theme<3 && [p.traits,f.blocks,f.objects,f.loot,f.enemies,f.ledges,h.items].every(Array.isArray)
-    && p.traits.length>0 && p.traits.every(n=>Number.isInteger(n) && n>=0 && n<=6)
-    && [...h.items,...f.objects,...(p.carry?[p.carry]:[])].every(o=>['box','shelf','fridge'].includes(o?.type))
-    && [...f.blocks,...f.objects,...f.loot,...f.enemies,...f.ledges,...h.items].every(o=>Number.isFinite(o?.x));
+  return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','limit','repair','aperture'])
+    && Number.isFinite(s.travel) && Number.isFinite(h.door) && h.armor<=ARMOR.max
+    && [p.id,p.food,p.gear,p.kills,h.food,h.gear,h.armor,f.n,f.theme].every(count)
+    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<TALENTS.length) && p.traits.length>0
+    && list(h.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
+}
+function migrate(s) {
+  const f=s.floor;
+  s.hero={...adventure(),...s.hero};
+  s.home={...baseCamp(),...s.home};
+  if(!f.started && !s.travel && !s.dead) trialFloor(f,Math.random,monster,BASE,LENGTH);
+  else Object.assign(f,{room:-1,rooms:[],zones:[],end:LENGTH,sites:[],events:[],ev:0,float:0,recalled:false});
+  return s;
+}
+function valid(s) {
+  if(!basic(s)) return false;
+  const {hero:p,home:h,floor:f}=s;
+  const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
+    && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
+  return p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+    && [h.tier,h.store,h.serial,p.points,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
+    && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
+    && list(h.packed,furnitureOK) && list(p.paths,count) && p.paths.length===PATHS.length
+    && Object.keys(EQUIP).every(k=>typeof p.owned?.[k]==='boolean' && typeof p.wear?.[k]==='boolean')
+    && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
+    && list(f.events,e=>count(e) && e<EVENTS.length)
+    && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])
+    && f.end===LENGTH+f.zones.length*WIDTH
+    && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
+    && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
+    && list(f.sites,knownSite);
 }
 export function storage(getStore,notify) {
-  let old=null,blocked=false;
+  let old=null,blocked=false,backup=false;
   function stop(message) { blocked=true;notify(message); }
   function read() {
     try {
       old=getStore().getItem(KEY);
       if(old===null) return null;
       const data=JSON.parse(old);
-      if(data.version===1 && valid(data.state)) return data.state;
+      if(data.version===1 && basic(data.state)) {
+        backup=true;
+        if(valid(migrate(data.state))) return data.state;
+      }
+      if(data.version===2 && valid(data.state)) return data.state;
       stop('存檔格式不同，已保留原檔。本次僅暫存。');
     } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
     return null;
@@ -29,8 +71,11 @@ export function storage(getStore,notify) {
     try {
       const store=getStore();
       if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
-      const next=JSON.stringify({version:1,state});
+      if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
+      const next=JSON.stringify({version:2,state});
       if(next===old) return;
+      if(backup && store.getItem(BACKUP)===null) store.setItem(BACKUP,old);
+      backup=false;
       store.setItem(KEY,next);
       old=next;
     } catch { stop('無法寫入存檔。本次僅暫存。'); }

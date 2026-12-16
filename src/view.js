@@ -1,5 +1,9 @@
+import { landscape, extension, landmark, companion } from '../assets/world.js';
+import { area } from './regions.js';
+import { collapseTime } from './expedition.js';
+import { pulseRange } from './workshop.js';
 import { BASE, GATE, LENGTH, GOODS } from './data.js';
-import { bound, furniture, inside } from './physics.js';
+import { bound, furniture, edges } from './physics.js';
 import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
 import { hero, foe } from '../assets/actors.js';
@@ -9,6 +13,7 @@ import { rect, glow, fade, line, seed } from '../assets/paint.js';
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
   let camera=0, sky, street, theme, floor, shake=0, particles=[];
+  const scenes=new Map();
   const r=seed(432);
   const rain=Array.from({length:290},()=>[r()*1200,r()*320,1+r()*4]);
   function resize() {
@@ -34,29 +39,56 @@ export function makeView(canvas) {
       street=district(theme);
       sky=skyline(theme);
     }
-    const target=bound(p.x-w*.43,0,Math.max(0,LENGTH+6-w));
-    if(f!==floor) {camera=target;floor=f;particles=[];}
+    const a=area(f), [lo,hi]=edges(s);
+    const target=bound(p.x-w*.43,lo,Math.max(lo,hi-w));
+    if(a!==floor) {camera=target;floor=a;particles=[];scenes.clear();}
     camera+=(target-camera)*(1-Math.exp(-11*dt));
     shake=Math.max(0,shake-24*dt);
     const cam=Math.round(camera+shake*Math.sin(115*t));
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
-    c.drawImage(sky,Math.round(-cam*.38),0);
-    c.drawImage(street,-cam,0);
+    const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
     c.save();c.translate(-cam,0);
-    gate(c,f,s.home,t);
-    for(const o of f.ledges) platform(c,o);
-    for(const b of f.blocks) if(b.hp) wall(c,b);
+    if(a===f && cam<LENGTH) {
+      c.drawImage(sky,Math.round(cam*.62),0);
+      c.drawImage(street,0,0);
+      extension(c,s.home);
+      gate(c,f,s.home,t);
+      if(s.home.crew) companion(c,79,BASE,t,true);
+    }
+    for(const z of a===f?f.zones:[a]) {
+      if(z.left>cam+w || z.right<cam) continue;
+      if(!scenes.has(z)) {
+        if(scenes.size>=4) scenes.delete(scenes.keys().next().value);
+        scenes.set(z,landscape(z,a!==f));
+      }
+      c.drawImage(scenes.get(z),z.left,0);
+    }
+    for(const o of a.sites) if(visible(o) && !a.blocks.some(b=>b.secret && b.x===o.x && b.hp)) landmark(c,f,s.home,o,t);
+    for(const o of a.ledges) if(visible(o)) platform(c,o);
+    for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
     function shadow(x,w) {
       c.fillStyle='#07101ebd';c.beginPath();c.ellipse(x,BASE+2,w,3,0,0,Math.PI*2);c.fill();
     }
-    for(const o of furniture(s)) {
+    for(const o of furniture(s)) if(visible(o)) {
       shadow(o.x,GOODS[o.type].w*.65);
       prop(c,o.type,o.x,BASE);
     }
-    for(const o of f.loot) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
-    for(const m of f.enemies) {
+    for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
+    for(const m of a.enemies) if(visible(m)) {
       shadow(m.x,m.big?33:21);
       foe(c,m,t);
+    }
+    if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);
+    if(p.pulse) {
+      const radius=pulseRange(p)*(1-p.pulse/.44);
+      c.save(); c.translate(p.x,p.y-20);c.scale(1,.68);
+      glow(c,0,0,radius,'#78f4ff55');
+      c.globalAlpha=p.pulse*2.4;
+      for(const d of [0,6]) {
+        c.beginPath();c.arc(0,0,radius+d,0,Math.PI*2);
+        c.strokeStyle=d?'#4eeaff':'#fbffff';c.lineWidth=d?3:1;c.stroke();
+      }
+      c.restore();
     }
     shadow(p.x,19);
     if(p.carry) {
@@ -74,7 +106,7 @@ export function makeView(canvas) {
       rect(c,v.x,v.y,2,2,v.color);
     }
     particles=particles.filter(a=>a.life>0);
-    for(const [x,y,d] of rain) {
+    if(a===f) for(const [x,y,d] of rain) {
       const a=(x-t*27-cam*.3+1e6)%1200;
       const b=(y+t*(75+25*d))%305;
       if(a+cam<225 || b>276 || a>w) continue;
@@ -86,7 +118,7 @@ export function makeView(canvas) {
       rect(c,cam+a,b,1,1,a+cam<GATE?'#ffeaa69a':'#89fff699');
     }
     const border=edge(f);
-    if(border<cam+w && f.elapsed>f.limit-45) {
+    if(border<cam+w && f.elapsed>f.limit-collapseTime(f)) {
       const x=Math.max(GATE+1,border);
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);

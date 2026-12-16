@@ -1,0 +1,135 @@
+import { VERSION, GOODS, TALENTS, GATE, level } from './data.js';
+import { inside } from './physics.js';
+import { EVENTS, DISTRICTS } from './regions.js';
+import { frontier, collapseTime, recall, recallReason } from './expedition.js';
+import {
+  MATERIALS, RESOURCES, RECIPES, PATHS, DYES, EQUIP, needed, transfer, craft, quote, pack, unpack, salvage, train,
+  stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
+} from './workshop.js';
+
+const tabs={inventory:'背包',home:'電梯',craft:'工坊',character:'角色',map:'地圖'};
+const titles={inventory:'背包與永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色與進化',map:'樓層路線',pause:'已暫停'};
+const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
+const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
+const intro=msg=>'<p>'+msg+'</p>';
+const sectionTitle=msg=>'<h2>'+msg+'</h2>';
+const action=(cmd,label,disabled=false,extra='')=>'<button type="button" data-act="'+cmd+'" class="do '+extra+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
+const entry=(title,desc,button)=>'<div class="entry"><div><b>'+title+'</b><span>'+desc+'</span></div>'+button+'</div>';
+const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/max)+'%"></i></div>';
+const stockSummary=h=>'<div class="stock">'+RESOURCES.map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
+function supplies(p,h) {
+  const handling=inside(p)?sectionTitle('手動移動　·　取出後可帶到門外')+RESOURCES.map(k=>
+    row(MATERIALS[k],'<span class="quick">'+action('out-'+k,'取出 1',!h[k])+action('in-'+k,'存入 1',!p[k] || (k!=='gear' && k!=='food' && stored(h)>=capacity(h)))+'</span>')).join(''):'';
+  return sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+
+    sectionTitle('永久倉庫　·　材料 '+stored(h)+' / '+capacity(h))+stockSummary(h)+meter(stored(h),capacity(h))+
+    intro(stored(h)>=capacity(h)?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，罐頭與零件不限量。')+handling;
+}
+function recipe(s,k) {
+  const {name,desc,cap,cost,reason}=quote(s,k);
+  const label=name+(cap?'　'+s.home[k]+' / '+cap:'');
+  const price=Object.entries(cost).map(([key,n])=>MATERIALS[key]+' × '+n).join('　');
+  return entry(label,desc+'<em>'+price+'</em>',action('make-'+k,reason || (cap?'升級':'製作'),!!reason));
+}
+function transport(s) {
+  const reason=recallReason(s);
+  return entry('回程信標','每層一次，可攜帶家具',action('recall',reason||'返回電梯',!!reason));
+}
+function carrying(s) {
+  const item=s.hero.carry;
+  if(!item) return '';
+  return sectionTitle('搬運中　·　'+GOODS[item.type].name)+
+    '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
+    intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。');
+}
+function elevator(s) {
+  const h=s.home,p=s.hero;
+  return sectionTitle('電梯 Lv.'+(h.tier+1)+'　·　艙內長度 '+homeSize(h)+' m　·　耐久 '+h.door+'%')+
+    stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
+    intro(h.tier?'往左走進擴建艙，搬起家具後能在背包收納。':'初次擴建需要 2 木材和 2 零件。超市入口到第一道路障前就能湊齊。')+
+    transport(s)+carrying(s)+sectionTitle('已安置')+
+    row('家具',h.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+    row('材料倉',stored(h)+' / '+capacity(h))+
+    row('供電',hasDevice(h,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
+    sectionTitle('收納的家具')+(h.packed.map((item,i)=>entry(GOODS[item.type].name,'取出後按 F 放下',action('take-'+i,'取出',!!p.carry||!inside(p)))).join('')||intro('目前沒有收納的家具。'))+
+    sectionTitle('同行夥伴')+row('維修師',h.crew?'已加入 · 換樓修復 25':'地下診所左側')+row('星狐',h.pet?'已收服 · 擴大拾取範圍':'第一個外圍區域的室內左側');
+}
+function workshop(s) {
+  return sectionTitle('使用倉庫材料')+stockSummary(s.home)+carrying(s)+
+    intro('製作家具後會直接搬起。在空位放下才有效果。裝備和藥包跟隨目前角色。')+
+    sectionTitle('設施與家具')+['bench','generator','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
+    sectionTitle('補給與裝備')+['kits','coat','boots','focus'].map(k=>recipe(s,k)).join('');
+}
+function character(p) {
+  return row('倖存者 '+p.id+'　·　Lv.'+p.rank,'經驗 '+p.xp+' / '+needed(p))+meter(p.xp,needed(p))+
+    row('擊倒 '+p.kills+' 隻','普攻 '+attackPower(p)+'　共鳴 '+pulsePower(p))+
+    sectionTitle('進化　·　剩餘 '+p.points+' 點')+
+    PATHS.map(([name,desc],i)=>entry(name+' '+p.paths[i],desc,action('path-'+i,i===4 && p.paths[i]>=12?'已升滿':'＋ 1',!p.points || (i===4 && p.paths[i]>=12)))).join('')+
+    sectionTitle('裝備與外觀')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>'+
+    Object.keys(EQUIP).map(k=>row(EQUIP[k],action('wear-'+k,!p.owned[k]?'待製作':p.wear[k]?'卸下':'穿戴',!p.owned[k]))).join('')+
+    sectionTitle('出生天賦')+p.traits.map(n=>row(TALENTS[n][0]+' · '+TALENTS[n][1],TALENTS[n][2])).join('');
+}
+function chart(s) {
+  const f=s.floor,p=s.hero;
+  const pos=f.room>=0?f.rooms[f.room].center:p.x;
+  const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
+  const time=f.limit-f.elapsed,away=Math.round(Math.max(0,p.x-GATE)/10);
+  const next=f.events[f.ev];
+  return row('目前位置　·　'+label,'距電梯 '+away+' m')+
+    meter(Math.max(0,pos-GATE),f.end-GATE)+row('右側崩塌',time>collapseTime(f)?Math.ceil(time-collapseTime(f))+' 秒後開始':'邊界 '+unit(frontier(f)))+
+    (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
+    (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king')?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
+    transport(s)+sectionTitle('主街與支線　·　已進入 '+f.rooms.filter(r=>r.visited).length+' / '+f.rooms.length)+
+    (f.rooms.map((r,i)=>{
+      const closed=frontier(f)<r.center;
+      const name=i===0?level(f.n).name:DISTRICTS[r.kind].name;
+      const hidden=r.secret && f.blocks.some(b=>b.x===r.center && b.hp);
+      const mark=hidden?'封鎖中':f.room===i?'所在位置':closed?'已崩塌':r.visited?'已探索':r.stair;
+      return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+DISTRICTS[r.kind].color+'"></i><span>'+unit(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
+    }).join('') || intro('保留舊進度中，下一層啟用擴大地圖。'))+
+    intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。');
+}
+function directions(f) {
+  return intro(level(f.n).tip+' 開門後開始倒數，崩塌從最右側往電梯推進。')+
+    row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('連續攻擊、共鳴','按住 J　K')+
+    row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
+    row('關門後換樓','電梯內 R')+row('背包、電梯、地圖','B　T　G')+
+    row('角色、音效、暫停','C　M　Esc')+
+    intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回電梯自動入庫。電梯和倉庫永久保留，陣亡會失去角色與隨身物資。');
+}
+export function panel(s,page,message='') {
+  const p=s.hero,h=s.home,f=s.floor,death=page==='dead';
+  const byId=id=>document.getElementById(id);
+  byId('edition').textContent='SURVIVALWORLD   /   V'+VERSION+'  試玩版';
+  byId('heading').textContent=death?'倖存者 '+p.id+' 已陣亡':titles[page];
+  byId('tabs').hidden=death || page==='pause';
+  byId('tabs').innerHTML=Object.keys(tabs).map(k=>action('tab-'+k,tabs[k],false,k===page?'selected':'')).join('');
+  byId('feedback').textContent=message;
+  byId('content').innerHTML=death?intro(escapeText(s.dead))+row('最後樓層',f.n+'F · '+level(f.n).name)+row('擊倒',p.kills)+
+    sectionTitle('保留倉庫　·　電梯 Lv.'+(h.tier+1))+stockSummary(h)+
+    intro('角色、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具與夥伴。'):
+    page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',h.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+      entry('門板耐久 '+h.door+'%','更換設備或擴建空間',action('tab-home','管理電梯'))+transport(s):
+    page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(f);
+  byId('secondary').hidden=death;
+  byId('secondary').textContent=page==='pause'?'背包與倉庫':'操作說明';
+  byId('confirm').textContent=death?'建立新角色':'繼續遊戲';
+  if(!message) byId('content').scrollTop=0;
+}
+export function menuCommand(s,cmd) {
+  if(s.dead || s.travel) return '';
+  const [task,k]=cmd.split('-'),p=s.hero;
+  if(task==='make' && craft(s,k)) return RECIPES[k][0]+(GOODS[k]?'已完成，回遊戲按 F 放下':EQUIP[k]?'已穿戴':'完成');
+  if((task==='in'||task==='out') && transfer(s,k,task==='out')) return (task==='out'?'已取出':'已存入')+MATERIALS[k]+' × 1';
+  if(task==='path' && train(p,Number(k))) return PATHS[k][0]+'提升至 '+p.paths[k]+' 階';
+  if(task==='dye' && DYES[k]) {p.color=Number(k);return '換上'+DYES[k]+'色';}
+  if(task==='wear' && Object.hasOwn(EQUIP,k) && p.owned[k]) {
+    p.wear[k]=!p.wear[k];
+    return EQUIP[k]+(p.wear[k]?'已穿戴':'已卸下');
+  }
+  if(task==='salvage' && salvage(s)) return '已拆解家具並回收材料';
+  if(task==='pack' && pack(s)) return '已收納，可在電梯頁取出';
+  if(task==='take' && unpack(s,Number(k))) return '已取出，回到遊戲按 F 放下';
+  if(task==='recall' && recall(s)) return '已返回電梯';
+  return '';
+}

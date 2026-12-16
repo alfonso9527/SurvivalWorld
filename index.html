@@ -11,13 +11,13 @@
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
     <div id="scene">
-      <canvas id="screen" aria-label="橫向卷軸電梯求生遊戲"></canvas>
+      <canvas id="screen" tabindex="-1" aria-label="橫向卷軸電梯求生遊戲"></canvas>
       <button id="hint" hidden></button>
       <output id="notice" aria-live="polite"></output>
     </div>
     <header>
       <div class="left">
-        <button class="status panel" data-menu="inventory" aria-label="查看角色天賦與倉庫">
+        <button class="status panel" data-menu="character" aria-label="角色與天賦 (C)">
           <canvas id="face" width="64" height="64"></canvas>
           <span class="stats">
             <span class="identity"><b id="player"></b><span id="trait"></span></span>
@@ -33,8 +33,11 @@
       <div class="floor">
         <div class="panel location"><span id="number"></span><strong id="place"></strong></div>
         <div id="clock"></div>
+        <button id="route" data-menu="map" aria-label="查看地圖與位置"><i id="limit"></i><b id="track"></b></button>
       </div>
       <nav>
+        <button class="panel cabin" data-menu="home" title="電梯管理 (T)" aria-label="電梯管理">電梯 <b id="tier"></b></button>
+        <button class="panel" data-menu="map" title="地圖 (G)" aria-label="樓層地圖"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button>
         <button data-menu="inventory" class="panel" title="背包與倉庫 (B)" aria-label="背包與倉庫"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg></button>
         <button id="sound" class="panel" title="音效 (M)" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
         <button data-menu="pause" class="panel" title="暫停與操作說明 (Esc)" aria-label="暫停與操作說明"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></svg></button>
@@ -46,13 +49,15 @@
       <span class="pair"><button data-key="left"><kbd>A</kbd></button><button data-key="right"><kbd>D</kbd></button> 移動</span>
       <button data-key="jump"><kbd>Space</kbd>跳躍</button>
       <button data-key="attack"><kbd>J</kbd>攻擊</button>
-      <button data-key="door"><kbd>E</kbd>開關門</button>
+      <button data-key="skill"><kbd>K</kbd><span id="skill">共鳴</span></button>
+      <button data-key="door"><kbd>E</kbd><span id="doorLabel">開關門</span></button>
       <button data-key="moveItem"><kbd>F</kbd>搬放</button>
       <button data-key="eat"><kbd>Q</kbd>補血</button>
       <button data-key="next"><kbd>R</kbd>換樓</button>
     </div>
     <div id="pad">
-      <div class="walk"><button data-key="left" aria-label="向左">◀</button><button data-key="right" aria-label="向右">▶</button></div>
+      <div class="walk"><button data-key="left" aria-label="向左">◀</button><button data-key="right" aria-label="向右">▶</button><button data-key="down" aria-label="穿下平台">▼</button></div>
+      <button class="special" data-key="skill">共鳴</button>
       <div class="actions">
         <button data-key="eat">補血</button><button data-key="next">換樓</button><button data-key="door">開門</button>
         <button data-key="moveItem">搬起</button><button data-key="jump">跳躍</button><button data-key="attack">攻擊</button>
@@ -61,8 +66,9 @@
     <dialog id="modal">
       <small id="edition"></small>
       <h1 id="heading"></h1>
+      <div id="tabs"></div>
+      <div id="feedback" role="status"></div>
       <div id="content"></div>
-      <button id="upgrade" hidden></button>
       <footer><button id="secondary"></button><button id="confirm"></button></footer>
     </dialog>
   </main>
