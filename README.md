@@ -4,6 +4,8 @@
 
 ## 試玩
 
+[開啟電梯求生](https://alfonso9527.github.io/SurvivalWorld/) · 直接使用瀏覽器遊玩，手機建議橫向。
+
 第一層按 E 開門，往右撿罐頭。到木箱附近按住 J，擊倒迎面而來的怪物。在冰箱旁放開攻擊、按 F 搬起，往左帶進電梯，在空地按 F 放下。按 E 關門，門板落到底後按 R 換樓。
 
 | 動作 | 桌機試玩鍵位 |
@@ -36,7 +38,7 @@ npm test
 npm run build
 ```
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.1.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。本版未啟用 GitHub Pages。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.1.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 
