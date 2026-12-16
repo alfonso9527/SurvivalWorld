@@ -1,0 +1,84 @@
+const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
+  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
+
+export function input(menu,active,sound) {
+  const held=new Map();
+  let pressed={};
+  function press(id,name){
+    sound.unlock();
+    held.set(id,name);
+    pressed[name]=true;
+    if(name==='attack') pressed.attackStart=true;
+  }
+  function release(id) { held.delete(id); }
+  function clear() {
+    held.clear();pressed={};
+    document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey || e.altKey || e.metaKey) return;
+    if(e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH') {
+      e.preventDefault();
+      if(!e.repeat) menu(e.code==='KeyB'?'inventory':'pause');
+      return;
+    }
+    if(e.code==='KeyM' && !e.repeat) sound.toggle();
+    const name=keys[e.code];
+    if(!name || !active()) return;
+    e.preventDefault();
+    if(!e.repeat) press(e.code,name);
+  });
+  window.addEventListener('keyup',e=>release(e.code));
+  for(const b of document.querySelectorAll('[data-key]')) {
+    b.addEventListener('pointerdown',e=>{
+      if(!active() || e.button!==0) return;
+      e.preventDefault();
+      b.setPointerCapture(e.pointerId);
+      b.classList.add('pressed');press(e.pointerId,b.dataset.key);
+    });
+    for(const event of ['lostpointercapture','pointercancel','pointerup']) b.addEventListener(event,e=>{
+      release(e.pointerId);b.classList.remove('pressed');
+    });
+  }
+  function poll() {
+    const i=pressed;
+    pressed={};
+    const set=new Set(held.values());
+    i.axis=Number(set.has('right')||!!i.right)-Number(set.has('left')||!!i.left);
+    i.attack=!!i.attack || set.has('attack');
+    i.down=!!i.down || set.has('down');
+    return i;
+  }
+  return {clear,poll,tap(name){sound.unlock();pressed[name]=true;}};
+}
+
+export function audio(button,waves) {
+  const notes={jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
+    gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
+    leave:[200,470,.41],arrive:[988,659,.48]};
+  let ctx,muted=false;
+  function unlock() {
+    if(muted || !window.AudioContext) return;
+    ctx ??= new AudioContext();
+    if(ctx.state==='suspended') ctx.resume().catch(()=>{});
+  }
+  function play(type) {
+    if(!ctx || muted || !notes[type]) return;
+    const [a,b,d]=notes[type],t=ctx.currentTime;
+    const osc=ctx.createOscillator(),volume=ctx.createGain();
+    osc.type='triangle';
+    osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+d);
+    volume.gain.setValueAtTime(.105,t);volume.gain.exponentialRampToValueAtTime(.0001,t+d);
+    osc.connect(volume);volume.connect(ctx.destination);
+    osc.start(t);osc.stop(t+d);
+  }
+  const on=waves.getAttribute('d');
+  function toggle(){
+    muted=!muted;
+    button.setAttribute('aria-label',muted?'開啟音效':'關閉音效');
+    waves.setAttribute('d',muted?'M16 9l6 6m0-6l-6 6':on);
+    if(!muted) {unlock();play('pickup');}
+  }
+  button.onclick=toggle;
+  return {unlock,toggle,play};
+}

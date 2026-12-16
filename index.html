@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#070f1d">
+  <title>SurvivalWorld · 電梯求生</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="game" aria-label="SurvivalWorld 電梯求生">
+    <div id="scene">
+      <canvas id="screen" aria-label="橫向卷軸電梯求生遊戲"></canvas>
+      <button id="hint" hidden></button>
+      <output id="notice" aria-live="polite"></output>
+    </div>
+    <header>
+      <div class="left">
+        <button class="status panel" data-menu="inventory" aria-label="查看角色天賦與倉庫">
+          <canvas id="face" width="64" height="64"></canvas>
+          <span class="stats">
+            <span class="identity"><b id="player"></b><span id="trait"></span></span>
+            <span class="hp"><svg class="heart" viewBox="0 0 11 9"><path fill="currentColor" d="M1 0H4V1H5V2H6V1H7V0H10V1H11V5H10V6H9V7H8V8H7V9H4V8H3V7H2V6H1V5H0V1H1Z"/></svg><span id="life"></span></span>
+            <span class="track"><i id="health"></i></span>
+          </span>
+        </button>
+        <div class="pockets">
+          <span title="隨身罐頭"><svg viewBox="0 0 16 16"><path fill="#e85545" d="M3 2h10v12H3z"/><path fill="#ffcd73" d="M3 6h10v5H3z"/><path fill="#ffefbd" d="M2 1h12v2H2zM2 13h12v2H2zM6 7h4v3H6z"/></svg><b id="food"></b></span>
+          <span title="隨身零件"><svg viewBox="0 0 16 16"><path fill="#68eadc" fill-rule="evenodd" d="M6 0h4v2l2 1 2-1 2 3-2 2v2l2 2-2 3-2-1-2 1v2H6v-2l-2-1-2 1-2-3 2-2V7L0 5l2-3 2 1 2-1zM5 5v6h6V5z"/></svg><b id="gear"></b></span>
+        </div>
+      </div>
+      <div class="floor">
+        <div class="panel location"><span id="number"></span><strong id="place"></strong></div>
+        <div id="clock"></div>
+      </div>
+      <nav>
+        <button data-menu="inventory" class="panel" title="背包與倉庫 (B)" aria-label="背包與倉庫"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg></button>
+        <button id="sound" class="panel" title="音效 (M)" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+        <button data-menu="pause" class="panel" title="暫停與操作說明 (Esc)" aria-label="暫停與操作說明"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></svg></button>
+      </nav>
+    </header>
+    <div id="objective"></div>
+    <div id="storage" role="alert" hidden></div>
+    <div id="bar">
+      <span class="pair"><button data-key="left"><kbd>A</kbd></button><button data-key="right"><kbd>D</kbd></button> 移動</span>
+      <button data-key="jump"><kbd>Space</kbd>跳躍</button>
+      <button data-key="attack"><kbd>J</kbd>攻擊</button>
+      <button data-key="door"><kbd>E</kbd>開關門</button>
+      <button data-key="moveItem"><kbd>F</kbd>搬放</button>
+      <button data-key="eat"><kbd>Q</kbd>補血</button>
+      <button data-key="next"><kbd>R</kbd>換樓</button>
+    </div>
+    <div id="pad">
+      <div class="walk"><button data-key="left" aria-label="向左">◀</button><button data-key="right" aria-label="向右">▶</button></div>
+      <div class="actions">
+        <button data-key="eat">補血</button><button data-key="next">換樓</button><button data-key="door">開門</button>
+        <button data-key="moveItem">搬起</button><button data-key="jump">跳躍</button><button data-key="attack">攻擊</button>
+      </div>
+    </div>
+    <dialog id="modal">
+      <small id="edition"></small>
+      <h1 id="heading"></h1>
+      <div id="content"></div>
+      <button id="upgrade" hidden></button>
+      <footer><button id="secondary"></button><button id="confirm"></button></footer>
+    </dialog>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
