@@ -1,7 +1,7 @@
 import { previewTalent, applyTalent } from './talent-actions.js';
 import { talentPages } from './talent-ui.js';
 import { inside } from './physics.js';
-import { newArrival } from './routes.js';
+import { newArrival, prepareRecreation } from './routes.js';
 import { setupEditor } from './editor.js';
 import { STEP } from './data.js';
 import { start, step, successor } from './game.js';
@@ -41,9 +41,11 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
+  if(page==='recreate' && name==='pause') return display('character');
   if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
 }
 el('confirm').onclick=()=>{
+  if(page==='recreate') return display('character');
   if(page==='arrival') {
     const a=state.hero.career;
     if(newArrival(state,({talent:'birth',job:'job',route:'start'})[a.stage])) {
@@ -58,6 +60,17 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  if(page==='character' && cmd==='recreate') return display('recreate');
+  if(page==='recreate') {
+    if(cmd!=='recreate-confirm' || event.detail>1) return;
+    const next=prepareRecreation(state);
+    if(!next) return display('character','目前無法重新創角，已保留原角色。');
+    if(!save.write(next)) return display('character','存檔失敗，已保留原角色。請檢查儲存空間或其他分頁。');
+    Object.assign(state,next);
+    tick=0;
+    view.sync(state);
+    return display('arrival');
+  }
   if(page==='arrival') {
     if(newArrival(state,cmd)) {persist();panel(state,page);sound.play('pickup');}
     return;
@@ -88,7 +101,10 @@ modal.addEventListener('click',event=>{
   else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 el('secondary').onclick=()=>display(page==='pause'?'inventory':'pause');
-modal.oncancel=e=>{e.preventDefault();if(!state.dead && page!=='arrival') display('');};
+modal.oncancel=e=>{
+  e.preventDefault();
+  if(!state.dead && page!=='arrival') display(page==='recreate'?'character':'');
+};
 el('hint').onclick=()=>controls.tap(el('hint').dataset.action);
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {

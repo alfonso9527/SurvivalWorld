@@ -1,13 +1,29 @@
 import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
-import { BRANCHES, drawJob, equipArt, missionReady, follow, ART } from './careers.js';
+import { BRANCHES, drawJob, equipArt, mission, missionReady, follow, ART } from './careers.js';
+import { newHero } from './data.js';
 import { inside } from './physics.js';
 import { craft, award, xpGain } from './workshop.js';
-import { buildAllowed } from './building.js';
+import { buildAllowed, carryDestination } from './building.js';
 
 // 分支每層暫以經驗代替已停發的點數，介面和結算共用天賦加成。
 const missionXP=1;
 export const missionReward=p=>'經驗 +'+xpGain(p,missionXP);
+
+// 僅建立待寫入的狀態，存檔成功前不更動原角色、家具或本層紀錄。
+export function prepareRecreation(s) {
+  const {hero:p,home:h,floor:f}=s;
+  if(s.dead || s.travel || p.career.stage!=='play' || !Number.isSafeInteger(p.id+1)) return null;
+  const dest=carryDestination(h,p.carry);
+  const home=dest?{...h,[dest]:[...h[dest],p.carry]}:h;
+  const floor={...f,room:-1};
+  // 分支進度跟隨角色。已領獎的樓層維持鎖定，寶箱與試煉也不重生。
+  if(!f.mission.claimed) {
+    floor.mission=mission();
+    floor.rooms=f.rooms.map(r=>r.surveyed?{...r,surveyed:false}:r);
+  }
+  return {...s,home,floor,hero:newHero(p.id+1,Math.random,true)};
+}
 
 export function newArrival(s,command,random=Math.random) {
   const p=s.hero,a=p.career;

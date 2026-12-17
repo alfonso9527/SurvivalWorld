@@ -22,6 +22,13 @@ export function fitsCabin(h,item,skip=-1) {
   return !h.items.some((o,j)=>j!==skip && Math.abs(item.x-o.x)<(GOODS[o.type].w+d.w)/2+2 &&
     r<(o.rise||0)+GOODS[o.type].h && (o.rise||0)<r+d.h);
 }
+// 換人時，家園家具歸位或收納。尚未帶回的樓層物件不會自動入庫。
+export function carryDestination(h,item) {
+  if(!item) return null;
+  if(item.packed || item.crafted) return 'packed';
+  if(item.x>=GATE) return null;
+  return fitsCabin(h,item)?'items':'packed';
+}
 export function buildAllowed(s) {
   return !s.dead && !s.travel && s.floor.room===-1 && s.hero.x<=GATE-12;
 }

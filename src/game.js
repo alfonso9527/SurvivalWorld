@@ -1,6 +1,6 @@
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
-import { DECK, deckLeft, bottom, footDeck, fitsCabin } from './building.js';
+import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination } from './building.js';
 import { beginArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
@@ -121,12 +121,8 @@ function arrive(s, random, emit) {
 function die(s, emit, cause) {
   if(s.dead) return;
   const p=s.hero;
-  // 搬動家園內原有家具時陣亡，將它歸回原位。
-  if(p.carry?.packed || p.carry?.crafted) s.home.packed.push(p.carry);
-  else if(p.carry && p.carry.x<GATE) {
-    if(fitsCabin(s.home,p.carry)) s.home.items.push(p.carry);
-    else s.home.packed.push(p.carry);
-  }
+  const dest=carryDestination(s.home,p.carry);
+  if(dest) s.home[dest].push(p.carry);
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
   p.hp=p.kits=0;p.keep={};

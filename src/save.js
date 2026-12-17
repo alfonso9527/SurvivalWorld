@@ -102,7 +102,7 @@ function valid(s) {
 }
 export function storage(getStore,notify) {
   let old=null,blocked=false,backup=false;
-  function stop(message) { blocked=true;notify(message); }
+  function stop(message) { blocked=true;notify(message);return false; }
   function read() {
     try {
       old=getStore().getItem(KEY);
@@ -120,18 +120,19 @@ export function storage(getStore,notify) {
     return null;
   }
   function write(state) {
-    if(blocked) return;
+    if(blocked) return false;
     try {
       const store=getStore();
       if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
       if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
       const next=JSON.stringify({version:5,state});
-      if(next===old) return;
+      if(next===old) return true;
       if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
       backup=false;
       store.setItem(KEY,next);
       old=next;
-    } catch { stop('無法寫入存檔。本次僅暫存。'); }
+      return true;
+    } catch { return stop('無法寫入存檔。本次僅暫存。'); }
   }
   return {read,write};
 }
