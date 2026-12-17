@@ -1,10 +1,11 @@
+import { rankLife } from './talents.js';
 import { GENES } from './talent-data.js';
 import { upgradeTalents, validTalents } from './talent-state.js';
 import { career, mission, JOBS, ART, known, BRANCHES } from './careers.js';
 import { fitsCabin, widths } from './building.js';
 import { GOODS, LENGTH, BASE, ARMOR, monster } from './data.js';
 import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './regions.js';
-import { RESOURCES, PATHS, EQUIP, DYES } from './workshop.js';
+import { RESOURCES, EQUIP, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
 const KEY='survivalworld:prototype:v1';
@@ -29,7 +30,7 @@ function basic(s) {
 }
 function migrate(s) {
   const f=s.floor;
-  s.hero={...adventure(),...s.hero};
+  s.hero={...adventure(),points:0,paths:[0,0,0,0,0],...s.hero};
   s.home={...baseCamp(),...s.home};
   if(!f.started && !s.travel && !s.dead) trialFloor(f,Math.random,monster,BASE,LENGTH);
   else Object.assign(f,{room:-1,rooms:[],zones:[],end:LENGTH,sites:[],events:[],ev:0,float:0,recalled:false});
@@ -41,6 +42,27 @@ function upgradeRole(s) {
   s.home.decks=[];
   return s;
 }
+// 舊編號僅在升級時轉換一次。保留當時已學會的技能，封存的點數不參與遊戲計算。
+const previousSkills=['wave','heal','frost','ward','pull'];
+const validTraining=t=>count(t?.points) && list(t.paths,count) && t.paths.length===previousSkills.length;
+function archiveTraining(s,version) {
+  const p=s.hero;
+  if(!validTraining(p) || !p.career) return false;
+  const {points,paths}=p;
+  if(version<4 && !upgradeTalents(s,paths[3]*10)) return false;
+  if(!validTalents(p,s.floor)) return false;
+  p.career.learned=previousSkills.filter((k,i)=>paths[i]>0);
+  if(points || paths.some(Boolean)) p.legacyTraining={points,paths};
+  delete p.points;
+  delete p.paths;
+  // 只截斷超出新上限的生命，不重置獻祭代價，也不復活已陣亡角色。
+  if(paths[3]) {
+    const hp=p.hp;
+    rankLife(p);
+    p.hp=Math.min(hp,p.max);
+  }
+  return true;
+}
 function validRole(p,h,f) {
   const a=p.career,m=f.mission;
   const route=i=>count(i) && i<BRANCHES.length;
@@ -51,7 +73,8 @@ function validRole(p,h,f) {
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
   if(!list(h.decks,i=>count(i) && i>0) || h.decks.length>h.tier) return false;
   if(!widths(h).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
-  return h.items.every((o,i)=>fitsCabin(h,o,i))
+  return list(a.learned,k=>JOBS.some(j=>j.skill===k)) && new Set(a.learned).size===a.learned.length
+    && h.items.every((o,i)=>fitsCabin(h,o,i))
     && list(a.slots,k=>Object.hasOwn(ART,k) && known(p,k)) && a.slots.length===2 && a.slots[0]!==a.slots[1]
     && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && Number.isFinite(v) && v>=0)
     && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx))
@@ -64,9 +87,10 @@ function valid(s) {
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
   return validRole(p,h,f) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
-    && [h.tier,h.store,h.serial,p.points,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
+    && [h.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
-    && list(h.packed,furnitureOK) && list(p.paths,count) && p.paths.length===PATHS.length
+    && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
+    && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && Object.keys(EQUIP).every(k=>typeof p.owned?.[k]==='boolean' && typeof p.wear?.[k]==='boolean')
     && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
     && list(f.events,e=>count(e) && e<EVENTS.length)
@@ -84,13 +108,13 @@ export function storage(getStore,notify) {
       old=getStore().getItem(KEY);
       if(old===null) return null;
       const data=JSON.parse(old);
-      if([1,2,3].includes(data.version) && basic(data.state)) {
+      if([1,2,3,4].includes(data.version) && basic(data.state)) {
         backup=data.version;
         if(data.version===1) migrate(data.state);
         if(data.version<3) upgradeRole(data.state);
-        if(upgradeTalents(data.state) && valid(data.state)) return data.state;
+        if(archiveTraining(data.state,data.version) && valid(data.state)) return data.state;
       }
-      if(data.version===4 && valid(data.state)) return data.state;
+      if(data.version===5 && valid(data.state)) return data.state;
       stop('存檔格式不同，已保留原檔。本次僅暫存。');
     } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
     return null;
@@ -101,7 +125,7 @@ export function storage(getStore,notify) {
       const store=getStore();
       if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
       if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
-      const next=JSON.stringify({version:4,state});
+      const next=JSON.stringify({version:5,state});
       if(next===old) return;
       if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
       backup=false;

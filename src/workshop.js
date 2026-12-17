@@ -1,30 +1,26 @@
 import { talentStat } from './talent-data.js';
-import { rankLife } from './talents.js';
 import { ARMOR, GOODS, GATE } from './data.js';
 import { inside, leftEnd } from './physics.js';
 
 export const MATERIALS={food:'罐頭',gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
 export const RESOURCES=Object.keys(MATERIALS);
-export const PATHS=[
-  ['武道','每階攻擊 +1'],['修仙','每階擊倒回復 2 點生命'],['魔法','提高共鳴傷害，前 10 階也擴大範圍'],
-  ['異能','每階生命上限 +10'],['科技','加快移速與充能，最高 12 階'],
-];
 export const EQUIP={coat:'護甲',boots:'風行靴',focus:'共鳴石'};
 export const DYES=['琥珀','薄荷','星紫','櫻紅'];
 export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
-export const attackPower=p=>1+talentStat(p,'hit')+p.paths[0]+Number(p.career.job===0 && p.hp<=p.max/2);
-export const pulseRange=p=>114+Math.min(120,p.paths[2]*12);
-export const pulsePower=p=>3+Number(p.career.job===2)+p.paths[2]+(p.wear.focus?2:0)+talentStat(p,'pulse');
-export const speedOf=p=>182+talentStat(p,'speed')+(p.carry?talentStat(p,'haul'):0)+(p.wear.boots?32:0)+Math.min(60,p.paths[4]*6)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
+export const attackPower=p=>1+talentStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
+export const pulseRange=()=>114;
+export const pulsePower=p=>3+Number(p.career.job===2)+(p.wear.focus?2:0)+talentStat(p,'pulse');
+export const speedOf=p=>182+talentStat(p,'speed')+(p.carry?talentStat(p,'haul'):0)+(p.wear.boots?32:0)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
+export const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 export function award(p,amount) {
-  p.xp+=amount+talentStat(p,'xp');
+  p.xp+=xpGain(p,amount);
   const old=p.rank;
   while(p.xp>=needed(p)) {
     p.xp-=needed(p);
-    p.rank++;p.points++;
+    p.rank++;
   }
   return old!==p.rank;
 }
@@ -118,13 +114,6 @@ export function salvage(s) {
   p.gear+=talentStat(p,'gear');
   if(p.career.job===4) p.gear++;
   deposit(s);
-  return true;
-}
-export function train(p,index) {
-  if(p.points<1 || !Number.isInteger(index) || !PATHS[index] || (index===4 && p.paths[4]>=12)) return false;
-  p.points--;
-  p.paths[index]++;
-  if(index===3) rankLife(p);
   return true;
 }
 export function homeSize(h) { return Math.round((GATE-leftEnd(h)-20)/10); }

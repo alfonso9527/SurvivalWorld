@@ -23,7 +23,7 @@ export function extras() {
   return {wood:0,herb:0,gem:0};
 }
 export function adventure() {
-  return {...extras(),xp:0,rank:1,points:0,paths:[0,0,0,0,0],kits:0,
+  return {...extras(),xp:0,rank:1,kits:0,
     wear:{coat:false,boots:false,focus:false},owned:{coat:false,boots:false,focus:false},
     color:0,skill:0,pulse:0,keep:{}};
 }

@@ -12,7 +12,7 @@ export function talentNotice(p,text) {
   return text;
 }
 export function rankLife(p) {
-  const now=Math.max(1,p.talent.baseLife+p.paths[3]*10+talentStat(p,'life')-p.talent.debt);
+  const now=Math.max(1,p.talent.baseLife+talentStat(p,'life')-p.talent.debt);
   // 新增生命時補上差額，失去加成時只截斷上限。
   p.hp=Math.min(now,p.hp+Math.max(0,now-p.max));
   p.max=now;

@@ -8,12 +8,12 @@ import { inside } from './physics.js';
 import { EVENTS, DISTRICTS } from './regions.js';
 import { frontier, collapseTime, recall, recallReason } from './expedition.js';
 import {
-  MATERIALS, RESOURCES, RECIPES, PATHS, DYES, EQUIP, needed, transfer, craft, quote, pack, unpack, salvage, train,
+  MATERIALS, RESOURCES, RECIPES, DYES, EQUIP, needed, transfer, craft, quote, pack, unpack, salvage,
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
 const tabs={inventory:'背包',home:'電梯',craft:'工坊',character:'角色',talents:'天賦',arts:'技能',routes:'分支',map:'地圖'};
-const titles={review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能替換',routes:'職業與玩法分支',inventory:'背包與永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色與進化',map:'樓層路線',pause:'已暫停'};
+const titles={review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能替換',routes:'職業與玩法分支',inventory:'背包與永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色與裝備',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
@@ -68,8 +68,6 @@ function workshop(s) {
 function character(p) {
   return '<div class="quick">'+action('tab-routes',JOBS[p.career.job].name+' · 玩法分支')+action('tab-arts','替換技能')+'</div>'+row('倖存者 '+p.id+'　·　Lv.'+p.rank,'經驗 '+p.xp+' / '+needed(p))+meter(p.xp,needed(p))+
     row('擊倒 '+p.kills+' 隻','普攻 '+attackPower(p)+'　共鳴 '+pulsePower(p))+
-    sectionTitle('進化　·　剩餘 '+p.points+' 點')+
-    PATHS.map(([name,desc],i)=>entry(name+' '+p.paths[i],desc+'<em>首階解鎖 '+JOBS[i].name+' 的技能</em>',action('path-'+i,i===4 && p.paths[i]>=12?'已升滿':'＋ 1',!p.points || (i===4 && p.paths[i]>=12)))).join('')+
     sectionTitle('裝備與外觀')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>'+
     Object.keys(EQUIP).map(k=>row(EQUIP[k],action('wear-'+k,!p.owned[k]?'待製作':p.wear[k]?'卸下':'穿戴',!p.owned[k]))).join('')+
     sectionTitle('目前天賦')+action('tab-talents','管理天賦與進化')+talentCards(p);
@@ -134,7 +132,6 @@ export function menuCommand(s,cmd) {
   const [task,k]=cmd.split('-'),p=s.hero;
   if(task==='make' && craft(s,k)) return RECIPES[k][0]+(GOODS[k]?'已完成，回遊戲按 F 放下':EQUIP[k]?'已穿戴':'完成');
   if((task==='in'||task==='out') && transfer(s,k,task==='out')) return (task==='out'?'已取出':'已存入')+MATERIALS[k]+' × 1';
-  if(task==='path' && train(p,Number(k))) return PATHS[k][0]+'提升至 '+p.paths[k]+' 階';
   if(task==='dye' && DYES[k]) {p.color=Number(k);return '換上'+DYES[k]+'色';}
   if(task==='wear' && Object.hasOwn(EQUIP,k) && p.owned[k]) {
     p.wear[k]=!p.wear[k];

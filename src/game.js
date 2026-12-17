@@ -163,7 +163,7 @@ function strike(s,emit,art=null) {
   for(const m of f.enemies) {
     if(!inFront(m) || Math.abs(p.y-m.y)>(pulse?110:m.big?53:39)) continue;
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
-    const damage=art==='frost'?2+p.paths[2]:pulse?pulsePower(p):attackPower(p)*(art==='wave'?3:1);
+    const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(art==='wave'?3:1);
     m.hp-=damage+(p.career.branch===0 && m.big?2:0);
     if(art==='frost') m.ice=2;
     m.hurt=.16;
@@ -174,8 +174,8 @@ function strike(s,emit,art=null) {
     emit('hit','',m.x,m.y-19);
     if(m.hp<=0) {
       p.kills++;progressMission(s,0,emit);
-      p.hp=Math.min(p.max,p.hp+2*p.paths[1]+talentStat(p,'drain'));
-      if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','升階！可在角色頁分配能力');
+      p.hp=Math.min(p.max,p.hp+talentStat(p,'drain'));
+      if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色升至 Lv.'+p.rank);
       if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
       f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
       emit('break','',m.x,m.y-22);

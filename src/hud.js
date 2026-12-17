@@ -58,7 +58,6 @@ function goal(s) {
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
   if(inside(p) && !s.home.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
-  if(p.points && inside(p)) return '點頭像分配 '+p.points+' 點進化點數';
   if(inside(p) && s.home.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
   if(inside(p) && f.started && !f.open) return '可重新開門，或換樓離開';
   if(inside(p) && f.banked) return '物資已入庫  ·  關門後可換樓';
@@ -79,7 +78,7 @@ export function hud() {
     if(color!==p.color) {color=p.color;avatar(el('face').getContext('2d'),color);}
     const job=JOBS[p.career.job];
     const names=p.career.slots.map(k=>remaining(p,k)?Math.ceil(remaining(p,k))+'秒':ART[k].name);
-    put('player','Lv.'+p.rank+' · '+(p.points?'可進化':job?.name||'倖存者'));
+    put('player','Lv.'+p.rank+' · '+(job?.name||'倖存者'));
     put('tier','Lv.'+(s.home.tier+1));
     put('skill',names[0]);put('second',names[1]);
     el('track').style.left=Math.max(0,100*(p.x-GATE)/(f.end-GATE))+'%';

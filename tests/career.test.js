@@ -6,7 +6,7 @@ import { JOBS, ART, equipArt, known, missionReady, remaining } from '../src/care
 import { newArrival, routeAction } from '../src/routes.js';
 import { arrange, putAway, widths, reshape, DECK, layouts } from '../src/building.js';
 import { storage } from '../src/save.js';
-import { craft, train } from '../src/workshop.js';
+import { craft } from '../src/workshop.js';
 import { menuCommand } from '../src/menus.js';
 
 const rng=()=>.31;
@@ -40,7 +40,7 @@ test('新存檔先抽出生天賦再抽職業，重載、連點不能重抽，�
   assert.equal(s.hero.career.branch,1);
 });
 test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫、家具與角色進度',()=>{
-  const s=start(rng);s.hero.skill=3.25;s.hero.paths[3]=2;s.home.tier=2;
+  const s=start(rng);s.hero.skill=3.25;s.hero.paths=[0,0,0,2,0];s.hero.points=1;s.hero.max+=20;s.home.tier=2;
   s.home.items=[{type:'bench',x:-230,id:'桌'}];s.home.gear=33;s.hero.hp=43;
   delete s.home.decks;delete s.hero.career;delete s.floor.mission;
   const raw=JSON.stringify({version:2,state:s}),key='survivalworld:prototype:v1';
@@ -48,20 +48,20 @@ test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job',rng));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,4);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,5);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.home.items,s.home.items);assert.deepEqual(widths(after.home),[3]);
 });
-test('五職業皆能直接使用專屬技能，其他技能須透過進化習得，替換保留獨立冷卻',()=>{
+test('五種職業只能替換通用及已學會的技能，換欄保留各自冷卻',()=>{
   for(let i=0;i<JOBS.length;i++) {
     const s=create(i),p=s.hero,key=JOBS[i].skill;
     assert.deepEqual(p.career.slots,['echo',key]);assert.ok(known(p,key));
     const other=(i+1)%5,k=JOBS[other].skill;
-    assert.ok(!equipArt(p,0,k));p.points=1;assert.ok(train(p,other));assert.ok(known(p,k));
+    assert.ok(!equipArt(p,0,k));assert.ok(!known(p,k));assert.equal(menuCommand(s,'path-'+other),'');
     p.hp=20;run(s,{second:true});assert.equal(remaining(p,key),ART[key].seconds);
     assert.ok(menuCommand(s,'equip-0-'+key));assert.deepEqual(p.career.slots,[key,'echo']);
-    assert.ok(equipArt(p,0,k));assert.ok(equipArt(p,0,key));
+    assert.ok(equipArt(p,0,'sprint'));assert.ok(equipArt(p,0,key));
     run(s,{skill:true});assert.ok(remaining(p,key)<ART[key].seconds);record(s);
   }
 });
@@ -130,7 +130,7 @@ test('所有合法艙房排列都守恆，拒絕憑空增加空間、跨門編�
   const s=create();s.home.tier=5;
   for(const plan of layouts(6)) {assert.ok(reshape(s,plan));assert.deepEqual(widths(s.home),plan);}
   assert.ok(!reshape(s,[7]));assert.ok(!reshape(s,[1,5]));s.hero.x=500;assert.ok(!reshape(s,[6]));
-  s.hero.career.slots=['echo','echo'];const raw=JSON.stringify({version:4,state:s});
+  s.hero.career.slots=['echo','echo'];const raw=JSON.stringify({version:5,state:s});
   let writes=0,warnings=0;const db=storage(()=>({getItem:()=>raw,setItem:()=>writes++}),()=>warnings++);
   assert.equal(db.read(),null);db.write(create());assert.equal(writes,0);assert.equal(warnings,1);
 });

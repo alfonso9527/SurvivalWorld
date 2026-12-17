@@ -1,7 +1,7 @@
 import { talentCards } from './talent-ui.js';
 import { JOBS, BRANCHES, ART, known, remaining, recharge, missionReady } from './careers.js';
 import { inside } from './physics.js';
-import { PATHS } from './workshop.js';
+import { missionReward } from './routes.js';
 
 function identity(p) {
   const job=JOBS[p.career.job],spec=ART[job.skill];
@@ -32,9 +32,9 @@ export function arrivalPage(s) {
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];
   const first=!a.earned.includes(a.branch),ready=missionReady(s);
-  const label=m.claimed?'本層已領取':!ready?'進行中':!inside(p)?'回電梯領取':first?'抽取成長天賦':'領取進化點';
+  const label=m.claimed?'本層已領取':!ready?'進行中':!inside(p)?'回電梯領取':first?'抽取成長天賦':'領取經驗';
   return identity(p)+'<h2>玩法分支　·　'+(inside(p)?'可更換':'回電梯可更換')+'</h2>'+choices(s,false)+
-    '<div class="entry"><div><b>'+b.goal+'　'+m.counts[a.branch]+' / '+b.quota+'</b><span>本層獎勵　進化點 +1'+
+    '<div class="entry"><div><b>'+b.goal+'　'+m.counts[a.branch]+' / '+b.quota+'</b><span>本層獎勵　'+missionReward(p)+
     (first?'、成長天賦 × 1':'')+'</span></div><button class="do" data-act="reward"'+
     (ready && inside(p)?'':' disabled')+'>'+label+'</button></div>'+
     '<p>只累計目前分支的目標。每層可領一次，首次完成各分支可額外抽天賦。換樓前記得領取。</p>'+
@@ -44,13 +44,13 @@ export function artsPage(p) {
   const a=p.career;
   return '<div class="loadout">'+a.slots.map((key,i)=>'<b style="--glint:'+ART[key].color+'"><kbd>'+
     'KL'[i]+'</kbd>'+ART[key].name+'</b>').join('')+'</div>'+
-    '<p>點技能旁的 K 或 L 裝備。已上場的技能會互換位置，冷卻照常保留。五系各投入 1 點可學會對應技能。</p>'+
-    Object.entries(ART).map(([key,spec])=>{
-      const index=JOBS.findIndex(j=>j.skill===key),sec=Math.ceil(remaining(p,key));
+    '<p>點技能旁的 K 或 L 裝備。已上場的技能會互換位置，冷卻照常保留。此處只列出已習得的技能。</p>'+
+    Object.entries(ART).filter(([key])=>known(p,key)).map(([key,spec])=>{
+      const sec=Math.ceil(remaining(p,key));
       const buttons=['K','L'].map((c,n)=>'<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+
         (a.slots[n]===key?' disabled':'')+'>'+c+(a.slots[n]===key?' ✓':'')+'</button>').join('');
       return '<div class="entry art"><div><b style="color:'+spec.color+'">'+spec.name+'</b>　'+
         (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+spec.desc+'</span></div>'+
-        (known(p,key)?'<div class="quick">'+buttons+'</div>':'<button class="do" data-act="tab-character">'+PATHS[index][0]+' 1 階</button>')+'</div>';
+        '<div class="quick">'+buttons+'</div></div>';
     }).join('');
 }

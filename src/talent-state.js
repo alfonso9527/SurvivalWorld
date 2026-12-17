@@ -6,7 +6,7 @@ export function talentEvents() {
 }
 
 // 既有編號對應的是當時已獲得的確切階級。只抄錄結果，不能重抽或重發。
-export function upgradeTalents(s) {
+export function upgradeTalents(s,previousLifeBonus) {
   const p=s.hero;
   if(p.traits.some(i=>i>=14)) return false;
   const t=p.talent=talentState();
@@ -14,7 +14,7 @@ export function upgradeTalents(s) {
     t.grades[i]=GENES[i].min;
     if(GENES[i].extra) t.used.push(i);
   }
-  t.baseLife=p.max-p.paths[3]*10-talentStat(p,'life');
+  t.baseLife=p.max-previousLifeBonus-talentStat(p,'life');
   s.floor.gifts=talentEvents();
   if(p.traits.length) {
     talentNotice(p,'已沿用原有天賦及階級，未重新抽取');

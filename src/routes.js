@@ -2,8 +2,12 @@ import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
 import { BRANCHES, drawJob, equipArt, missionReady, follow, ART } from './careers.js';
 import { inside } from './physics.js';
-import { craft } from './workshop.js';
+import { craft, award, xpGain } from './workshop.js';
 import { buildAllowed } from './building.js';
+
+// 分支每層暫以經驗代替已停發的點數，介面和結算共用天賦加成。
+const missionXP=1;
+export const missionReward=p=>'經驗 +'+xpGain(p,missionXP);
 
 export function newArrival(s,command,random=Math.random) {
   const p=s.hero,a=p.career;
@@ -26,13 +30,13 @@ export function routeAction(s,cmd,random=Math.random) {
   if(task==='route' && follow(p,Number(id))) return '目前路線為'+BRANCHES[a.branch].name;
   if(cmd==='reward' && missionReady(s)) {
     m.claimed=true;
-    p.points++;
+    const message=missionReward(p)+(award(p,missionXP)?'　升至 Lv.'+p.rank:'');
     if(!a.earned.includes(a.branch)) {
       a.earned.push(a.branch);
       const ids=drawTalents(p,1,'分支首獎',random);
-      return '進化點 +1　'+(ids.length?'抽中 '+ids.map(i=>heldLabel(p,i)).join('、'):'已集齊可抽天賦');
+      return message+'　'+(ids.length?'抽中 '+ids.map(i=>heldLabel(p,i)).join('、'):'已集齊可抽天賦');
     }
-    return '獲得 1 點進化點';
+    return message;
   }
   if(cmd==='upper' && buildAllowed(s) && craft(s,'tier')) {
     s.home.decks.push(1);

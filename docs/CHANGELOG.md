@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-17 | v0.4.2 | 由 [f750f30](https://github.com/alfonso9527/SurvivalWorld/commit/f750f3038d20ede0c900b1833b331d83c0d6d2c0) 接續，提交「暫時移除 v0.4.2 五大力量體系並保留舊角色技能」。停用加點、加成及跨職解鎖，保留五職、天賦進化與已學技能。分支常規獎勵暫改為經驗。快照第 5 版封存舊投入與點數。 | 63 項測試、語法、單檔建置、三種畫布操作及 256 份舊快照遷移通過。部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-17 | v0.4.1 | 由 [a696d8e](https://github.com/alfonso9527/SurvivalWorld/commit/a696d8ed353dd2617753f2c8a67a1380131f4111) 接續，提交「修正 v0.4.1 角色移動抽動與鏡頭不同步」。同步角色與鏡頭繪製、按實際位移播放步伐並對齊風行靴。沿用既有移速、碰撞和存檔。 | 59 項測試、語法、單檔建置及三種畫布操作模擬通過。等速跟隨時的水平擺動由 3～4 畫素降至 0。推送後部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-17 | v0.4.0 | 由 [73a1b71](https://github.com/alfonso9527/SurvivalWorld/commit/73a1b7194cf6540bd6281e66a31649d376a29af7) 接續，提交「實作 v0.4.0 天賦連鎖抽取、進化試煉、融合與永久變異」。試玩共 27 種天賦，新增每日與獻祭抽取、結晶、進化卡、診所試煉、融合、變異及系統通知。快照升為第 4 版，保留原天賦階級與家園。 | 53 項測試、語法、單檔建置、三種畫布模擬、256 份舊版快照遷移及 8,960 輪存讀通過。推送後部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-17 | v0.3.0 | 由 [35148ff](https://github.com/alfonso9527/SurvivalWorld/commit/35148ff0a9bd082723044184c2780d8f56757538) 接續，提交「實作 v0.3.0 天賦與職業抽獎、技能替換、玩法分支及多層自由建造」。新增可操作創角、五職、七技能、分支獎勵、加蓋、重排與家具拖曳。快照升為第 3 版，保留舊角色與家園。 | 40 項測試、語法、單檔建置、三種畫布及兩種建造預覽寬度模擬通過。推送後部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

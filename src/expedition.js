@@ -63,7 +63,7 @@ export function interact(s,o,emit) {
     emit('bank',vault?'守衛寶庫 · 零件 +6　晶石 +4　木材 +2':'零件 +2　晶石 +1　木材 +2');
   }
   o.done=true;
-  if(award(p,2)) emit('bank','升階！可在角色頁分配能力');
+  if(award(p,2)) emit('bank','角色升至 Lv.'+p.rank);
   if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',emit);
 }
 export function recallReason(s) {

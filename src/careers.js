@@ -1,5 +1,5 @@
 import { talentStat } from './talent-data.js';
-// 各職業的順序與五系進化欄位相同。名稱、效果、冷卻和分支皆為試玩資料。
+// 名稱、效果、冷卻和分支皆為試玩資料。
 export const JOBS=[
   {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
   {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
@@ -8,11 +8,11 @@ export const JOBS=[
   {name:'機巧師',skill:'pull',passive:'拆解家具多得 1 個零件',mark:'機'},
 ];
 export const ART={
-  echo:{name:'共鳴',desc:'震退周圍敵人，傷害與範圍受魔法影響',seconds:7,color:'#68edff'},
+  echo:{name:'共鳴',desc:'對周圍敵人造成傷害並擊退',seconds:7,color:'#68edff'},
   sprint:{name:'疾行',desc:'4 秒內提高移速，可在搬運時使用',seconds:10,color:'#ffdc75'},
   wave:{name:'破空',desc:'對前方敵人造成三倍普攻傷害',seconds:5,color:'#ff9263'},
-  heal:{name:'回春',desc:'回復 30 點生命，每階修仙再增加 4 點',seconds:15,color:'#86ffad'},
-  frost:{name:'霜環',desc:'凍結周圍敵人 2 秒並造成魔法傷害',seconds:9,color:'#94c5ff'},
+  heal:{name:'回春',desc:'回復 30 點生命',seconds:15,color:'#86ffad'},
+  frost:{name:'霜環',desc:'凍結周圍敵人 2 秒並造成範圍傷害',seconds:9,color:'#94c5ff'},
   ward:{name:'守界',desc:'4 秒內抵擋怪物傷害，無法抵擋崩塌',seconds:12,color:'#cc9bff'},
   pull:{name:'磁引',desc:'收取周圍未被牆壁阻隔的物資',seconds:6,color:'#ffce67'},
 };
@@ -22,7 +22,7 @@ export const BRANCHES=[
   {name:'營造',goal:'拆除 2 道路障',perk:'拆路障傷害 +1，搬運不再減速',quota:2},
 ];
 export function career(stage='job') {
-  return {stage,job:null,branch:null,slots:['echo','sprint'],timers:{},ward:0,sprint:0,
+  return {stage,job:null,branch:null,slots:['echo','sprint'],learned:[],timers:{},ward:0,sprint:0,
     fx:'',flash:0,earned:[],bonus:[]};
 }
 export function mission() { return {counts:[0,0,0],claimed:false}; }
@@ -43,7 +43,7 @@ export function follow(p,index) {
 export function known(p,k) {
   if(k==='echo'||k==='sprint') return true;
   const i=JOBS.findIndex(j=>j.skill===k);
-  return i>=0 && (i===p.career.job || p.paths[i]>0);
+  return i>=0 && (i===p.career.job || p.career.learned.includes(k));
 }
 export function equipArt(p,slot,k) {
   if(![0,1].includes(slot) || !known(p,k)) return false;
@@ -54,7 +54,7 @@ export function equipArt(p,slot,k) {
   return true;
 }
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
-export const recharge=(p,k)=>k==='echo'?Math.max(2,ART.echo.seconds-p.paths[4]*.45-talentStat(p,'haste')):ART[k].seconds;
+export const recharge=(p,k)=>k==='echo'?Math.max(2,ART.echo.seconds-talentStat(p,'haste')):ART[k].seconds;
 export function advanceArts(p,dt) {
   const a=p.career;
   for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
@@ -68,7 +68,7 @@ export function beginArt(p,slot,emit) {
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='echo') p.skill=recharge(p,key);
   else a.timers[key]=recharge(p,key);
-  if(key==='heal') p.hp=Math.min(p.max,p.hp+30+4*p.paths[1]);
+  if(key==='heal') p.hp=Math.min(p.max,p.hp+30);
   if(key==='ward' || key==='sprint') a[key]=4;
   a.fx=key;a.flash=.42;
   emit('place',spec.name);

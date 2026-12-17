@@ -5,7 +5,7 @@ import { STEP, LENGTH, GATE, BASE, newHero, monster } from '../src/data.js';
 import { start, step, successor, edge, placement } from '../src/game.js';
 import { area, adventure, baseCamp } from '../src/regions.js';
 import { portal, recall } from '../src/expedition.js';
-import { craft, transfer, stored, train, award, pack, unpack, salvage } from '../src/workshop.js';
+import { craft, transfer, stored, award, pack, unpack, salvage } from '../src/workshop.js';
 import { storage } from '../src/save.js';
 import { menuCommand } from '../src/menus.js';
 
@@ -104,12 +104,12 @@ test('維修師與星狐只招募一次，永久繼承，角色能力不繼承',
   s.floor.room=1;s.hero.x=area(s.floor).left+100;
   run(s,{door:true});assert.ok(!s.home.pet);s.hero.food=2;
   run(s,{door:true},2);assert.ok(s.home.pet);assert.equal(s.hero.food,1);
-  s.hero.paths[0]=3;s.hero.kits=3;s.floor.elapsed=299;run(s);
+  s.hero.career.learned=['frost'];s.hero.kits=3;s.floor.elapsed=299;run(s);
   assert.ok(s.dead);successor(s,rng);assert.ok(s.home.crew && s.home.pet);
-  assert.equal(s.hero.paths[0]+s.hero.kits,0);
+  assert.deepEqual(s.hero.career.learned,[]);assert.equal(s.hero.kits,0);
   s.home.door=40;run(s,{next:true});run(s,{},85);assert.equal(s.home.door,65);
 });
-test('共鳴受牆壁與充能限制，角色可分配進化點、製作與穿脫裝備',()=>{
+test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',()=>{
   const s=fresh(),p=s.hero,h=s.home;
   Object.assign(h,{wood:5,gear:12,gem:1,herb:1});
   assert.ok(!craft(s,'coat'));place(s,'bench',50);
@@ -120,16 +120,16 @@ test('共鳴受牆壁與充能限制，角色可分配進化點、製作與穿�
   assert.equal(s.floor.enemies[0].hp,3);
   open(s);run(s,{skill:true});assert.equal(s.floor.enemies.length,1);
   p.skill=0;run(s,{skill:true});assert.equal(s.floor.enemies.length,0);assert.ok(p.kills);
-  assert.equal(train(p,3),false);award(p,50);
-  const hp=p.max;
-  for(let i=0;i<5;i++) assert.ok(train(p,i));
-  assert.equal(p.max,hp+10);assert.equal(p.hp,p.max);
+  const hp=p.max,level=p.rank;
+  assert.ok(award(p,50));assert.ok(p.rank>level);
+  assert.equal(menuCommand(s,'path-3'),'');assert.ok(!('points' in p) && !('paths' in p));
+  assert.equal(p.max,hp);assert.equal(p.hp,p.max);
 });
 test('守衛未倒不能開寶庫，擊破後只領一次',()=>{
   const s=fresh();open(s);
   const a=s.floor.sites.at(-1);s.hero.x=a.x;run(s,{door:true});
   assert.ok(!a.done);const boss=s.floor.enemies.find(m=>m.kind==='king');
-  s.hero.x=boss.x-40;s.hero.paths[2]=30;run(s,{skill:true});
+  s.hero.x=boss.x-40;boss.hp=3;run(s,{skill:true});assert.equal(boss.hp,0);
   s.hero.x=a.x;run(s,{door:true});assert.ok(a.done);
   const n=s.hero.gear;run(s,{door:true});assert.equal(s.hero.gear,n);
 });

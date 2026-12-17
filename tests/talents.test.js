@@ -11,7 +11,7 @@ import {
 } from '../src/talents.js';
 import { previewTalent, applyTalent } from '../src/talent-actions.js';
 import { hazardPlan, joinTrial } from '../src/talent-events.js';
-import { attackPower, speedOf, train, pulsePower } from '../src/workshop.js';
+import { attackPower, speedOf, pulsePower } from '../src/workshop.js';
 import { talentPage } from '../src/talent-ui.js';
 
 const rng=()=>.3;
@@ -122,12 +122,12 @@ test('融合僅消耗材料，符合配方會提示，結果保底、取最高�
   const duplicate=sample([0,1,16]);assert.equal(fuseGenes(duplicate.hero,0,1,16),'');
   reload(high);
 });
-test('同一顆天賦升階後合成，舊效果移除，生命上限及進化點無重複結算',()=>{
+test('同一顆天賦升階後合成，舊效果移除，生命上限隨天賦重新計算',()=>{
   const s=sample([2,7]),p=s.hero;
-  assert.equal(p.max,125);p.points=1;train(p,3);assert.equal(p.max,135);
-  p.talent.cards=1;issue(s,'cards-2');assert.equal(p.max,143);
+  assert.equal(p.max,125);
+  p.talent.cards=1;issue(s,'cards-2');assert.equal(p.max,133);
   p.career.bonus.push(2);issue(s,'fuse-7-2-16');
-  assert.equal(p.max,110);assert.equal(p.hp,110);assert.equal(talentStat(p,'wood'),0);
+  assert.equal(p.max,100);assert.equal(p.hp,100);assert.equal(talentStat(p,'wood'),0);
   assert.deepEqual(p.career.bonus,[16]);reload(s);
 });
 test('持續型 SSS 依台灣日期限領，獻祭向上取整且保留上限債務，抽池不足不扣',()=>{
@@ -171,7 +171,7 @@ test('奇數樓活動報名與實際戰鬥，兩個守衛同一擊倒下只發�
   issue(s,'join');assert.equal(joinTrial(s),'');p.x=900;
   step(s,{door:true},STEP);assert.equal(s.floor.room,0);
   const r=s.floor.rooms[0];assert.equal(r.enemies.filter(m=>m.trial).length,2);
-  p.paths[2]=20;
+  for(const m of r.enemies.filter(o=>o.trial)) {m.x=p.x+Math.sign(m.x-p.x)*90;m.hp=3;}
   step(s,{skill:true},STEP);assert.equal(r.enemies.filter(m=>m.trial).length,0);
   assert.equal(s.floor.gifts.trial,'done');assert.equal(p.talent.passes,1);
   const after=reload(s);after.floor=floorState(2,rng);after.hero.x=140;
@@ -191,6 +191,7 @@ test('分支首獎走同一權重池，允許連鎖且換樓不再重領，寶�
 test('第 3 版遷移保留出生及成長天賦、舊職業、家具、角色及快照，重讀不會重抽',()=>{
   const s=sample([6,2,7,8]),p=s.hero;p.career.bonus=[8];p.hp=57;
   s.home.tier=1;s.home.decks=[1];s.home.items=[{id:'桌',x:100,rise:170,type:'bench'}];
+  p.paths=[0,0,0,0,0];p.points=0;
   delete p.talent;delete s.floor.gifts;
   const value=JSON.stringify({version:3,state:s});
   const {db,map,warnings}=database(value);
@@ -203,9 +204,68 @@ test('第 3 版遷移保留出生及成長天賦、舊職業、家具、角色�
 test('偽造等級、重複天賦、缺少一次性紀錄會保留原始快照，通知文字會跳脫',()=>{
   for(const mutate of [p=>p.traits.push(6),p=>p.talent.used=[],p=>p.talent.grades[6]=1,p=>p.talent.cards=-1]) {
     const s=sample([6,2]);mutate(s.hero);
-    const raw=JSON.stringify({version:4,state:s}),{db,map,warnings}=database(raw);
+    const raw=JSON.stringify({version:5,state:s}),{db,map,warnings}=database(raw);
     assert.equal(db.read(),null);db.write(sample());assert.equal(map.get(key),raw);assert.equal(warnings.length,1);
   }
   const s=sample();s.hero.talent.log.push('<測試>');
   assert.ok(talentPage(s,'journal',v=>v.replaceAll('<','&lt;')).includes('&lt;測試'));
+});
+
+test('第 4 版封存舊點數，保留已學技能、裝備欄、冷卻、備份與生命獻祭',()=>{
+  const s=sample([2,15]),p=s.hero;
+  p.points=7;p.paths=[3,2,5,4,6];
+  delete p.career.learned;
+  p.career.slots=['heal','frost'];p.career.timers={heal:3.5,frost:.75};
+  p.talent.debt=31;p.max=p.hp=134;
+  const raw=JSON.stringify({version:4,state:s});
+  const {db,map,warnings}=database(raw),restored=db.read(),q=restored.hero;
+  assert.equal(q.max,94);assert.equal(q.hp,94);assert.equal(q.talent.debt,31);
+  assert.deepEqual(q.legacyTraining,{paths:p.paths,points:7});
+  assert.ok(!('paths' in q) && !('points' in q));
+  assert.deepEqual(q.career.learned,['wave','heal','frost','ward','pull']);
+  assert.deepEqual(q.career.slots,p.career.slots);assert.deepEqual(q.career.timers,p.career.timers);
+  assert.equal(attackPower(q),1);assert.equal(speedOf(q),182);assert.equal(pulsePower(q),3);
+  assert.equal(map.get(key),raw);db.write(restored);
+  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,5);
+  assert.deepEqual(db.read(),restored);assert.deepEqual(warnings,[]);
+  assert.ok(routeAction(restored,'equip-0-ward'));assert.ok(routeAction(restored,'equip-0-heal'));
+  q.career.timers.heal=0;q.hp=15;
+  step(restored,{skill:true},STEP);assert.equal(q.hp,45);
+  q.talent.cards=1;issue(restored,'cards-2');assert.equal(q.max,102);
+  assert.deepEqual(q.legacyTraining,{paths:p.paths,points:7});
+  restored.dead='測試';successor(restored,rng);
+  assert.equal(restored.hero.legacyTraining,undefined);assert.deepEqual(restored.hero.career.learned,[]);
+});
+
+test('舊版高額獻祭保留至少一點生命上限，受傷及陣亡者不被補血',()=>{
+  for(const [hp,debt,max,expected] of [[12,129,11,1],[29,10,130,29],[0,10,130,0]]) {
+    const s=sample([15]),p=s.hero;
+    p.talent.debt=debt;p.points=0;p.paths=[0,0,0,4,0];p.hp=hp;p.max=max;
+    if(!hp) s.dead='測試';
+    const {db}=database(JSON.stringify({version:4,state:s}));
+    const after=db.read();assert.equal(after.hero.hp,expected);
+    assert.equal(after.hero.max,Math.max(1,100-debt));assert.equal(after.dead,s.dead);reload(after);
+  }
+});
+
+test('分支獎勵暫給經驗，沿用天賦加成，升級不發點，換樓不得重抽首獎',()=>{
+  const s=sample([9]),p=s.hero;
+  s.floor.mission.counts[0]=3;
+  assert.match(routeAction(s,'reward',()=>0),/經驗 \+2.*抽中/);
+  assert.equal(p.xp,2);assert.equal(p.traits.length,2);
+  assert.equal(routeAction(s,'reward'),'');assert.equal(p.xp,2);
+  s.floor=floorState(2,rng);s.floor.mission.counts[0]=3;
+  assert.match(routeAction(s,'reward'),/經驗 \+2.*Lv.2/);
+  assert.equal(p.rank,2);assert.equal(p.xp,0);assert.equal(p.traits.length,2);
+  assert.ok(!('points' in p) && !('paths' in p));reload(s);
+});
+
+test('拒絕破損的舊投入紀錄和不存在的已學技能，原檔保持不變',()=>{
+  for(const version of [4,5]) {
+    const s=sample([4]);
+    if(version===4) {s.hero.points=3;s.hero.paths=[1,-1,2,4,1];}
+    else s.hero.career.learned=['invalid'];
+    const raw=JSON.stringify({version,state:s}),{db,map,warnings}=database(raw);
+    assert.equal(db.read(),null);db.write(sample());assert.equal(map.get(key),raw);assert.equal(warnings.length,1);
+  }
 });
