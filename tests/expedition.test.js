@@ -1,3 +1,4 @@
+import { GENES } from '../src/talent-data.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STEP, LENGTH, GATE, BASE, newHero, monster } from '../src/data.js';
@@ -141,16 +142,20 @@ test('定期事件、外圍崩塌、舊入口崩塌的邊界與死亡',()=>{
   f.elapsed=f.limit-45;assert.equal(edge(f),LENGTH);
   f.room=2;s.hero.x=area(f).center;run(s);assert.ok(s.dead);
 });
-test('初始天賦涵蓋十四種，額外天賦不重複或遞迴',()=>{
-  const found=new Set();
-  for(let i=0;i<7;i++) for(const side of [.25,.75]) {
-    const rolls=[(i+.1)/7,side];
-    const p=newHero(1,()=>rolls.shift()??.2);
-    found.add(p.traits[0]);assert.equal(new Set(p.traits).size,p.traits.length);
-    assert.equal(p.traits.length,i===6?(side<.5?4:3):1);
-    assert.ok(!p.traits.slice(1).some(t=>t===6||t===13));
+test('出生抽取涵蓋所有普通池天賦，連鎖不重複且不會抽中融合或變異限定',()=>{
+  const pool=GENES.filter(g=>g.weight);
+  assert.equal(pool.length,16);
+  const total=pool.reduce((n,g)=>n+g.weight,0);
+  let offset=0;
+  for(const g of pool) {
+    const rolls=[(offset+g.weight/2)/total,0];
+    const p=newHero(1,()=>rolls.shift()??0);
+    assert.equal(p.traits[0],g.id);assert.equal(p.talent.grades[g.id],g.min);
+    assert.equal(new Set(p.traits).size,p.traits.length);
+    assert.equal(p.traits.length,1+g.extra);
+    assert.ok(p.traits.every(i=>GENES[i].weight>0));
+    offset+=g.weight;
   }
-  assert.equal(found.size,14);
 });
 test('舊版進行中存檔先備份，保留角色、家具、倉庫、倒數，下一層展開地圖',()=>{
   const {map,db,alerts}=io(),s=fresh();open(s);

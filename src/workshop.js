@@ -1,3 +1,5 @@
+import { talentStat } from './talent-data.js';
+import { rankLife } from './talents.js';
 import { ARMOR, GOODS, GATE } from './data.js';
 import { inside, leftEnd } from './physics.js';
 
@@ -13,12 +15,12 @@ export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
-export const attackPower=p=>1+Number(p.traits.includes(4))+p.paths[0]+Number(p.career.job===0 && p.hp<=p.max/2);
+export const attackPower=p=>1+talentStat(p,'hit')+p.paths[0]+Number(p.career.job===0 && p.hp<=p.max/2);
 export const pulseRange=p=>114+Math.min(120,p.paths[2]*12);
-export const pulsePower=p=>3+Number(p.career.job===2)+p.paths[2]+(p.wear.focus?2:0)+(p.traits.includes(12)?3:0);
-export const speedOf=p=>(p.traits.includes(0)?215:182)+(p.wear.boots?32:0)+Math.min(60,p.paths[4]*6)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
+export const pulsePower=p=>3+Number(p.career.job===2)+p.paths[2]+(p.wear.focus?2:0)+talentStat(p,'pulse');
+export const speedOf=p=>182+talentStat(p,'speed')+(p.carry?talentStat(p,'haul'):0)+(p.wear.boots?32:0)+Math.min(60,p.paths[4]*6)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
 export function award(p,amount) {
-  p.xp+=amount+(p.traits.includes(9)?1:0);
+  p.xp+=amount+talentStat(p,'xp');
   const old=p.rank;
   while(p.xp>=needed(p)) {
     p.xp-=needed(p);
@@ -112,7 +114,8 @@ export function salvage(s) {
   if(k==='box'||k==='shelf') p.wood++;
   else p.gear++;
   if(k==='shelf'||k==='bench') p.gear++;
-  if(p.traits.includes(7)) p.wood++;
+  p.wood+=talentStat(p,'wood');
+  p.gear+=talentStat(p,'gear');
   if(p.career.job===4) p.gear++;
   deposit(s);
   return true;
@@ -121,7 +124,7 @@ export function train(p,index) {
   if(p.points<1 || !Number.isInteger(index) || !PATHS[index] || (index===4 && p.paths[4]>=12)) return false;
   p.points--;
   p.paths[index]++;
-  if(index===3) {p.max+=10;p.hp+=10;}
+  if(index===3) rankLife(p);
   return true;
 }
 export function homeSize(h) { return Math.round((GATE-leftEnd(h)-20)/10); }

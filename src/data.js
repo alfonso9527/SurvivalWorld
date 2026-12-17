@@ -1,7 +1,8 @@
+import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -15,55 +16,12 @@ export const GOODS = {
   shelf: { name: '貨架', w: 56, h: 46 },
   box: { name: '木箱', w: 36, h: 34 },
 };
-export const TALENTS = [
-  ['D', '健步', '移動更快'],
-  ['C', '巧手', '破壞路障時傷害加倍'],
-  ['B', '健體', '生命上限增加 25'],
-  ['A', '搬運達人', '負重時仍可全速移動與跳躍'],
-  ['S', '重擊', '每次攻擊多造成 1 點傷害'],
-  ['SS', '再生', '擊倒敵人回復 10 點生命'],
-  ['SSS', '共鳴', '額外獲得兩個不同天賦'],
-  ['D', '拾荒', '拆解家具時多得 1 木材'],
-  ['C', '食療', '每份罐頭多回復 10 點生命'],
-  ['B', '悟性', '每次獲得經驗時額外 +1'],
-  ['A', '鐵壁', '每次受到怪物傷害減少 3 點'],
-  ['S', '回流', '共鳴基礎冷卻縮短 2 秒'],
-  ['SS', '星火', '共鳴傷害額外 +3'],
-  ['SSS', '萬象', '額外獲得三個不同天賦'],
-];
-
-function rollBirth(random) {
-  // 試玩時各入口等權，以便覆蓋每一個效果。額外抽取不遞迴。
-  const roll = Math.floor(random() * 7)+(random()<.5?7:0);
-  const traits = [roll];
-  if (roll === 6 || roll === 13) {
-    const pool = TALENTS.map((_,i)=>i).filter(i=>TALENTS[i][0]!=='SSS');
-    while (traits.length < (roll===6?3:4)) traits.push(...pool.splice(Math.floor(random()*pool.length), 1));
-  }
-  return traits;
-}
-export function drawBirth(p,random=Math.random) {
-  if(p.career.stage!=='talent' || p.traits.length) return false;
-  p.traits=rollBirth(random);
-  p.max=p.hp=p.traits.includes(2)?125:100;
-  p.career.stage='job';
-  return true;
-}
-export function newHero(id, random=Math.random, interactive=false) {
-  const traits=interactive?[]:rollBirth(random);
-  const max=traits.includes(2)?125:100;
-  return { ...adventure(), career:career(interactive?'talent':'job'), id, traits, max, hp:max, x:140, y:BASE, dir:1, vy:0, vx:0, grounded:true,
-    grace:0, jumpBuffer:0, swing:0, combo:0, hurt:0, food:0, gear:0, carry:null, kills:0 };
-}
-
-// 每條路線首次完成可領一次額外天賦，保留已抽結果並排除連鎖抽取。
-export function bonusTalent(p,random=Math.random) {
-  const pool=TALENTS.map((_,i)=>i).filter(i=>TALENTS[i][0]!=='SSS' && !p.traits.includes(i));
-  if(!pool.length) return;
-  const t=pool[Math.floor(random()*pool.length)];
-  p.traits.push(t);p.career.bonus.push(t);
-  if(t===2) {p.hp+=25;p.max+=25;}
-  return t;
+export function newHero(id,random=Math.random,interactive=false) {
+  const p={...adventure(),career:career('talent'),talent:talentState(),id,traits:[],max:100,hp:100,
+    x:140,y:BASE,dir:1,vy:0,vx:0,grounded:true,grace:0,jumpBuffer:0,swing:0,combo:0,hurt:0,
+    food:0,gear:0,carry:null,kills:0};
+  if(!interactive) drawBirth(p,random);
+  return p;
 }
 
 export const LEVELS = [

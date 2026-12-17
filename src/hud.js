@@ -2,7 +2,9 @@ import { JOBS, BRANCHES, ART, remaining, missionReady } from './careers.js';
 import { area, section } from './regions.js';
 import { portal, siteName, frontier, collapseTime } from './expedition.js';
 import { capacity, stored, RESOURCES } from './workshop.js';
-import { BASE, GOODS, TALENTS, level, GATE } from './data.js';
+import { GENES, heldLabel } from './talent-data.js';
+import { hazardPlan } from './talent-events.js';
+import { BASE, GOODS, level, GATE } from './data.js';
 import { inside, near } from './physics.js';
 import { canDoor, nearestItem } from './game.js';
 import { avatar } from '../assets/actors.js';
@@ -16,6 +18,10 @@ function promptFor(s) {
   const p=s.hero,f=s.floor;
   if(s.dead || s.travel || !p.grounded) return null;
   const site=portal(s);
+  if(site?.type==='cache' && !p.carry) {
+    const risk=hazardPlan(s);
+    if(risk) return ['E','door','污染箱 · 強制變異 '+GENES[risk.id].name+' → '+GENES[risk.out].name];
+  }
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
   if(canDoor(s) && !s.home.door && !f.repair) return ['E','door','修復電梯門'];
@@ -37,13 +43,16 @@ function goal(s) {
   if(!s.home.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
   if(f.limit-f.elapsed<=collapseTime(f)) {
     if(inside(p)) return '樓層崩塌中，準備撤離';
-    if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'回到中央出口！';
+    if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
+  if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'回到中央出口！';
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
   const boss=f.enemies.find(m=>m.kind==='king');
   if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+boss.hp+' / '+boss.max+'　·　擊倒後可開啟寶庫';
   if(f.room<0 && f.zones.length && !boss && !f.sites.at(-1).done && p.x>f.end-650) return '守衛已倒下　·　往右開啟寶庫';
+  if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
+  if(f.gifts.trial==='active') return (p.x>900?'←':'→')+' 地下診所 · 約 69 m 進入試煉';
   if(missionReady(s)) return inside(p)?'分支達成 · 點頭像進入分支領獎':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
@@ -75,7 +84,10 @@ export function hud() {
     put('skill',names[0]);put('second',names[1]);
     el('track').style.left=Math.max(0,100*(p.x-GATE)/(f.end-GATE))+'%';
     el('limit').style.width=Math.max(0,100*(frontier(f)-GATE)/(f.end-GATE))+'%';
-    put('trait',TALENTS[p.traits[0]]?.slice(0,2).join(' ')||'待抽取');
+    put('trait',p.traits.length?heldLabel(p,p.traits[0]):'待抽取');
+    const unread=p.talent.seq>p.talent.read;
+    put('giftButton',unread?'天賦 •':'天賦');
+    el('giftButton').classList.toggle('unread',unread);
     put('life',p.hp+' / '+p.max);
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);

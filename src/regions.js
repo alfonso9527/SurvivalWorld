@@ -1,3 +1,4 @@
+import { talentEvents } from './talent-state.js';
 import { mission } from './careers.js';
 // 每層只在建立時抽取區段、側室與事件。存檔直接保存產生的結果。
 export const WIDTH=1200;
@@ -33,6 +34,7 @@ export function trialFloor(f,rand,monster,base,entry) {
   const pick=n=>Math.floor(rand()*n);
   const loot=(x,type,h=0)=>({x,y:base-h,type});
   f.mission=mission();
+  f.gifts=talentEvents();
   f.room=-1;
   f.rooms=[];
   f.zones=[];

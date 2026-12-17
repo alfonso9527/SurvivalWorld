@@ -10,7 +10,7 @@ import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
 import { hero, foe } from '../assets/actors.js';
 import { gate, platform, wall, prop, prize } from '../assets/props.js';
-import { rect, glow, fade, line, seed } from '../assets/paint.js';
+import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
@@ -83,6 +83,12 @@ export function makeView(canvas) {
     for(const m of a.enemies) if(visible(m)) {
       shadow(m.x,m.big?33:21);
       foe(c,m,t);
+      if(m.trial) {
+        const y=m.y-(m.big?77:59);
+        glow(c,m.x,y,26,'#b88dff77');
+        rect(c,m.x-22,y-7,44,14,'#251b42');
+        textAt(c,'試煉守衛',m.x,y,9,'#ebcaff');
+      }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
     if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);

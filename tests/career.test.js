@@ -30,7 +30,8 @@ test('新存檔先抽出生天賦再抽職業，重載、連點不能重抽，�
   let s=record(start(rng,true));
   assert.deepEqual(s.hero.traits,[]);assert.ok(!newArrival(s,'job'));
   run(s,{door:true});assert.ok(!s.floor.started);
-  assert.ok(newArrival(s,'birth',()=>.99));assert.equal(s.hero.traits.length,3);
+  const rolls=[.48,0,0,0,0,0];
+  assert.ok(newArrival(s,'birth',()=>rolls.shift()??0));assert.equal(s.hero.traits.length,3);
   s=record(s);assert.ok(!newArrival(s,'birth'));
   assert.ok(newArrival(s,'job',()=>.99));assert.equal(s.hero.career.job,4);
   s=record(s);assert.ok(!newArrival(s,'job'));assert.ok(!newArrival(s,'start'));
@@ -47,7 +48,7 @@ test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job',rng));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,3);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,4);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.home.items,s.home.items);assert.deepEqual(widths(after.home),[3]);
@@ -129,7 +130,7 @@ test('所有合法艙房排列都守恆，拒絕憑空增加空間、跨門編�
   const s=create();s.home.tier=5;
   for(const plan of layouts(6)) {assert.ok(reshape(s,plan));assert.deepEqual(widths(s.home),plan);}
   assert.ok(!reshape(s,[7]));assert.ok(!reshape(s,[1,5]));s.hero.x=500;assert.ok(!reshape(s,[6]));
-  s.hero.career.slots=['echo','echo'];const raw=JSON.stringify({version:3,state:s});
+  s.hero.career.slots=['echo','echo'];const raw=JSON.stringify({version:4,state:s});
   let writes=0,warnings=0;const db=storage(()=>({getItem:()=>raw,setItem:()=>writes++}),()=>warnings++);
   assert.equal(db.read(),null);db.write(create());assert.equal(writes,0);assert.equal(warnings,1);
 });

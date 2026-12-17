@@ -1,4 +1,5 @@
-import { drawBirth, bonusTalent, TALENTS } from './data.js';
+import { drawBirth, drawTalents } from './talents.js';
+import { heldLabel } from './talent-data.js';
 import { BRANCHES, drawJob, equipArt, missionReady, follow, ART } from './careers.js';
 import { inside } from './physics.js';
 import { craft } from './workshop.js';
@@ -28,8 +29,8 @@ export function routeAction(s,cmd,random=Math.random) {
     p.points++;
     if(!a.earned.includes(a.branch)) {
       a.earned.push(a.branch);
-      const t=bonusTalent(p,random);
-      if(t!==undefined) return '進化點 +1　抽中 '+TALENTS[t][0]+' · '+TALENTS[t][1];
+      const ids=drawTalents(p,1,'分支首獎',random);
+      return '進化點 +1　'+(ids.length?'抽中 '+ids.map(i=>heldLabel(p,i)).join('、'):'已集齊可抽天賦');
     }
     return '獲得 1 點進化點';
   }

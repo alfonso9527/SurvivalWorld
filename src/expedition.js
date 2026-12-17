@@ -1,3 +1,4 @@
+import { visitTalentRoom, talentChest } from './talent-events.js';
 import { progressMission } from './careers.js';
 import { BASE, GATE, LENGTH, monster, drop } from './data.js';
 import { area, EVENTS } from './regions.js';
@@ -44,7 +45,9 @@ export function interact(s,o,emit) {
         progressMission(s,1,emit);
       }
     }
-    return emit('place',f.room<0?'回到主街':area(f).name);
+    emit('place',f.room<0?'回到主街':area(f).name);
+    if(f.room>=0) visitTalentRoom(s,emit);
+    return;
   }
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king')) return emit('note','先擊倒沿途的晶冠守衛');
   if(o.type==='crew') {
@@ -61,6 +64,7 @@ export function interact(s,o,emit) {
   }
   o.done=true;
   if(award(p,2)) emit('bank','升階！可在角色頁分配能力');
+  if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',emit);
 }
 export function recallReason(s) {
   if(inside(s.hero)) return '已在電梯內';

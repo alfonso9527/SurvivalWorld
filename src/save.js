@@ -1,6 +1,8 @@
+import { GENES } from './talent-data.js';
+import { upgradeTalents, validTalents } from './talent-state.js';
 import { career, mission, JOBS, ART, known, BRANCHES } from './careers.js';
 import { fitsCabin, widths } from './building.js';
-import { GOODS, LENGTH, BASE, ARMOR, monster, TALENTS } from './data.js';
+import { GOODS, LENGTH, BASE, ARMOR, monster } from './data.js';
 import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './regions.js';
 import { RESOURCES, PATHS, EQUIP, DYES } from './workshop.js';
 
@@ -22,7 +24,7 @@ function basic(s) {
   return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','limit','repair','aperture'])
     && Number.isFinite(s.travel) && Number.isFinite(h.door) && h.armor<=ARMOR.max
     && [p.id,p.food,p.gear,p.kills,h.food,h.gear,h.armor,f.n,f.theme].every(count)
-    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<TALENTS.length) && (p.traits.length>0 || p.career?.stage==='talent')
+    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<GENES.length) && (p.traits.length>0 || p.career?.stage==='talent')
     && list(h.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
 }
 function migrate(s) {
@@ -61,7 +63,7 @@ function valid(s) {
   const {hero:p,home:h,floor:f}=s;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return validRole(p,h,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+  return validRole(p,h,f) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [h.tier,h.store,h.serial,p.points,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && list(p.paths,count) && p.paths.length===PATHS.length
@@ -82,12 +84,13 @@ export function storage(getStore,notify) {
       old=getStore().getItem(KEY);
       if(old===null) return null;
       const data=JSON.parse(old);
-      if([1,2].includes(data.version) && basic(data.state) && data.state.hero.traits.length) {
+      if([1,2,3].includes(data.version) && basic(data.state)) {
         backup=data.version;
         if(data.version===1) migrate(data.state);
-        if(valid(upgradeRole(data.state))) return data.state;
+        if(data.version<3) upgradeRole(data.state);
+        if(upgradeTalents(data.state) && valid(data.state)) return data.state;
       }
-      if(data.version===3 && valid(data.state)) return data.state;
+      if(data.version===4 && valid(data.state)) return data.state;
       stop('存檔格式不同，已保留原檔。本次僅暫存。');
     } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
     return null;
@@ -98,7 +101,7 @@ export function storage(getStore,notify) {
       const store=getStore();
       if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
       if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
-      const next=JSON.stringify({version:3,state});
+      const next=JSON.stringify({version:4,state});
       if(next===old) return;
       if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
       backup=false;

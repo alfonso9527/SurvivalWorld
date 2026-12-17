@@ -1,16 +1,8 @@
-import { TALENTS } from './data.js';
+import { talentCards } from './talent-ui.js';
 import { JOBS, BRANCHES, ART, known, remaining, recharge, missionReady } from './careers.js';
 import { inside } from './physics.js';
 import { PATHS } from './workshop.js';
 
-const hues={D:'#c6dfef',C:'#80e9aa',B:'#7ecbff',A:'#bf9eff',S:'#ffd36c',SS:'#ff9994',SSS:'#ff97dc'};
-function talentCards(p) {
-  return '<div class="talents">'+p.traits.map(i=>{
-    const [rank,name,effect]=TALENTS[i];
-    return '<div class="talent" style="--glint:'+hues[rank]+'"><b>'+rank+'</b><div><strong>'+name+
-      (p.career.bonus.includes(i)?' · 成長':'')+'</strong><span>'+effect+'</span></div></div>';
-  }).join('')+'</div>';
-}
 function identity(p) {
   const job=JOBS[p.career.job],spec=ART[job.skill];
   return '<div class="vocation" style="--glint:'+spec.color+'"><i>'+job.mark+'</i><div><strong>'+job.name+
@@ -31,11 +23,11 @@ export function arrivalPage(s) {
     '<span class="'+(k<=i?'lit':'')+'">'+(k<i?'✓ ':'0'+(k+1)+'　')+label+'</span>').join('')+'</div>';
   const draw='<div class="summon"><div class="sign"><i>'+(i===0?'命':'職')+'</i></div><b>'+
     (i===0?'抽取你的出生天賦':'抽取你的初始職業')+'</b><span>'+
-    (i===0?'D ～ SSS　·　部分天賦會帶來更多天賦':'五種職業　·　獲得專屬技能與被動效果')+'</span></div>';
-  if(i<2) return banner+(i===1?'<h2>已保留的出生天賦</h2>'+talentCards(p):'')+draw+
-    '<p>每名角色免費抽取一次，結果直接生效。角色陣亡後由下一名倖存者重新抽取。</p>';
+    (i===0?'先抽天賦，再抽階級 · D ～ SSS · 可連鎖追加':'五種職業　·　獲得專屬技能與被動效果')+'</span></div>';
+  if(i<2) return banner+(i===1?'<h2>出生天賦 · 已取得 '+p.traits.length+' 項</h2>'+talentCards(p):'')+draw+
+    '<p>每名角色免費抽取一次，結果直接生效。抽取機率與天賦效果供試玩。角色陣亡後由下一名倖存者重新抽取。</p>';
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
-    '<p>分支可在電梯內更換。每層可領一份任務獎勵，每條分支首次完成可加抽天賦。</p>'+talentCards(p);
+    '<p>點「天賦」可領試玩補給。分支可在電梯內更換。每層可領一份任務獎勵，每條分支首次完成可加抽天賦。</p>'+talentCards(p);
 }
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];

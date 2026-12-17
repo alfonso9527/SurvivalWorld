@@ -1,3 +1,5 @@
+import { previewTalent, applyTalent } from './talent-actions.js';
+import { talentPages } from './talent-ui.js';
 import { inside } from './physics.js';
 import { newArrival } from './routes.js';
 import { setupEditor } from './editor.js';
@@ -21,12 +23,15 @@ const modal=el('modal');
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,()=>!page && !state.dead,sound);
 function persist() { save.write(state);dirty=false; }
-function display(name) {
+let reviewPlan=null;
+function display(name,message='',review=null) {
+  reviewPlan=review;
   if(!state.dead && state.hero.career.stage!=='play' && !state.travel) name='arrival';
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();tick=0;
   if(page) {
-    persist();panel(state,page);
+    if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
+    persist();panel(state,page,message,review?.plan);
     if(!modal.open) modal.showModal();
     if(page==='build') setupEditor(state,persist);
     el('confirm').focus({preventScroll:true});
@@ -56,13 +61,30 @@ modal.addEventListener('click',event=>{
     if(newArrival(state,cmd)) {persist();panel(state,page);sound.play('pickup');}
     return;
   }
+  if(page==='review') {
+    const {plan,from}=reviewPlan;
+    if(cmd==='back-gift') return display(from);
+    if(cmd!=='accept-gift') return;
+    const prior=state.hero.talent.seq;
+    const result=applyTalent(state,plan);
+    if(result) sound.play('bank');
+    const last=state.hero.talent.log[0]||'';
+    const note=state.hero.talent.seq>prior && last.startsWith('發現融合')?' · 有新融合可查看':'';
+    return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
+  }
   if(cmd.startsWith('tab-')) return display(cmd.slice(4));
+  if(cmd.startsWith('review-') && Object.hasOwn(talentPages,page)) {
+    const plan=previewTalent(state,cmd.slice(7));
+    if(plan) display('review','',{from:page,plan});
+    return;
+  }
+  const prior=state.hero.talent.seq;
   const message=menuCommand(state,cmd);
   if(!message) return;
   sound.play('bank');
   persist();
   if(cmd==='recall') {display('');ui.note(message);}
-  else panel(state,page,message);
+  else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 el('secondary').onclick=()=>display(page==='pause'?'inventory':'pause');
 modal.oncancel=e=>{e.preventDefault();if(!state.dead && page!=='arrival') display('');};

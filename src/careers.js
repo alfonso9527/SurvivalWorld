@@ -1,3 +1,4 @@
+import { talentStat } from './talent-data.js';
 // 各職業的順序與五系進化欄位相同。名稱、效果、冷卻和分支皆為試玩資料。
 export const JOBS=[
   {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
@@ -53,7 +54,7 @@ export function equipArt(p,slot,k) {
   return true;
 }
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
-export const recharge=(p,k)=>k==='echo'?Math.max(2,ART.echo.seconds-p.paths[4]*.45-(p.traits.includes(11)?2:0)):ART[k].seconds;
+export const recharge=(p,k)=>k==='echo'?Math.max(2,ART.echo.seconds-p.paths[4]*.45-talentStat(p,'haste')):ART[k].seconds;
 export function advanceArts(p,dt) {
   const a=p.career;
   for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
