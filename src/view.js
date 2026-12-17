@@ -5,7 +5,8 @@ import { area } from './regions.js';
 import { collapseTime } from './expedition.js';
 import { pulseRange } from './workshop.js';
 import { BASE, GATE, LENGTH, GOODS } from './data.js';
-import { bound, furniture, edges } from './physics.js';
+import { furniture } from './physics.js';
+import { makeMotion } from './motion.js';
 import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
 import { hero, foe } from '../assets/actors.js';
@@ -14,7 +15,8 @@ import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
-  let camera=0, sky, street, theme, floor, shake=0, particles=[];
+  const motion=makeMotion();
+  let sky, street, theme, floor, shake=0, particles=[];
   const scenes=new Map();
   const r=seed(432);
   const rain=Array.from({length:290},()=>[r()*1200,r()*320,1+r()*4]);
@@ -34,22 +36,23 @@ export function makeView(canvas) {
       particles.push({x,y,vx:(r()-.5)*153,vy:-r()*110-10,life:.15+r()*.32,color:i%3?color:'#fff7dd'});
     }
   }
-  function draw(s,t,dt) {
-    const f=s.floor, p=s.hero, w=canvas.width;
+  function sync(s) { motion.sync(s,canvas.width); }
+  function advance(s) { motion.advance(s,canvas.width); }
+  function draw(s,t,dt,alpha=1) {
+    const f=s.floor, w=canvas.width;
     if(theme!==f.theme) {
       theme=f.theme;
       street=district(theme);
       sky=skyline(theme);
     }
-    const a=area(f), [lo,hi]=edges(s);
-    const target=bound(p.x-w*.43,lo,Math.max(lo,hi-w));
-    if(a!==floor) {camera=target;floor=a;particles=[];scenes.clear();}
-    camera+=(target-camera)*(1-Math.exp(-11*dt));
+    const a=area(f);
+    if(a!==floor) {floor=a;particles=[];scenes.clear();shake=0;}
     shake=Math.max(0,shake-24*dt);
-    const cam=Math.round(camera+shake*Math.sin(115*t));
+    const {cam,lift,x,y,walk,stride}=motion.sample(s,w,alpha,shake*Math.sin(115*t));
+    // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
+    const p={...s.hero,x,y};
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
     const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
-    const lift=p.x<GATE && s.home.decks.length ? Math.max(0,Math.round(BASE-p.y-40)):0;
     c.save();c.translate(-cam,lift);
     if(a===f && cam<LENGTH) {
       c.drawImage(sky,Math.round(cam*.62),0);
@@ -107,13 +110,14 @@ export function makeView(canvas) {
     if(p.carry) {
       const item=placement(s);
       if(item) {
-        c.globalAlpha=.42;prop(c,item.type,item.x,bottom(item));c.globalAlpha=1;
-        rect(c,item.x-GOODS[item.type].w/2,bottom(item),GOODS[item.type].w,2,'#77ffb4');
+        const previewX=item.x===Math.round(s.hero.x)?p.x:item.x;
+        c.globalAlpha=.42;prop(c,item.type,previewX,bottom(item));c.globalAlpha=1;
+        rect(c,previewX-GOODS[item.type].w/2,bottom(item),GOODS[item.type].w,2,'#77ffb4');
       }
-      c.save();c.translate(Math.round(p.x),Math.round(p.y)-55);
+      c.save();c.translate(p.x,p.y-55);
       c.scale(.75,.75);prop(c,p.carry.type,0,0);c.restore();
     }
-    hero(c,p,t,s.dead);
+    hero(c,p,t,s.dead,walk,stride);
     artEffect(c,p,t);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.vy+=320*dt;v.life-=dt;
@@ -149,5 +153,5 @@ export function makeView(canvas) {
     }
     return {x:(p.x-cam)/w*100,y:((p.y+lift-(p.carry?112:62))/360)*100};
   }
-  return { draw,effect };
+  return { sync,advance,draw,effect };
 }

@@ -46,27 +46,26 @@ export function avatar(c,color=0) {
   c.clearRect(0,0,64,64);
   c.drawImage(heads[color],-4,1,72,63);
 }
-function boot(c,x,y) {
+function boot(c,x,y,wear) {
   rect(c,x-4,y-6,8,9,'#091322');
   rect(c,x-3,y-5,6,5,'#375077');
   rect(c,x-4,y,10,5,'#091322');
   rect(c,x-3,y+1,7,2,'#ad573b');
   rect(c,x-3,y+3,8,1,'#f4b74b');
+  if(wear) rect(c,x-3,y-1,7,3,'#60efcf');
 }
-export function hero(c,p,t,dead) {
-  const running=Math.abs(p.vx)>20;
-  const walk=running?Math.sin(t*17):0;
-  const bob=p.grounded?Math.round(running?Math.abs(walk)*2:Math.sin(t*3)*.75):0;
+export function hero(c,p,t,dead,walk=0,stride=0) {
+  const bob=p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
   const phase=1-p.swing/.34;
-  c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.dir,1);
+  c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
   if(dead) { c.rotate(Math.PI/2); c.translate(-15,-14); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
   const trail=Math.round(Math.sin(t*8)*2);
-  const back=running?34:26;
+  const back=26+Math.round(8*stride);
   poly(c,[[-4,-24],[-17,-25],[-back,-23+trail],[-back+6,-21+trail],[-back+1,-17+trail],[-12,-20],[-4,-17]],'#761833');
   poly(c,[[-4,-24],[-17,-24],[-back,-23+trail],[-back+7,-21+trail],[-back+4,-19+trail],[-13,-22],[-4,-18]],'#ff5251');
-  boot(c,-4+Math.round(walk*6),-5-Math.max(0,walk*5));
-  boot(c,4-Math.round(walk*6),-5-Math.max(0,-walk*5)-(p.grounded?0:4));
+  boot(c,-4+Math.round(walk*6),-5-Math.max(0,walk*5),p.wear.boots);
+  boot(c,4-Math.round(walk*6),-5-Math.max(0,-walk*5)-(p.grounded?0:4),p.wear.boots);
   c.translate(0,-bob);
   rect(c,-11,-23,20,15,'#0a1324');
   rect(c,-9,-21,16,11,'#cc5d29');rect(c,-4,-18,11,7,'#ffbe35');
@@ -77,7 +76,6 @@ export function hero(c,p,t,dead) {
   rect(c,-10,-25,21,7,'#901d34');rect(c,-9,-24,20,4,'#ff4340');
   rect(c,-8,-22,5,2,'#ff9050');
   const hx=p.swing>.18?2:0;
-  if(p.wear.boots) for(const j of [-1,1]) rect(c,j*(4+walk*6)-3,-6,7,3,'#60efcf');
   rect(c,-9,-20,15,9,dyes[p.color].o);
   if(p.wear.coat) {
     rect(c,-10,-22,19,13,'#405676');rect(c,-9,-20,16,6,'#86b2cd');

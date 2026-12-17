@@ -28,7 +28,7 @@ function display(name,message='',review=null) {
   reviewPlan=review;
   if(!state.dead && state.hero.career.stage!=='play' && !state.travel) name='arrival';
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
-  page=name; controls.clear();tick=0;
+  page=name; controls.clear();
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
     persist();panel(state,page,message,review?.plan);
@@ -36,6 +36,7 @@ function display(name,message='',review=null) {
     if(page==='build') setupEditor(state,persist);
     el('confirm').focus({preventScroll:true});
   } else {
+    view.sync(state);
     modal.close(); el('screen').focus();
   }
 }
@@ -110,16 +111,18 @@ function frame(now) {
     time+=dt;tick+=dt;
     while(tick>=STEP && !state.dead) {
       step(state,controls.poll(),STEP,emit);
+      view.advance(state);
       tick-=STEP;
     }
     if(dirty || now-lastSave>=1200) {persist();lastSave=now;}
-    if(state.dead) display('dead');
+    if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && state.hero.career.stage!=='play') display('arrival');
   }
-  const point=view.draw(state,time,page?0:dt);
+  const point=view.draw(state,time,page?0:dt,tick/STEP);
   ui.update(state,point);
   requestAnimationFrame(frame);
 }
+view.sync(state);
 persist();
 if(!state.dead && !state.travel && state.hero.career.stage!=='play') display('arrival');
 else if(state.floor.started && !state.dead && !state.travel) display('pause');

@@ -1,6 +1,6 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.4.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.4.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 ## 試玩
 
@@ -65,7 +65,7 @@ npm test
 npm run build
 ```
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.4.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.4.1.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 
@@ -81,7 +81,7 @@ npm run build
 | src/building.js、src/editor.js | 艙房配置、家具碰撞、建造預覽和拖曳 |
 | src/save.js | 本機快照、版本檢查及讀寫失敗處理 |
 | src/main.js、src/controls.js | 遊戲迴圈、輸入與音效 |
-| src/view.js、src/hud.js、src/menus.js、assets/ | 鏡頭、介面、原創繪圖與動畫 |
+| src/motion.js、src/view.js、src/hud.js、src/menus.js、assets/ | 角色與鏡頭同步、介面、原創繪圖與動畫 |
 | tests/、tools/ | 邏輯回歸測試及單檔建置 |
 
 ## 開發交接
