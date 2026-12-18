@@ -1,3 +1,4 @@
+import { practiceTarget } from './practice.js';
 import { firstTrip } from './progression.js';
 import { fieldCargo } from './building.js';
 import { inside, near, sealed } from './physics.js';
@@ -33,20 +34,21 @@ export function firstTripGuide(s) {
     return guide(3,valid?'在艙內放下家具交貨':loaded?'先放下手中的家具':'原有家具不算交貨，請搬門外家具',place);
   }
   if(home && p.y<BASE-13) return guide(2,'按住 S 或 ▼ 回到底層',null,'down');
-  if(home && f.enemies.some(inside)) return guide(loaded?4:2,'怪物已入艙，按住攻擊自衛',attack);
+  if(practiceTarget(f)) return guide(4,'按住 J 或攻擊鍵，擊倒練習怪',['J','attack','攻擊練習怪']);
+  if(home && f.enemies.some(inside)) return guide(loaded?5:2,'怪物已入艙，按住攻擊自衛',attack);
   const empty=!f.objects.some(fieldCargo);
   if((loaded || empty) && f.started) {
     if(!home) {
-      if(!f.open && canDoor(s)) return guide(4,'先開門回電梯',open);
-      return guide(4,'← 回到電梯內',null,'left');
+      if(!f.open && canDoor(s)) return guide(5,'先開門回電梯',open);
+      return guide(5,'← 回到電梯內',null,'left');
     }
-    if(gateBlocked(s)) return guide(4,'門縫有怪物，擊退後再關門',attack);
-    if(f.open) return guide(4,loaded?'已交貨，關門擋住怪物':'本層無家具，關門準備換樓',['E','door','關閉電梯門']);
-    if(f.aperture>0) return guide(4,'正在關門…');
-    if(!departureReason(s,home)) return guide(5,loaded?'換樓後自選職業，再選分支':'本層無家具，換樓繼續搬運',['R','next','前往下一層']);
+    if(gateBlocked(s)) return guide(5,'門縫有怪物，擊退後再關門',attack);
+    if(f.open) return guide(5,loaded?'關閉電梯門，準備換樓':'本層無家具，關門準備換樓',['E','door','關閉電梯門']);
+    if(f.aperture>0) return guide(5,'正在關門…');
+    if(!departureReason(s,home)) return guide(6,loaded?'換樓後自選職業，再選分支':'本層無家具，換樓繼續搬運',['R','next','前往下一層']);
     const left=stayRemaining(f);
     const tip=left>f.stay.required*2/3?'留在艙內即可':left>f.stay.required/3?'選單會暫停計時':loaded?'抵達下層選職業':'下層繼續搬運';
-    return guide(5,'再等 '+Math.ceil(left)+' 秒 · '+tip);
+    return guide(6,'再等 '+Math.ceil(left)+' 秒 · '+tip);
   }
   if(home && !f.open) {
     if(f.aperture>0) return guide(1,'尚未交貨，正在關門…');
@@ -57,7 +59,7 @@ export function firstTripGuide(s) {
   const item=nearestItem(s);
   if(fieldCargo(item)) {
     if(p.swing) return guide(2,'先停止攻擊，再搬家具');
-    return guide(2,'搬起'+GOODS[item.type].name+'，不必先打怪',['F','moveItem','搬起'+GOODS[item.type].name],null,item);
+    return guide(2,'按 F 或點提示搬起'+GOODS[item.type].name,['F','moveItem','搬起'+GOODS[item.type].name],null,item);
   }
   if(!home && !f.open && canDoor(s)) return guide(2,'開門後才能帶家具回電梯',open);
   if(!home && p.y<BASE-13) return guide(2,'按住 S 或 ▼ 落地再搬起',null,'down');
@@ -97,7 +99,7 @@ export function openingGuide(s) {
   if(f.room>=0 && portal(s)?.type==='exit') return emergency('回到主街','door',['E','door','返回主街']);
   const aboard=f.room<0 && inside(p);
   if(aboard && p.carry) return emergency('先收納手中的家具','inventory',['B','inventory','收進電梯']);
-  if(!p.carry && room.enemies.some(m=>near(p,m,64) && (!sealed(s) || inside(p)===inside(m))))
+  if(!p.carry && room.enemies.some(m=>!m.practice && near(p,m,64) && (!sealed(s) || inside(p)===inside(m))))
     return emergency('按住攻擊，擊退攔路的怪物','attack',['J','attack','攻擊']);
   if(f.room>=0) return emergency('沿指示回中央出口',p.x>exit.x?'left':'right');
   if(!aboard) {

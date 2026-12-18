@@ -122,8 +122,8 @@ export function hud() {
     el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
     const objective=el('objective');
-    const badge=guide?(guide.step?'首趟 '+guide.step+'/5':'撤回'):'';
-    objective.classList.toggle('waiting',guide?.step===5 && !guide.control);
+    const badge=guide?(guide.step?'首趟 '+guide.step+'/6':'撤回'):'';
+    objective.classList.toggle('waiting',guide?.step===6 && !guide.control);
     if(objective.dataset.step!==badge) objective.dataset.step=badge;
     put('objective',guide?.text??goal(s));
     if(highlighted!==guide?.control) {

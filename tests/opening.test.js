@@ -36,8 +36,10 @@ test('首趟每步只接受目標動作，等候期間不中斷計時，選好�
   tick(s,all,3);assert.ok(s.hero.carry);
   s=reload(s);check('left');
   tick(s,{axis:-1},85);check('moveItem');
-  tick(s,all);check('door');
+  tick(s,all);check('attack');
   assert.equal(s.hero.career.stage,'loaded');
+  tick(s,{door:true,next:true},8);check('attack');
+  tick(s,{attack:true},84);check('door');
   tick(s,all);tick(s,all,20);check(null);
   s=reload(s);check(null);
   const x=s.hero.x,time=s.floor.elapsed;
@@ -80,7 +82,8 @@ test('禁止非目標選單及指令，艙內沒有空位只准收納，收納�
   for(const cmd of ['salvage','make-tier','take-0','in-gear','recall']) assert.equal(menuCommand(s,cmd),'');
   assert.deepEqual(s,prev);
   assert.ok(menuCommand(s,'pack'));assert.equal(s.home.packed.length,1);
-  assert.equal(menuCommand(s,'pack'),'');assert.equal(openingGuide(s).control,'door');
+  assert.equal(menuCommand(s,'pack'),'');assert.equal(openingGuide(s).control,'attack');
+  tick(s,{attack:true},110);assert.equal(openingGuide(s).control,'door');
   assert.ok(!guideMenu(openingGuide(s),'inventory'));
 });
 test('支線只許走向出口，破門時指引修門，崩塌撤離與永久死亡照常結算',()=>{

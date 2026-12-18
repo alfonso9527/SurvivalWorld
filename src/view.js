@@ -106,6 +106,10 @@ export function makeView(canvas) {
     for(const m of a.enemies) if(visible(m)) {
       shadow(m.x,m.big?33:21);
       foe(c,m,t);
+      if(m.practice) {
+        rect(c,m.x-23,m.y-63,46,13,'#392818');
+        textAt(c,'練習怪',m.x,m.y-57,9,'#ffdf81');
+      }
       if(m.trial) {
         const y=m.y-(m.big?77:59);
         glow(c,m.x,y,26,'#b88dff77');

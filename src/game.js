@@ -1,6 +1,7 @@
+import { practiceTarget, approachPlayer, practiceFloor } from './practice.js';
 import { planDestination, mapRandom, stopName } from './destinations.js';
 import { newElevator, advanceStay, departureReason } from './elevator.js';
-import { advanceWorld, collapsed } from './world.js';
+import { advanceWorld, collapsed, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
 import { gearBonus } from './equipment.js';
 import { artInputs } from './skill-bar.js';
@@ -18,7 +19,7 @@ import { ARMOR, BASE, GATE, GOODS, drop, floorState, newHero } from './data.js';
 import { bound, furniture, inside, near, sealed, obstacles, integrate, edges } from './physics.js';
 
 export function start(random=Math.random,interactive=false) {
-  return { hero:newHero(1,random,interactive), floor:floorState(1,random),
+  return { hero:newHero(1,random,interactive), floor:floorState(1,random,{tutorial:true}),
     elevator:newElevator(), home:{...baseCamp(),food:0,gear:0}, dead:false, travel:0 };
 }
 export function nearestItem(s) {
@@ -63,9 +64,10 @@ function moveItem(s, emit) {
     if(!item) return emit('note','請回到地面空位再放下');
     const home=inside(p);
     (home?s.elevator.items:area(s.floor).objects).push(item);
-    const delivered=home && finishDelivery(p,p.carry);
+    const delivered=home && finishDelivery(s,p.carry);
     p.carry=null;
-    emit('place',GOODS[item.type].name+(delivered?'已搬回電梯 · 下一層自選職業':home?'已安置在電梯':'已放下'));
+    const note=practiceTarget(s.floor)?'已交貨 · 按住攻擊練習':'已搬回電梯 · 下一層自選職業';
+    emit('place',GOODS[item.type].name+(delivered?note:home?'已安置在電梯':'已放下'));
   }
 }
 export function canDoor(s) {
@@ -122,17 +124,19 @@ function depart(s,emit,random) {
   s.travel=1.25;
   emit('leave',s.hero.career.stage==='haul'?'尚未交貨 · 下一層繼續首趟搬運':'');
 }
-function nextFloor(s,random) {
+function nextFloor(s,random,tutorial) {
   const destination=s.destination??planDestination(s,random,true);
-  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination});
+  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination,tutorial});
   delete s.destination;
   return next;
 }
 function arrive(s, random, emit) {
   const f=s.floor;
-  const intruders=f.enemies.filter(inside);
-  s.floor=nextFloor(s,random);
+  const tutorial=s.hero.career.stage==='haul' || !!s.dead;
+  const intruders=f.enemies.filter(m=>!m.practice && inside(m));
+  s.floor=nextFloor(s,random,tutorial);
   s.floor.enemies.push(...intruders);
+  if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
   s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
   if(!s.dead) arriveForJob(s.hero);
@@ -140,7 +144,7 @@ function arrive(s, random, emit) {
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
   s.hero.swing=0;
-  emit('arrive',intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world));
+  emit('arrive',!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world));
 }
 function die(s, emit, cause) {
   if(s.dead) return;
@@ -156,7 +160,8 @@ function die(s, emit, cause) {
 export function successor(s,random=Math.random,interactive=false) {
   if(!s.dead) return;
   s.hero=newHero(s.hero.id+1,random,interactive);
-  if(!s.deathFloor) s.floor=nextFloor(s,random);
+  if(!s.deathFloor) s.floor=nextFloor(s,random,true);
+  else if(!s.floor.tutorial) s.floor=practiceFloor(s.floor);
   delete s.deathWorld;
   delete s.deathFloor;
   s.elevator.door=100;
@@ -200,6 +205,10 @@ function strike(s,emit,art,random) {
     m.knock=(pulse?Math.sign(m.x-p.x):p.dir)*(m.big?53:130);
     emit(critical?'critical':'hit','',m.x,m.y-19);
     if(m.hp<=0) {
+      if(m.practice) {
+        emit('break','練習完成，關門準備換樓',m.x,m.y-22);
+        continue;
+      }
       p.kills++;progressMission(s,0,emit);
       p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
       if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色'+levelNotice(p));
@@ -323,6 +332,10 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
   f.repair=Math.max(0,f.repair-dt);
+  if(practiceTarget(f)) {
+    if(collapsing(f)) f.enemies=f.enemies.filter(m=>!m.practice);
+    else i=p.y<BASE-13?{down:i.down}:{attack:i.attack};
+  }
   if(i.door) {
     const site=portal(s);
     if(site) interact(s,site,emit,random);
@@ -401,6 +414,10 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const walls=obstacles(s);
   for(const m of a.enemies) {
+    if(m.practice) {
+      approachPlayer(m,p,dt);
+      continue;
+    }
     if(!m.alert && !inside(m) && !near(p,m,430)) continue;
     hunt(s,m,dt,walls,emit,random);
     if(s.dead) break;

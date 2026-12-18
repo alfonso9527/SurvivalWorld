@@ -2,7 +2,7 @@ import { GENES } from '../src/talent-data.js';
 import test from 'node:test';
 import { employed } from './role-fixture.js';
 import assert from 'node:assert/strict';
-import { STEP, LENGTH, GATE, BASE, newHero, monster } from '../src/data.js';
+import { STEP, LENGTH, GATE, BASE, floorState, newHero, monster } from '../src/data.js';
 import { start, step, successor, edge, placement } from '../src/game.js';
 import { area, adventure, baseCamp } from '../src/regions.js';
 import { portal, recall } from '../src/expedition.js';
@@ -11,7 +11,8 @@ import { storage } from '../src/save.js';
 import { menuCommand } from '../src/menus.js';
 
 const rng=()=>.3;
-const fresh=()=>start(rng);
+// 探索與戰鬥案例使用有守衛及定時追擊的普通樓層。
+const fresh=()=>({...start(rng),floor:floorState(1,rng)});
 const run=(s,i={},frames=1)=>{ for(let j=0;j<frames;j++) step(s,i,STEP,()=>{},rng); };
 function open(s) { run(s,{door:true});run(s,{},20); }
 function walk(s,x) {
@@ -127,7 +128,7 @@ test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',
   assert.equal(p.max,hp);assert.equal(p.hp,p.max);
 });
 test('守衛未倒不能開寶庫，擊破後只領一次',()=>{
-  const s=employed(start(()=>.89));open(s);
+  const s=employed(start(()=>.89));s.floor=floorState(1,()=>.89);open(s);
   const a=s.floor.sites.at(-1);s.hero.x=a.x;run(s,{door:true});
   assert.ok(!a.done);const boss=s.floor.enemies.find(m=>m.kind==='king');
   s.hero.x=boss.x-40;boss.hp=3;run(s,{skill:true});assert.equal(boss.hp,0);

@@ -112,7 +112,7 @@ export function expeditionTick(s,dt,emit,random=Math.random) {
   const [lo,hi]=edges(s);
   const x=bound(p.x+110,Math.max(GATE+80,lo+70),hi-120);
   if(id===0) a.loot.push(drop(x,BASE,'gear'),drop(x+38,BASE,'herb'));
-  if(id===1) {
+  if(id===1 && !f.tutorial) {
     for(const dx of [0,60]) {
       const m=monster(x+dx);
       if(obstacles(s).some(b=>near(m,b,b.w/2+10))) m.x-=58;
@@ -124,5 +124,10 @@ export function expeditionTick(s,dt,emit,random=Math.random) {
   if(id===3) s.elevator.door=Math.min(s.elevator.door,Math.max(1,s.elevator.door-12));
   const rain=luckyRoll(p,'event',random);
   if(rain) for(const dx of [-55,0,55]) a.loot.push(drop(x+dx,BASE,'gem'));
+  // 教學層不生成追獵者，仍保留同次事件的幸運星雨判定。
+  if(id===1 && f.tutorial) {
+    if(rain) emit('gate','星雨 · 附近落下晶石');
+    return;
+  }
   emit('gate',EVENTS[id].name+' · '+EVENTS[id].description+(rain?'　星雨 · 附近落下晶石':''));
 }

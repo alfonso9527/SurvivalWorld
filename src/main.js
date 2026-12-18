@@ -1,3 +1,4 @@
+import { resumePractice } from './practice.js';
 import { adjustAttributes, commitAttributes, pointsLeft } from './attributes.js';
 import { attributeEditor } from './attribute-ui.js';
 import { JOBS } from './careers.js';
@@ -28,6 +29,7 @@ const save=storage(()=>localStorage,msg=>{
   el('storage').textContent=msg;
 });
 const state=save.read() || start(Math.random,true);
+resumePractice(state);
 const modal=el('modal');
 setupAccount(state,save);
 let page='', tick=0, time=0, prev=0, dirty=true;

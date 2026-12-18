@@ -36,7 +36,7 @@ export function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
   if(stage==='talent') return attributeEditor(p);
   if(stage==='ready') return '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b>'+
-    '<p>跟著閃爍的金色圖示完成每一步。開門、搬起、回艙交貨、關門，再換樓。選好職業與分支後可自由操作。</p>'+
+    '<p>跟著閃爍的金色圖示完成每一步。搬運時沒有怪物。交貨後練習攻擊，再關門換樓。選好職業與分支後可自由操作。</p>'+
     '<p>'+(s.floor.started?'本層已開門，停留時間接續計算。':'首次開門起至少停留 '+s.floor.stay.required+' 秒。')+
     '在艙內就能等。交貨並換樓後自選職業。</p></div>'+
     '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+

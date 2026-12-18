@@ -4,7 +4,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.11.1';
+export const VERSION = '0.11.2';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -45,7 +45,7 @@ export function floorState(n, random=Math.random, context={}, policy) {
     ['box',352], [theme === 1 ? 'shelf' : 'fridge',550+offset],
     [theme === 1 ? 'fridge' : 'shelf',940+offset], ['box',1150], ['shelf',1490],
   ].map(([type,x],i) => ({type,x,id:n+'-'+i}));
-  const enemies = [monster(462,theme===1),monster(796+offset),monster(1050,theme===2),
+  const enemies = context.tutorial?[]:[monster(462,theme===1),monster(796+offset),monster(1050,theme===2),
     monster(1330,true),monster(1520)];
   const blocks = [
     {x:704, w:32, h:150, hp:4, max:4},
@@ -76,6 +76,6 @@ export function floorState(n, random=Math.random, context={}, policy) {
     loot[i].x=ledges[j].x+dx;
     loot[i].y=BASE-ledges[j].h;
   }
-  return configureWorld(trialFloor({ n, theme, rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
+  return configureWorld(trialFloor({ n, theme, ...(context.tutorial?{tutorial:true}:{}), rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
     started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH),profile);
 }

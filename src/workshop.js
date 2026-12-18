@@ -131,7 +131,7 @@ export function pack(s) {
   const p=s.hero;
   if(!inside(p) || s.dead || s.travel || !p.carry) return false;
   s.home.packed.push(p.carry);
-  finishDelivery(p,p.carry);
+  finishDelivery(s,p.carry);
   p.carry=null;
   return true;
 }

@@ -1,3 +1,4 @@
+import { practiceFloor } from './practice.js';
 import { levelNotice } from './attributes.js';
 import { exploring } from './progression.js';
 import { drawBirth, drawTalents } from './talents.js';
@@ -19,11 +20,11 @@ export function prepareRecreation(s,random=Math.random) {
   const dest=carryDestination(s.elevator,p.carry);
   const home=dest==='packed'?{...h,packed:[...h.packed,p.carry]}:h;
   const elevator=dest==='items'?{...s.elevator,items:[...s.elevator.items,p.carry]}:s.elevator;
-  const floor={...f,room:-1};
+  const floor={...practiceFloor(f),room:-1};
   // 分支進度跟隨角色。已領獎的樓層維持鎖定，寶箱與試煉也不重生。
   if(!f.mission.claimed) {
     floor.mission=mission();
-    floor.rooms=f.rooms.map(r=>r.surveyed?{...r,surveyed:false}:r);
+    floor.rooms=floor.rooms.map(r=>r.surveyed?{...r,surveyed:false}:r);
   }
   return {...s,home,elevator,floor,hero:newHero(p.id+1,random,true)};
 }

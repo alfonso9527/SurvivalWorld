@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
-import { STEP } from '../src/data.js';
+import { STEP, monster } from '../src/data.js';
 import { storage } from '../src/save.js';
 import { prepareRecreation, newArrival } from '../src/routes.js';
 import { craft, salvage, pack, unpack } from '../src/workshop.js';
@@ -36,6 +36,7 @@ test('家產放到門外再拾回，手持回艙時陣亡或換人仍只保留�
     assert.ok(!fieldCargo(s.hero.carry));
     assert.equal(s.hero.career.stage,'haul');
     if(death) {
+      s.floor.enemies.push(monster(s.hero.x));
       run(s,{},1000);assert.ok(s.dead);s=reload(s);successor(s,rng,true);
     } else s=prepareRecreation(s,rng);
     s=reload(s);

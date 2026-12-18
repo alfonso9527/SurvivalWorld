@@ -71,7 +71,10 @@ test('從室內換人回同層電梯，保留倒數、開門、寶箱、進行�
   f.mission={counts:[3,0,0],claimed:true};
   s.hero.x=f.rooms[0].center;
   const next=prepareRecreation(s);
-  assert.deepEqual(next.floor,{...f,room:-1});
+  const room=next.floor.rooms[0];
+  assert.deepEqual(room.resting,f.rooms[0].enemies);
+  assert.deepEqual(room.enemies,[]);
+  assert.deepEqual(next.floor,{...f,room:-1,rooms:f.rooms.map((r,i)=>i?r:{...r,enemies:[],resting:r.enemies})});
   assert.equal(next.hero.x,newHero(2,rng,true).x);
   assert.equal(next.elevator.door,41);
   finish(next);

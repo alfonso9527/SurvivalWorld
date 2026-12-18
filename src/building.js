@@ -1,3 +1,4 @@
+import { startPractice } from './practice.js';
 import { BASE, GATE, GOODS } from './data.js';
 
 // 上層由門側向左延伸。主艙與各層都以右邊界對齊，每間艙室共用相同的高度。
@@ -24,9 +25,11 @@ export function fitsCabin(h,item,skip=-1) {
 }
 // 三種入艙方式共用同一判定。帶到門外再撿回的家產不算新家具。
 export const fieldCargo=item=>item && item.x>=GATE && !item.packed && !item.crafted && !item.fromHome;
-export function finishDelivery(p,item) {
+export function finishDelivery(s,item) {
+  const p=s.hero;
   if(p.career.stage!=='haul' || !fieldCargo(item)) return false;
   p.career.stage='loaded';
+  startPractice(s);
   return true;
 }
 // 換人時，家園家具歸位或收納。尚未帶回的樓層物件不會自動入庫。
@@ -66,7 +69,7 @@ export function arrange(s,kind,index,x,rise) {
   if(kind==='room') h.items[index]=item;
   else {
     if(kind==='hand') {
-      finishDelivery(s.hero,src);
+      finishDelivery(s,src);
       s.hero.carry=null;
     }
     else s.home.packed.splice(index,1);

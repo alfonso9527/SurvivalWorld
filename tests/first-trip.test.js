@@ -69,7 +69,7 @@ test('先抽天賦看結果，開始探索時沒有職業、技能、分支、�
   assert.doesNotMatch(talentPage(s,'talents',String),/自選職業|試玩補給|參加試煉|tab-fusion/);
 });
 
-test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才自選職業，重整時不能重選',()=>{
+test('從出生位置實走搬回木箱，交貨才練習攻擊，換樓抵達才自選職業，重整時不能重選',()=>{
   let s=start(rng);
   const {traits,hp}=s.hero;
   run(s,{door:true});run(s,{},22);walk(s,334);
@@ -79,7 +79,7 @@ test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才自�
   run(s,{moveItem:true});assert.equal(s.elevator.items[0].type,'box');
   assert.equal(s.hero.career.stage,'loaded');
   assert.ok(!newArrival(s,'job-0'));
-  s=reload(s);run(s,{door:true});run(s,{},Math.ceil(s.floor.stay.required/STEP));run(s,{next:true});
+  s=reload(s);run(s,{attack:true},110);run(s,{door:true});run(s,{},Math.ceil(s.floor.stay.required/STEP));run(s,{next:true});
   assert.ok(s.travel);assert.ok(!newArrival(s,'job-0'));
   s=reload(s);run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'job');

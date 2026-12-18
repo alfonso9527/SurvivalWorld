@@ -190,7 +190,8 @@ test('普攻與職業攻擊逐隻判定暴擊，牆後不判定，擊倒追加�
 });
 test('箱子與寶庫只各結算一次，守衛未擊倒不得提前判定',()=>{
   for(const vault of [true,false]) for(const rand of [zero,high]) {
-    const s=start(zero),p=s.hero,f=s.floor;
+    const s=start(zero),p=s.hero,f=floorState(1,zero);
+    s.floor=f;
     const site=vault?f.sites.at(-1):f.rooms[0].sites[1];
     p.x=site.x;
     if(vault) {

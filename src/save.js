@@ -23,10 +23,11 @@ const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
 const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type);
+const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']);
 function zoneOK(z) {
   return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && RESOURCES.includes(o.type))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
-    && list(z.enemies,o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']));
+    && list(z.enemies,enemyOK) && (z.resting===undefined || list(z.resting,enemyOK));
 }
 function basic(s) {
   if(!s?.hero || !s?.home || !s?.floor) return false;
@@ -118,6 +119,10 @@ function valid(s,version=SAVE_VERSION) {
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
+  const targets=f.enemies.filter(m=>m.practice);
+  if(f.tutorial!==undefined && typeof f.tutorial!=='boolean') return false;
+  if(targets.length && (!f.tutorial || targets.length!==1 || targets[0].hp<=0 ||
+      p.career?.stage!=='loaded' || !f.open || f.room!==-1 || s.travel)) return false;
   return (version<12 || validJourney(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
       (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && s.deathFloor+1===f.n) &&
       s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&

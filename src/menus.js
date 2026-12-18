@@ -1,3 +1,4 @@
+import { practiceTarget } from './practice.js';
 import { openingGuide, guideCommand } from './guide.js';
 import { cabinUpgrade, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
@@ -149,8 +150,9 @@ function directions(s) {
     intro('跟著閃爍的金色圖示操作。每次只開放目前的目標，暫停時不計時。')+
     row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
     row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
-    row('④ 關門　⑤ 換樓','E 關門，倒數結束按 R')+
-    intro('遇敵時按住 J 自衛。交貨、換樓並選好職業與分支後，即可自由操作。');
+    row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
+    row('⑤ 關門　⑥ 換樓','E 關門，倒數結束按 R')+
+    intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
   return intro(worldById(f.world.id).tip+' 最低停留結束、回電梯關門後才可換樓。崩塌時間由世界決定。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能替換、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
@@ -208,6 +210,7 @@ export function menuCommand(s,cmd) {
   if(task==='pack') {
     const pending=p.career.stage==='haul';
     if(!pack(s)) return '';
+    if(practiceTarget(s.floor)) return '已收納 · 按住攻擊練習';
     return pending && p.career.stage==='loaded'?'搬運完成，下一層自選職業':'已收納，可在電梯頁取出';
   }
   if(task==='take' && unpack(s,Number(k))) return '已取出，回到遊戲按 F 放下';

@@ -31,7 +31,7 @@ test('跳上木箱，再向下穿過平台，角色落回地面',()=>{
   assert.equal(s.hero.y,BASE);assert.ok(s.hero.grounded);
 });
 test('實走超市、擊倒怪物、搬回冰箱、入庫與換樓',()=>{
-  const s=fresh();open(s);
+  const s=fresh();s.floor=floorState(1,rng);open(s);
   move(s,1,338);run(s,{attack:true},110);
   assert.equal(s.hero.kills,1);assert.equal(s.floor.enemies.filter(m=>m.x<1610).length,4);
   move(s,1,542);assert.equal(s.hero.gear,1);assert.equal(s.hero.food,1);
@@ -68,7 +68,7 @@ test('怪物不穿過關上的門或隔門攻擊，巨獸可以破門',()=>{
   assert.equal(s.elevator.door,100);assert.equal(s.floor.open,false);
 });
 test('怪物衝入電梯後隨玩家換樓',()=>{
-  const s=fresh();open(s);s.floor.enemies=[monster(253)];
+  const s=employed(fresh());open(s);s.floor.enemies=[monster(253)];
   run(s,{},70);assert.ok(inside(s.floor.enemies[0]));
   run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.floor.enemies.filter(inside).length,1);
