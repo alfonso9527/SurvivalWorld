@@ -123,7 +123,7 @@ export function hud() {
     if(performance.now()>until) put('notice','');
     const objective=el('objective');
     const badge=guide?(guide.step?'首趟 '+guide.step+'/6':'撤回'):'';
-    objective.classList.toggle('waiting',guide?.step===6 && !guide.control);
+    objective.classList.toggle('waiting',!!guide?.preview);
     if(objective.dataset.step!==badge) objective.dataset.step=badge;
     put('objective',guide?.text??goal(s));
     if(highlighted!==guide?.control) {
@@ -135,8 +135,10 @@ export function hud() {
         button.classList.toggle('guided',active);
       }
     }
-    const hint=el('hint'), action=guide?guide.action:promptFor(s);
-    hint.classList.toggle('guided',!!guide && !!action);
+    const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s);
+    hint.disabled=!!guide?.preview;
+    hint.classList.toggle('departure',!!guide && action?.[1]==='next');
+    hint.classList.toggle('guided',!!guide?.action);
     const signature=action?.join('|');
     if(signature!==last) {
       last=signature;

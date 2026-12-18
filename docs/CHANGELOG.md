@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.11.3 | 接續 [7f54110](https://github.com/alfonso9527/SurvivalWorld/commit/7f541100c957794a8c34f37cf763e83c848efe21)。教學關門後頭頂立即顯示 R 提示，倒數結束亮起，可按鍵或點擊換樓。 | 173 項測試、語法、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.2 | 接續 [81f4e26](https://github.com/alfonso9527/SurvivalWorld/commit/81f4e2611e0171a77cdfadfe1519b1f8a000397a)。開局不出怪，交貨後進入攻擊教學。練習怪不反擊，擊倒後才關門換樓。保留讀檔進度及崩塌撤離。 | 171 項測試、76 檔語法、建置、512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.1 | 接續 [71340fc](https://github.com/alfonso9527/SurvivalWorld/commit/71340fc8eb64218c052319f0f6876e3f5fe019aa)。首趟逐步鎖定，加入金色閃爍圖示與等候時鐘。舊進度接續原步驟，沿用第 12 版存檔。 | 167 項測試、語法檢查、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-18 | v0.11.0 | 接續 [7ce52d7](https://github.com/alfonso9527/SurvivalWorld/commit/7ce52d7b9fa5491cd93847a6553ce3ae49897b3b)。首層固定，主動換樓隨機穿越，同世界可連續停靠不同區域。分開顯示陣亡與撤離地點。第 12 版存檔保留運行中的目的地與地圖種子。 | 161 項測試、73 檔語法、重複建置、512 份舊檔遷移及四種尺寸的模擬操作通過。[部署成功](https://github.com/alfonso9527/SurvivalWorld/actions/runs/50332566805)，公開站版本與區域標示已確認。 |

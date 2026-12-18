@@ -661,3 +661,10 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 @media(prefers-reduced-motion:no-preference){
   #objective.waiting::after{animation:guidePulse 1.25s ease-in-out infinite}
 }
+
+/* 首趟關門後，觸控畫面也顯示 R。倒數結束才顯示可操作的閃爍箭頭。 */
+#hint.departure kbd{display:inline-block}
+#hint.departure:disabled{cursor:default;color:#e0e9f1;border-color:#8295a8;font-variant-numeric:tabular-nums}
+#hint.departure:disabled::after{border-top-color:#8295a8}
+#hint.departure:disabled kbd{background:#314458;border-color:#91a6ba;color:#fff;box-shadow:0 2px #162433}
+#hint.departure:enabled{color:#ffe6a0;border-color:var(--gold)}

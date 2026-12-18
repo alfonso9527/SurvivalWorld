@@ -45,10 +45,11 @@ export function firstTripGuide(s) {
     if(gateBlocked(s)) return guide(5,'門縫有怪物，擊退後再關門',attack);
     if(f.open) return guide(5,loaded?'關閉電梯門，準備換樓':'本層無家具，關門準備換樓',['E','door','關閉電梯門']);
     if(f.aperture>0) return guide(5,'正在關門…');
-    if(!departureReason(s,home)) return guide(6,loaded?'換樓後自選職業，再選分支':'本層無家具，換樓繼續搬運',['R','next','前往下一層']);
-    const left=stayRemaining(f);
-    const tip=left>f.stay.required*2/3?'留在艙內即可':left>f.stay.required/3?'選單會暫停計時':loaded?'抵達下層選職業':'下層繼續搬運';
-    return guide(6,'再等 '+Math.ceil(left)+' 秒 · '+tip);
+    if(!departureReason(s,home)) return guide(6,loaded?'按 R 前往下一層，自選職業':'按 R 換樓，繼續搬運',['R','next','前往下一層']);
+    // 先預告換樓鍵，不開放輸入，也不預約到點自動出發。
+    const seconds=Math.ceil(stayRemaining(f));
+    return {...guide(6,'再等 '+seconds+' 秒 · 到時按 R 換樓'),
+      preview:['R','next','前往下一層 · '+seconds+' 秒']};
   }
   if(home && !f.open) {
     if(f.aperture>0) return guide(1,'尚未交貨，正在關門…');

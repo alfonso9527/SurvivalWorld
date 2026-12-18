@@ -95,3 +95,42 @@ test('等候時發生入侵或門縫受阻，先教玩家自衛，清除後回�
   m.x=250;
   assert.equal(firstTripGuide(s).action[1],'door');
 });
+
+test('首趟門完全關妥就預告 R，倒數中拒絕提前輸入，讀檔到點後需再次按鍵才換樓',()=>{
+  let s=start(rng);
+  s.hero.career.stage='loaded';
+  Object.assign(s.floor,{started:true,open:true,aperture:1,rich:false,elapsed:24});
+  s.floor.stay.elapsed=24;
+  run(s,{door:true});
+  assert.equal(firstTripGuide(s).preview,undefined);
+  run(s,{},20);
+  const g=firstTripGuide(s);
+  assert.deepEqual(g.preview,['R','next','前往下一層 · 6 秒']);
+  assert.equal(g.control,null);
+  assert.equal(g.action,null);
+  run(s,{next:true},60);
+  assert.equal(s.travel,0);
+  s=reload(s);
+  assert.equal(firstTripGuide(s).preview[2],'前往下一層 · 5 秒');
+  run(s,{},320);
+  const ready=firstTripGuide(s);
+  assert.equal(ready.preview,undefined);
+  assert.deepEqual(ready.action,['R','next','前往下一層']);
+  assert.equal(ready.control,'next');
+  assert.equal(s.travel,0);
+  run(s,{next:true});assert.ok(s.travel>0);
+  assert.equal(firstTripGuide(s),null);
+  run(s,{},85);assert.equal(s.floor.n,2);
+});
+test('最低停留已滿才關門，關妥立即開放 R，未交貨的角色仍需搬運',()=>{
+  for(const loaded of [false,true]) {
+    const s=start(rng);
+    if(loaded) s.hero.career.stage='loaded';
+    Object.assign(s.floor,{started:true,open:true,aperture:1,rich:false,elapsed:40});
+    s.floor.stay.elapsed=s.floor.stay.required;
+    run(s,{door:true});run(s,{},20);
+    const g=firstTripGuide(s);
+    assert.equal(g.preview,undefined);
+    assert.equal(g.control,loaded?'next':'door');
+  }
+});
