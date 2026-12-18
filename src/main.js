@@ -1,3 +1,5 @@
+import { adjustAttributes, commitAttributes, pointsLeft } from './attributes.js';
+import { attributeEditor } from './attribute-ui.js';
 import { setupEquipment } from './equipment-ui.js';
 import { EQUIP, saveGear } from './workshop.js';
 import { setupFashion } from './fashion-ui.js';
@@ -27,7 +29,7 @@ const modal=el('modal');
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,()=>!page && !state.dead,sound);
 function persist() { save.write(state);dirty=false; }
-let reviewPlan=null,fitting=null,gearPanel=null;
+let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 function display(name,message='',review=null) {
   reviewPlan=review;
   fitting=null;gearPanel=null;
@@ -38,6 +40,7 @@ function display(name,message='',review=null) {
   }
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
+  allocation=page==='attributes'?state.hero.attributes:null;
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
     persist();panel(state,page,message,review?.plan);
@@ -52,10 +55,14 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
-  if(page==='recreate' && name==='pause') return display('character');
+  if((page==='recreate' || page==='attributes') && name==='pause') return display('character');
   if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
 }
 el('confirm').onclick=()=>{
+  if(page==='attributes') {
+    if(commitAttributes(state,allocation,save.write)) return display('character','已分配屬性點數');
+    return display('character','配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
+  }
   if(page==='recreate') return display('character');
   if(page==='arrival') {
     const a=state.hero.career;
@@ -71,6 +78,22 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  const birth=page==='arrival' && state.hero.career.stage==='talent';
+  if(cmd.startsWith('attr-') && (birth || page==='attributes')) {
+    const [,op,key]=cmd.split('-'),p=state.hero;
+    const next=adjustAttributes(p,birth?p.attributes:allocation,key,op);
+    if(!next) return;
+    if(birth) {p.attributes=next;persist();}
+    else {
+      allocation=next;
+      el('confirm').disabled=pointsLeft({...p,attributes:next})===pointsLeft(p);
+    }
+    const content=el('content'),top=content.scrollTop;
+    content.innerHTML=attributeEditor(p,next);
+    content.scrollTop=top;
+    content.querySelector('[data-act="'+cmd+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(page==='gear' && cmd.startsWith('gear-')) {
     if(event.detail>1 && (cmd.startsWith('gear-wear-') || cmd.startsWith('gear-make-'))) return;
     return gearPanel.act(cmd.slice(5));
@@ -125,10 +148,10 @@ modal.addEventListener('click',event=>{
   if(cmd==='recall') {display('');ui.note(message);}
   else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
-el('secondary').onclick=()=>display(page==='fashion'||page==='gear'?'character':page==='pause'?'inventory':'pause');
+el('secondary').onclick=()=>display(page==='attributes'||page==='fashion'||page==='gear'?'character':page==='pause'?'inventory':'pause');
 modal.oncancel=e=>{
   e.preventDefault();
-  if(!state.dead && page!=='arrival') display(page==='recreate'?'character':'');
+  if(!state.dead && page!=='arrival') display(page==='recreate' || page==='attributes'?'character':'');
 };
 el('hint').onclick=()=>controls.tap(el('hint').dataset.action);
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
@@ -141,7 +164,7 @@ window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
 function emit(kind,message,x,y) {
   ui.note(message);
-  sound.play(kind);
+  sound.play(kind==='critical'?'hit':kind);
   view.effect(kind,x,y);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }

@@ -1,3 +1,4 @@
+import { attributeEditor } from './attribute-ui.js';
 import { talentCards } from './talent-ui.js';
 import { artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
@@ -23,8 +24,7 @@ function summonCard(seal,title,detail) {
 }
 export function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
-  if(stage==='talent') return summonCard('命','電梯即將開門','抽取出生天賦　·　D ～ SSS　·　可能連鎖追加')+
-    '<p>電梯停在第 '+s.floor.n+' 樓。先看看你帶著什麼能力穿越過來。</p>';
+  if(stage==='talent') return attributeEditor(p);
   if(stage==='ready') return '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+
     '<div class="giftPreview"><h2>第一趟　·　搬一件家具回來</h2>'+
     '<p>開門往右走，靠近木箱或其他家具，點提示搬起。回到電梯放下，沒空位就打開背包，點「收進電梯」。</p>'+

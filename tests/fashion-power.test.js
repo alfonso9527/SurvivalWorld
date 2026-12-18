@@ -111,7 +111,7 @@ test('時裝實際影響搬運移速、拆障、罐頭、拾取、擊倒回復�
   assert.equal(healing(s)-healing(play()),8);
   s.floor.loot=[drop(431,BASE,'gem')];p.hp=50;
   const mob=monster(425);mob.hp=1;s.floor.enemies=[mob];
-  step(s,{attack:true},STEP);assert.equal(p.gem,1);assert.equal(p.hp,52);
+  step(s,{attack:true},STEP,()=>{},()=>.99);assert.equal(p.gem,1);assert.equal(p.hp,52);
   const r=wear('rabbit');r.hero.carry={x:310,type:'box',id:2};
   assert.equal(speedOf(r.hero)-speedOf(play().hero),36);
   const foe=monster(415);Object.assign(foe,{target:'hero',wind:.001,alert:true});
@@ -125,7 +125,7 @@ test('緋狐套裝的獵焰與狐火限定前方，受阻隔且回復有上限',
   const target=monster(440,true),behind=monster(375),far=monster(550);
   s.floor.blocks=[{x:525,w:12,h:50,hp:3,max:3}];
   s.floor.enemies=[target,behind,far,...[460,480,500].map(x=>monster(x))];
-  assert.ok(equipArt(p,2,'foxfire'));step(s,{third:true},STEP);
+  assert.ok(equipArt(p,2,'foxfire'));step(s,{third:true},STEP,()=>{},()=>.99);
   assert.equal(target.hp,8-2*attackPower(p)-1);
   assert.equal(far.hp,3);assert.equal(behind.hp,3);assert.equal(p.hp,29);
   assert.equal(p.kills,3);assert.equal(remaining(p,'foxfire'),9);

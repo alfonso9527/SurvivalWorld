@@ -171,7 +171,7 @@ test('第 5 版保留舊角色職業、技能冷卻與家園，尚未抽天賦�
     } else {s.hero.career.legacyBasics=true;assert.deepEqual(p,s);}
     assert.equal(files.get(key),raw);
     assert.ok(db.write(p));assert.equal(files.get(key+':backup-v5'),raw);
-    assert.equal(JSON.parse(files.get(key)).version,9);
+    assert.equal(JSON.parse(files.get(key)).version,10);
     assert.deepEqual(open().read(),p);assert.deepEqual(warnings,[]);
   }
 });

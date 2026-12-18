@@ -1,3 +1,4 @@
+import { validAttributes, legacyAttributes } from './attributes.js';
 import { gearFlags, validGear } from './equipment.js';
 import { artKeys, expandSlots } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
@@ -12,7 +13,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=9;
+const SAVE_VERSION=10;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -113,7 +114,8 @@ function valid(s,version=SAVE_VERSION) {
   const {hero:p,home:h,floor:f}=s;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return (version<7 || validFashion(p,h)) && validRole(p,h,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+  return (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
+    && (version<7 || validFashion(p,h)) && validRole(p,h,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [h.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
@@ -156,13 +158,20 @@ export function storage(getStore,notify) {
           return null;
         }
       }
-      if(count(data.version) && data.version>=1 && data.version<SAVE_VERSION && basic(data.state) && !expandDoll(data.state.hero)) {
+      if(count(data.version) && data.version>=1 && data.version<9 && basic(data.state) && !expandDoll(data.state.hero)) {
         stop('舊裝備或外觀欄位異常，已保留原檔。');
         return null;
       }
       if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
         if(data.version<SAVE_VERSION) {
           backup=data.version;
+          const {hero,floor}=data.state;
+          hero.attributes??=legacyAttributes(old);
+          if(!Object.hasOwn(floor,'rich')) floor.rich=floor.started?false:null;
+          if(!validAttributes(hero) || !(floor.rich===null || typeof floor.rich==='boolean')) {
+            stop('舊角色屬性或樓層異常，已保留原檔。');
+            return null;
+          }
           data.state.hero.look??=makeLook();
           data.state.home.wardrobe??=newWardrobe();
           if(!validFashion(data.state.hero,data.state.home)) {

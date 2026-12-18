@@ -1,3 +1,5 @@
+import { attributeEditor } from './attribute-ui.js';
+import { luckOf, pointsLeft } from './attributes.js';
 import { gearSlots, equippedItem, toggleGear } from './equipment.js';
 import { firstTalentArt } from './skill-bar.js';
 import { styleSummary } from './fashion-info.js';
@@ -19,7 +21,7 @@ import {
 } from './workshop.js';
 
 const tabs={inventory:'背包',home:'電梯',craft:'工坊',character:'角色',fashion:'時裝',talents:'天賦',arts:'技能',routes:'分支',map:'地圖'};
-const titles={gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能替換',routes:'職業與玩法分支',inventory:'背包與永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色與裝備',map:'樓層路線',pause:'已暫停'};
+const titles={attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能替換',routes:'職業與玩法分支',inventory:'背包與永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色與裝備',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
@@ -89,14 +91,15 @@ function recreationPage(s) {
   return '<div class="giftPreview">'+
     row('倖存者 '+p.id+'　·　Lv.'+p.rank,(JOBS[p.career.job]?.name||'倖存者')+'　·　'+p.traits.length+' 項天賦')+
     sectionTitle('保留電梯 Lv.'+(h.tier+1)+'、永久倉庫、家具、夥伴與時裝衣櫃')+stockSummary(h)+
-    intro('新角色從 '+f.n+' 樓的電梯出發，重新抽天賦。搬回一件門外家具並換樓後，再抽職業和選分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
+    intro('新角色從 '+f.n+' 樓的電梯出發，重新配點並抽天賦。搬回一件門外家具並換樓後，再抽職業和選分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
     '<h2 class="loss">永久放棄目前角色，無法復原</h2>'+
-    intro('等級、天賦、職業、技能、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
+    intro('等級、屬性點數、天賦、職業、技能、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
 }
 function character(p) {
+  const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'目前只有幸運生效',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
-    sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層開放職業')+
+    stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層開放職業')+
     intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能抽職業。':'回電梯放下手中的家具，關好門後換樓。')+
     row('天賦主動技能',ART[firstTalentArt(p)]?'K · '+ART[firstTalentArt(p)].name:'K · 空位')+
     intro('取得職業並選好分支後，這裡可管理裝備與時裝。')+
@@ -104,7 +107,7 @@ function character(p) {
   const set=activeSuit(p);
   const equipped=Object.keys(gearSlots).map(k=>equippedItem(p,k)).filter(Boolean);
   return '<div class="quick">'+action('tab-routes',JOBS[p.career.job].name+' · 玩法分支')+action('tab-arts','替換技能')+'</div>'+
-    entry('裝備 · '+equipped.length+' / '+Object.keys(gearSlots).length,equipped.map(k=>EQUIP[k]).join('、')||'安置工作台後可製作',action('tab-gear','我的裝備'))+
+    stats+entry('裝備 · '+equipped.length+' / '+Object.keys(gearSlots).length,equipped.map(k=>EQUIP[k]).join('、')||'安置工作台後可製作',action('tab-gear','我的裝備'))+
     entry(lookName(p.look),styleSummary(p.look),action('tab-fashion','時裝商店',false,'prize'))+
     (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+
     entry('倖存者 '+p.id+'　·　Lv.'+p.rank,'經驗 '+p.xp+' / '+needed(p),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
@@ -120,6 +123,7 @@ function chart(s) {
   const next=f.events[f.ev];
   return row('目前位置　·　'+label,'距電梯 '+away+' m')+
     meter(Math.max(0,pos-GATE),f.end-GATE)+row('右側崩塌',time>collapseTime(f)?Math.ceil(time-collapseTime(f))+' 秒後開始':'邊界 '+unit(frontier(f)))+
+    (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
     (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
     (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king')?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
     transport(s)+sectionTitle('主街與支線　·　已進入 '+f.rooms.filter(r=>r.visited).length+' / '+f.rooms.length)+
@@ -155,24 +159,24 @@ export function panel(s,page,message='',plan=null) {
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
   const visibleTabs=firstTrip(p)?['inventory','home','character','talents','map']:Object.keys(tabs);
   byId('modal').dataset.page=page;
-  byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'天賦抽獎',ready:'出生天賦',job:'職業抽獎',route:'選擇路線'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
+  byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'職業抽獎',route:'選擇路線'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
   const recreate=page==='recreate';
-  byId('tabs').hidden=draft || death || page==='pause' || page==='review' || recreate || page==='fashion' || page==='gear';
+  byId('tabs').hidden=draft || death || page==='pause' || page==='review' || recreate || page==='fashion' || page==='gear' || page==='attributes';
   byId('tabs').innerHTML=visibleTabs.map(k=>action('tab-'+k,tabs[k],false,k===(gift?'talents':page)?'selected':'')).join('');
   byId('feedback').textContent=message;
   byId('content').innerHTML=gift?talentPage(s,page,escapeText):
-    recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
+    page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
     page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='fashion' || page==='gear'?'':
     death?intro(escapeText(s.dead))+row('最後樓層',f.n+'F · '+level(f.n).name)+row('擊倒',p.kills)+
     sectionTitle('保留倉庫　·　電梯 Lv.'+(h.tier+1))+stockSummary(h)+
-    intro('角色、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
+    intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
     page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',h.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
       entry('門板耐久 '+h.door+'%',firstTrip(p)?'安置或收納家具':'更換設備或擴建空間',action('tab-home','管理電梯'))+transport(s):
     page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=death || draft || page==='review' || recreate;
-  byId('secondary').textContent=page==='fashion'||page==='gear'?'返回角色':page==='pause'?'背包與倉庫':'操作說明';
-  byId('confirm').disabled=draft && stage==='route' && p.career.branch===null;
-  byId('confirm').textContent=recreate?'取消，保留角色':draft?({talent:'免費抽取天賦',ready:'開始探索',job:'免費抽取職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
+  byId('secondary').textContent=page==='attributes'||page==='fashion'||page==='gear'?'返回角色':page==='pause'?'背包與倉庫':'操作說明';
+  byId('confirm').disabled=page==='attributes' || draft && stage==='route' && p.career.branch===null;
+  byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'免費抽取職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
   if(!message || gift) byId('content').scrollTop=0;
 }
 export function menuCommand(s,cmd) {

@@ -30,6 +30,10 @@ export function makeView(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
   function effect(kind,x,y) {
+    if(kind==='critical') {
+      particles.push({x,y:y-26,vx:0,vy:-42,life:.58,label:true});
+      kind='hit';
+    }
     if(['hit','hurt','break'].includes(kind)) shake=kind==='hit'?2:4;
     if(x===undefined) return;
     const color=kind==='hurt'?'#ff6443':kind==='pickup'?'#55ffee':'#ffcd67';
@@ -122,7 +126,9 @@ export function makeView(canvas) {
     hero(c,p,t,s.dead,walk,stride);
     artEffect(c,p,t);
     for(const v of particles) {
-      v.x+=v.vx*dt;v.y+=v.vy*dt;v.vy+=320*dt;v.life-=dt;
+      v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
+      if(v.label) {textAt(c,'暴擊',v.x,v.y,13,'#ffd077');continue;}
+      v.vy+=320*dt;
       rect(c,v.x,v.y,2,2,v.color);
     }
     particles=particles.filter(a=>a.life>0);

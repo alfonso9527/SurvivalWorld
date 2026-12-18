@@ -1,3 +1,4 @@
+import { levelNotice } from './attributes.js';
 import { exploring } from './progression.js';
 import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
@@ -12,7 +13,7 @@ const missionXP=1;
 export const missionReward=p=>'經驗 +'+xpGain(p,missionXP);
 
 // 僅建立待寫入的狀態，存檔成功前不更動原角色、家具或本層紀錄。
-export function prepareRecreation(s) {
+export function prepareRecreation(s,random=Math.random) {
   const {hero:p,home:h,floor:f}=s;
   if(s.dead || s.travel || !exploring(p) || !Number.isSafeInteger(p.id+1)) return null;
   const dest=carryDestination(h,p.carry);
@@ -23,7 +24,7 @@ export function prepareRecreation(s) {
     floor.mission=mission();
     floor.rooms=f.rooms.map(r=>r.surveyed?{...r,surveyed:false}:r);
   }
-  return {...s,home,floor,hero:newHero(p.id+1,Math.random,true)};
+  return {...s,home,floor,hero:newHero(p.id+1,random,true)};
 }
 
 export function newArrival(s,command,random=Math.random) {
@@ -52,7 +53,7 @@ export function routeAction(s,cmd,random=Math.random) {
   if(task==='route' && follow(p,Number(id))) return '目前路線為'+BRANCHES[a.branch].name;
   if(cmd==='reward' && missionReady(s)) {
     m.claimed=true;
-    const message=missionReward(p)+(award(p,missionXP)?'　升至 Lv.'+p.rank:'');
+    const message=missionReward(p)+(award(p,missionXP)?'　'+levelNotice(p):'');
     if(!a.earned.includes(a.branch)) {
       a.earned.push(a.branch);
       const ids=drawTalents(p,1,'分支首獎',random);

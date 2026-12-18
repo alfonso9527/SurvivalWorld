@@ -149,7 +149,7 @@ test('出生抽取涵蓋所有普通池天賦，連鎖不重複且不會抽中�
   const total=pool.reduce((n,g)=>n+g.weight,0);
   let offset=0;
   for(const g of pool) {
-    const rolls=[(offset+g.weight/2)/total,0];
+    const rolls=[...Array(7).fill(0),(offset+g.weight/2)/total,0];
     const p=newHero(1,()=>rolls.shift()??0);
     assert.equal(p.traits[0],g.id);assert.equal(p.talent.grades[g.id],g.min);
     assert.equal(new Set(p.traits).size,p.traits.length);

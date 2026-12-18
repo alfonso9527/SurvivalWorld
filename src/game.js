@@ -1,3 +1,4 @@
+import { levelNotice } from './attributes.js';
 import { gearBonus } from './equipment.js';
 import { artInputs } from './skill-bar.js';
 import { activeSuit, fashionStat, suitArts } from './fashion-power.js';
@@ -8,7 +9,8 @@ import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCar
 import { beginArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
-import { portal, interact, expeditionTick, frontier } from './expedition.js';
+import { luckyRoll, criticalFactor } from './luck.js';
+import { portal, interact, expeditionTick, frontier, openFloor } from './expedition.js';
 import { ARMOR, BASE, GATE, GOODS, drop, floorState, newHero } from './data.js';
 import { bound, furniture, inside, near, sealed, obstacles, integrate, edges } from './physics.js';
 
@@ -66,7 +68,7 @@ function moveItem(s, emit) {
 export function canDoor(s) {
   return inside(s.hero) || s.hero.x<=GATE+44;
 }
-function toggleDoor(s,emit) {
+function toggleDoor(s,emit,random) {
   const f=s.floor;
   if(!canDoor(s)) return emit('note','回到電梯旁才能操作');
   if(!s.home.door) {
@@ -78,8 +80,9 @@ function toggleDoor(s,emit) {
     return emit('note','門口有阻擋，先離開門縫');
   }
   f.open=!f.open;
+  if(f.open && !f.started) openFloor(s,random);
   f.started=true;
-  emit('gate',f.open?'':'電梯門已關閉');
+  emit('gate',f.open?(f.rich?'晶礦層 · 主街散落額外晶石':''):'電梯門已關閉');
 }
 function bank(s,emit) {
   const total=deposit(s);
@@ -146,7 +149,7 @@ export function successor(s,random=Math.random,interactive=false) {
   s.dead=false;
   s.travel=0;
 }
-function strike(s,emit,art=null) {
+function strike(s,emit,art,random) {
   const p=s.hero, f=area(s.floor);
   const pulse=art==='echo' || art==='frost';
   const fire=art==='foxfire'?suitArts.foxfire:null;
@@ -173,18 +176,20 @@ function strike(s,emit,art=null) {
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
     const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(fire?fire.scale:art==='wave'?3:1);
     hits++;
-    m.hp-=damage+(m.big?elite+(p.career.branch===0?2:0):0);
+    const critical=luckyRoll(p,'critical',random);
+    m.hp-=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1);
     if(art==='frost') m.ice=2;
     m.hurt=.16;
     if(m.target!=='shock' || !m.wind) m.wind=0;
     m.rest=.16;
     m.alert=true;
     m.knock=(pulse?Math.sign(m.x-p.x):p.dir)*(m.big?53:130);
-    emit('hit','',m.x,m.y-19);
+    emit(critical?'critical':'hit','',m.x,m.y-19);
     if(m.hp<=0) {
       p.kills++;progressMission(s,0,emit);
       p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
-      if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色升至 Lv.'+p.rank);
+      if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色'+levelNotice(p));
+      if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
       if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
       f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
       emit('break','',m.x,m.y-22);
@@ -282,8 +287,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   f.repair=Math.max(0,f.repair-dt);
   if(i.door) {
     const site=portal(s);
-    if(site) interact(s,site,emit);
-    else toggleDoor(s,emit);
+    if(site) interact(s,site,emit,random);
+    else toggleDoor(s,emit,random);
   }
   const a=area(f);
   if(i.moveItem) {
@@ -297,7 +302,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(f.started) {
     f.elapsed=Math.min(f.limit,f.elapsed+dt);
-    expeditionTick(s,dt,emit);
+    expeditionTick(s,dt,emit,random);
   }
   advanceArts(p,dt);
   p.pulse=Math.max(0,p.pulse-dt);
@@ -326,7 +331,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   integrate(s,p,dt,obstacles(s),true,i.down);
   const slot=artInputs.findIndex(key=>i[key]);
   const art=slot<0?null:beginArt(p,slot,emit);
-  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire') strike(s,emit,art);
+  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire') strike(s,emit,art,random);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
   if(!p.carry && !p.swing && i.attack) {
     if(!axis) {
@@ -334,7 +339,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
       if(closest) p.dir=Math.sign(closest.x-p.x) || p.dir;
     }
-    strike(s,emit);
+    strike(s,emit,null,random);
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
   const pull=art==='pull' || art==='cyclone';

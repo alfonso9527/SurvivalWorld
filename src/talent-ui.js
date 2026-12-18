@@ -1,3 +1,4 @@
+import { luckOf } from './attributes.js';
 import { talentArts } from './skill-bar.js';
 import { ART } from './careers.js';
 import { firstTrip } from './progression.js';
@@ -75,7 +76,8 @@ export function talentPage(s,page,escape) {
   if(!pages.includes(page)) page='talents';
   const nav=pages.map(key=>button('tab-'+key,
     talentPages[key]+(key==='fusion'&&options.length?' '+options.length:''),false,key===page?'current':'')).join('');
-  const bar='<div class="giftNav">'+nav+'</div>';
+  const bar='<div class="giftNav">'+nav+'</div>'+
+    (page==='talents'?cap('幸運 '+luckOf(p)+'　·　提升抽取高階天賦的機率'):'');
   if(short && page==='talents') return bar+cap('已生效的天賦')+talentCards(p,true)+
     (t.crystals?block('天賦結晶 × '+t.crystals,'消耗 1 枚結晶',review('crystal','抽取天賦',!!drawReason(p,'crystal'))):'')+
     (t.choice?block('診所變異機會','可在天賦旁預覽，也能拒絕。',review('decline','拒絕變異')):'');

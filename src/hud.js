@@ -115,7 +115,7 @@ export function hud() {
     put('life',p.hp+' / '+p.max);
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
-    put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||level(f.n).name);
+    put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':level(f.n).name));
     const left=Math.ceil(f.limit-f.elapsed);
     put('clock',f.started?'◷  '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'  ·  '+(f.float?'靈潮':level(f.n).rule):'◆  等待開門');
     el('clock').classList.toggle('danger',left<=collapseTime(f));

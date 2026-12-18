@@ -87,7 +87,7 @@ test('樓層從右邊崩塌，死亡只結算一次，不能復活或重抽',()=
   assert.ok(edge(s.floor)<900);run(s,{},5);assert.ok(s.dead);
   assert.equal(s.hero.gear,0);assert.equal(s.home.gear,4);
   const snapshot=JSON.stringify(s);run(s,{next:true},300);assert.equal(JSON.stringify(s),snapshot);
-  const rolls=[.48,0,0,0,0,0];
+  const rolls=[...Array(7).fill(0),.48,0,0,0,0,0];
   successor(s,()=>rolls.shift()??.3);successor(s,()=>.1);
   assert.equal(s.hero.id,2);assert.equal(s.home.items.length,1);
   assert.equal(s.hero.traits.length,3);assert.equal(new Set(s.hero.traits).size,3);

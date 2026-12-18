@@ -1,3 +1,5 @@
+import { luckOf } from './attributes.js';
+import { rollRarity, useInitialGrade } from './luck.js';
 import { GENES, ROLLS, FUSIONS, CHANGES, talentStat, geneLabel, heldLabel, effectText } from './talent-data.js';
 import { syncTalentArts } from './skill-bar.js';
 export function talentState() {
@@ -26,9 +28,8 @@ function pickWeighted(items,weight,random) {
   }
   return items.at(-1);
 }
-export function drawGrade(min,random) {
-  const row=ROLLS[min];
-  return min+pickWeighted(row.map((_,i)=>i),i=>row[i],random);
+export function drawGrade(min,random,luck=0) {
+  return rollRarity(ROLLS[min],min,luck,random);
 }
 function addGene(p,id,grade,source,birth=false) {
   p.traits.push(id);
@@ -72,7 +73,8 @@ export function drawTalents(p,total,source,random=Math.random,birth=false) {
     const pool=openPool(p);
     if(!pool.length) {talentNotice(p,'目前已集齊抽取池內的天賦，停止追加');break;}
     const g=pickWeighted(pool,o=>o.weight,random);
-    const rank=drawGrade(g.min,random);
+    const rolled=drawGrade(g.min,random,luckOf(p));
+    const rank=birth && useInitialGrade(p)?ROLLS.length-1:rolled;
     total--;
     total+=addGene(p,g.id,rank,ids.length>=initial?'連鎖追加':source,birth);
     ids.push(g.id);

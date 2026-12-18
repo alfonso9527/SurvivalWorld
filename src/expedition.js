@@ -1,3 +1,5 @@
+import { levelNotice } from './attributes.js';
+import { luckyRoll } from './luck.js';
 import { visitTalentRoom, talentChest } from './talent-events.js';
 import { progressMission } from './careers.js';
 import { BASE, GATE, LENGTH, monster, drop } from './data.js';
@@ -30,7 +32,16 @@ function warp(p,x) {
   p.vx=p.vy=p.swing=p.jumpBuffer=0;
   p.grounded=true;
 }
-export function interact(s,o,emit) {
+// 保留原本的主題和物件，每層只在首次成功開門時結算一次。
+export function openFloor(s,random) {
+  const f=s.floor;
+  if(f.started || !f.open || f.rich!==null) return;
+  f.rich=luckyRoll(s.hero,'floor',random);
+  if(f.rich) {
+    for(const x of [410,870,1350,...f.zones.map(z=>z.left+500)]) f.loot.push(drop(x,BASE,'gem'));
+  }
+}
+export function interact(s,o,emit,random=Math.random) {
   const p=s.hero,f=s.floor,h=s.home;
   if(!o || o!==portal(s) || s.dead || s.travel) return;
   if(o.type==='enter' || o.type==='exit') {
@@ -50,6 +61,7 @@ export function interact(s,o,emit) {
     return;
   }
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king')) return emit('note','先擊倒沿途的晶冠守衛');
+  let rare=false;
   if(o.type==='crew') {
     h.crew=true;
     emit('bank','維修師加入，每次換樓修復 25 點耐久');
@@ -59,12 +71,15 @@ export function interact(s,o,emit) {
     emit('bank','星狐加入，擴大拾取範圍');
   } else {
     const vault=o.type==='vault';
-    p.gear+=vault?6:2;p.gem+=vault?4:1;p.wood+=2;
-    emit('bank',vault?'守衛寶庫 · 零件 +6　晶石 +4　木材 +2':'零件 +2　晶石 +1　木材 +2');
+    rare=luckyRoll(p,'chest',random);
+    const gems=(vault?4:1)+(rare?2:0),gear=vault?6:2;
+    p.gear+=gear;p.gem+=gems;p.wood+=2;
+    emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +2');
   }
   o.done=true;
-  if(award(p,2)) emit('bank','角色升至 Lv.'+p.rank);
-  if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',emit);
+  const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +2　'+text):emit;
+  if(award(p,2)) report('bank','角色'+levelNotice(p));
+  if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',report);
 }
 export function recallReason(s) {
   if(inside(s.hero)) return '已在電梯內';
@@ -82,7 +97,7 @@ export function recall(s) {
   deposit(s);
   return true;
 }
-export function expeditionTick(s,dt,emit) {
+export function expeditionTick(s,dt,emit,random=Math.random) {
   const f=s.floor,p=s.hero,a=area(f);
   f.float=Math.max(0,f.float-dt);
   if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*45) return;
@@ -100,5 +115,7 @@ export function expeditionTick(s,dt,emit) {
   }
   if(id===2) f.float=22;
   if(id===3) s.home.door=Math.min(s.home.door,Math.max(1,s.home.door-12));
-  emit('gate',EVENTS[id].name+' · '+EVENTS[id].description);
+  const rain=luckyRoll(p,'event',random);
+  if(rain) for(const dx of [-55,0,55]) a.loot.push(drop(x+dx,BASE,'gem'));
+  emit('gate',EVENTS[id].name+' · '+EVENTS[id].description+(rain?'　星雨 · 附近落下晶石':''));
 }

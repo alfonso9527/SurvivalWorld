@@ -34,7 +34,7 @@ test('重新創角沿用永久家園，新人沒有舊角色的天賦、職業�
   p.career.learned=['wave'];
   p.owned.coat=p.wear.coat=true;
   Object.assign(p.talent,{cards:3,crystals:4,passes:1,started:true,debt:10});
-  const before=structuredClone(s),next=prepareRecreation(s);
+  const before=structuredClone(s),next=prepareRecreation(s,rng);
   assert.deepEqual(s,before);
   assert.deepEqual(next.home,before.home);
   assert.deepEqual(next.hero,newHero(p.id+1,rng,true));

@@ -18,7 +18,7 @@ function prepared() {
   s.home.items.push({id:'試作',type:'bench',x:52,rise:0});
   return s;
 }
-function readSnapshot(state,version=9) {
+function readSnapshot(state,version=10) {
   const key='survivalworld:prototype:v1',raw=JSON.stringify({version,state});
   const files=new Map([[key,raw]]);
   const db=storage(()=>({getItem:k=>files.get(k)??null,setItem:(k,v)=>files.set(k,v)}),()=>{});
@@ -75,7 +75,7 @@ test('重錘拆障、遠距拾取、擊倒回血、減傷和搬運速度都有�
   const block={x:435,w:22,h:30,hp:6,max:6};
   const foe=monster(423);foe.hp=1;
   Object.assign(s.floor,{blocks:[block],enemies:[foe],loot:[drop(362,BASE,'gem')],objects:[],ledges:[]});
-  step(s,{attack:true},STEP);
+  step(s,{attack:true},STEP,()=>{},()=>.99);
   assert.equal(block.hp,2);assert.ok(p.gem>=1);assert.equal(p.hp,51);
   const enemy=monster(415);Object.assign(enemy,{target:'hero',wind:.001,alert:true});
   s.floor.enemies=[enemy];p.swing=0;step(s,{},STEP);assert.equal(p.hp,40);
@@ -120,7 +120,7 @@ test('第八版只補空欄，保留套裝技能、裝備、冷卻和餘券，�
   const {key,raw,db,files}=readSnapshot(old,8),next=db.read();
   assert.deepEqual(next,s);assert.equal(equippedArt(next.hero,2),'foxfire');
   assert.ok(db.write(next));assert.equal(files.get(key+':backup-v8'),raw);
-  assert.equal(JSON.parse(files.get(key)).version,9);
+  assert.equal(JSON.parse(files.get(key)).version,10);
   assert.deepEqual(db.read(),s);
 });
 test('重新創角及陣亡清除個人裝備，已入櫃的八部位仍可用',()=>{

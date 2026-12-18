@@ -1,8 +1,9 @@
+import { rollAttributes } from './attributes.js';
 import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -17,7 +18,7 @@ export const GOODS = {
   box: { name: '木箱', w: 36, h: 34 },
 };
 export function newHero(id,random=Math.random,interactive=false) {
-  const p={...adventure(),career:career('talent'),talent:talentState(),id,traits:[],max:100,hp:100,
+  const p={...adventure(),attributes:rollAttributes(random),career:career('talent'),talent:talentState(),id,traits:[],max:100,hp:100,
     x:140,y:BASE,dir:1,vy:0,vx:0,grounded:true,grace:0,jumpBuffer:0,swing:0,combo:0,hurt:0,
     food:0,gear:0,carry:null,kills:0};
   if(!interactive) {
@@ -71,6 +72,6 @@ export function floorState(n, random=Math.random) {
     loot[i].x=ledges[j].x+dx;
     loot[i].y=BASE-ledges[j].h;
   }
-  return trialFloor({ n, theme, objects, enemies, blocks, ledges, loot, elapsed:0,
+  return trialFloor({ n, theme, rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
     started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH);
 }
