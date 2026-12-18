@@ -1,3 +1,4 @@
+import { guideMenu } from './guide.js';
 import { departureReason, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
 import { artKeys, artInputs, firstTalentArt } from './skill-bar.js';
@@ -78,7 +79,7 @@ function goal(s) {
 export function hud() {
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>artInputs.includes(b.dataset.key));
-  const controls=[...document.querySelectorAll('[data-key], [data-menu="inventory"]')];
+  const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
   let last='', until=0, highlighted=null;
   function note(text) {
     if(!text) return;
@@ -121,15 +122,21 @@ export function hud() {
     el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
     const objective=el('objective');
-    const badge=guide?'首趟 '+guide.step+'/5':'';
+    const badge=guide?(guide.step?'首趟 '+guide.step+'/5':'撤回'):'';
+    objective.classList.toggle('waiting',guide?.step===5 && !guide.control);
     if(objective.dataset.step!==badge) objective.dataset.step=badge;
     put('objective',guide?.text??goal(s));
     if(highlighted!==guide?.control) {
       highlighted=guide?.control;
-      for(const button of controls) button.classList.toggle('guided',!!highlighted &&
-        (button.dataset.key===highlighted || button.dataset.menu===highlighted));
+      for(const button of controls) {
+        const {key,menu}=button.dataset;
+        const active=!!highlighted && (key || menu)===highlighted;
+        button.disabled=key?!!guide && !active:!guideMenu(guide,menu);
+        button.classList.toggle('guided',active);
+      }
     }
     const hint=el('hint'), action=guide?guide.action:promptFor(s);
+    hint.classList.toggle('guided',!!guide && !!action);
     const signature=action?.join('|');
     if(signature!==last) {
       last=signature;

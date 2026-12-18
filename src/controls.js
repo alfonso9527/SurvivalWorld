@@ -7,12 +7,12 @@ artKeys.forEach((k,i)=>keys['Key'+k]=artInputs[i]);
 export function input(menu,active,sound) {
   const held=new Map();
   let pressed={};
-  function press(id,name){
+  function pressOnce(name){
     sound.unlock();
-    held.set(id,name);
     pressed[name]=true;
     if(name==='attack') pressed.attackStart=true;
   }
+  function press(id,name){ held.set(id,name);pressOnce(name); }
   function release(id) { held.delete(id); }
   function clear() {
     held.clear();pressed={};
@@ -27,14 +27,14 @@ export function input(menu,active,sound) {
     }
     if(e.code==='KeyM' && !e.repeat) sound.toggle();
     const name=keys[e.code];
-    if(!name || !active()) return;
+    if(!name || !active(name)) return;
     e.preventDefault();
     if(!e.repeat) press(e.code,name);
   });
   window.addEventListener('keyup',e=>release(e.code));
   for(const b of document.querySelectorAll('[data-key]')) {
     b.addEventListener('pointerdown',e=>{
-      if(!active() || e.button!==0) return;
+      if(!active(b.dataset.key) || e.button!==0) return;
       e.preventDefault();
       if(b.dataset.empty==='true') return menu('arts');
       b.setPointerCapture(e.pointerId);
@@ -47,13 +47,14 @@ export function input(menu,active,sound) {
   function poll() {
     const i=pressed;
     pressed={};
+    for(const [id,name] of held) if(!active(name)) held.delete(id);
     const set=new Set(held.values());
     i.axis=Number(set.has('right')||!!i.right)-Number(set.has('left')||!!i.left);
     i.attack=!!i.attack || set.has('attack');
     i.down=!!i.down || set.has('down');
     return i;
   }
-  return {clear,poll,tap(name){sound.unlock();pressed[name]=true;}};
+  return {clear,poll,tap(name){if(active(name)) pressOnce(name);}};
 }
 
 export function audio(button,waves) {

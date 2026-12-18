@@ -633,3 +633,31 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   #accountDialog button{padding:.7em .35em}
   .accountLoss{font-size:.96em;padding:.7em .8em}
 }
+
+/* 首趟只讓當前操作亮起。標記不改變按鈕尺寸或觸控範圍。 */
+#game :is([data-key],[data-menu]):disabled{opacity:.36;cursor:default}
+:is(#bar,#pad,header,#content) button.guided,
+[data-page=arrival] #confirm:enabled{position:relative}
+@keyframes guidePulse{
+  0%,100%{opacity:.58;transform:translateY(-.14em)}
+  50%{opacity:1;transform:translateY(.12em)}
+}
+:is(#bar,#pad,header,#content) button.guided::before,
+#hint.guided::before,[data-page=arrival] #confirm:enabled::before,
+[data-page=arrival]:has(#confirm:disabled) .steps .lit:not(:has(~ .lit))::before{
+  content:"";position:absolute;top:-.72em;left:calc(50% - .53em);width:1.06em;height:.94em;
+  background:linear-gradient(#fff9cf,#ffbd42);clip-path:polygon(0 0,50% 30%,100% 0,100% 45%,50% 100%,0 45%);
+  pointer-events:none;animation:guidePulse 1.25s ease-in-out infinite
+}
+[data-page=arrival] .steps .lit{position:relative}
+[data-page=arrival]:has(#confirm:disabled) .steps .lit:not(:has(~ .lit))::before,
+[data-page=arrival] #confirm:enabled::before{top:calc(50% - .47em);left:.55em;background:currentColor}
+[data-page=arrival] #confirm:enabled{padding-inline:1.9em}
+#hint.guided,#content button.guided,[data-page=arrival] #confirm:enabled{box-shadow:0 0 0 2px #ffda85,0 0 16px #fabb4555}
+@media(prefers-reduced-motion:reduce){
+  button.guided::before,[data-page=arrival] #confirm::before,[data-page=arrival] .steps span::before{animation:none!important}
+}
+#objective.waiting::after{content:"";width:.87em;height:.87em;border:.13em solid currentColor;border-radius:50%;color:var(--gold);background:linear-gradient(currentColor,currentColor) 50% 23%/.12em 37% no-repeat,linear-gradient(currentColor,currentColor) 75% 50%/32% .12em no-repeat}
+@media(prefers-reduced-motion:no-preference){
+  #objective.waiting::after{animation:guidePulse 1.25s ease-in-out infinite}
+}

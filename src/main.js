@@ -4,7 +4,7 @@ import { JOBS } from './careers.js';
 import { setupEquipment } from './equipment-ui.js';
 import { EQUIP, saveGear } from './workshop.js';
 import { setupFashion } from './fashion-ui.js';
-import { exploring, firstTrip } from './progression.js';
+import { exploring } from './progression.js';
 import { previewTalent, applyTalent } from './talent-actions.js';
 import { talentPages } from './talent-ui.js';
 import { inside } from './physics.js';
@@ -17,7 +17,7 @@ import { storage } from './save.js';
 import { setupAccount } from './account-ui.js';
 import { input, audio } from './controls.js';
 import { panel, menuCommand } from './menus.js';
-import { firstTripGuide } from './guide.js';
+import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
 import { hud, el } from './hud.js';
 
 const ui=hud();
@@ -31,17 +31,18 @@ const state=save.read() || start(Math.random,true);
 const modal=el('modal');
 setupAccount(state,save);
 let page='', tick=0, time=0, prev=0, dirty=true;
-const controls=input(toggleMenu,()=>!page && !state.dead,sound);
+const controls=input(toggleMenu,key=>{
+  if(page || state.dead || state.travel) return false;
+  const guide=openingGuide(state);
+  return !guide || key===guide.control;
+},sound);
 function persist() { save.write(state);dirty=false; }
 let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 function display(name,message='',review=null) {
   reviewPlan=review;
   fitting=null;gearPanel=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
-  if(firstTrip(state.hero) && ['arts','routes','craft','trials','fusion','fashion','gear'].includes(name)) {
-    name='character';
-    message='首趟搬運完成後，換樓就能自選職業、選分支與配置五格技能。';
-  }
+  if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
   allocation=page==='attributes'?state.hero.attributes:null;
@@ -63,6 +64,11 @@ function display(name,message='',review=null) {
 }
 function toggleMenu(name) {
   if(save.retired || el('accountDialog').open) return;
+  const guide=openingGuide(state);
+  if(!guideMenu(guide,name)) {
+    ui.note('請先完成指引 · '+guide.text);
+    return;
+  }
   if((page==='recreate' || page==='attributes') && name==='pause') return display('character');
   if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
 }
@@ -98,6 +104,8 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  const guide=openingGuide(state);
+  if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
   const birth=page==='arrival' && state.hero.career.stage==='talent';
   if(cmd.startsWith('attr-') && (birth || page==='attributes')) {
     const [,op,key]=cmd.split('-'),p=state.hero;
@@ -167,7 +175,7 @@ modal.addEventListener('click',event=>{
   if(!message) return;
   sound.play('bank');
   persist();
-  if(cmd==='recall') {display('');ui.note(message);}
+  if(guide || cmd==='recall') {display('');ui.note(message);}
   else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 el('secondary').onclick=()=>display(page==='attributes'||page==='fashion'||page==='gear'?'character':page==='pause'?'inventory':'pause');
@@ -202,7 +210,7 @@ function frame(now) {
   if(!page) {
     time+=dt;tick+=dt;
     while(tick>=STEP && !state.dead) {
-      step(state,controls.poll(),STEP,emit);
+      step(state,guidedInput(openingGuide(state),controls.poll()),STEP,emit);
       view.advance(state);
       tick-=STEP;
     }
@@ -210,7 +218,7 @@ function frame(now) {
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
-  const guide=firstTripGuide(state);
+  const guide=openingGuide(state);
   const point=view.draw(state,time,page?0:dt,tick/STEP,guide?.target);
   ui.update(state,point,guide);
   fitting?.draw(now/1000);

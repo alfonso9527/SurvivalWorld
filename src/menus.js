@@ -1,3 +1,4 @@
+import { openingGuide, guideCommand } from './guide.js';
 import { cabinUpgrade, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
 import { attributeEditor } from './attribute-ui.js';
@@ -145,16 +146,11 @@ function chart(s) {
 function directions(s) {
   const f=s.floor;
   if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
-    intro('看金色箭頭找家具，按亮起的操作鍵或點頭頂提示。只撿物資或拆解家具不算交貨。')+
-    row('① 開門　② 搬起','靠近門外家具底部')+
-    row('③ 搬回電梯交貨','放下、收納或自由建造')+
-    row('④ 關門　⑤ 換樓','留在艙內等候，選單會暫停計時')+
-    intro('交貨後抵達下一層再自選職業。空手換樓會延續首趟任務。下一站隨機，也可能進入同一世界的新區域。')+
-    row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('開關門、修門、互動','E')+
-    (firstTalentArt(s.hero)?row('天賦技能 · '+ART[firstTalentArt(s.hero)].name,'K'):'')+
-    row('在地面搬起或放下','F')+row('背包收納、電梯、自由建造','B　T　N')+
-    row('普攻、補血、關門後換樓','J　Q　R')+row('角色、天賦、地圖','C　P　G')+
-    intro('可直接點角色上方的提示。搬運中不能攻擊。已進入電梯的怪物也會跟著換樓。');
+    intro('跟著閃爍的金色圖示操作。每次只開放目前的目標，暫停時不計時。')+
+    row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
+    row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
+    row('④ 關門　⑤ 換樓','E 關門，倒數結束按 R')+
+    intro('遇敵時按住 J 自衛。交貨、換樓並選好職業與分支後，即可自由操作。');
   return intro(worldById(f.world.id).tip+' 最低停留結束、回電梯關門後才可換樓。崩塌時間由世界決定。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能替換、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
@@ -168,12 +164,13 @@ export function panel(s,page,message='',plan=null) {
   const byId=id=>document.getElementById(id);
   byId('edition').textContent='SURVIVALWORLD   /   V'+VERSION+'  試玩版';
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
+  const guide=openingGuide(s),command=guideCommand(s,guide);
   const visibleTabs=firstTrip(p)?['inventory','home','character','talents','map']:Object.keys(tabs);
   byId('modal').dataset.page=page;
   byId('clearAccount').hidden=!['pause','character','arrival','dead'].includes(page);
   byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
   const recreate=page==='recreate';
-  byId('tabs').hidden=draft || death || page==='pause' || page==='review' || recreate || page==='fashion' || page==='gear' || page==='attributes';
+  byId('tabs').hidden=!!guide || draft || death || page==='pause' || page==='review' || recreate || page==='fashion' || page==='gear' || page==='attributes';
   byId('tabs').innerHTML=visibleTabs.map(k=>action('tab-'+k,tabs[k],false,k===(gift?'talents':page)?'selected':'')).join('');
   byId('feedback').textContent=message;
   byId('content').innerHTML=gift?talentPage(s,page,escapeText):
@@ -182,10 +179,11 @@ export function panel(s,page,message='',plan=null) {
     death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+
     sectionTitle('保留倉庫　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
+    page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',s.elevator.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
       entry('門板耐久 '+s.elevator.door+'%',firstTrip(p)?'安置或收納家具':'更換設備或擴建空間',action('tab-home','管理電梯'))+transport(s):
     page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
-  byId('secondary').hidden=death || draft || page==='review' || recreate;
+  byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'||page==='fashion'||page==='gear'?'返回角色':page==='pause'?'背包與倉庫':'操作說明';
   byId('confirm').disabled=page==='attributes' || draft && (stage==='job' || stage==='route' && p.career.branch===null);
   byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'請先選擇職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
@@ -193,6 +191,8 @@ export function panel(s,page,message='',plan=null) {
 }
 export function menuCommand(s,cmd) {
   if(s.dead || s.travel || !exploring(s.hero)) return '';
+  const guide=openingGuide(s);
+  if(guide && cmd!==guideCommand(s,guide)) return '';
   const result=routeAction(s,cmd);
   if(result) return result;
   const [task,k]=cmd.split('-'),p=s.hero;

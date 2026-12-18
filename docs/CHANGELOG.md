@@ -4,7 +4,8 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
-| 2026-12-18 | v0.11.0 | 接續 [7ce52d7](https://github.com/alfonso9527/SurvivalWorld/commit/7ce52d7b9fa5491cd93847a6553ce3ae49897b3b)。首層固定，主動換樓隨機穿越，同世界可連續停靠不同區域。分開顯示陣亡與撤離地點。第 12 版存檔保留運行中的目的地與地圖種子。 | 161 項測試、73 檔語法、重複建置、512 份舊檔遷移及四種尺寸的模擬操作通過。公開站實測待確認，部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
+| 2026-12-19 | v0.11.1 | 接續 [71340fc](https://github.com/alfonso9527/SurvivalWorld/commit/71340fc8eb64218c052319f0f6876e3f5fe019aa)。首趟逐步鎖定，加入金色閃爍圖示與等候時鐘。舊進度接續原步驟，沿用第 12 版存檔。 | 167 項測試、語法檢查、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
+| 2026-12-18 | v0.11.0 | 接續 [7ce52d7](https://github.com/alfonso9527/SurvivalWorld/commit/7ce52d7b9fa5491cd93847a6553ce3ae49897b3b)。首層固定，主動換樓隨機穿越，同世界可連續停靠不同區域。分開顯示陣亡與撤離地點。第 12 版存檔保留運行中的目的地與地圖種子。 | 161 項測試、73 檔語法、重複建置、512 份舊檔遷移及四種尺寸的模擬操作通過。[部署成功](https://github.com/alfonso9527/SurvivalWorld/actions/runs/50332566805)，公開站版本與區域標示已確認。 |
 | 2026-12-18 | v0.10.3 公開站修正 | 接續 [65f9cf9](https://github.com/alfonso9527/SurvivalWorld/commit/65f9cf93d6f4f95958dd918266fd2f9abb2d9d50)。修正公開站頁面更新後仍沿用舊程式的情形。建置時同步樣式及模組網址，不變更存檔和離線版內容。 | 重複建置、153 項測試、舊快取模擬與五種 WebKitGTK 視窗通過。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.10.3 | 接續 [d3605e3](https://github.com/alfonso9527/SurvivalWorld/commit/d3605e389317974eaca48d80a1f77bf66e1cdad1)。新增清除本機帳號的確認畫面、指定存檔和備份移除、其他分頁停寫與重新開始。保留重新創角的家產繼承規則。 | 153 項測試、70 個檔案語法檢查、單檔建置、512 份隔離快照及五種 WebKitGTK 視窗通過。實機觸控未測。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.10.2 | 接續 [201a7a1](https://github.com/alfonso9527/SurvivalWorld/commit/201a7a13c50a768d77a37a8a777a58694fd15679)。首趟交貨後換樓自選五種職業之一，確認前可比較與改選。天賦抽取、技能效果、分支及已就職角色維持原狀，沿用第 11 版快照。 | 145 項測試、68 個檔案語法檢查、單檔建置、512 份隔離快照及四種 WebKitGTK 視窗通過。實機觸控未測。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |

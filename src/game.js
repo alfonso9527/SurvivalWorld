@@ -377,6 +377,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
       const closest=a.enemies.filter(m=>near(m,p,64) && (!sealed(s) || inside(m)===inside(p)))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
       if(closest) p.dir=Math.sign(closest.x-p.x) || p.dir;
+      else if(i.face===1 || i.face===-1) p.dir=i.face;
     }
     strike(s,emit,null,random);
   }
