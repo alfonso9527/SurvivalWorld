@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-18 | v0.9.0 文件交接 | 接續 [5d4aede](https://github.com/alfonso9527/SurvivalWorld/commit/5d4aede07d31ce8270ebd276e9120050a228f33c)，提交「記錄電梯穿越、最低停留與動態世界規則」。整理成長方向、混合穿越、崩塌撤離、規則偵測與干涉，列出世界難度四項待決問題及[程式現況](PROGRESS.md#穿越流程交接)。 | 純文件更新。核對程式與文件連結，遊戲及存檔版本不變。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.9.0 | 由 [75fe951](https://github.com/alfonso9527/SurvivalWorld/commit/75fe951eacef7624c82e52aa5f36b4ba75df93ab) 接續，提交「新增 v0.9.0 創角配點與幸運效果」。六項屬性開放配點，先啟用幸運。實裝天賦階級加成、暴擊、稀有掉落、珍稀寶箱、星雨與晶礦層。第 10 版存檔為原有角色補點。 | 125 項測試、語法、單檔建置、256 份舊檔遷移及三種 WebKitGTK 視窗通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.8.0 | 由 [0c23f2b](https://github.com/alfonso9527/SurvivalWorld/commit/0c23f2be4e61f5b7300f2e575d4a4e9297035cc2) 接續，提交「新增 v0.8.0 八部位紙娃娃、六欄裝備與存檔升級」。大頭短身試作、八部位共 48 件時裝、六欄 12 件裝備、存檔第 9 版。保留三件套、舊裝備和永久收藏。 | 112 項測試、語法、建置、256 份存檔遷移與三種 WebKitGTK 視窗通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.7.0 | 從 [b7b0c06](https://github.com/alfonso9527/SurvivalWorld/commit/b7b0c060f633fbc4065df3d11152512d2daea4e5) 接續，提交「新增 v0.7.0 時裝屬性、套裝能力與五格技能配置」。跨套試搭、18 件時裝屬性與三套專屬能力。K、L 依天賦和職業提供的主動技能起始，U、I、O 留空，後續可自由搭配。第 8 版保留原角色技能及衣櫃。 | 100 項測試、語法、建置、256 份舊存檔、343 種搭配及三種畫布流程通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
