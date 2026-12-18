@@ -1,3 +1,4 @@
+import { firstTrip } from './progression.js';
 import { GENES, GRADES, GLOW, FUSIONS, heldLabel, geneLabel, effectText } from './talent-data.js';
 import { changePlan, drawReason, fusionOptions, openPool, sacrificeCost } from './talents.js';
 import { trialOpen, canJoin } from './talent-events.js';
@@ -14,7 +15,7 @@ function giftCard(p,id,manage) {
   const source=g.weight===0?(FUSIONS.some(f=>f.out===id)?'融合':'變異'):p.career.bonus.includes(id)?'成長':'出生';
   const tools=[];
   if(manage) {
-    if(r<6) {
+    if(r<6 && (!firstTrip(p) || t.cards || t.passes)) {
       tools.push(review('cards-'+id,'進化至 '+GRADES[r+1],!t.cards));
       if(t.passes) tools.push(review('passes-'+id,'試煉進化'));
     }
@@ -66,9 +67,16 @@ function trialsPage(s) {
 }
 export function talentPage(s,page,escape) {
   const p=s.hero,t=p.talent,options=fusionOptions(p);
-  const nav=Object.entries(talentPages).map(([key,title])=>button('tab-'+key,
-    title+(key==='fusion'&&options.length?' '+options.length:''),false,key===page?'current':'')).join('');
-  return '<div class="giftNav">'+nav+'</div>'+
+  const short=firstTrip(p);
+  const pages=short?['talents','journal']:Object.keys(talentPages);
+  if(!pages.includes(page)) page='talents';
+  const nav=pages.map(key=>button('tab-'+key,
+    talentPages[key]+(key==='fusion'&&options.length?' '+options.length:''),false,key===page?'current':'')).join('');
+  const bar='<div class="giftNav">'+nav+'</div>';
+  if(short && page==='talents') return bar+cap('已生效的天賦')+talentCards(p,true)+
+    (t.crystals?block('天賦結晶 × '+t.crystals,'消耗 1 枚結晶',review('crystal','抽取天賦',!!drawReason(p,'crystal'))):'')+
+    (t.choice?block('診所變異機會','可在天賦旁預覽，也能拒絕。',review('decline','拒絕變異')):'');
+  return bar+
     (page==='fusion'?recipeList(p,options):page==='trials'?trialsPage(s):page==='journal'?
       cap('系統通知 · 最近 80 則')+t.log.map((line,i)=>'<div class="geneLog"><b>'+String(t.seq-i).padStart(2,'0')+'</b>'+escape(line)+'</div>').join(''):
       giftList(p,options))+'<p>試玩設定 · 抽取權重、效果與活動內容可調整。</p>';

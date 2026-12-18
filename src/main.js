@@ -1,3 +1,4 @@
+import { exploring, firstTrip } from './progression.js';
 import { previewTalent, applyTalent } from './talent-actions.js';
 import { talentPages } from './talent-ui.js';
 import { inside } from './physics.js';
@@ -26,7 +27,11 @@ function persist() { save.write(state);dirty=false; }
 let reviewPlan=null;
 function display(name,message='',review=null) {
   reviewPlan=review;
-  if(!state.dead && state.hero.career.stage!=='play' && !state.travel) name='arrival';
+  if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
+  if(firstTrip(state.hero) && ['arts','routes','craft','trials','fusion'].includes(name)) {
+    name='character';
+    message='首趟搬運完成後，換樓就能抽職業、選分支與使用技能。';
+  }
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
   if(page) {
@@ -48,8 +53,8 @@ el('confirm').onclick=()=>{
   if(page==='recreate') return display('character');
   if(page==='arrival') {
     const a=state.hero.career;
-    if(newArrival(state,({talent:'birth',job:'job',route:'start'})[a.stage])) {
-      sound.unlock();sound.play('arrive');persist();display(a.stage==='play'?'':'arrival');
+    if(newArrival(state,({talent:'birth',ready:'start',job:'job',route:'start'})[a.stage])) {
+      sound.unlock();sound.play('arrive');persist();display(exploring(state.hero)?'':'arrival');
     }
     return;
   }
@@ -132,7 +137,7 @@ function frame(now) {
     }
     if(dirty || now-lastSave>=1200) {persist();lastSave=now;}
     if(state.dead) {tick=0;display('dead');}
-    else if(!state.travel && state.hero.career.stage!=='play') display('arrival');
+    else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
   const point=view.draw(state,time,page?0:dt,tick/STEP);
   ui.update(state,point);
@@ -140,6 +145,6 @@ function frame(now) {
 }
 view.sync(state);
 persist();
-if(!state.dead && !state.travel && state.hero.career.stage!=='play') display('arrival');
+if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(state.floor.started && !state.dead && !state.travel) display('pause');
 requestAnimationFrame(frame);

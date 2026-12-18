@@ -1,3 +1,4 @@
+import { inProfession } from './progression.js';
 import { talentStat } from './talent-data.js';
 // 名稱、效果、冷卻和分支皆為試玩資料。
 export const JOBS=[
@@ -22,7 +23,7 @@ export const BRANCHES=[
   {name:'營造',goal:'拆除 2 道路障',perk:'拆路障傷害 +1，搬運不再減速',quota:2},
 ];
 export function career(stage='job') {
-  return {stage,job:null,branch:null,slots:['echo','sprint'],learned:[],timers:{},ward:0,sprint:0,
+  return {stage,job:null,branch:null,slots:stage==='talent'?[]:['echo','sprint'],learned:[],timers:{},ward:0,sprint:0,
     fx:'',flash:0,earned:[],bonus:[]};
 }
 export function mission() { return {counts:[0,0,0],claimed:false}; }
@@ -30,6 +31,7 @@ export function drawJob(p,random=Math.random) {
   const a=p.career;
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   a.job=Math.floor(random()*JOBS.length);
+  if(!a.slots.length) a.slots.push('echo');
   a.slots[1]=JOBS[a.job].skill;
   a.stage='route';
   return true;
@@ -41,12 +43,13 @@ export function follow(p,index) {
   return true;
 }
 export function known(p,k) {
+  if(!p.career.slots.length) return false;
   if(k==='echo'||k==='sprint') return true;
   const i=JOBS.findIndex(j=>j.skill===k);
   return i>=0 && (i===p.career.job || p.career.learned.includes(k));
 }
 export function equipArt(p,slot,k) {
-  if(![0,1].includes(slot) || !known(p,k)) return false;
+  if(!inProfession(p) || ![0,1].includes(slot) || !known(p,k)) return false;
   const a=p.career,old=a.slots[slot];
   if(old===k) return false;
   if(a.slots[1-slot]===k) a.slots[1-slot]=old;
@@ -61,6 +64,7 @@ export function advanceArts(p,dt) {
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
 }
 export function beginArt(p,slot,emit) {
+  if(!inProfession(p)) return;
   const a=p.career,key=a.slots[slot],spec=ART[key];
   if(!known(p,key)) return;
   if(p.carry && key!=='sprint') {emit('note','先放下家具');return;}

@@ -83,7 +83,7 @@ export function drawTalents(p,total,source,random=Math.random,birth=false) {
 export function drawBirth(p,random=Math.random) {
   if(p.career.stage!=='talent' || p.traits.length) return false;
   drawTalents(p,1,'出生',random,true);
-  p.career.stage='job';
+  p.career.stage='ready';
   return true;
 }
 export function evolveGene(p,id,method) {

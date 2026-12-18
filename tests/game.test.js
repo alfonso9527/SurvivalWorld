@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { employed } from './role-fixture.js';
 import assert from 'node:assert/strict';
 import { BASE, GATE, STEP, floorState, monster } from '../src/data.js';
 import { start, step, successor, reinforce, placement, healing, edge } from '../src/game.js';
@@ -41,6 +42,7 @@ test('實走超市、擊倒怪物、搬回冰箱、入庫與換樓',()=>{
   run(s,{next:true});assert.equal(s.travel,0);
   run(s,{door:true});run(s,{},20);run(s,{next:true});run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.home.gear,1);assert.equal(s.home.items.length,1);
+  assert.equal(s.hero.career.stage,'job');employed(s);
   s.hero.hp=5;run(s,{eat:true});assert.equal(s.hero.hp,55);assert.equal(s.home.food,0);
 });
 test('路障阻止前進，拆除一次後可過並掉落一份零件',()=>{
@@ -129,7 +131,7 @@ test('多樓層重播時角色座標與生命值均保持有效',()=>{
   }
 });
 test('門板強化只扣除倉庫零件，出門、材料不足或達上限時不扣款',()=>{
-  const s=fresh();s.home.gear=2;s.hero.gear=10;
+  const s=employed(fresh());s.home.gear=2;s.hero.gear=10;
   assert.equal(reinforce(s),false);assert.equal(s.home.gear,2);
   s.home.gear=12;s.hero.x=300;assert.equal(reinforce(s),false);
   s.hero.x=140;

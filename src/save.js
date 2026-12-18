@@ -8,6 +8,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, EQUIP, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
+const SAVE_VERSION=6;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -63,30 +64,36 @@ function archiveTraining(s,version) {
   }
   return true;
 }
-function validRole(p,h,f) {
+function validRole(p,h,f,version) {
   const a=p.career,m=f.mission;
   const route=i=>count(i) && i<BRANCHES.length;
-  if(!a || !m || !['talent','job','route','play'].includes(a.stage)) return false;
+  if(!a || !m || !Array.isArray(a.slots)) return false;
+  const newcomer=['ready','haul','loaded'].includes(a.stage);
+  if(newcomer && version<6) return false;
+  if(!newcomer && !['talent','job','route','play'].includes(a.stage)) return false;
   if((a.stage==='talent')!==(p.traits.length===0)) return false;
-  if(a.stage==='job' || a.stage==='talent') {
+  if(newcomer || a.stage==='job' || a.stage==='talent') {
     if(a.job!==null || a.branch!==null) return false;
+    if((newcomer || (version>=6 && a.stage==='talent')) &&
+      (a.slots.length || a.learned?.length || a.earned?.length)) return false;
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
   if(!list(h.decks,i=>count(i) && i>0) || h.decks.length>h.tier) return false;
   if(!widths(h).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
   return list(a.learned,k=>JOBS.some(j=>j.skill===k)) && new Set(a.learned).size===a.learned.length
     && h.items.every((o,i)=>fitsCabin(h,o,i))
-    && list(a.slots,k=>Object.hasOwn(ART,k) && known(p,k)) && a.slots.length===2 && a.slots[0]!==a.slots[1]
+    && ((version>=6 && a.job===null && !a.slots.length) ||
+      (a.slots.length===2 && a.slots[0]!==a.slots[1] && a.slots.every(k=>Object.hasOwn(ART,k) && known(p,k))))
     && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && Number.isFinite(v) && v>=0)
     && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx))
     && list(a.earned,route) && list(a.bonus,i=>p.traits.includes(i))
     && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
 }
-function valid(s) {
+function valid(s,version=SAVE_VERSION) {
   if(!basic(s)) return false;
   const {hero:p,home:h,floor:f}=s;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return validRole(p,h,f) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+  return validRole(p,h,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [h.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
@@ -109,12 +116,21 @@ export function storage(getStore,notify) {
       if(old===null) return null;
       const data=JSON.parse(old);
       if([1,2,3,4].includes(data.version) && basic(data.state)) {
-        backup=data.version;
         if(data.version===1) migrate(data.state);
         if(data.version<3) upgradeRole(data.state);
-        if(archiveTraining(data.state,data.version) && valid(data.state)) return data.state;
+        if(!archiveTraining(data.state,data.version)) {
+          stop('舊存檔檢查失敗，已保留原檔。');
+          return null;
+        }
       }
-      if(data.version===5 && valid(data.state)) return data.state;
+      if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
+        if(data.version<SAVE_VERSION) {
+          backup=data.version;
+          // 舊版尚未出生的兩個通用技能欄只是預設值。已抽職業或待補抽的角色沿用原進度。
+          if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
+        }
+        return data.state;
+      }
       stop('存檔格式不同，已保留原檔。本次僅暫存。');
     } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
     return null;
@@ -125,7 +141,7 @@ export function storage(getStore,notify) {
       const store=getStore();
       if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
       if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
-      const next=JSON.stringify({version:5,state});
+      const next=JSON.stringify({version:SAVE_VERSION,state});
       if(next===old) return true;
       if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
       backup=false;

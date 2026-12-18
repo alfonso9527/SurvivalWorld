@@ -16,18 +16,22 @@ function choices(s,draft) {
       '<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
   }).join('')+'</div>';
 }
+function summonCard(seal,title,detail) {
+  return '<div class="summon"><div class="sign"><i>'+seal+'</i></div><b>'+title+'</b><span>'+detail+'</span></div>';
+}
 export function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
-  const steps=['talent','job','route'],i=steps.indexOf(stage);
-  const banner='<div class="steps">'+['出生天賦','職業抽獎','玩法分支'].map((label,k)=>
-    '<span class="'+(k<=i?'lit':'')+'">'+(k<i?'✓ ':'0'+(k+1)+'　')+label+'</span>').join('')+'</div>';
-  const draw='<div class="summon"><div class="sign"><i>'+(i===0?'命':'職')+'</i></div><b>'+
-    (i===0?'抽取你的出生天賦':'抽取你的初始職業')+'</b><span>'+
-    (i===0?'先抽天賦，再抽階級 · D ～ SSS · 可連鎖追加':'五種職業　·　獲得專屬技能與被動效果')+'</span></div>';
-  if(i<2) return banner+(i===1?'<h2>出生天賦 · 已取得 '+p.traits.length+' 項</h2>'+talentCards(p):'')+draw+
-    '<p>每名角色免費抽取一次，結果直接生效。抽取機率與天賦效果供試玩。開始探索後可點頭像，選「重新創角」更換倖存者。</p>';
+  if(stage==='talent') return summonCard('命','電梯即將開門','抽取出生天賦　·　D ～ SSS　·　可能連鎖追加')+
+    '<p>電梯停在第 '+s.floor.n+' 樓。先看看你帶著什麼能力穿越過來。</p>';
+  if(stage==='ready') return '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+
+    '<div class="giftPreview"><h2>第一趟　·　搬一件家具回來</h2>'+
+    '<p>開門往右走，靠近木箱或其他家具，點提示搬起。回到電梯放下，沒空位就打開背包，點「收進電梯」。</p>'+
+    '<b>完成搬運後，下一層開放職業。</b></div>';
+  const banner='<div class="steps"><span class="lit">職業抽獎</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
+  if(stage==='job') return banner+summonCard('職','第 '+s.floor.n+' 樓　·　職業已開放','五種職業　·　獲得專屬技能與被動效果')+
+    '<p>每名倖存者可免費抽取一次。抽到的職業會和你原有的天賦一起生效。</p>'+talentCards(p);
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
-    '<p>點「天賦」可領試玩補給。分支可在電梯內更換。每層可領一份任務獎勵，每條分支首次完成可加抽天賦。</p>'+talentCards(p);
+    '<p>現在可以使用技能、工坊及天賦活動。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
 }
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];

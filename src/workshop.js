@@ -1,3 +1,5 @@
+import { finishDelivery } from './building.js';
+import { inProfession } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { ARMOR, GOODS, GATE } from './data.js';
 import { inside, leftEnd } from './physics.js';
@@ -80,6 +82,7 @@ export function quote(s,key) {
   const cap=tier?5:store?6:key==='armor'?ARMOR.max:0;
   let reason='';
   if(s.dead || s.travel) reason='暫時無法操作';
+  else if(!inProfession(p)) reason='完成首趟搬運並換樓後開放';
   else if(!inside(p)) reason='回電梯製作';
   else if(cap && h[key]>=cap) reason='已升滿';
   else if(EQUIP[key] && p.owned[key]) reason='已製作';
@@ -121,6 +124,7 @@ export function pack(s) {
   const p=s.hero;
   if(!inside(p) || s.dead || s.travel || !p.carry) return false;
   s.home.packed.push(p.carry);
+  finishDelivery(p,p.carry);
   p.carry=null;
   return true;
 }

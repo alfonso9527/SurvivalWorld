@@ -22,6 +22,13 @@ export function fitsCabin(h,item,skip=-1) {
   return !h.items.some((o,j)=>j!==skip && Math.abs(item.x-o.x)<(GOODS[o.type].w+d.w)/2+2 &&
     r<(o.rise||0)+GOODS[o.type].h && (o.rise||0)<r+d.h);
 }
+// 三種入艙方式共用同一判定。帶到門外再撿回的家產不算新家具。
+export const fieldCargo=item=>item && item.x>=GATE && !item.packed && !item.crafted && !item.fromHome;
+export function finishDelivery(p,item) {
+  if(p.career.stage!=='haul' || !fieldCargo(item)) return false;
+  p.career.stage='loaded';
+  return true;
+}
 // 換人時，家園家具歸位或收納。尚未帶回的樓層物件不會自動入庫。
 export function carryDestination(h,item) {
   if(!item) return null;
@@ -57,7 +64,10 @@ export function arrange(s,kind,index,x,rise) {
   if(!fitsCabin(h,item,kind==='room'?index:-1)) return false;
   if(kind==='room') h.items[index]=item;
   else {
-    if(kind==='hand') s.hero.carry=null;
+    if(kind==='hand') {
+      finishDelivery(s.hero,src);
+      s.hero.carry=null;
+    }
     else h.packed.splice(index,1);
     h.items.push(item);
   }

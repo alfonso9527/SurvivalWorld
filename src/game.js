@@ -1,6 +1,7 @@
+import { exploring, arriveForJob } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
-import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination } from './building.js';
+import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCargo, finishDelivery } from './building.js';
 import { beginArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
@@ -34,6 +35,8 @@ export function placement(s) {
   const max=hi-10-w/2;
   const x=bound(Math.round(p.x),min,max);
   const item={type:p.carry.type,id:p.carry.id,x};
+  // 放到門外再搬回的家園物件仍是家產。
+  if(!fieldCargo(p.carry)) item.fromHome=true;
   if(furniture(s).some(o=>near(item,o,(GOODS[o.type].w+w)/2+2))) return null;
   if(area(s.floor).blocks.some(o=>o.hp>0 && near(item,o,(o.w+w)/2+2))) return null;
   return item;
@@ -50,9 +53,11 @@ function moveItem(s, emit) {
   } else {
     const item=placement(s);
     if(!item) return emit('note','請回到地面空位再放下');
-    (inside(p)?s.home.items:area(s.floor).objects).push(item);
+    const home=inside(p);
+    (home?s.home.items:area(s.floor).objects).push(item);
+    const delivered=home && finishDelivery(p,p.carry);
     p.carry=null;
-    emit('place',GOODS[item.type].name+(inside(p)?'已安置在電梯':'已放下'));
+    emit('place',GOODS[item.type].name+(delivered?'已搬回電梯 · 下一層開放職業':home?'已安置在電梯':'已放下'));
   }
 }
 export function canDoor(s) {
@@ -112,6 +117,7 @@ function arrive(s, random, emit) {
   s.floor.enemies.push(...intruders);
   s.home.door=Math.min(100,s.home.door+(s.home.crew?25:0)+(hasDevice(s.home,'generator')?20:0));
   s.travel=0;
+  arriveForJob(s.hero);
   s.hero.x=140;
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
@@ -253,6 +259,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     return;
   }
   const p=s.hero, f=s.floor;
+  if(!exploring(p)) return;
   f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
   f.repair=Math.max(0,f.repair-dt);
   if(i.door) {

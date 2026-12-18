@@ -2,7 +2,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.4.3';
+export const VERSION = '0.5.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -20,7 +20,10 @@ export function newHero(id,random=Math.random,interactive=false) {
   const p={...adventure(),career:career('talent'),talent:talentState(),id,traits:[],max:100,hp:100,
     x:140,y:BASE,dir:1,vy:0,vx:0,grounded:true,grace:0,jumpBuffer:0,swing:0,combo:0,hurt:0,
     food:0,gear:0,carry:null,kills:0};
-  if(!interactive) drawBirth(p,random);
+  if(!interactive) {
+    drawBirth(p,random);
+    p.career.stage='haul';
+  }
   return p;
 }
 

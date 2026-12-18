@@ -1,3 +1,4 @@
+import { exploring } from './progression.js';
 import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
 import { BRANCHES, drawJob, equipArt, mission, missionReady, follow, ART } from './careers.js';
@@ -13,7 +14,7 @@ export const missionReward=p=>'經驗 +'+xpGain(p,missionXP);
 // 僅建立待寫入的狀態，存檔成功前不更動原角色、家具或本層紀錄。
 export function prepareRecreation(s) {
   const {hero:p,home:h,floor:f}=s;
-  if(s.dead || s.travel || p.career.stage!=='play' || !Number.isSafeInteger(p.id+1)) return null;
+  if(s.dead || s.travel || !exploring(p) || !Number.isSafeInteger(p.id+1)) return null;
   const dest=carryDestination(h,p.carry);
   const home=dest?{...h,[dest]:[...h[dest],p.carry]}:h;
   const floor={...f,room:-1};
@@ -29,6 +30,10 @@ export function newArrival(s,command,random=Math.random) {
   const p=s.hero,a=p.career;
   if(s.dead || s.travel) return false;
   if(command==='birth') return drawBirth(p,random);
+  if(command==='start' && a.stage==='ready') {
+    a.stage='haul';
+    return true;
+  }
   if(command==='job') return drawJob(p,random);
   if(command.startsWith('route-') && a.stage==='route') return follow(p,Number(command.slice(6)));
   if(command==='start' && a.stage==='route' && a.branch!==null) {

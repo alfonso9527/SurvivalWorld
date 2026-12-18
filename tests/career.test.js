@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { jobScreen } from './role-fixture.js';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
 import { STEP, BASE, GATE, monster, drop } from '../src/data.js';
@@ -15,7 +16,7 @@ function run(s,i={},n=1) {
 }
 function create(job=0,branch=0) {
   const s=start(rng,true);
-  assert.ok(newArrival(s,'birth',rng));assert.ok(newArrival(s,'job',()=>job/5+.01));
+  assert.ok(newArrival(s,'birth',rng));jobScreen(s);assert.ok(newArrival(s,'job',()=>job/5+.01));
   assert.ok(newArrival(s,'route-'+branch));assert.ok(newArrival(s,'start'));
   return s;
 }
@@ -33,6 +34,8 @@ test('新存檔先抽出生天賦再抽職業，重載、連點不能重抽，�
   const rolls=[.48,0,0,0,0,0];
   assert.ok(newArrival(s,'birth',()=>rolls.shift()??0));assert.equal(s.hero.traits.length,3);
   s=record(s);assert.ok(!newArrival(s,'birth'));
+  assert.ok(!newArrival(s,'job'));
+  jobScreen(s);s=record(s);
   assert.ok(newArrival(s,'job',()=>.99));assert.equal(s.hero.career.job,4);
   s=record(s);assert.ok(!newArrival(s,'job'));assert.ok(!newArrival(s,'start'));
   assert.ok(newArrival(s,'route-1'));assert.ok(newArrival(s,'start'));
@@ -48,7 +51,7 @@ test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job',rng));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,5);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,6);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.home.items,s.home.items);assert.deepEqual(widths(after.home),[3]);

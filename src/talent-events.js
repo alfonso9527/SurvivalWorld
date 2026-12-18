@@ -1,3 +1,4 @@
+import { inProfession } from './progression.js';
 import { BASE, monster } from './data.js';
 import { inside } from './physics.js';
 import { talentNotice, changePlan, changeGene } from './talents.js';
@@ -9,7 +10,7 @@ export function trialOpen(f) {
 }
 export function canJoin(s) {
   const f=s.floor;
-  return !s.dead && !s.travel && trialOpen(f) && f.gifts.trial==='idle' && inside(s.hero) &&
+  return inProfession(s.hero) && !s.dead && !s.travel && trialOpen(f) && f.gifts.trial==='idle' && inside(s.hero) &&
     f.room===-1 && f.limit-f.elapsed>45;
 }
 export function joinTrial(s) {

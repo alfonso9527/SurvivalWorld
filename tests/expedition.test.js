@@ -1,5 +1,6 @@
 import { GENES } from '../src/talent-data.js';
 import test from 'node:test';
+import { employed } from './role-fixture.js';
 import assert from 'node:assert/strict';
 import { STEP, LENGTH, GATE, BASE, newHero, monster } from '../src/data.js';
 import { start, step, successor, edge, placement } from '../src/game.js';
@@ -32,8 +33,8 @@ function io() {
   return {map,alerts,db};
 }
 
-test('新手實走第一段，取材擴建、走進新艙放下家具再換樓',()=>{
-  const s=fresh();open(s);
+test('取得職業後實走第一段，取材擴建、走進新艙放下家具再換樓',()=>{
+  const s=employed(fresh());open(s);
   walk(s,338);run(s,{attack:true},110);walk(s,645);walk(s,130);
   assert.equal(s.home.gear,2);assert.equal(s.home.wood,2);
   assert.ok(menuCommand(s,'make-tier'));assert.equal(s.home.tier,1);
@@ -44,7 +45,7 @@ test('新手實走第一段，取材擴建、走進新艙放下家具再換樓',
   assert.equal(s.floor.n,2);assert.equal(s.home.tier,1);assert.ok(s.home.items[0].x<0);
 });
 test('材料倉滿時溢出保留，擴建後入庫，提領不會立即存回',()=>{
-  const s=fresh(),p=s.hero,h=s.home;
+  const s=employed(fresh()),p=s.hero,h=s.home;
   h.wood=12;p.gear=9;p.herb=4;run(s);
   assert.equal(p.herb,4);assert.equal(stored(h),12);assert.equal(h.gear,9);
   assert.ok(craft(s,'store'));assert.equal(h.herb,4);assert.equal(p.herb,0);
@@ -55,7 +56,7 @@ test('材料倉滿時溢出保留，擴建後入庫，提領不會立即存回',
   assert.equal(p.food,0);assert.equal(h.food,0);
 });
 test('設備需放下才生效，回程消耗本層機會並同步入庫',()=>{
-  const s=fresh(),h=s.home;
+  const s=employed(fresh()),h=s.home;
   Object.assign(h,{gear:12,wood:2,gem:3});
   assert.ok(!craft(s,'generator'));assert.equal(h.gear,12);
   place(s,'bench',45);place(s,'generator',108);place(s,'beacon',161);
@@ -64,7 +65,7 @@ test('設備需放下才生效，回程消耗本層機會並同步入庫',()=>{
   s.hero.x=310;assert.equal(recall(s),false);assert.equal(h.wood,4);
 });
 test('收納家具、取出、拆解防止重複結算，死亡保留已收納品',()=>{
-  const s=fresh();s.home.wood=4;
+  const s=employed(fresh());s.home.wood=4;
   assert.ok(craft(s,'box'));assert.ok(pack(s));assert.ok(!pack(s));
   assert.ok(unpack(s,0));assert.ok(!unpack(s,0));
   assert.ok(salvage(s));assert.ok(!salvage(s));assert.equal(s.home.wood,3);
@@ -110,7 +111,7 @@ test('維修師與星狐只招募一次，永久繼承，角色能力不繼承',
   s.home.door=40;run(s,{next:true});run(s,{},85);assert.equal(s.home.door,65);
 });
 test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',()=>{
-  const s=fresh(),p=s.hero,h=s.home;
+  const s=employed(fresh()),p=s.hero,h=s.home;
   Object.assign(h,{wood:5,gear:12,gem:1,herb:1});
   assert.ok(!craft(s,'coat'));place(s,'bench',50);
   for(const k of ['coat','boots','focus']) {assert.ok(craft(s,k));assert.ok(!craft(s,k));}
@@ -126,7 +127,7 @@ test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',
   assert.equal(p.max,hp);assert.equal(p.hp,p.max);
 });
 test('守衛未倒不能開寶庫，擊破後只領一次',()=>{
-  const s=fresh();open(s);
+  const s=employed(fresh());open(s);
   const a=s.floor.sites.at(-1);s.hero.x=a.x;run(s,{door:true});
   assert.ok(!a.done);const boss=s.floor.enemies.find(m=>m.kind==='king');
   s.hero.x=boss.x-40;boss.hp=3;run(s,{skill:true});assert.equal(boss.hp,0);
@@ -174,7 +175,7 @@ test('舊版進行中存檔先備份，保留角色、家具、倉庫、倒數�
   assert.equal(restored.home.gear,13);assert.equal(restored.home.items.length,1);
   file.write(restored);assert.equal(map.get(key+':backup-v1'),raw);
   assert.deepEqual(db().read(),restored);assert.equal(alerts.length,0);
-  run(restored,{next:true});run(restored,{},85);assert.ok(restored.floor.end>LENGTH);
+  employed(restored);run(restored,{next:true});run(restored,{},85);assert.ok(restored.floor.end>LENGTH);
   assert.equal(restored.home.armor,2);assert.ok(restored.hero.x<GATE);
 });
 test('守衛蓄力後有地面衝擊，原地受傷，跳起可避開',()=>{
@@ -189,7 +190,7 @@ test('守衛蓄力後有地面衝擊，原地受傷，跳起可避開',()=>{
   }
 });
 test('不改座標，以移動和攻擊實際走到主街末端再撤回電梯',()=>{
-  const s=fresh(),p=s.hero,f=s.floor;open(s);let returning=false;
+  const s=employed(fresh()),p=s.hero,f=s.floor;open(s);let returning=false;
   for(let j=0;j<17000 && !s.dead;j++) {
     const attack=f.enemies.some(o=>Math.abs(o.x-p.x)<70)||f.blocks.some(b=>b.hp>0&&Math.abs(b.x-p.x)<69);
     run(s,{axis:returning?-1:1,attack,skill:attack&&!p.skill,eat:p.hp<70 && !!p.food});

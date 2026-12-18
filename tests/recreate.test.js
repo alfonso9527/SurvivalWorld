@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { jobScreen } from './role-fixture.js';
 import assert from 'node:assert/strict';
 import { newHero } from '../src/data.js';
 import { start, successor } from '../src/game.js';
@@ -8,7 +9,9 @@ import { storage } from '../src/save.js';
 
 const rng=()=>.31;
 function finish(s) {
-  for(const cmd of ['birth','job','route-0','start']) assert.ok(newArrival(s,cmd,rng));
+  assert.ok(newArrival(s,'birth',rng));
+  jobScreen(s);
+  for(const cmd of ['job','route-0','start']) assert.ok(newArrival(s,cmd,rng));
   return s;
 }
 function active() {
@@ -42,6 +45,7 @@ test('抽取各步驟立即存讀，重載不跳過步驟、不重抽，完成�
   const {open,messages}=records();
   let s=prepareRecreation(active());
   for(const [cmd,stage] of [['birth','talent'],['job','job'],['route-2','route'],['start','route']]) {
+    if(cmd==='job') jobScreen(s);
     const file=open();
     file.read();
     assert.equal(file.write(s),true);

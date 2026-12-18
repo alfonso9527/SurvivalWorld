@@ -1,3 +1,4 @@
+import { exploring, firstTrip } from './progression.js';
 import { heldLabel, geneLabel, effectText } from './talent-data.js';
 import {
   fusionOptions, changePlan, talentNotice, sacrificeCost, drawReason, spendDraw, fuseGenes, evolveGene, changeGene,
@@ -7,8 +8,9 @@ import { canJoin, joinTrial } from './talent-events.js';
 // 確認前只預覽，不消耗材料。提交時依角色和當前狀態重新計算。
 export function previewTalent(s,key) {
   const p=s.hero,t=p.talent;
-  if(typeof key!=='string' || s.dead || s.travel || p.career.stage!=='play') return null;
+  if(typeof key!=='string' || s.dead || s.travel || !exploring(p)) return null;
   const [kind,...args]=key.split('-'),[id,b,out]=args.map(Number);
+  if(firstTrip(p) && ['supply','join','fuse'].includes(kind)) return null;
   const request=(title,detail,cost,result=null,danger=false)=>({
     key,title,detail,cost,result,danger,seq:t.seq,hero:p.id,floor:s.floor.n,
   });
