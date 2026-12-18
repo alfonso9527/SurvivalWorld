@@ -81,7 +81,7 @@ function goal(s) {
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
 export function hud() {
-  let color=-1;
+  let color=-1,hat='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>['skill','second'].includes(b.dataset.key));
   let last='', until=0;
   function note(text) {
@@ -90,7 +90,10 @@ export function hud() {
   }
   function update(s,point) {
     const p=s.hero,f=s.floor;
-    if(color!==p.color) {color=p.color;avatar(el('face').getContext('2d'),color);}
+    if(color!==p.color || hat!==p.look.hat) {
+      color=p.color;hat=p.look.hat;
+      avatar(el('face').getContext('2d'),color,hat);
+    }
     const job=JOBS[p.career.job];
     const skilled=inProfession(p);
     for(const key of skillKeys) if(key.hidden===skilled) key.hidden=!skilled;

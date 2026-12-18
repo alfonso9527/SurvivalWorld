@@ -1,3 +1,4 @@
+import { makeLook, newWardrobe, validFashion } from './fashion.js';
 import { rankLife } from './talents.js';
 import { GENES } from './talent-data.js';
 import { upgradeTalents, validTalents } from './talent-state.js';
@@ -8,7 +9,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, EQUIP, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=6;
+const SAVE_VERSION=7;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -93,7 +94,7 @@ function valid(s,version=SAVE_VERSION) {
   const {hero:p,home:h,floor:f}=s;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return validRole(p,h,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+  return (version<7 || validFashion(p,h)) && validRole(p,h,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [h.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
@@ -126,6 +127,12 @@ export function storage(getStore,notify) {
       if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
         if(data.version<SAVE_VERSION) {
           backup=data.version;
+          data.state.hero.look??=makeLook();
+          data.state.home.wardrobe??=newWardrobe();
+          if(!validFashion(data.state.hero,data.state.home)) {
+            stop('舊衣櫃資料異常，已保留原檔。');
+            return null;
+          }
           // 舊版尚未出生的兩個通用技能欄只是預設值。已抽職業或待補抽的角色沿用原進度。
           if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
         }

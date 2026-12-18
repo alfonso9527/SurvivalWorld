@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-18 | v0.6.0 | 從 [4d64fab](https://github.com/alfonso9527/SurvivalWorld/commit/4d64fab954441e698ead0783ce7ce7381fa3aa22) 接續，提交「新增 v0.6.0 時裝商店、動態試穿與永久衣櫃」。選好職業分支後可試穿並用免費券購買六套原創時裝。三部位自由混搭，頭像和角色同步。第 7 版存檔保留衣櫃與餘券。取得方式與價格暫定。 | 88 項測試、語法、離線建置、256 份舊檔、三種畫布操作模擬及 686 張左右造型檢查通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.5.0 | 由 [75a0a1e](https://github.com/alfonso9527/SurvivalWorld/commit/75a0a1ea41a08d941ddf54033a0f38294d50d5c8) 接續，提交「調整 v0.5.0 開局，首趟搬運後換樓解鎖職業」。先抽出生天賦，搬回門外家具並換樓後才抽職業、選分支及使用技能。第 6 版快照保留舊角色和電梯。 | 80 項測試、語法、單檔建置、三種畫布操作及 512 份舊版存檔遷移通過。部署見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-18 | v0.4.3 | 由 [685bb70](https://github.com/alfonso9527/SurvivalWorld/commit/685bb7034bf8a99924402f331de12c9c919bba4a) 接續，提交「新增 v0.4.3 主動重新創角與電梯家園繼承確認」。可從角色頁確認換人，重抽天賦與職業，保留電梯、倉庫及同層狀態。寫入失敗時保留原角色。 | 71 項測試、語法、單檔建置、三種畫布操作模擬、各 256 份 v0.4.1 與 v0.4.2 舊檔及 756 次換人存讀通過。推送後部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-17 | v0.4.2 | 由 [f750f30](https://github.com/alfonso9527/SurvivalWorld/commit/f750f3038d20ede0c900b1833b331d83c0d6d2c0) 接續，提交「暫時移除 v0.4.2 五大力量體系並保留舊角色技能」。停用加點、加成及跨職解鎖，保留五職、天賦進化與已學技能。分支常規獎勵暫改為經驗。快照第 5 版封存舊投入與點數。 | 63 項測試、語法、單檔建置、三種畫布操作及 256 份舊快照遷移通過。部署結果見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

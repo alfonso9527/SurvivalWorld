@@ -296,3 +296,82 @@ dialog[data-page=arrival] #content{padding:0}
 @media(prefers-reduced-motion:no-preference){
   .giftPreview,.giftCard{animation:reveal .2s ease-out}
 }
+
+/* 時裝商店與衣櫃共用同一座試衣台。 */
+#tabs .do{min-width:0}
+dialog[open][data-page=fashion]{width:min(95vw,55em);max-height:95dvh}
+[data-page=fashion] #content{padding:.12em .3em .12em .12em}
+.styleBar,.styleFilters,.styleActions,.styleName div{display:flex;align-items:center;gap:.45em}
+.styleBar{border-bottom:1px solid #345269;padding-bottom:.64em;margin-bottom:.8em}
+.styleBar b{margin-left:auto;color:var(--gold);font-variant-numeric:tabular-nums;background:#392c20;border:1px solid #805f39;padding:.39em .8em;border-radius:.45em}
+.styleBar button,.styleFilters button,.styleName button,.styleActions button{
+  border:1px solid #395269;background:#182f45;padding:.54em .9em;border-radius:.42em;font-size:.94em;white-space:nowrap}
+.styleBar [aria-pressed=true],.styleFilters [aria-pressed=true]{background:#144340;border-color:#60ccb4;color:#8dffe1}
+[data-page=fashion] #content button:enabled:hover{border-color:var(--mint);filter:brightness(1.12)}
+.styleGrid{display:grid;grid-template-columns:37% minmax(0,1fr);gap:.9em}
+.styleStage,.styleCards button{position:relative;border-radius:.65em;border:1px solid #365269;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--tint) 24%,#101d32),transparent 73%),#101f31}
+.styleStage{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:.7em .3em;
+  background:radial-gradient(ellipse at 50% 36%,color-mix(in srgb,var(--tint) 30%,#102139),transparent 64%),linear-gradient(165deg,#182b49,#0a1424 80%)}
+.styleMirror{position:relative;width:100%;display:grid;place-items:center;isolation:isolate}
+.styleMirror:before{content:"";position:absolute;z-index:-1;width:66%;height:13%;bottom:4%;border-radius:50%;background:#182b49;
+  box-shadow:0 0 0 1px var(--tint),0 .23em #354968,0 .38em #0b1224,0 0 1.4em #8fe9ff45}
+.styleMirror:after{content:"✦";position:absolute;top:22%;left:13%;color:var(--tint);text-shadow:1.4em -1.6em #ffffff72,.3em 4em #ffffff58,0 0 .6em var(--tint);font-size:.9em}
+.styleMirror canvas{width:95%;max-width:18em;max-height:33dvh;object-fit:contain}
+.styleName{display:grid;gap:.45em;justify-items:center;margin-top:.75em}
+.styleName strong{font-size:1.4em;color:var(--tint);letter-spacing:.08em}
+.styleName span,.styleCards span,.styleInfo{font-size:.83em;color:#c0d2df;font-weight:500}
+.styleName button{font-size:.87em;min-width:5em}
+.styleFilters{margin:0 0 .55em}
+.styleFilters button{flex:1;padding:.51em .2em}
+.styleFilters button:last-child{color:#ffcb99}
+.styleShelf{display:flex;flex-direction:column}
+.styleCards{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:.55em}
+.styleCards button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.5em 0;gap:.14em}
+.styleCards canvas{width:89%;max-width:8.25em;max-height:16dvh;object-fit:contain}
+.styleCards button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.styleCards button[aria-pressed=true]:before{content:"✓";position:absolute;right:0;top:0;background:var(--gold);color:#152035;border-bottom-left-radius:.65em;padding:.05em .4em}
+.styleCards b{color:var(--tint)}
+.styleActions{border-top:1px solid #345269;padding-top:.7em;margin:.8em 0 .45em;color:#bcd5e4}
+.styleActions :first-child{flex:1}
+.styleActions strong{color:var(--gold)}
+.styleActions button{min-width:6em}
+.styleActions .stylePrimary{color:#172436;background:var(--gold);border-color:#ffdf98;padding:.66em 1.5em}
+.styleActions button:disabled{background:#263b4c;border-color:#3c596e;color:#9fbac9;cursor:default}
+.styleInfo{color:#97afc5}
+.styleEmpty{margin:auto;text-align:center;color:#bbcede;line-height:1.8;padding:1em}
+@media(max-width:610px){
+  dialog[open][data-page=fashion]{padding:.8em}
+  .styleGrid{grid-template-columns:100%;gap:.55em}
+  .styleStage{display:grid;grid-template-columns:43% 57%;padding:.35em .25em}
+  .styleMirror canvas{max-height:20dvh}
+  .styleName{margin:0}
+  .styleName strong{font-size:1.2em}
+  .styleName span{max-width:13em}
+  .styleBar{gap:.3em}
+  .styleBar b,.styleBar button,.styleName button,.styleActions button,.styleActions .stylePrimary{padding:.64em .52em;font-size:.89em}
+  .styleBar b{padding:.45em .25em}
+  .styleActions{font-size:.92em}
+  .styleCards{gap:.4em}
+  .styleCards canvas{width:90%;max-height:12dvh}
+  .styleInfo{font-size:.77em}
+  .styleActions button{min-width:4.6em}
+}
+@media(min-width:611px) and (max-height:520px){
+  dialog[open][data-page=fashion]{padding:.45em .9em;max-height:98dvh}
+  [data-page=fashion] #edition,[data-page=fashion] #heading{display:none}
+  [data-page=fashion] footer{margin-top:.3em}
+  [data-page=fashion] footer button{padding:.4em}
+  .styleGrid{grid-template-columns:39% minmax(0,1fr)}
+  .styleStage{padding:.15em}
+  .styleCards button{padding:.25em 0;gap:0}
+  .styleCards canvas{max-height:14dvh}
+  .styleBar,.styleActions,.styleFilters{padding:0;margin:0 0 .27em;border:0}
+  .styleActions{margin:.3em 0}
+  .styleBar button,.styleFilters button,.styleActions button,.styleActions .stylePrimary{padding:.4em .8em}
+  .styleName{margin:0;gap:.15em}
+  .styleName strong{font-size:1.1em}
+  .styleName button,.styleBar b{padding:.3em .6em}
+  .styleInfo{font-size:.78em}
+  .styleMirror canvas{max-height:30dvh}
+}

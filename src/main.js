@@ -1,3 +1,4 @@
+import { setupFashion } from './fashion-ui.js';
 import { exploring, firstTrip } from './progression.js';
 import { previewTalent, applyTalent } from './talent-actions.js';
 import { talentPages } from './talent-ui.js';
@@ -24,11 +25,12 @@ const modal=el('modal');
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,()=>!page && !state.dead,sound);
 function persist() { save.write(state);dirty=false; }
-let reviewPlan=null;
+let reviewPlan=null,fitting=null;
 function display(name,message='',review=null) {
   reviewPlan=review;
+  fitting=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
-  if(firstTrip(state.hero) && ['arts','routes','craft','trials','fusion'].includes(name)) {
+  if(firstTrip(state.hero) && ['arts','routes','craft','trials','fusion','fashion'].includes(name)) {
     name='character';
     message='首趟搬運完成後，換樓就能抽職業、選分支與使用技能。';
   }
@@ -38,6 +40,7 @@ function display(name,message='',review=null) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
     persist();panel(state,page,message,review?.plan);
     if(!modal.open) modal.showModal();
+    if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist);
     el('confirm').focus({preventScroll:true});
   } else {
@@ -65,6 +68,10 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  if(page==='fashion' && cmd.startsWith('style-')) {
+    if(event.detail>1 && (cmd.startsWith('style-pay-') || cmd==='style-wear')) return;
+    return fitting.act(cmd.slice(6));
+  }
   if(page==='character' && cmd==='recreate') return display('recreate');
   if(page==='recreate') {
     if(cmd!=='recreate-confirm' || event.detail>1) return;
@@ -105,7 +112,7 @@ modal.addEventListener('click',event=>{
   if(cmd==='recall') {display('');ui.note(message);}
   else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
-el('secondary').onclick=()=>display(page==='pause'?'inventory':'pause');
+el('secondary').onclick=()=>display(page==='fashion'?'character':page==='pause'?'inventory':'pause');
 modal.oncancel=e=>{
   e.preventDefault();
   if(!state.dead && page!=='arrival') display(page==='recreate'?'character':'');
@@ -141,6 +148,7 @@ function frame(now) {
   }
   const point=view.draw(state,time,page?0:dt,tick/STEP);
   ui.update(state,point);
+  fitting?.draw(now/1000);
   requestAnimationFrame(frame);
 }
 view.sync(state);

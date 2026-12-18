@@ -1,3 +1,4 @@
+import { makeLook, newWardrobe } from './fashion.js';
 import { talentEvents } from './talent-state.js';
 import { mission } from './careers.js';
 // 每層只在建立時抽取區段、側室與事件。存檔直接保存產生的結果。
@@ -25,10 +26,10 @@ export function extras() {
 export function adventure() {
   return {...extras(),xp:0,rank:1,kits:0,
     wear:{coat:false,boots:false,focus:false},owned:{coat:false,boots:false,focus:false},
-    color:0,skill:0,pulse:0,keep:{}};
+    look:makeLook(),color:0,skill:0,pulse:0,keep:{}};
 }
 export function baseCamp() {
-  return {...extras(),decks:[],tier:0,store:0,serial:0,crew:false,pet:false,packed:[]};
+  return {...extras(),decks:[],tier:0,store:0,serial:0,crew:false,pet:false,packed:[],wardrobe:newWardrobe()};
 }
 export function trialFloor(f,rand,monster,base,entry) {
   const pick=n=>Math.floor(rand()*n);
