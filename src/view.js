@@ -1,3 +1,4 @@
+import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
 import { bottom } from './building.js';
 import { landscape, extension, landmark, companion } from '../assets/world.js';
@@ -107,6 +108,7 @@ export function makeView(canvas) {
       c.restore();
     }
     shadow(p.x,19);
+    const {cargo,hint,scale}=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
     if(p.carry) {
       const item=placement(s);
       if(item) {
@@ -114,8 +116,8 @@ export function makeView(canvas) {
         c.globalAlpha=.42;prop(c,item.type,previewX,bottom(item));c.globalAlpha=1;
         rect(c,previewX-GOODS[item.type].w/2,bottom(item),GOODS[item.type].w,2,'#77ffb4');
       }
-      c.save();c.translate(p.x,p.y-(p.look?.hat?67:55));
-      c.scale(.75,.75);prop(c,p.carry.type,0,0);c.restore();
+      c.save();c.translate(p.x,p.y-cargo);
+      c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
     hero(c,p,t,s.dead,walk,stride);
     artEffect(c,p,t);
@@ -151,7 +153,7 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    return {x:(p.x-cam)/w*100,y:((p.y+lift-(p.carry?112:62)-(p.look?.hat?12:0))/360)*100};
+    return {x:(p.x-cam)/w*100,y:((p.y+lift-hint)/360)*100};
   }
   return { sync,advance,draw,effect };
 }

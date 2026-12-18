@@ -56,18 +56,18 @@ test('開局、職業待抽、換樓和死亡時無法購買或更衣',()=>{
 test('整套穿脫、三部位混搭與還原只更動穿搭，保留兜帽染色和全部裝備',()=>{
   let s=play();
   s.hero.color=3;
-  for(const k of Object.keys(s.hero.wear)) s.hero.owned[k]=s.hero.wear[k]=true;
+  for(const k of ['coat','boots','focus','blade','grip','ruby']) s.hero.owned[k]=s.hero.wear[k]=true;
   for(const id of ['moon','rabbit','pilot']) s=purchaseFashion(s,id);
   const before=structuredClone(s);
   s=changeLook(s,makeLook('moon'));
   const a=tryPiece(s.hero.look,'hat','rabbit'),b=tryPiece(a,'back','pilot');
   assert.equal(lookName(b),'自由混搭');
   s=changeLook(s,b);
-  assert.deepEqual(s.hero.look,{hat:'rabbit',suit:'moon',back:'pilot'});
+  assert.deepEqual(s.hero.look,{...makeLook('moon'),hat:'rabbit',suit:'moon',back:'pilot'});
   assert.equal(changeLook(s,b),null);
   assert.equal(changeLook(s,{...b,hat:'fox'}),null);
   s=changeLook(s,tryPiece(b,'suit',''));
-  assert.deepEqual(s.hero.look,{hat:'rabbit',suit:'',back:'pilot'});
+  assert.deepEqual(s.hero.look,{...makeLook('moon'),hat:'rabbit',suit:'',back:'pilot'});
   const {open}=database();
   assert.ok(open().write(s));
   assert.deepEqual(open().read(),s);
@@ -104,7 +104,7 @@ test('第六版讀檔只補齊時裝欄位且先備份舊檔，換裝後重讀�
   assert.ok(saveFashion(s,purchaseFashion(s,'sprout'),db.write));
   assert.ok(saveFashion(s,changeLook(s,makeLook('sprout')),db.write));
   assert.equal(files.get(key+':backup-v6'),raw);
-  assert.equal(JSON.parse(files.get(key)).version,8);
+  assert.equal(JSON.parse(files.get(key)).version,9);
   assert.deepEqual(open().read(),s);
   assert.equal(s.home.wardrobe.tickets,5);
 });

@@ -14,7 +14,8 @@ import { employed } from './role-fixture.js';
 
 const play=(roll=.31)=>employed(start(()=>roll));
 function wear(id,roll) {
-  const s=changeLook(purchaseFashion(play(roll),id),makeLook(id));
+  // 保留原三件套的回歸基準，其他五件另外驗證。
+  const s=changeLook(purchaseFashion(play(roll),id),{hat:id,suit:id,back:id});
   s.hero.x=400;
   Object.assign(s.floor,{blocks:[],enemies:[],loot:[],ledges:[],objects:[]});
   return s;
@@ -80,7 +81,7 @@ test('已習得技能可以填滿五格並逐格施放，移動與卸下不清�
   assert.ok(Math.abs(remaining(p,'echo')-(recharge(p,'echo')-4*STEP))<1e-8);
   assert.ok(!equipArt(p,5,'echo') && !equipArt(p,-1,'echo'));saveTest(s);
 });
-test('所有 18 件時裝均有屬性，343 種搭配只累加已穿的單件，僅三套有額外技能',()=>{
+test('原有 18 件時裝均有屬性，343 種搭配只累加已穿的單件，僅三套有額外技能',()=>{
   const ids=['',...outfits.map(o=>o.id)];
   let full=0;
   for(const hat of ids) for(const suit of ids) for(const back of ids) {

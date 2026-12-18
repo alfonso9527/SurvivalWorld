@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-18 | v0.8.0 | 由 [0c23f2b](https://github.com/alfonso9527/SurvivalWorld/commit/0c23f2be4e61f5b7300f2e575d4a4e9297035cc2) 接續，提交「新增 v0.8.0 八部位紙娃娃、六欄裝備與存檔升級」。大頭短身試作、八部位共 48 件時裝、六欄 12 件裝備、存檔第 9 版。保留三件套、舊裝備和永久收藏。 | 112 項測試、語法、建置、256 份存檔遷移與三種 WebKitGTK 視窗通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.7.0 | 從 [b7b0c06](https://github.com/alfonso9527/SurvivalWorld/commit/b7b0c060f633fbc4065df3d11152512d2daea4e5) 接續，提交「新增 v0.7.0 時裝屬性、套裝能力與五格技能配置」。跨套試搭、18 件時裝屬性與三套專屬能力。K、L 依天賦和職業提供的主動技能起始，U、I、O 留空，後續可自由搭配。第 8 版保留原角色技能及衣櫃。 | 100 項測試、語法、建置、256 份舊存檔、343 種搭配及三種畫布流程通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.6.0 | 從 [4d64fab](https://github.com/alfonso9527/SurvivalWorld/commit/4d64fab954441e698ead0783ce7ce7381fa3aa22) 接續，提交「新增 v0.6.0 時裝商店、動態試穿與永久衣櫃」。選好職業分支後可試穿並用免費券購買六套原創時裝。三部位自由混搭，頭像和角色同步。第 7 版存檔保留衣櫃與餘券。取得方式與價格暫定。 | 88 項測試、語法、離線建置、256 份舊檔、三種畫布操作模擬及 686 張左右造型檢查通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.5.0 | 由 [75a0a1e](https://github.com/alfonso9527/SurvivalWorld/commit/75a0a1ea41a08d941ddf54033a0f38294d50d5c8) 接續，提交「調整 v0.5.0 開局，首趟搬運後換樓解鎖職業」。先抽出生天賦，搬回門外家具並換樓後才抽職業、選分支及使用技能。第 6 版快照保留舊角色和電梯。 | 80 項測試、語法、單檔建置、三種畫布操作及 512 份舊版存檔遷移通過。部署見 [Actions](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

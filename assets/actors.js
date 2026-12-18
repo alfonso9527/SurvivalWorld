@@ -1,4 +1,6 @@
-import { fabrics, tailorHead, drawAccessory, tailoredCoat } from './fashion.js';
+import { ponytail, handWeapon } from './accessories.js';
+import { chinHeight, makeDollHead } from './doll.js';
+import { fabrics, drawAccessory, tailoredCoat } from './fashion.js';
 import { rect, line, poly, glow, surface } from './paint.js';
 
 // 外套與兜帽、髮色、臉部共用一張色表。頭像和角色使用同一個圖樣。
@@ -12,64 +14,56 @@ function sprite(rows,colors=palette) {
   rows.forEach((row,y)=>[...row].forEach((k,x)=>{if(colors[k]) rect(c,x,y,1,1,colors[k]);}));
   return c.canvas;
 }
-const pattern = [
- '...kk.............kk....',
- '..kyykk.........kkyyk...',
- '..khoyyk kkkkkkkyyoyk...',
- '..kybroyyhhhhhhyyubok...',
- '..kyuryooyyyyyyooorryk..',
- '..koryyyhhhhhhhhyyyork..',
- '.kroyyhyyooooooyyhyyork.',
- '.koyoyokkkkkkkkkkoyyoork',
- '.kookkbsswwwwwwwwbkkork.',
- '.krkbasswwwwwwwswwsbbk..',
- '.kkbsaawwwwwswwpswwsbk..',
- 'kkkksaswwswwswwppswsk...',
- 'kgdkbaswspswppffffpsk...',
- 'kctgkaswpfspfkbfpfkbk...',
- 'kgtgkabsffpffkwfffkwk...',
- 'kddkksapfmfffkkfffkkk...',
- '.kkbkbsfpmmmmffffffmk...',
- '..krbkssppffffbbfffk....',
- '...krrkbssppfffffpk.....',
- '....kkukkkppppppkk......',
- '......kkkkkkkkkk........',
-].map(s=>s.replace(' ','k'));
 const dyes=[
   palette,
   {...palette,o:'#2bb39f',y:'#79f0ca',r:'#258682',h:'#c8ffe3',u:'#26747d'},
   {...palette,o:'#9358dc',y:'#ca97ff',r:'#6645a6',h:'#f4deff',u:'#512f7a'},
   {...palette,o:'#e74765',y:'#ff88a3',r:'#be374f',h:'#fff2be',u:'#8e2f52'},
 ];
-const heads=dyes.map(colors=>sprite(pattern,colors));
-const wardrobeHeads=Object.fromEntries(Object.entries(fabrics).map(([id,v])=>{
-  const colors={...palette,u:v.d,r:v.d,o:v.m,y:v.l,h:v.h,t:v.b,g:v.a,c:v.h};
-  return [id,tailorHead(id,sprite(pattern,colors))];
-}));
-export function avatar(c,color=0,hat='') {
+// 只建立看過的組合，避免預先繪製所有頭飾、髮型、臉飾及眨眼排列。
+const headCache=new Map();
+function headFrame(color,hat,closed=false,hair='',face='') {
+  const key=[hat||color,hair,face,closed].join('/');
+  if(!headCache.has(key)) {
+    const v=fabrics[hat];
+    const dye=v?{...palette,t:v.b,g:v.a,c:v.h}:dyes[color]||palette;
+    if(headCache.size>=64) headCache.delete(headCache.keys().next().value);
+    headCache.set(key,makeDollHead(dye,hat,closed,hair,face));
+  }
+  return headCache.get(key);
+}
+export function avatar(c,color=0,hat='',hair='',accessory='') {
+  const face=headFrame(color,hat,false,hair,accessory);
   c.imageSmoothingEnabled=false;
   c.clearRect(0,0,64,64);
-  if(wardrobeHeads[hat]) c.drawImage(wardrobeHeads[hat],-2,2,68,60);
-  else c.drawImage(heads[color],-4,1,72,63);
+  c.drawImage(face,1,5,62,54);
+}
+function mitten(c,x,y,v) {
+  rect(c,x-3,y-5,6,10,'#17172c');rect(c,x-4,y-3,8,6,'#17172c');
+  rect(c,x-2,y-4,4,7,v?.m||'#325872');rect(c,x-3,y-2,6,4,v?.m||'#325872');
+  rect(c,x-2,y+1,4,2,v?.l||'#58b6bf');rect(c,x-2,y-3,4,2,v?.h||'#a5fff4');
+  rect(c,x+2,y-1,2,3,'#17172c');rect(c,x+2,y,1,2,v?.l||'#58b6bf');
 }
 function boot(c,x,y,wear,fabric) {
-  rect(c,x-4,y-6,8,9,'#091322');
-  rect(c,x-3,y-5,6,5,'#375077');
-  rect(c,x-4,y,10,5,'#091322');
-  rect(c,x-3,y+1,7,2,'#ad573b');
-  rect(c,x-3,y+3,8,1,'#f4b74b');
-  if(fabric) {
-    rect(c,x-3,y-5,6,5,fabric.d);rect(c,x-3,y+1,7,2,fabric.m);rect(c,x-3,y+3,8,1,fabric.b);
-  }
-  if(wear) rect(c,x-3,y-1,7,3,'#60efcf');
+  const heel=fabric?.d||'#6f3740',toe=fabric?.m||'#d37541';
+  rect(c,x-4,y-6,8,10,'#10152b');rect(c,x-3,y-5,6,4,'#405575');
+  rect(c,x-4,y,10,5,'#10152b');rect(c,x-3,y-2,6,5,heel);
+  rect(c,x-2,y,6,3,toe);rect(c,x+2,y+1,3,2,toe);
+  rect(c,x-3,y+3,8,1,fabric?.b||'#f4b74b');
+  rect(c,x+1,y,2,1,fabric?.h||'#ffdea2');
+  if(wear) rect(c,x-3,y-2,7,2,'#60efcf');
 }
 export function hero(c,p,t,dead,walk=0,stride=0) {
   const bob=p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
   const phase=1-p.swing/.34;
+  const angle=(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
   c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
-  if(dead) { c.rotate(Math.PI/2); c.translate(-15,-14); }
+  if(dead) { c.rotate(Math.PI/2); c.translate(-24,31); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
   const look=p.look||{},fabric=fabrics[look.suit];
+  const gloves=fabrics[look.gloves]||(p.wear.magnet?fabrics.fox:p.wear.grip?fabrics.pilot:null);
+  const shoes=fabrics[look.shoes]||(p.wear.greaves?fabrics.tide:null);
+  const weapon=look.weapon||(p.wear.blade?'blade':p.wear.hammer?'hammer':'');
   if(look.back) drawAccessory(c,look.back,t,bob,stride);
   else {
     const trail=Math.round(Math.sin(t*8)*2);
@@ -77,50 +71,82 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
     poly(c,[[-4,-24],[-17,-25],[-back,-23+trail],[-back+6,-21+trail],[-back+1,-17+trail],[-12,-20],[-4,-17]],'#761833');
     poly(c,[[-4,-24],[-17,-24],[-back,-23+trail],[-back+7,-21+trail],[-back+4,-19+trail],[-13,-22],[-4,-18]],'#ff5251');
   }
-  boot(c,-4+Math.round(walk*6),-5-Math.max(0,walk*5),p.wear.boots,fabric);
-  boot(c,4-Math.round(walk*6),-5-Math.max(0,-walk*5)-(p.grounded?0:4),p.wear.boots,fabric);
+  const spread=p.grounded?Math.round(5-3*stride-9*walk):7;
+  boot(c,-spread,-5-Math.max(0,walk*5),p.wear.boots && !look.shoes,shoes);
+  boot(c,spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4),p.wear.boots && !look.shoes,shoes);
   c.translate(0,-bob);
-  if(fabric) tailoredCoat(c,look.suit,p.wear.coat);
+  ponytail(c,look.hair,t,stride);
+  if(fabric) tailoredCoat(c,look.suit,false);
   else {
-    rect(c,-11,-23,20,15,'#0a1324');
-    rect(c,-9,-21,16,11,'#cc5d29');rect(c,-4,-18,11,7,'#ffbe35');
-    rect(c,2,-18,2,8,'#623b34');rect(c,-6,-11,15,3,'#272338');
-    rect(c,2,-11,4,3,'#fff0a2');
-    rect(c,-14,-20,9,12,'#101627');rect(c,-13,-19,6,8,'#30707b');
-    rect(c,-13,-19,6,2,'#63cebf');rect(c,-12,-14,4,2,'#fa9961');
-    rect(c,-10,-25,21,7,'#901d34');rect(c,-9,-24,20,4,'#ff4340');
-    rect(c,-8,-22,5,2,'#ff9050');
-    rect(c,-9,-20,15,9,dyes[p.color].o);
+    const v=dyes[p.color]||palette;
+    rect(c,-10,-22,20,14,v.k);rect(c,-8,-20,16,13,v.k);
+    rect(c,-8,-19,16,10,v.r);rect(c,-5,-17,13,7,v.o);
+    rect(c,-4,-17,11,4,v.y);rect(c,2,-18,1,9,v.u);
+    rect(c,-7,-11,15,2,'#643549');rect(c,1,-12,4,3,'#ffe185');
+    rect(c,-10,-23,21,5,'#731e3b');rect(c,-9,-22,19,3,'#fb3c45');
+    rect(c,-7,-21,6,1,'#ffb55b');
+    rect(c,-12,-19,7,8,v.k);rect(c,-11,-18,5,6,v.o);rect(c,-10,-18,4,2,v.h);
+    if(p.wear.vest) {
+      rect(c,-9,-19,17,9,'#326256');rect(c,-6,-18,12,6,'#71ad88');
+      line(c,-7,-19,5,-12,'#643438',2);rect(c,2,-14,4,3,'#ffdb63');
+    }
     if(p.wear.coat) {
       rect(c,-10,-22,19,13,'#405676');rect(c,-9,-20,16,6,'#86b2cd');
       rect(c,-11,-22,5,10,'#cbe3f6');rect(c,4,-22,5,10,'#cbe3f6');
       rect(c,-9,-13,16,2,'#efd987');
     }
   }
+  if(p.wear.lens) {
+    rect(c,-2,-18,6,6,'#632e44');rect(c,-1,-17,4,4,'#ffcf70');rect(c,0,-17,2,3,'#33ebbc');
+  }
   if(p.wear.focus) {
     rect(c,-1,-19,5,5,'#e2a2ff');glow(c,1,-17,12,'#e59affac');
   }
   const hx=p.swing>.18?2:0;
-  if(look.hat) c.drawImage(wardrobeHeads[look.hat],-26+hx,-65,51,44);
-  else c.drawImage(heads[p.color],-18+hx,-52,36,31);
+  const face=headFrame(p.color,look.hat,dead || (!p.swing && t%3.8>3.68),look.hair,look.face);
+  const drawHead=()=>c.drawImage(face,hx-face.width/2,-chinHeight-face.height);
+  // 抬劍經過眼睛時，劍身從角色背後揮過。
+  const raised=p.swing && angle<-.4;
+  if(!p.swing && !p.carry && weapon && !dead) {
+    c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
+    c.rotate(-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
+  }
+  if(!raised) drawHead();
+  if(!p.carry) {
+    const left=-10-Math.round(walk*3),wrist=-12+Math.round(walk*2);
+    mitten(c,left,wrist,gloves);
+    if(p.wear.sunring || p.wear.ruby) {
+      rect(c,left-2,wrist,5,2,'#ffce66');
+      rect(c,left-1,wrist-1,3,3,p.wear.ruby?'#ff4562':'#ffff92');
+    }
+  }
   if(p.swing) {
-    const a=(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
-    c.save();c.translate(2,-17);c.rotate(a);
-    rect(c,6,-4,16,8,'#16192a');rect(c,7,-3,10,5,'#ec9e31');
-    rect(c,15,-6,4,12,'#fed876');
-    poly(c,[[19,-3],[50,-3],[57,-9],[53,2],[19,3]],'#a9fcff');
-    rect(c,20,-1,31,2,'#3cfbff');
+    c.save();c.translate(2,-17);c.rotate(angle);
+    if(weapon) {
+      c.translate(9,0);c.scale(1.38,1.38);handWeapon(c,weapon);
+    } else {
+      rect(c,6,-4,16,8,'#16192a');rect(c,7,-3,10,5,'#ec9e31');
+      rect(c,15,-6,4,12,'#fed876');
+      poly(c,[[19,-3],[50,-3],[57,-9],[53,2],[19,3]],'#a9fcff');
+      rect(c,20,-1,31,2,'#3cfbff');
+    }
     c.restore();
+    if(raised) drawHead();
+    mitten(c,9,-16,gloves);
     if(phase<.74) {
       c.globalAlpha=1-phase;
       c.beginPath();c.arc(3,-21,59,-1.08,1.12);c.arc(3,-21,46,1.12,-1.08,true);
       c.fillStyle='#65ecfd96';c.fill();
       c.strokeStyle='#d6ffff';c.lineWidth=2;c.stroke();
     }
+  } else if(p.carry) {
+    for(const side of [-1,1]) {
+      line(c,side*8-2,-18,side*16-2,-25,'#17172c',6);
+      line(c,side*8-1,-17,side*16-1,-24,fabric?.l||dyes[p.color]?.y||palette.y,4);
+      mitten(c,side*18,-26,gloves);
+    }
   } else {
-    const ay=p.carry?-32:-17+walk*3;
-    rect(c,6,ay,8,8,'#061727');rect(c,7,ay+1,6,4,fabric?.l||'#ffa62c');
-    rect(c,8,ay+6,4,2,fabric?.a||'#459396');
+    mitten(c,10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17,gloves);
   }
   c.restore();
 }

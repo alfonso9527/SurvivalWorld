@@ -434,3 +434,76 @@ dialog[open][data-page=fashion]{width:min(95vw,55em);max-height:95dvh}
   [data-page=fashion] .styleActions{position:sticky;bottom:0;background:#0d1a2b;padding:.4em .2em;border-top:1px solid #365471;z-index:1}
   [data-page=fashion] .styleCards canvas{max-height:10dvh}
 }
+
+/* 八部位紙娃娃與六欄裝備。窄螢幕的分類分成兩行，內容在視窗內捲動。 */
+.styleFilters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.28em}
+.styleFilters button{padding:.39em .1em}
+.styleShelf{min-width:0}
+.stylePieces{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stylePieces>div{flex-direction:column;gap:0;padding:.25em .1em;text-align:center}
+.styleName span{min-height:2.4em;line-height:1.3;max-width:15em}
+[data-page=fashion] .styleActions{position:static;background:none;padding:.5em .25em;margin-bottom:.1em}
+.styleEffects summary{color:var(--mint);cursor:pointer;padding:.14em 0}
+.styleEffects details[open] summary{margin-bottom:.4em}
+@media(min-width:761px) and (min-height:630px){
+  .styleStage{padding:.38em .26em}
+  .styleName{margin-top:.45em;gap:.26em}
+  .styleName span{min-height:0}
+  [data-page=fashion] .styleMirror canvas{max-height:24dvh}
+  .styleCards button{padding:.25em 0}
+  .styleBar{padding-bottom:.38em;margin-bottom:.52em}
+  .styleEffects{gap:.18em}
+}
+[data-page=fashion] .styleCards canvas{max-height:10.8dvh}
+dialog[open][data-page=gear]{width:min(95vw,53em);max-height:95dvh}
+.gearGrid{display:grid;grid-template-columns:31% minmax(0,1fr);gap:1em}
+.gearDisplay,.gearSlots button,.gearItem,.gearTotals{background:#12273d;border:1px solid #36536d;border-radius:.6em}
+.gearDisplay{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:.7em .3em;
+ background:radial-gradient(ellipse at 50% 32%,#325572,#192c46 52%,#0e1c2c)}
+.gearDisplay canvas{width:100%;max-height:28dvh;object-fit:contain}
+.gearDisplay div{display:grid;gap:.44em;justify-items:center}
+.gearDisplay b{font-size:1.15em}
+.gearDisplay small,.gearItem small{color:#b9cee2;font-size:.84em;font-weight:500}
+.gearDisplay button{font-size:.87em;margin-top:.3em}
+.gearSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+.gearSlots button{display:grid;justify-items:center;gap:.22em;padding:.38em .2em .6em}
+.gearSlots button:hover,.gearSlots button[aria-pressed=true]{border-color:#ffda8c;background:#3a3027}
+.gearSlots button[aria-pressed=true] b{color:var(--gold)}
+.gearSlots button span{font-size:.78em;color:#b4c6d8}
+.gearSlots canvas,.gearItem canvas{width:2.75em;height:2.75em}
+.gearChoices{display:grid;gap:.5em;margin-top:.8em}
+.gearItem{display:flex;align-items:center;padding:.67em .65em;gap:.65em}
+.gearItem.worn{border-color:#54ceba;background:#10343c}
+.gearItem div{display:grid;flex:1;gap:.17em}
+.gearItem strong{font-size:.88em;color:var(--mint)}
+.gearItem button{font-size:.87em;min-width:6em}
+.gearTotals{display:flex;flex-wrap:wrap;align-items:center;gap:.6em 1em;padding:.8em;margin-top:.8em;font-size:.93em}
+.gearTotals b{color:var(--gold)}
+.gearTotals span b{color:var(--mint)}
+.gearMessage{margin:.8em 0;color:#c2d6ec;font-size:.91em;line-height:1.5}
+[data-page=gear] #content p{margin-bottom:0;font-size:.83em}
+@media(max-width:610px){
+  .gearGrid{grid-template-columns:100%;gap:.6em}
+  .gearDisplay{flex-direction:row;gap:.5em;padding:.15em}
+  .gearDisplay canvas{width:42%;max-height:18dvh}
+  .gearSlots{gap:.3em}
+  .gearSlots button{grid-template-columns:36% 64%;align-items:center;gap:0;font-size:.9em;padding:.45em .1em}
+  .gearSlots canvas{grid-row:span 2;width:2.4em;height:2.4em}
+  .gearItem{gap:.36em;padding:.45em}
+  .gearItem button{min-width:4em;padding:.65em .45em}
+  .gearTotals{gap:.45em .7em}
+  .styleBar{flex-wrap:wrap}
+  .styleBar b,.styleBar button{font-size:.82em}
+  .stylePieces{font-size:.86em;gap:.25em}
+  .styleName button{min-width:4em}
+  .styleFilters button{padding:.48em .1em}
+  [data-page=fashion] .styleActions{font-size:.83em}
+}
+@media(max-height:520px){
+  .gearSlots button{grid-template-columns:36% 64%;align-items:center;gap:0;padding:.3em}
+  .gearSlots canvas{grid-row:span 2}
+  .gearItem{padding:.38em .55em}
+  .gearDisplay canvas{max-height:35dvh}
+  .styleFilters button{padding:.27em .1em}
+  [data-page=fashion] .styleCards canvas{max-height:10dvh}
+}

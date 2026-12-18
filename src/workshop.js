@@ -1,3 +1,4 @@
+import { gearItems, gearBonus, gearText, toggleGear } from './equipment.js';
 import { fashionStat } from './fashion-power.js';
 import { finishDelivery } from './building.js';
 import { inProfession } from './progression.js';
@@ -7,16 +8,16 @@ import { inside, leftEnd } from './physics.js';
 
 export const MATERIALS={food:'罐頭',gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
 export const RESOURCES=Object.keys(MATERIALS);
-export const EQUIP={coat:'護甲',boots:'風行靴',focus:'共鳴石'};
+export const EQUIP=Object.fromEntries(Object.entries(gearItems).map(([id,item])=>[id,item.name]));
 export const DYES=['琥珀','薄荷','星紫','櫻紅'];
 export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
-export const attackPower=p=>1+talentStat(p,'hit')+fashionStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
+export const attackPower=p=>1+gearBonus(p,'hit')+talentStat(p,'hit')+fashionStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
 export const pulseRange=()=>114;
-export const pulsePower=p=>3+Number(p.career.job===2)+(p.wear.focus?2:0)+talentStat(p,'pulse');
-export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carry?talentStat(p,'haul')+fashionStat(p,'haul'):0)+(p.wear.boots?32:0)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
+export const pulsePower=p=>3+Number(p.career.job===2)+gearBonus(p,'pulse')+talentStat(p,'pulse');
+export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carry?gearBonus(p,'haul')+talentStat(p,'haul')+fashionStat(p,'haul'):0)+gearBonus(p,'speed')+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
 export const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 export function award(p,amount) {
   p.xp+=xpGain(p,amount);
@@ -70,9 +71,8 @@ export const RECIPES={
   shelf:['貨架','可搬移的大型踏板',{wood:2,gear:1}],
   box:['木箱','可搬移的小型踏板',{wood:2}],
   kits:['隨身藥包','在外可用，回復 45 點生命',{herb:2}],
-  coat:['護甲','穿戴時每次少受 5 點傷害',{gear:3,wood:1},'bench'],
-  boots:['風行靴','穿戴時增加 32 移速',{gear:2,herb:1},'bench'],
-  focus:['共鳴石','穿戴時共鳴傷害 +2',{gear:1,gem:1},'bench'],
+  ...Object.fromEntries(Object.entries(gearItems).map(([id,item])=>
+    [id,[item.name,gearText(id),item.cost,'bench']])),
 };
 export function quote(s,key) {
   const h=s.home,p=s.hero;
@@ -100,7 +100,7 @@ export function craft(s,key) {
   const h=s.home,p=s.hero;
   for(const [k,n] of Object.entries(quote(s,key).cost)) h[k]-=n;
   if(GOODS[key]) p.carry={type:key,id:'工坊-'+(++h.serial),x:GATE+1,crafted:true};
-  else if(EQUIP[key]) p.wear[key]=p.owned[key]=true;
+  else if(EQUIP[key]) {p.owned[key]=true;toggleGear(p,key);}
   else if(key==='kits') p.kits++;
   else h[key]++;
   deposit(s,true);
@@ -133,5 +133,14 @@ export function unpack(s,index) {
   const p=s.hero;
   if(!inside(p) || s.dead || s.travel || p.carry || !Number.isInteger(index) || !s.home.packed[index]) return false;
   p.carry={...s.home.packed.splice(index,1)[0],packed:true};
+  return true;
+}
+
+// 製作或穿脫只在副本上結算，儲存成功才套用材料與裝備變更。
+export function saveGear(s,id,make,write) {
+  if(!Object.hasOwn(gearItems,id) || !inProfession(s.hero) || s.travel || s.dead) return false;
+  const next=structuredClone(s);
+  if(!(make?craft(next,id):toggleGear(next.hero,id)) || !write(next)) return false;
+  Object.assign(s,next);
   return true;
 }

@@ -1,3 +1,4 @@
+import { gearBonus } from './equipment.js';
 import { artInputs } from './skill-bar.js';
 import { activeSuit, fashionStat, suitArts } from './fashion-power.js';
 import { exploring, arriveForJob } from './progression.js';
@@ -87,7 +88,7 @@ function bank(s,emit) {
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
-  return (s.home.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+(s.hero.career.job===1?10:0);
+  return (s.home.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
 function eat(s,emit) {
   const p=s.hero;
@@ -159,7 +160,7 @@ function strike(s,emit,art=null) {
   const walls=obstacles(s);
   const b=walls.find(o=>!o.door && inFront(o));
   if(!art && b && p.y>BASE-b.h) {
-    b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash')+fashionStat(p,'smash'))-Number(p.career.branch===2));
+    b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash'))-Number(p.career.branch===2));
     emit('hit','',b.x,BASE-48);
     if(!b.hp) {
       progressMission(s,2,emit);
@@ -182,7 +183,7 @@ function strike(s,emit,art=null) {
     emit('hit','',m.x,m.y-19);
     if(m.hp<=0) {
       p.kills++;progressMission(s,0,emit);
-      p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain'));
+      p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
       if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色升至 Lv.'+p.rank);
       if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
       f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
@@ -243,7 +244,7 @@ function hunt(s,m,dt,walls,emit) {
         m.target='';
         if(!hit || p.hurt || p.career.ward) return;
         const damage=wave?30:m.kind==='king'?36:m.big?25:14;
-        const defense=(p.wear.coat?5:0)+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
+        const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
         p.hp=Math.max(0,p.hp-Math.max(0,damage-defense));
         p.hurt=.72;
         emit('hurt','',p.x,p.y-26);
@@ -337,7 +338,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
   const pull=art==='pull' || art==='cyclone';
-  const extra=fashionStat(p,'reach');
+  const extra=fashionStat(p,'reach')+gearBonus(p,'reach');
   const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(s.home.pet?55:20,p.career.branch===1?70:0)+extra;
   const height=pull?180:Math.max(s.home.pet?48:30,p.career.branch===1?60:0)+extra;
   a.loot=a.loot.filter(o=>{

@@ -22,11 +22,10 @@ function mirrored(c,paint) {
   c.save();c.translate(34,0);c.scale(-1,1);paint();c.restore();
 }
 
-// 延伸原本的兜帽，保留臉、眼睛、瀏海與耳機的相對位置。共用於頭像、全身與試衣間。
-export function tailorHead(id,face) {
+// 保留各套頭飾的原始畫素，透明處由下方的臉部圖層顯示。
+export function tailorHead(id) {
   const c=surface(34,30),v=fabrics[id];
   const draw=(x,y,...rows)=>stitch(c,v,x,y,rows);
-  c.drawImage(face,0,5,24,16,5,14,24,16);
   draw(6,9,'.......kkkkkkkkk','.....kkhhhhhhhhhkk','...kkhlllllllllllhkk','..khlllllllllllllllhk',
     '.khllllllllllllllllhlk','.kmlllmmmmmmmmmmmmllmk','kkmmmdkkkkkkkkkkkkdmmk');
   if(id==='fox') {

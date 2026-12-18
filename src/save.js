@@ -1,3 +1,4 @@
+import { gearFlags, validGear } from './equipment.js';
 import { artKeys, expandSlots } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
 import { makeLook, newWardrobe, validFashion } from './fashion.js';
@@ -8,10 +9,10 @@ import { career, mission, JOBS, ART, known, BRANCHES } from './careers.js';
 import { fitsCabin, widths } from './building.js';
 import { GOODS, LENGTH, BASE, ARMOR, monster } from './data.js';
 import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './regions.js';
-import { RESOURCES, EQUIP, DYES } from './workshop.js';
+import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=8;
+const SAVE_VERSION=9;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -117,7 +118,7 @@ function valid(s,version=SAVE_VERSION) {
     && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
-    && Object.keys(EQUIP).every(k=>typeof p.owned?.[k]==='boolean' && typeof p.wear?.[k]==='boolean')
+    && validGear(p)
     && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
     && list(f.events,e=>count(e) && e<EVENTS.length)
     && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])
@@ -125,6 +126,19 @@ function valid(s,version=SAVE_VERSION) {
     && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
     && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
     && list(f.sites,knownSite);
+}
+// 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
+function expandDoll(p) {
+  for(const field of ['owned','wear']) {
+    const items=p[field];
+    if(!items || !['coat','boots','focus'].every(k=>typeof items[k]==='boolean')) return false;
+    p[field]={...gearFlags(),...items};
+  }
+  if(p.look) {
+    if(!['hat','suit','back'].every(k=>Object.hasOwn(p.look,k))) return false;
+    p.look={...makeLook(),...p.look};
+  }
+  return true;
 }
 export function storage(getStore,notify) {
   let old=null,blocked=false,backup=false;
@@ -141,6 +155,10 @@ export function storage(getStore,notify) {
           stop('舊存檔檢查失敗，已保留原檔。');
           return null;
         }
+      }
+      if(count(data.version) && data.version>=1 && data.version<SAVE_VERSION && basic(data.state) && !expandDoll(data.state.hero)) {
+        stop('舊裝備或外觀欄位異常，已保留原檔。');
+        return null;
       }
       if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
         if(data.version<SAVE_VERSION) {

@@ -1,3 +1,4 @@
+import { fashionParts } from './fashion.js';
 import { inProfession } from './progression.js';
 
 // 試玩資料。時裝以套裝代號和部位共同識別，原始造型不提供加成。
@@ -6,12 +7,18 @@ export const fashionStats={
   smash:'拆障傷害',haul:'搬運移速',food:'罐頭回復',drain:'擊倒回復',reach:'拾取範圍',
 };
 export const pieceStats={
-  fox:    {hat:['hit',1],   suit:['guard',1], back:['speed',8]},
-  moon:   {hat:['food',6],  suit:['guard',1], back:['reach',14]},
-  pilot:  {hat:['smash',1], suit:['haul',16], back:['speed',10]},
-  sprout: {hat:['food',8],  suit:['drain',2], back:['reach',20]},
-  rabbit: {hat:['speed',12],suit:['guard',2], back:['haul',24]},
-  tide:   {hat:['drain',1], suit:['smash',1], back:['hit',1]},
+  fox:    {hat:['hit',1],   suit:['guard',1], back:['speed',8],
+    hair:['haul',4],face:['reach',4],gloves:['smash',1],shoes:['speed',3],weapon:['food',2]},
+  moon:   {hat:['food',6],  suit:['guard',1], back:['reach',14],
+    hair:['reach',5],face:['haul',4],gloves:['food',2],shoes:['speed',4],weapon:['reach',4]},
+  pilot:  {hat:['smash',1], suit:['haul',16], back:['speed',10],
+    hair:['speed',3],face:['reach',5],gloves:['haul',6],shoes:['haul',5],weapon:['smash',1]},
+  sprout: {hat:['food',8],  suit:['drain',2], back:['reach',20],
+    hair:['reach',4],face:['speed',3],gloves:['haul',6],shoes:['speed',3],weapon:['reach',6]},
+  rabbit: {hat:['speed',12],suit:['guard',2], back:['haul',24],
+    hair:['food',3],face:['reach',5],gloves:['food',2],shoes:['reach',3],weapon:['smash',1]},
+  tide:   {hat:['drain',1], suit:['smash',1], back:['hit',1],
+    hair:['speed',4],face:['haul',5],gloves:['reach',5],shoes:['speed',3],weapon:['food',3]},
 };
 
 // 套裝主動技能沿用角色的冷卻計時，拆套不清空計時。
@@ -34,12 +41,15 @@ export function suitPower(look) {
 }
 export const activeSuit=p=>inProfession(p)?suitPower(p.look):null;
 
+const bonusParts=Object.keys(fashionParts);
 function pieceValue(id,part,key) {
   const bonus=pieceStats[id]?.[part];
   return bonus?.[0]===key?bonus[1]:0;
 }
 // 只從已穿上的部位即時計算，不寫回基礎數值或存檔。試穿另傳預覽穿搭。
 export function lookStat(look,key) {
-  return pieceValue(look.hat,'hat',key)+pieceValue(look.suit,'suit',key)+pieceValue(look.back,'back',key);
+  let total=0;
+  for(const part of bonusParts) if(look[part]) total+=pieceValue(look[part],part,key);
+  return total;
 }
 export const fashionStat=(p,key)=>p.look && inProfession(p)?lookStat(p.look,key):0;
