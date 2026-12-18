@@ -1,3 +1,5 @@
+import { cabinUpgrade, stayLabel } from './elevator.js';
+import { collapseRemaining, collapsing } from './world.js';
 import { attributeEditor } from './attribute-ui.js';
 import { luckOf, pointsLeft } from './attributes.js';
 import { gearSlots, equippedItem, toggleGear } from './equipment.js';
@@ -14,7 +16,7 @@ import { talentPages, talentPage, talentPreview, talentCards } from './talent-ui
 import { VERSION, GOODS, GATE, level } from './data.js';
 import { inside } from './physics.js';
 import { EVENTS, DISTRICTS } from './regions.js';
-import { frontier, collapseTime, recall, recallReason } from './expedition.js';
+import { frontier, recall, recallReason } from './expedition.js';
 import {
   MATERIALS, RESOURCES, RECIPES, DYES, EQUIP, needed, transfer, craft, quote, pack, unpack, salvage,
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
@@ -40,7 +42,7 @@ function supplies(p,h) {
 }
 function recipe(s,k) {
   const {name,desc,cap,cost,reason}=quote(s,k);
-  const label=name+(cap?'　'+s.home[k]+' / '+cap:'');
+  const label=name+(cap?'　'+(cabinUpgrade(k)?s.elevator:s.home)[k]+' / '+cap:'');
   const price=Object.entries(cost).map(([key,n])=>MATERIALS[key]+' × '+n).join('　');
   return entry(label,desc+'<em>'+price+'</em>',action('make-'+k,reason || (cap?'升級':'製作'),!!reason));
 }
@@ -56,18 +58,18 @@ function carrying(s) {
     intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。');
 }
 function elevator(s) {
-  const h=s.home,p=s.hero;
-  if(firstTrip(p)) return sectionTitle('電梯 Lv.'+(h.tier+1)+'　·　門板耐久 '+h.door+'%')+stockSummary(h)+
+  const h=s.home,c=s.elevator,p=s.hero;
+  if(firstTrip(p)) return sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　門板耐久 '+c.door+'%')+stockSummary(h)+
     carrying(s)+intro('搬回的家具可以直接放下，也可以先收納。要指定擺放位置，請在電梯內使用自由建造。')+
-    action('tab-build','自由建造',!inside(p))+row('已安置',h.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+    action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
-  return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(h.tier+1)+'　·　'+widths(h).length+' 層　·　底層 '+homeSize(h)+' m　·　耐久 '+h.door+'%')+
+  return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+widths(c).length+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
-    intro(h.tier?'向上加蓋和向左擴建消耗相同。跳躍上樓，按住下方向穿過樓板。':'向上、向左首次擴建都需要 2 木材、2 零件。可在第一道路障前湊齊。')+
+    intro(c.tier?'向上加蓋和向左擴建消耗相同。跳躍上樓，按住下方向穿過樓板。':'向上、向左首次擴建都需要 2 木材、2 零件。可在第一道路障前湊齊。')+
     transport(s)+carrying(s)+sectionTitle('已安置')+
-    row('家具',h.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+    row('家具',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     row('材料倉',stored(h)+' / '+capacity(h))+
-    row('供電',hasDevice(h,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
+    row('供電',hasDevice(c,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
     sectionTitle('收納的家具')+packedList(s)+
     sectionTitle('同行夥伴')+row('維修師',h.crew?'已加入 · 換樓修復 25':'地下診所左側')+row('星狐',h.pet?'已收服 · 擴大拾取範圍':'第一個外圍區域的室內左側');
 }
@@ -85,12 +87,12 @@ function workshop(s) {
 }
 function recreationPage(s) {
   const {hero:p,home:h,floor:f}=s;
-  const dest=carryDestination(h,p.carry);
+  const dest=carryDestination(s.elevator,p.carry);
   const held=p.carry?'<p class="'+(dest?'':'loss')+'">手中的'+GOODS[p.carry.type].name+
     (dest==='items'?'會放回原位。':dest?'會收進電梯。':'會失去。想保留請先回電梯安置或收納。')+'</p>':'';
   return '<div class="giftPreview">'+
     row('倖存者 '+p.id+'　·　Lv.'+p.rank,(JOBS[p.career.job]?.name||'倖存者')+'　·　'+p.traits.length+' 項天賦')+
-    sectionTitle('保留電梯 Lv.'+(h.tier+1)+'、永久倉庫、家具、夥伴與時裝衣櫃')+stockSummary(h)+
+    sectionTitle('保留電梯 Lv.'+(s.elevator.tier+1)+'、永久倉庫、家具、夥伴與時裝衣櫃')+stockSummary(h)+
     intro('新角色從 '+f.n+' 樓的電梯出發，重新配點並抽天賦。搬回一件門外家具並換樓後，再抽職業和選分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
     '<h2 class="loss">永久放棄目前角色，無法復原</h2>'+
     intro('等級、屬性點數、天賦、職業、技能、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
@@ -100,7 +102,7 @@ function character(p) {
   const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'目前只有幸運生效',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
     stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層開放職業')+
-    intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能抽職業。':'回電梯放下手中的家具，關好門後換樓。')+
+    intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能抽職業。':'回電梯放下手中的家具，停留時間滿並關好門後換樓。')+
     row('天賦主動技能',ART[firstTalentArt(p)]?'K · '+ART[firstTalentArt(p)].name:'K · 空位')+
     intro('取得職業並選好分支後，這裡可管理裝備與時裝。')+
     sectionTitle('已生效的天賦')+talentCards(p);
@@ -119,10 +121,10 @@ function chart(s) {
   const f=s.floor,p=s.hero;
   const pos=f.room>=0?f.rooms[f.room].center:p.x;
   const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
-  const time=f.limit-f.elapsed,away=Math.round(Math.max(0,p.x-GATE)/10);
+  const time=collapseRemaining(f),away=Math.round(Math.max(0,p.x-GATE)/10);
   const next=f.events[f.ev];
   return row('目前位置　·　'+label,'距電梯 '+away+' m')+
-    meter(Math.max(0,pos-GATE),f.end-GATE)+row('右側崩塌',time>collapseTime(f)?Math.ceil(time-collapseTime(f))+' 秒後開始':'邊界 '+unit(frontier(f)))+
+    meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
     (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
     (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
     (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king')?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
@@ -139,13 +141,13 @@ function chart(s) {
 function directions(s) {
   const f=s.floor;
   if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
-    intro('開門找一件家具，搬回電梯放下或收納，關門換樓後就能抽職業。走近地上的物資會自動拾取。')+
+    intro('開門找一件家具，搬回電梯放下或收納，等最低停留結束，關門換樓後就能抽職業。走近地上的物資會自動拾取。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('開關門、修門、互動','E')+
     (firstTalentArt(s.hero)?row('天賦技能 · '+ART[firstTalentArt(s.hero)].name,'K'):'')+
     row('在地面搬起或放下','F')+row('背包收納、電梯、自由建造','B　T　N')+
     row('普攻、補血、關門後換樓','J　Q　R')+row('角色、天賦、地圖','C　P　G')+
     intro('可直接點角色上方的提示。搬運中不能攻擊。已進入電梯的怪物也會跟著換樓。');
-  return intro(level(f.n).tip+' 開門後開始倒數，崩塌從最右側往電梯推進。')+
+  return intro(level(f.n).tip+' 最低停留結束、回電梯關門後才可換樓。崩塌時間由世界決定。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能替換、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
     row('關門後換樓','電梯內 R')+row('背包、電梯、地圖','B　T　G')+
@@ -167,11 +169,11 @@ export function panel(s,page,message='',plan=null) {
   byId('content').innerHTML=gift?talentPage(s,page,escapeText):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
     page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='fashion' || page==='gear'?'':
-    death?intro(escapeText(s.dead))+row('最後樓層',f.n+'F · '+level(f.n).name)+row('擊倒',p.kills)+
-    sectionTitle('保留倉庫　·　電梯 Lv.'+(h.tier+1))+stockSummary(h)+
+    death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+level(s.deathFloor??f.n).name)+row('擊倒',p.kills)+
+    sectionTitle('保留倉庫　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
-    page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',h.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
-      entry('門板耐久 '+h.door+'%',firstTrip(p)?'安置或收納家具':'更換設備或擴建空間',action('tab-home','管理電梯'))+transport(s):
+    page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',s.elevator.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+      entry('門板耐久 '+s.elevator.door+'%',firstTrip(p)?'安置或收納家具':'更換設備或擴建空間',action('tab-home','管理電梯'))+transport(s):
     page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'||page==='fashion'||page==='gear'?'返回角色':page==='pause'?'背包與倉庫':'操作說明';

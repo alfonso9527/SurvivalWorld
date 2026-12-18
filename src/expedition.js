@@ -1,3 +1,4 @@
+import { collapseDuration, worldFrontier } from './world.js';
 import { levelNotice } from './attributes.js';
 import { luckyRoll } from './luck.js';
 import { visitTalentRoom, talentChest } from './talent-events.js';
@@ -7,12 +8,8 @@ import { area, EVENTS } from './regions.js';
 import { inside, bound, near, edges, obstacles } from './physics.js';
 import { award, deposit, hasDevice } from './workshop.js';
 
-export const collapseTime=f=>f.end===LENGTH ? 45 : 145;
-export function frontier(f) {
-  const remaining=f.limit-f.elapsed;
-  if(remaining<=45) return LENGTH*Math.max(0,remaining/45);
-  return LENGTH+(f.end-LENGTH)*Math.min(1,(remaining-45)/100);
-}
+export const collapseTime=collapseDuration;
+export const frontier=f=>worldFrontier(f,LENGTH);
 export function portal(s) {
   const f=s.floor,p=s.hero;
   if(!p.grounded || p.y!==BASE) return null;
@@ -84,8 +81,8 @@ export function interact(s,o,emit,random=Math.random) {
 export function recallReason(s) {
   if(inside(s.hero)) return '已在電梯內';
   if(s.floor.recalled) return '本層已使用';
-  if(!hasDevice(s.home,'beacon')) return '需安置信標';
-  if(!hasDevice(s.home,'generator')) return '需安置發電機';
+  if(!hasDevice(s.elevator,'beacon')) return '需安置信標';
+  if(!hasDevice(s.elevator,'generator')) return '需安置發電機';
   if(!s.floor.open || s.floor.aperture<1) return '電梯門未開';
   return '';
 }
@@ -114,7 +111,7 @@ export function expeditionTick(s,dt,emit,random=Math.random) {
     }
   }
   if(id===2) f.float=22;
-  if(id===3) s.home.door=Math.min(s.home.door,Math.max(1,s.home.door-12));
+  if(id===3) s.elevator.door=Math.min(s.elevator.door,Math.max(1,s.elevator.door-12));
   const rain=luckyRoll(p,'event',random);
   if(rain) for(const dx of [-55,0,55]) a.loot.push(drop(x+dx,BASE,'gem'));
   emit('gate',EVENTS[id].name+' · '+EVENTS[id].description+(rain?'　星雨 · 附近落下晶石':''));

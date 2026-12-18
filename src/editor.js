@@ -7,7 +7,7 @@ import {
 
 // 拖曳只改預覽。套用時重新檢查同一件物品、艙房界線與兩軸碰撞。
 export function setupEditor(s,persist) {
-  const h=s.home,host=document.getElementById('content');
+  const h=s.elevator,host=document.getElementById('content');
   let level=Math.min(h.decks.length,footDeck(s.hero)),pick=null,zoom=false;
   const control=(key,text,on=false)=>'<button class="do'+(on?' current':'')+'" data-edit="'+key+'">'+text+'</button>';
   function choose(kind,index) {
@@ -18,7 +18,7 @@ export function setupEditor(s,persist) {
   }
   if(s.hero.carry) choose('hand',0);
   else if(h.items.length) choose('room',0);
-  else if(h.packed.length) choose('packed',0);
+  else if(s.home.packed.length) choose('packed',0);
   function render(notice='') {
     const plans=layouts(h.tier+1),plan=widths(h),left=deckLeft(h,level);
     const bank=(list,k)=>list.map((o,i)=>control(k+'-'+i,GOODS[o.type].name+(k==='room'?' · '+(deckOf(o)+1)+' 層':''),pick?.src===o)).join('');
@@ -30,7 +30,7 @@ export function setupEditor(s,persist) {
       '<div class="editrow" id="editTools">'+control('left','←')+control('right','→')+control('up','↑')+control('down','↓')+
       control('floor','落地')+control('place','套用位置')+control('store','收納')+'</div>'+
       '<p id="editNote"></p><div class="editrow">'+(s.hero.carry?control('hand-0','手中 · '+GOODS[s.hero.carry.type].name,pick?.kind==='hand'):'')+
-      bank(h.items,'room')+'</div>'+(h.packed.length?'<h2>收納家具</h2><div class="editrow">'+bank(h.packed,'packed')+'</div>':'')+
+      bank(h.items,'room')+'</div>'+(s.home.packed.length?'<h2>收納家具</h2><div class="editrow">'+bank(s.home.packed,'packed')+'</div>':'')+
       '<h2>重排艙房　·　數字由底層往上排列</h2><div class="editrow">'+plans.map((q,i)=>control('shape-'+i,q.join(' + '),q.join()===plan.join())).join('')+'</div>'+
       '<p>從電梯頁向左或向上擴建後，可免費重排空間。改動前先移走超出新範圍的家具。編輯時遊戲暫停。</p></div>';
     const root=document.getElementById('atelier'),board=document.getElementById('board');

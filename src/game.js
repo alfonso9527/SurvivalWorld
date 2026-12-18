@@ -1,3 +1,5 @@
+import { newElevator, advanceStay, departureReason } from './elevator.js';
+import { advanceWorld, collapsed } from './world.js';
 import { levelNotice } from './attributes.js';
 import { gearBonus } from './equipment.js';
 import { artInputs } from './skill-bar.js';
@@ -16,7 +18,7 @@ import { bound, furniture, inside, near, sealed, obstacles, integrate, edges } f
 
 export function start(random=Math.random,interactive=false) {
   return { hero:newHero(1,random,interactive), floor:floorState(1,random),
-    home:{...baseCamp(),food:0,gear:0,items:[],armor:0,door:100}, dead:false, travel:0 };
+    elevator:newElevator(), home:{...baseCamp(),food:0,gear:0}, dead:false, travel:0 };
 }
 export function nearestItem(s) {
   const p=s.hero;
@@ -29,10 +31,10 @@ export function placement(s) {
   if (!p.carry || !p.grounded || (!inside(p) && p.y<BASE-1)) return null;
   if(inside(p)) {
     const d=GOODS[p.carry.type], rise=Math.round(BASE-p.y), i=Math.floor(rise/DECK);
-    if(i>s.home.decks.length) return null;
-    const x=bound(Math.round(p.x),deckLeft(s.home,i)+20+d.w/2,GATE-14-d.w/2);
+    if(i>s.elevator.decks.length) return null;
+    const x=bound(Math.round(p.x),deckLeft(s.elevator,i)+20+d.w/2,GATE-14-d.w/2);
     const item={type:p.carry.type,id:p.carry.id,x,rise};
-    return fitsCabin(s.home,item)?item:null;
+    return fitsCabin(s.elevator,item)?item:null;
   }
   const w=GOODS[p.carry.type].w;
   const [lo,hi]=edges(s);
@@ -51,7 +53,7 @@ function moveItem(s, emit) {
   if(!p.carry) {
     const item=nearestItem(s);
     if(!item) return emit('note','靠近家具底部再搬起');
-    const list=inside(p)?s.home.items:area(s.floor).objects;
+    const list=inside(p)?s.elevator.items:area(s.floor).objects;
     list.splice(list.indexOf(item),1);
     p.carry=item;
     emit('pickup','搬起'+GOODS[item.type].name+'，放下後可攻擊');
@@ -59,7 +61,7 @@ function moveItem(s, emit) {
     const item=placement(s);
     if(!item) return emit('note','請回到地面空位再放下');
     const home=inside(p);
-    (home?s.home.items:area(s.floor).objects).push(item);
+    (home?s.elevator.items:area(s.floor).objects).push(item);
     const delivered=home && finishDelivery(p,p.carry);
     p.carry=null;
     emit('place',GOODS[item.type].name+(delivered?'已搬回電梯 · 下一層開放職業':home?'已安置在電梯':'已放下'));
@@ -71,9 +73,9 @@ export function canDoor(s) {
 function toggleDoor(s,emit,random) {
   const f=s.floor;
   if(!canDoor(s)) return emit('note','回到電梯旁才能操作');
-  if(!s.home.door) {
+  if(!s.elevator.door) {
     if(f.repair>0) return emit('note','門板冷卻中，請稍候');
-    s.home.door=100;
+    s.elevator.door=100;
     emit('place','修復完成');
   }
   if(f.open && [s.hero,...f.enemies].some(o=>near(o,{x:GATE},11.99))) {
@@ -91,7 +93,7 @@ function bank(s,emit) {
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
-  return (s.home.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
+  return (s.elevator.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
 function eat(s,emit) {
   const p=s.hero;
@@ -109,9 +111,8 @@ function eat(s,emit) {
   emit('bank','生命 +'+gain);
 }
 function depart(s,emit) {
-  if(!inside(s.hero)) return emit('note','先回到電梯內');
-  if(s.hero.carry) return emit('note','請先放下家具');
-  if(s.floor.open || s.floor.aperture>0) return emit('note','關好電梯門後再出發');
+  const reason=departureReason(s,s.floor.room===-1 && inside(s.hero));
+  if(reason) return emit('note',reason);
   bank(s,emit);
   s.travel=1.25;
   emit('leave');
@@ -119,11 +120,11 @@ function depart(s,emit) {
 function arrive(s, random, emit) {
   const f=s.floor;
   const intruders=f.enemies.filter(inside);
-  s.floor=floorState(f.n+1,random);
+  s.floor=floorState(f.n+1,random,{previousWorld:f.world,elevator:s.elevator,hero:s.hero});
   s.floor.enemies.push(...intruders);
-  s.home.door=Math.min(100,s.home.door+(s.home.crew?25:0)+(hasDevice(s.home,'generator')?20:0));
+  s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
-  arriveForJob(s.hero);
+  if(!s.dead) arriveForJob(s.hero);
   s.hero.x=140;
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
@@ -133,8 +134,8 @@ function arrive(s, random, emit) {
 function die(s, emit, cause) {
   if(s.dead) return;
   const p=s.hero;
-  const dest=carryDestination(s.home,p.carry);
-  if(dest) s.home[dest].push(p.carry);
+  const dest=carryDestination(s.elevator,p.carry);
+  if(dest) (dest==='items'?s.elevator:s.home)[dest].push(p.carry);
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
   p.hp=p.kits=0;p.keep={};
@@ -144,8 +145,9 @@ function die(s, emit, cause) {
 export function successor(s,random=Math.random,interactive=false) {
   if(!s.dead) return;
   s.hero=newHero(s.hero.id+1,random,interactive);
-  s.floor=floorState(s.floor.n+1,random);
-  s.home.door=100;
+  if(!s.deathFloor) s.floor=floorState(s.floor.n+1,random,{previousWorld:s.floor.world,elevator:s.elevator,hero:s.hero});
+  delete s.deathFloor;
+  s.elevator.door=100;
   s.dead=false;
   s.travel=0;
 }
@@ -209,7 +211,7 @@ function suitField(s,key) {
     if(spec.push) m.knock=(Math.sign(m.x-p.x)||p.dir)*spec.push;
   }
 }
-function hunt(s,m,dt,walls,emit) {
+function hunt(s,m,dt,walls,emit,random) {
   const f=s.floor,p=s.hero;
   if(m.ice>0) {m.ice=Math.max(0,m.ice-dt);return;}
   const distance=Math.abs(p.x-m.x);
@@ -235,10 +237,11 @@ function hunt(s,m,dt,walls,emit) {
     if(!m.wind) {
       m.rest=m.big?.9:.72;
       if(m.target==='door' && atGate) {
-        s.home.door=Math.max(0,s.home.door-(25-s.home.armor*ARMOR.reduction));
-        emit('hurt','門板耐久 '+s.home.door+'%',GATE,BASE-44);
-        if(!s.home.door) {
+        s.elevator.door=Math.max(0,s.elevator.door-(25-s.elevator.armor*ARMOR.reduction));
+        emit('hurt','門板耐久 '+s.elevator.door+'%',GATE,BASE-44);
+        if(!s.elevator.door) {
           f.open=true;
+          if(!f.started) {openFloor(s,random);f.started=true;}
           f.repair=3;
           emit('break','電梯門被撞開了！',GATE,BASE-55);
         }
@@ -274,6 +277,21 @@ function hunt(s,m,dt,walls,emit) {
 export function edge(f) {
   return frontier(f);
 }
+function evacuate(s,random,emit) {
+  const p=s.hero;
+  if(s.floor.room!==-1 || !inside(p)) {
+    s.deathFloor=s.floor.n;
+    die(s,emit,'世界完全崩塌，未能撤回電梯');
+  } else {
+    bank(s,emit);
+    if(p.carry) {
+      if(placement(s)) moveItem(s,emit);
+      else pack(s);
+    }
+  }
+  s.elevator.door=Math.max(1,s.elevator.door);
+  arrive(s,random,emit);
+}
 export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(s.dead || !s.hero.traits.length) return;
   if(s.travel>0) {
@@ -283,6 +301,12 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const p=s.hero, f=s.floor;
   if(!exploring(p)) return;
+  const wasStarted=f.started;
+  if(wasStarted) {
+    advanceStay(f,dt);
+    advanceWorld(f,dt);
+    if(collapsed(f)) return evacuate(s,random,emit);
+  }
   f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
   f.repair=Math.max(0,f.repair-dt);
   if(i.door) {
@@ -301,7 +325,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(s.travel) return;
   }
   if(f.started) {
-    f.elapsed=Math.min(f.limit,f.elapsed+dt);
+    if(!wasStarted) {advanceStay(f,dt);advanceWorld(f,dt);}
+    if(collapsed(f)) return evacuate(s,random,emit);
     expeditionTick(s,dt,emit,random);
   }
   advanceArts(p,dt);
@@ -315,7 +340,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   const burden=p.carry && !talentStat(p,'carry');
   if(p.jumpBuffer && p.grace) {
     const up=footDeck(p)+1;
-    if(inside(p) && up<=s.home.decks.length && p.x>=deckLeft(s.home,up)+22) {
+    if(inside(p) && up<=s.elevator.decks.length && p.x>=deckLeft(s.elevator,up)+22) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
     } else p.vy=burden && !activeSuit(p)?.light?-337:-430;
@@ -359,20 +384,10 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     die(s,emit,'被崩塌的樓層吞沒');
     return;
   }
-  if(f.elapsed>=f.limit) {
-    if(!inside(p)) return die(s,emit,'未能撤回電梯');
-    if(p.carry) {
-      if(placement(s)) moveItem(s,emit);
-      else { pack(s); }
-    }
-    s.home.door=Math.max(1,s.home.door);
-    arrive(s,random,emit);
-    return;
-  }
   const walls=obstacles(s);
   for(const m of a.enemies) {
     if(!m.alert && !inside(m) && !near(p,m,430)) continue;
-    hunt(s,m,dt,walls,emit);
+    hunt(s,m,dt,walls,emit,random);
     if(s.dead) break;
   }
 }

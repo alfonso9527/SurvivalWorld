@@ -16,15 +16,16 @@ export const missionReward=p=>'經驗 +'+xpGain(p,missionXP);
 export function prepareRecreation(s,random=Math.random) {
   const {hero:p,home:h,floor:f}=s;
   if(s.dead || s.travel || !exploring(p) || !Number.isSafeInteger(p.id+1)) return null;
-  const dest=carryDestination(h,p.carry);
-  const home=dest?{...h,[dest]:[...h[dest],p.carry]}:h;
+  const dest=carryDestination(s.elevator,p.carry);
+  const home=dest==='packed'?{...h,packed:[...h.packed,p.carry]}:h;
+  const elevator=dest==='items'?{...s.elevator,items:[...s.elevator.items,p.carry]}:s.elevator;
   const floor={...f,room:-1};
   // 分支進度跟隨角色。已領獎的樓層維持鎖定，寶箱與試煉也不重生。
   if(!f.mission.claimed) {
     floor.mission=mission();
     floor.rooms=f.rooms.map(r=>r.surveyed?{...r,surveyed:false}:r);
   }
-  return {...s,home,floor,hero:newHero(p.id+1,random,true)};
+  return {...s,home,elevator,floor,hero:newHero(p.id+1,random,true)};
 }
 
 export function newArrival(s,command,random=Math.random) {
@@ -62,7 +63,7 @@ export function routeAction(s,cmd,random=Math.random) {
     return message;
   }
   if(cmd==='upper' && buildAllowed(s) && craft(s,'tier')) {
-    s.home.decks.push(1);
+    s.elevator.decks.push(1);
     return '已向上加蓋，在門旁跳上新樓層';
   }
   return '';

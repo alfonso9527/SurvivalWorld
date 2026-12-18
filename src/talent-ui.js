@@ -1,3 +1,4 @@
+import { collapseRemaining } from './world.js';
 import { luckOf } from './attributes.js';
 import { talentArts } from './skill-bar.js';
 import { ART } from './careers.js';
@@ -60,7 +61,7 @@ function trialsPage(s) {
   const active=g.trial==='active',done=g.trial==='done';
   const count=f.rooms[0]?.enemies.filter(o=>o.trial).length;
   const status=done?'已通關':active?'已擊倒 '+(2-count)+' / 2':!trialOpen(f)?'奇數樓開放':
-    f.limit-f.elapsed<=45?'報名已結束':!canJoin(s)?'回電梯報名':'參加試煉';
+    collapseRemaining(f)<=45?'報名已結束':!canJoin(s)?'回電梯報名':'參加試煉';
   return '<div class="trialBanner"><b>進化試煉　·　地下診所</b><small>奇數樓限定　／　每層一次</small></div>'+
     block('擊倒兩名試煉守衛','報名後往右打破第一道路障，在約 69 m 進入地下診所。擊倒兩名紫色標記的守衛，取得一次免卡進化。換樓會結束本次挑戰。',
       review('join',status,!canJoin(s),'prize'))+

@@ -30,7 +30,7 @@ export function adventure() {
     look:makeLook(),color:0,skill:0,pulse:0,keep:{}};
 }
 export function baseCamp() {
-  return {...extras(),decks:[],tier:0,store:0,serial:0,crew:false,pet:false,packed:[],wardrobe:newWardrobe()};
+  return {...extras(),store:0,serial:0,crew:false,pet:false,packed:[],wardrobe:newWardrobe()};
 }
 export function trialFloor(f,rand,monster,base,entry) {
   const pick=n=>Math.floor(rand()*n);

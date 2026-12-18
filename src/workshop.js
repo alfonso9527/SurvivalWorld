@@ -1,3 +1,4 @@
+import { cabinUpgrade } from './elevator.js';
 import { gearItems, gearBonus, gearText, toggleGear } from './equipment.js';
 import { fashionStat } from './fashion-power.js';
 import { finishDelivery } from './building.js';
@@ -75,21 +76,22 @@ export const RECIPES={
     [id,[item.name,gearText(id),item.cost,'bench']])),
 };
 export function quote(s,key) {
-  const h=s.home,p=s.hero;
+  const h=s.home,p=s.hero,c=s.elevator;
   const [name,desc,base,device]=RECIPES[key];
   const cost={...base};
   const tier=key==='tier', store=key==='store';
-  if(tier || store) cost.gear+=h[key];
+  const target=cabinUpgrade(key)?c:h;
+  if(tier || store) cost.gear+=target[key];
   const cap=tier?5:store?6:key==='armor'?ARMOR.max:0;
   let reason='';
   if(s.dead || s.travel) reason='暫時無法操作';
   else if(!inProfession(p)) reason='完成首趟搬運並換樓後開放';
   else if(!inside(p)) reason='回電梯製作';
-  else if(cap && h[key]>=cap) reason='已升滿';
+  else if(cap && target[key]>=cap) reason='已升滿';
   else if(EQUIP[key] && p.owned[key]) reason='已製作';
   else if(GOODS[key] && p.carry) reason='請先放下手中家具';
-  else if(device && !hasDevice(h,device)) reason='需先安置'+GOODS[device].name;
-  else if(['bench','generator','beacon'].includes(key) && hasDevice(h,key)) reason='已安置';
+  else if(device && !hasDevice(c,device)) reason='需先安置'+GOODS[device].name;
+  else if(['bench','generator','beacon'].includes(key) && hasDevice(c,key)) reason='已安置';
   else reason=Object.entries(cost).filter(([k,n])=>h[k]<n)
     .map(([k,n])=>'缺'+MATERIALS[k]+(n-h[k])).join('、');
   return {name,desc,cost,cap,reason};
@@ -102,7 +104,7 @@ export function craft(s,key) {
   if(GOODS[key]) p.carry={type:key,id:'工坊-'+(++h.serial),x:GATE+1,crafted:true};
   else if(EQUIP[key]) {p.owned[key]=true;toggleGear(p,key);}
   else if(key==='kits') p.kits++;
-  else h[key]++;
+  else (cabinUpgrade(key)?s.elevator:h)[key]++;
   deposit(s,true);
   return true;
 }

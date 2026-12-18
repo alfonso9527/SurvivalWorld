@@ -1,9 +1,9 @@
+import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
 import { bottom } from './building.js';
 import { landscape, extension, landmark, companion } from '../assets/world.js';
 import { area } from './regions.js';
-import { collapseTime } from './expedition.js';
 import { pulseRange } from './workshop.js';
 import { BASE, GATE, LENGTH, GOODS } from './data.js';
 import { furniture } from './physics.js';
@@ -62,9 +62,9 @@ export function makeView(canvas) {
     if(a===f && cam<LENGTH) {
       c.drawImage(sky,Math.round(cam*.62),0);
       c.drawImage(street,0,0);
-      extension(c,s.home);
-      gate(c,f,s.home,t);
-      upstairs(c,s.home);
+      extension(c,s.elevator);
+      gate(c,f,s.elevator,t);
+      upstairs(c,s.elevator);
       if(s.home.crew) companion(c,79,BASE,t,true);
     }
     for(const z of a===f?f.zones:[a]) {
@@ -144,7 +144,7 @@ export function makeView(canvas) {
       rect(c,cam+a,b,1,1,a+cam<GATE?'#ffeaa69a':'#89fff699');
     }
     const border=edge(f);
-    if(border<cam+w && f.elapsed>f.limit-collapseTime(f)) {
+    if(border<cam+w && collapsing(f)) {
       const x=Math.max(GATE+1,border);
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);

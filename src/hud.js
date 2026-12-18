@@ -1,8 +1,10 @@
+import { stayReady, stayLabel } from './elevator.js';
+import { collapseRemaining, collapsing } from './world.js';
 import { artKeys, artInputs, firstTalentArt } from './skill-bar.js';
 import { firstTrip, inProfession } from './progression.js';
 import { JOBS, BRANCHES, ART, equippedArt, remaining, missionReady } from './careers.js';
 import { area, section } from './regions.js';
-import { portal, siteName, frontier, collapseTime } from './expedition.js';
+import { portal, siteName, frontier } from './expedition.js';
 import { capacity, stored, RESOURCES } from './workshop.js';
 import { GENES, heldLabel } from './talent-data.js';
 import { hazardPlan } from './talent-events.js';
@@ -26,19 +28,19 @@ function promptFor(s) {
   }
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
-  if(canDoor(s) && !s.home.door && !f.repair) return ['E','door','修復電梯門'];
+  if(canDoor(s) && !s.elevator.door && !f.repair) return ['E','door','修復電梯門'];
   if(area(f).enemies.some(m=>near(p,m,75) && (f.open || inside(p)===inside(m)))) return ['J','attack','攻擊'];
   // 放下第一件家具時人還站在家具上，優先提示關門，避免點提示又搬起來。
-  if(p.career.stage==='loaded' && inside(p) && s.home.door) {
+  if(p.career.stage==='loaded' && inside(p) && s.elevator.door) {
     if(f.open) return ['E','door','關閉電梯門'];
-    if(!f.aperture) return ['R','next','前往下一層'];
+    if(!f.aperture) return stayReady(f)?['R','next','前往下一層']:['E','door','重新開門'];
     return null;
   }
   const item=nearestItem(s);
   if(item) return ['F','moveItem','搬起'+GOODS[item.type].name];
   if(canDoor(s)) {
-    if(!s.home.door) return null;
-    if(!f.open && f.started && !f.aperture && inside(p)) return ['R','next','前往下一層'];
+    if(!s.elevator.door) return null;
+    if(!f.open && stayReady(f) && !f.aperture && inside(p)) return ['R','next','前往下一層'];
     return ['E','door',f.open?'關閉電梯門':'開啟電梯門'];
   }
   if(area(f).blocks.some(b=>b.hp && near(p,b,86))) return ['J','attack','擊破路障'];
@@ -48,8 +50,8 @@ function goal(s) {
   const p=s.hero,f=s.floor;
   if(s.dead) return '';
   if(s.travel) return '電梯運行中…';
-  if(!s.home.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
-  if(f.limit-f.elapsed<=collapseTime(f)) {
+  if(!s.elevator.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
+  if(collapsing(f)) {
     if(inside(p)) return '樓層崩塌中，準備撤離';
     if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'回到中央出口！';
@@ -63,7 +65,7 @@ function goal(s) {
   if(firstTrip(p)) {
     if(f.enemies.some(inside)) return '有怪物闖入電梯！';
     if(p.carry) return inside(p)?'放下或收納'+GOODS[p.carry.type].name+'　·　沒空位可在背包收納':'← 搬回電梯　·　'+GOODS[p.carry.type].name;
-    if(p.career.stage==='loaded') return !inside(p)?'← 搬運完成，回電梯換樓':f.open?'搬運完成　·　關閉電梯門':'換樓後可抽職業';
+    if(p.career.stage==='loaded') return !inside(p)?'← 搬運完成，回電梯換樓':f.open?'搬運完成　·　關閉電梯門':(stayReady(f)?'換樓後可抽職業':'搬運完成 · '+stayLabel(f));
     if(!f.open && inside(p)) return '開門找家具　·　搬一件回電梯';
     return '首趟搬運　·　靠近門外的家具，點提示搬起';
   }
@@ -72,10 +74,10 @@ function goal(s) {
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
-  if(inside(p) && !s.home.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
-  if(inside(p) && s.home.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
-  if(inside(p) && f.started && !f.open) return '可重新開門，或換樓離開';
-  if(inside(p) && f.banked) return '物資已入庫  ·  關門後可換樓';
+  if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
+  if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
+  if(inside(p) && f.started && !f.open) return stayReady(f)?'可重新開門，或換樓離開':stayLabel(f)+' · 可重新開門';
+  if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);
   if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
   const k=p.career.branch;
   if(k!==null && !f.mission.claimed) return BRANCHES[k].name+' · '+BRANCHES[k].goal+'　'+f.mission.counts[k]+' / '+BRANCHES[k].quota;
@@ -105,7 +107,7 @@ export function hud() {
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player',skilled?'Lv.'+p.rank+' · '+job.name:'倖存者 '+p.id);
-    put('tier','Lv.'+(s.home.tier+1));
+    put('tier','Lv.'+(s.elevator.tier+1));
     el('track').style.left=Math.max(0,100*(p.x-GATE)/(f.end-GATE))+'%';
     el('limit').style.width=Math.max(0,100*(frontier(f)-GATE)/(f.end-GATE))+'%';
     put('trait',p.traits.length?heldLabel(p,p.traits[0]):'待抽取');
@@ -116,9 +118,11 @@ export function hud() {
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
     put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':level(f.n).name));
-    const left=Math.ceil(f.limit-f.elapsed);
-    put('clock',f.started?'◷  '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'  ·  '+(f.float?'靈潮':level(f.n).rule):'◆  等待開門');
-    el('clock').classList.toggle('danger',left<=collapseTime(f));
+    const left=Math.ceil(collapseRemaining(f));
+    const world=f.limit===null?'永不崩塌':!f.started?'崩塌未起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    put('stayClock',s.travel?'電梯運行中':stayLabel(f));
+    put('worldClock',world+' · '+(f.float?'靈潮':level(f.n).rule));
+    el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
     put('objective',goal(s));
     const hint=el('hint'), action=promptFor(s);
@@ -140,7 +144,7 @@ export function hud() {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const door=portal(s)?'互動':!canDoor(s)?'互動':!s.home.door?'修門':f.open?'關門':'開門';
+    const door=portal(s)?'互動':!canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門';
     label('door',door);put('doorLabel',door);
     if(skilled || starter) {
       for(const [i,id] of artInputs.entries()) {

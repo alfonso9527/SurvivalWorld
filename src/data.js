@@ -1,9 +1,10 @@
+import { selectWorld, configureWorld } from './world.js';
 import { rollAttributes } from './attributes.js';
 import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.9.0';
+export const VERSION = '0.10.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -29,7 +30,7 @@ export function newHero(id,random=Math.random,interactive=false) {
 }
 
 export const LEVELS = [
-  { name:'廢棄超市', rule:'追獵', tip:'開門後開始倒數，怪物會跟進電梯。' },
+  { name:'廢棄超市', rule:'追獵', tip:'首次開門後起算最低停留，怪物會跟進電梯。' },
   { name:'冷鏈倉庫', rule:'破門', tip:'紅晶巨獸能撞壞關閉的門。擊退牠，再修門。' },
   { name:'暮光賣場', rule:'低重力', tip:'跳躍高度提升，巨獸仍可破門。' },
 ];
@@ -40,8 +41,9 @@ export function monster(x, big = false) {
     rest:0, knock:0, alert:false, grounded:true, target:'' };
 }
 export function drop(x,y,type) { return { x, y, type }; }
-export function floorState(n, random=Math.random) {
-  const theme = (n-1)%LEVELS.length;
+export function floorState(n, random=Math.random, context={}, policy) {
+  const profile=selectWorld(n,context,policy);
+  const theme=profile.theme;
   const offset = n === 1 ? 0 : Math.floor(random()*53);
   const objects = [
     ['box',352], [theme === 1 ? 'shelf' : 'fridge',550+offset],
@@ -72,6 +74,6 @@ export function floorState(n, random=Math.random) {
     loot[i].x=ledges[j].x+dx;
     loot[i].y=BASE-ledges[j].h;
   }
-  return trialFloor({ n, theme, rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
-    started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH);
+  return configureWorld(trialFloor({ n, theme, rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
+    started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH),profile);
 }

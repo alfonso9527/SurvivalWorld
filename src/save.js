@@ -1,3 +1,5 @@
+import { CABIN_FIELDS, migrateElevator } from './elevator.js';
+import { migrateWorld, validWorld } from './world.js';
 import { validAttributes, legacyAttributes } from './attributes.js';
 import { gearFlags, validGear } from './equipment.js';
 import { artKeys, expandSlots } from './skill-bar.js';
@@ -13,7 +15,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=10;
+const SAVE_VERSION=11;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -27,17 +29,18 @@ function zoneOK(z) {
 }
 function basic(s) {
   if(!s?.hero || !s?.home || !s?.floor) return false;
-  const {hero:p,home:h,floor:f}=s;
-  return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','limit','repair','aperture'])
-    && Number.isFinite(s.travel) && Number.isFinite(h.door) && h.armor<=ARMOR.max
-    && [p.id,p.food,p.gear,p.kills,h.food,h.gear,h.armor,f.n,f.theme].every(count)
+  const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
+  return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','repair','aperture']) && (f.limit===null || Number.isFinite(f.limit))
+    && Number.isFinite(s.travel) && Number.isFinite(c.door) && c.armor<=ARMOR.max
+    && [p.id,p.food,p.gear,p.kills,h.food,h.gear,c.armor,f.n,f.theme].every(count)
     && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<GENES.length) && (p.traits.length>0 || p.career?.stage==='talent')
-    && list(h.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
+    && list(c.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
 }
 function migrate(s) {
   const f=s.floor;
   s.hero={...adventure(),points:0,paths:[0,0,0,0,0],...s.hero};
   s.home={...baseCamp(),...s.home};
+  if(!s.elevator) s.home={tier:0,decks:[],...s.home};
   if(!f.started && !s.travel && !s.dead) trialFloor(f,Math.random,monster,BASE,LENGTH);
   else Object.assign(f,{room:-1,rooms:[],zones:[],end:LENGTH,sites:[],events:[],ev:0,float:0,recalled:false});
   return s;
@@ -46,7 +49,7 @@ function upgradeRole(s) {
   s.hero.career=career('job');
   s.hero.career.slots=['echo','sprint'];
   s.floor.mission=mission();
-  s.home.decks=[];
+  (s.elevator??s.home).decks=[];
   return s;
 }
 // 舊編號僅在升級時轉換一次。保留當時已學會的技能，封存的點數不參與遊戲計算。
@@ -86,7 +89,7 @@ function validSlots(p,version) {
   return new Set(Object.values(a.styleSlots)).size===styles.length &&
     styles.every(([index,k])=>artKeys.some((_,i)=>String(i)===index) && Object.hasOwn(suitArts,k) && known(p,k));
 }
-function validRole(p,h,f,version) {
+function validRole(p,c,f,version) {
   const a=p.career,m=f.mission;
   const route=i=>count(i) && i<BRANCHES.length;
   if(!a || !m || !Array.isArray(a.slots)) return false;
@@ -99,10 +102,10 @@ function validRole(p,h,f,version) {
     if((newcomer || (version>=6 && a.stage==='talent')) &&
       (a.slots.length || a.learned?.length || a.earned?.length)) return false;
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
-  if(!list(h.decks,i=>count(i) && i>0) || h.decks.length>h.tier) return false;
-  if(!widths(h).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
+  if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
+  if(!widths(c).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
   return list(a.learned,k=>JOBS.some(j=>j.skill===k)) && new Set(a.learned).size===a.learned.length
-    && h.items.every((o,i)=>fitsCabin(h,o,i))
+    && c.items.every((o,i)=>fitsCabin(c,o,i))
     && validSlots(p,version)
     && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && Number.isFinite(v) && v>=0)
     && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx))
@@ -111,13 +114,16 @@ function validRole(p,h,f,version) {
 }
 function valid(s,version=SAVE_VERSION) {
   if(!basic(s)) return false;
-  const {hero:p,home:h,floor:f}=s;
+  const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
-    && (version<7 || validFashion(p,h)) && validRole(p,h,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
-    && [h.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && h.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
+  return (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
+      (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && s.deathFloor+1===f.n) &&
+      s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&
+    (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
+    && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+    && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
+    && c.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && validGear(p)
@@ -181,6 +187,12 @@ export function storage(getStore,notify) {
           // 舊版尚未出生的兩個通用技能欄只是預設值。已抽職業或待補抽的角色沿用原進度。
           if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
           else expandSlots(data.state.hero.career);
+          migrateElevator(data.state);
+          migrateWorld(floor,LENGTH);
+          if(!valid(data.state)) {
+            stop('舊存檔穿越資料異常，已保留原檔。');
+            return null;
+          }
         }
         return data.state;
       }

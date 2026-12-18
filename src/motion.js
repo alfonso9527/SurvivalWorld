@@ -38,7 +38,7 @@ export function makeMotion() {
     const camera=mix('camera')+shake,cam=Math.round(camera);
     // 先求螢幕相對座標再取整，避免角色和鏡頭分別跨過半畫素時左右跳動。
     const x=cam+Math.round(mix('x')-camera),y=Math.round(mix('y'));
-    const lift=x<GATE && s.home.decks.length?Math.max(0,BASE-y-40):0;
+    const lift=x<GATE && s.elevator.decks.length?Math.max(0,BASE-y-40):0;
     const stride=mix('stride');
     return {cam,lift,x,y,stride,walk:Math.sin(mix('phase'))*stride};
   }

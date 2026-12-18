@@ -40,25 +40,25 @@ export function buildAllowed(s) {
   return !s.dead && !s.travel && s.floor.room===-1 && s.hero.x<=GATE-12;
 }
 export function reshape(s,plan) {
-  if(!buildAllowed(s) || !Array.isArray(plan) || !layouts(s.home.tier+1).some(q=>q.join()===plan.join() && plan.every(Number.isInteger))) return false;
-  const temp={...s.home,decks:plan.slice(1)};
-  if(s.home.items.some((o,i)=>!fitsCabin(temp,o,i))) return false;
+  if(!buildAllowed(s) || !Array.isArray(plan) || !layouts(s.elevator.tier+1).some(q=>q.join()===plan.join() && plan.every(Number.isInteger))) return false;
+  const temp={...s.elevator,decks:plan.slice(1)};
+  if(s.elevator.items.some((o,i)=>!fitsCabin(temp,o,i))) return false;
   const hand=s.hero.carry;
   if(hand && hand.x<GATE && !hand.packed && !fitsCabin(temp,hand)) return false;
   if(s.floor.enemies.some(m=>m.x<deckLeft(temp)+22)) return false;
-  s.home.decks=temp.decks;
+  s.elevator.decks=temp.decks;
   Object.assign(s.hero,{x:140,y:BASE,vx:0,vy:0,grounded:true});
   return true;
 }
 export function sourceItem(s,kind,index) {
   if(!Number.isInteger(index) || index<0) return;
   if(kind==='hand') return s.hero.carry;
-  if(kind==='room') return s.home.items[index];
+  if(kind==='room') return s.elevator.items[index];
   if(kind==='packed') return s.home.packed[index];
 }
 export function arrange(s,kind,index,x,rise) {
   if(!buildAllowed(s)) return false;
-  const h=s.home,src=sourceItem(s,kind,index);
+  const h=s.elevator,src=sourceItem(s,kind,index);
   if(!src) return false;
   const item={type:src.type,id:src.id,x,rise};
   if(!fitsCabin(h,item,kind==='room'?index:-1)) return false;
@@ -68,13 +68,13 @@ export function arrange(s,kind,index,x,rise) {
       finishDelivery(s.hero,src);
       s.hero.carry=null;
     }
-    else h.packed.splice(index,1);
+    else s.home.packed.splice(index,1);
     h.items.push(item);
   }
   return true;
 }
 export function putAway(s,index) {
   if(!buildAllowed(s) || !sourceItem(s,'room',index)) return false;
-  s.home.packed.push(s.home.items.splice(index,1)[0]);
+  s.home.packed.push(s.elevator.items.splice(index,1)[0]);
   return true;
 }
