@@ -32,7 +32,9 @@ button.panel:hover,footer button:hover{border-color:#a7dbc8;background:#1d3345}
 #number{font:900 1.3rem monospace;letter-spacing:.04rem;color:var(--gold);border-right:1px solid #465568;padding-right:.8rem}
 #place{font-size:1.12rem}
 #clock{color:var(--mint);font-variant-numeric:tabular-nums;text-shadow:0 2px 3px black;letter-spacing:.06rem;font-size:.88rem;background:#091626db;margin:.4rem auto;width:max-content;padding:.27rem .68rem;border-radius:4px}
-#clock.danger{color:#ff8b73}
+#clock{display:grid;gap:.15rem;max-width:100%}
+#worldClock{font-size:.9em;color:#d3e1e9}
+#clock.danger #worldClock{color:#ff8b73}
 nav button{display:grid;place-items:center;width:2.95rem;height:2.95rem}
 nav svg{width:55%;stroke:currentColor;stroke-width:2;fill:none;stroke-linejoin:round}
 #hint,#notice,#objective,#storage{position:absolute;width:max-content;max-width:96%;text-align:center;text-shadow:0 1px 2px #000}
