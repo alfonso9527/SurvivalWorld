@@ -1,6 +1,7 @@
 // 將專案的具名 ES 模組依相依順序包入單一試玩檔，不需要外部套件或連線。
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { resolve, dirname, relative, sep } from 'node:path';
+import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { VERSION } from '../src/data.js';
 const read=path=>readFileSync(path,'utf8');
@@ -19,10 +20,26 @@ visit(resolve('src/main.js'));
 const script='(()=>{\n"use strict";\n'+modules.join('\n')+'\n})();';
 new Script(script);
 if(JSON.parse(read('package.json')).version!==VERSION) throw Error('版本不一致');
-const html=read('index.html')
-  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>\n'+read('style.css')+'</style>')
-  .replace('<script type="module" src="src/main.js"></script>',()=>'<script>\n'+script+'\n</script>');
+// 公開站的入口、樣式及間接載入的模組各用內容雜湊更新快取。單檔版仍內嵌全部程式。
+const index=read('index.html');
+const cssTag=/<link rel="stylesheet" href="style\.css(?:\?v=[a-f0-9]+)?">/;
+const jsTag=/(?:<script type="importmap">[\s\S]*?<\/script>\s*)?<script type="module" src="src\/main\.js(?:\?v=[a-f0-9]+)?"><\/script>/;
+if(!cssTag.test(index) || !jsTag.test(index) || !index.includes('v'+VERSION+'</title>')) throw Error('請核對網頁入口及版本');
+const urlFor=path=>path+'?v='+createHash('sha256').update(read(path).replaceAll('\r\n','\n')).digest('hex').slice(0,12);
+const imports={};
+for(const file of [...seen].map(p=>relative('.',p).split(sep).join('/')).sort()) {
+  if(file!=='src/main.js') imports['./'+file]=urlFor('./'+file);
+}
+const mapTag='<script type="importmap">'+JSON.stringify({imports},null,2)+'</script>';
+const online=index.replace(cssTag,'<link rel="stylesheet" href="'+urlFor('style.css')+'">')
+  .replace(jsTag,mapTag+'\n  <script type="module" src="'+urlFor('src/main.js')+'"></script>');
+const html=online.replace(cssTag,()=>'<style>\n'+read('style.css')+'</style>')
+  .replace(jsTag,()=>'<script>\n'+script+'\n</script>');
 if(/(?:src|href)="(?!data:)/.test(html)) throw Error('仍有外部依賴');
+if(online!==index) {
+  writeFileSync('index.html',online);
+  console.log('已同步 index.html 的公開站資源網址，請一併提交。');
+}
 mkdirSync('dist',{recursive:true});
 const path='dist/SurvivalWorld-v'+VERSION+'.html';
 writeFileSync(path,html);
