@@ -37,11 +37,11 @@ test('實走超市、擊倒怪物、搬回冰箱、入庫與換樓',()=>{
   move(s,1,542);assert.equal(s.hero.gear,1);assert.equal(s.hero.food,1);
   run(s,{moveItem:true});assert.equal(s.hero.carry.type,'fridge');
   move(s,-1,128);run(s,{moveItem:true});
-  assert.equal(s.home.items[0].type,'fridge');assert.equal(healing(s),50);
+  assert.equal(s.elevator.items[0].type,'fridge');assert.equal(healing(s),50);
   assert.equal(s.home.food,1);assert.equal(s.hero.food,0);assert.equal(s.home.gear,1);
   run(s,{next:true});assert.equal(s.travel,0);
-  run(s,{door:true});run(s,{},20);run(s,{next:true});run(s,{},85);
-  assert.equal(s.floor.n,2);assert.equal(s.home.gear,1);assert.equal(s.home.items.length,1);
+  run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);
+  assert.equal(s.floor.n,2);assert.equal(s.home.gear,1);assert.equal(s.elevator.items.length,1);
   assert.equal(s.hero.career.stage,'job');employed(s);
   s.hero.hp=5;run(s,{eat:true});assert.equal(s.hero.hp,55);assert.equal(s.home.food,0);
 });
@@ -61,20 +61,20 @@ test('卡在門縫內不能關門，也不能在外面呼叫下一層',()=>{
 test('怪物不穿過關上的門或隔門攻擊，巨獸可以破門',()=>{
   const s=fresh();open(s);s.floor.enemies=[monster(274)];
   run(s,{door:true});run(s,{},400);
-  assert.equal(s.floor.enemies[0].x,GATE+12);assert.equal(s.hero.hp,s.hero.max);assert.equal(s.home.door,100);
+  assert.equal(s.floor.enemies[0].x,GATE+12);assert.equal(s.hero.hp,s.hero.max);assert.equal(s.elevator.door,100);
   s.floor.enemies=[monster(250,true)];run(s,{},402);
-  assert.equal(s.home.door,0);assert.ok(s.floor.open);assert.ok(inside(s.floor.enemies[0]));
+  assert.equal(s.elevator.door,0);assert.ok(s.floor.open);assert.ok(inside(s.floor.enemies[0]));
   s.floor.enemies=[];run(s,{},200);run(s,{door:true});
-  assert.equal(s.home.door,100);assert.equal(s.floor.open,false);
+  assert.equal(s.elevator.door,100);assert.equal(s.floor.open,false);
 });
 test('怪物衝入電梯後隨玩家換樓',()=>{
   const s=fresh();open(s);s.floor.enemies=[monster(253)];
   run(s,{},70);assert.ok(inside(s.floor.enemies[0]));
-  run(s,{door:true});run(s,{},20);run(s,{next:true});run(s,{},85);
+  run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.floor.enemies.filter(inside).length,1);
 });
 test('放置不能重疊或堵住門，搬運時不能攻擊與換樓',()=>{
-  const s=fresh();s.home.items=[{type:'box',x:140,id:'a'},{type:'shelf',x:66,id:'b'}];
+  const s=fresh();s.elevator.items=[{type:'box',x:140,id:'a'},{type:'shelf',x:66,id:'b'}];
   run(s,{moveItem:true});run(s,{attack:true,next:true});assert.equal(s.hero.swing,0);assert.equal(s.travel,0);
   s.hero.x=66;assert.equal(placement(s),null);
   run(s,{moveItem:true});assert.ok(s.hero.carry);
@@ -83,20 +83,20 @@ test('放置不能重疊或堵住門，搬運時不能攻擊與換樓',()=>{
 test('樓層從右邊崩塌，死亡只結算一次，不能復活或重抽',()=>{
   const s=fresh();open(s);
   s.hero.x=900;s.hero.gear=8;s.home.gear=4;s.home.food=1;
-  s.home.items=[{type:'fridge',x:100,id:'old'}];s.floor.elapsed=s.floor.limit-12;
+  s.elevator.items=[{type:'fridge',x:100,id:'old'}];s.floor.elapsed=s.floor.limit-12;
   assert.ok(edge(s.floor)<900);run(s,{},5);assert.ok(s.dead);
   assert.equal(s.hero.gear,0);assert.equal(s.home.gear,4);
   const snapshot=JSON.stringify(s);run(s,{next:true},300);assert.equal(JSON.stringify(s),snapshot);
   const rolls=[...Array(7).fill(0),.48,0,0,0,0,0];
   successor(s,()=>rolls.shift()??.3);successor(s,()=>.1);
-  assert.equal(s.hero.id,2);assert.equal(s.home.items.length,1);
+  assert.equal(s.hero.id,2);assert.equal(s.elevator.items.length,1);
   assert.equal(s.hero.traits.length,3);assert.equal(new Set(s.hero.traits).size,3);
   assert.ok(s.hero.traits.includes(6));assert.equal(s.home.food,1);
 });
 test('陣亡時恢復正在搬動的家園家具，外出物資不繼承',()=>{
-  const s=fresh();s.home.items=[{type:'box',x:140,id:'x'}];
+  const s=fresh();s.elevator.items=[{type:'box',x:140,id:'x'}];
   run(s,{moveItem:true});s.hero.hp=1;s.floor.enemies=[monster(150)];
-  run(s,{},80);assert.ok(s.dead);assert.equal(s.home.items.length,1);assert.equal(s.hero.carry,null);
+  run(s,{},80);assert.ok(s.dead);assert.equal(s.elevator.items.length,1);assert.equal(s.hero.carry,null);
 });
 test('電梯內等到倒數結束只換一次樓，倉庫保留',()=>{
   const s=fresh();open(s);s.home.gear=3;s.floor.elapsed=s.floor.limit-.05;
@@ -138,5 +138,5 @@ test('門板強化只扣除倉庫零件，出門、材料不足或達上限時�
   for(let i=0;i<3;i++) assert.ok(reinforce(s));
   assert.equal(reinforce(s),false);assert.equal(s.home.gear,3);
   open(s);s.floor.enemies=[monster(242,true)];run(s,{door:true});run(s,{},60);
-  assert.equal(s.home.door,90);
+  assert.equal(s.elevator.door,90);
 });

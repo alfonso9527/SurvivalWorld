@@ -43,18 +43,18 @@ test('新存檔先抽出生天賦再抽職業，重載、連點不能重抽，�
   assert.equal(s.hero.career.branch,1);
 });
 test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫、家具與角色進度',()=>{
-  const s=start(rng);s.hero.skill=3.25;s.hero.paths=[0,0,0,2,0];s.hero.points=1;s.hero.max+=20;s.home.tier=2;
-  s.home.items=[{type:'bench',x:-230,id:'桌'}];s.home.gear=33;s.hero.hp=43;
-  delete s.home.decks;delete s.hero.career;delete s.floor.mission;
+  const s=start(rng);s.hero.skill=3.25;s.hero.paths=[0,0,0,2,0];s.hero.points=1;s.hero.max+=20;s.elevator.tier=2;
+  s.elevator.items=[{type:'bench',x:-230,id:'桌'}];s.home.gear=33;s.hero.hp=43;
+  delete s.elevator.decks;delete s.hero.career;delete s.floor.mission;
   const raw=JSON.stringify({version:2,state:s}),key='survivalworld:prototype:v1';
   const m=new Map([[key,raw]]);
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job',rng));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,10);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,11);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
-  assert.deepEqual(after.home.items,s.home.items);assert.deepEqual(widths(after.home),[3]);
+  assert.deepEqual(after.elevator.items,s.elevator.items);assert.deepEqual(widths(after.elevator),[3]);
 });
 test('五種職業只能替換天賦及已學會的技能，換欄保留各自冷卻',()=>{
   for(let i=0;i<JOBS.length;i++) {
@@ -98,15 +98,15 @@ test('三條分支各自累計，回到電梯才能切換及領取，首次獎�
   assert.ok(missionReady(b));
 });
 test('死亡後新角色重新抽獎，保留樓層擴建和家園家具',()=>{
-  const s=create();s.home.tier=1;s.home.decks=[1];s.home.items=[{type:'box',id:'a',x:80,rise:DECK}];
+  const s=create();s.elevator.tier=1;s.elevator.decks=[1];s.elevator.items=[{type:'box',id:'a',x:80,rise:DECK}];
   s.hero.hp=1;s.floor.enemies=[monster(143)];run(s,{},74);
   assert.ok(s.dead);successor(s,rng,true);assert.deepEqual(s.hero.traits,[]);
   assert.equal(s.hero.career.stage,'talent');assert.equal(s.hero.career.job,null);
-  assert.equal(s.home.items[0].rise,DECK);assert.deepEqual(widths(s.home),[1,1]);record(s);
+  assert.equal(s.elevator.items[0].rise,DECK);assert.deepEqual(widths(s.elevator),[1,1]);record(s);
 });
 test('相同平面座標能上下堆疊，重疊與越界拒絕，跨層搬放與收納不複製',()=>{
   const s=create();s.home.wood=8;s.home.gear=5;
-  assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.home),[1,1]);
+  assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.elevator),[1,1]);
   assert.ok(craft(s,'box'));assert.ok(arrange(s,'hand',0,100,0));
   assert.ok(craft(s,'box'));assert.ok(!arrange(s,'hand',0,100,33));assert.ok(s.hero.carry);
   assert.ok(arrange(s,'hand',0,100,34));assert.ok(!arrange(s,'room',0,GATE,80));
@@ -114,24 +114,24 @@ test('相同平面座標能上下堆疊，重疊與越界拒絕，跨層搬放�
   assert.ok(arrange(s,'room',0,100,DECK+80));assert.ok(!reshape(s,[2]));
   assert.ok(putAway(s,0));assert.ok(reshape(s,[2]));assert.ok(arrange(s,'packed',0,-75,55));
   assert.ok(!arrange(s,'packed',0,-80,0));assert.ok(!reshape(s,[1,1]));
-  assert.equal(s.home.items.length,2);record(s);
+  assert.equal(s.elevator.items.length,2);record(s);
 });
 test('多層電梯實跳上下樓、落在上層家具、上層不能穿牆，樓板可以穿下',()=>{
   const s=create();s.home.gear=12;s.home.wood=6;
-  assert.ok(routeAction(s,'upper'));assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.home),[1,1,1]);
+  assert.ok(routeAction(s,'upper'));assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.elevator),[1,1,1]);
   s.floor.open=true;s.floor.aperture=1;
   run(s,{jump:true});run(s,{},80);assert.equal(s.hero.y,BASE-DECK);
   run(s,{jump:true});run(s,{},80);assert.equal(s.hero.y,BASE-DECK*2);
   run(s,{axis:1},80);assert.ok(s.hero.x<=GATE-12);
   run(s,{down:true},80);assert.equal(s.hero.y,BASE);
-  s.hero.x=108;s.home.items=[{x:108,rise:DECK+20,id:'a',type:'box'}];
+  s.hero.x=108;s.elevator.items=[{x:108,rise:DECK+20,id:'a',type:'box'}];
   run(s,{jump:true});run(s,{},80);assert.equal(s.hero.y,BASE-DECK);
   run(s,{jump:true});run(s,{down:true},54);run(s,{},60);
   assert.equal(s.hero.y,BASE-DECK-54);
 });
 test('所有合法艙房排列都守恆，拒絕憑空增加空間、跨門編輯和錯誤技能存檔',()=>{
-  const s=create();s.home.tier=5;
-  for(const plan of layouts(6)) {assert.ok(reshape(s,plan));assert.deepEqual(widths(s.home),plan);}
+  const s=create();s.elevator.tier=5;
+  for(const plan of layouts(6)) {assert.ok(reshape(s,plan));assert.deepEqual(widths(s.elevator),plan);}
   assert.ok(!reshape(s,[7]));assert.ok(!reshape(s,[1,5]));s.hero.x=500;assert.ok(!reshape(s,[6]));
   s.hero.career.slots=['echo','echo'];const raw=JSON.stringify({version:5,state:s});
   let writes=0,warnings=0;const db=storage(()=>({getItem:()=>raw,setItem:()=>writes++}),()=>warnings++);
@@ -139,8 +139,8 @@ test('所有合法艙房排列都守恆，拒絕憑空增加空間、跨門編�
 });
 test('高處跳躍不會穿過沒有加蓋的屋頂或被拉入旁邊的上層',()=>{
   const s=create();
-  s.home.tier=2;s.home.decks=[1];s.floor.float=5;
-  s.home.items=[{x:-90,rise:92,type:'box',id:'高架'}];
+  s.elevator.tier=2;s.elevator.decks=[1];s.floor.float=5;
+  s.elevator.items=[{x:-90,rise:92,type:'box',id:'高架'}];
   Object.assign(s.hero,{x:-90,y:BASE-126,grounded:true});
   run(s,{jump:true});
   for(let j=0;j<90;j++) {

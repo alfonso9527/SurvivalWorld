@@ -190,7 +190,7 @@ test('分支首獎走同一權重池，允許連鎖且換樓不再重領，寶�
 });
 test('第 3 版遷移保留出生及成長天賦、舊職業、家具、角色及快照，重讀不會重抽',()=>{
   const s=sample([6,2,7,8]),p=s.hero;p.career.bonus=[8];p.hp=57;
-  s.home.tier=1;s.home.decks=[1];s.home.items=[{id:'桌',x:100,rise:170,type:'bench'}];
+  s.elevator.tier=1;s.elevator.decks=[1];s.elevator.items=[{id:'桌',x:100,rise:170,type:'bench'}];
   p.paths=[0,0,0,0,0];p.points=0;
   delete p.talent;delete s.floor.gifts;
   p.career.slots[0]='echo';
@@ -229,7 +229,7 @@ test('第 4 版封存舊點數，保留已學技能、裝備欄、冷卻、備�
   assert.deepEqual(q.career.slots,[...p.career.slots,null,null,null]);assert.deepEqual(q.career.timers,p.career.timers);
   assert.equal(attackPower(q),1);assert.equal(speedOf(q),182);assert.equal(pulsePower(q),3);
   assert.equal(map.get(key),raw);db.write(restored);
-  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,10);
+  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,11);
   assert.deepEqual(db.read(),restored);assert.deepEqual(warnings,[]);
   assert.ok(routeAction(restored,'equip-0-ward'));assert.ok(routeAction(restored,'equip-0-heal'));
   q.career.timers.heal=0;q.hp=15;

@@ -212,7 +212,7 @@ test('首次成功開門才判定特殊樓層，重開門、重讀與換樓不�
   for(const rand of [zero,high]) {
     let s=start(zero);
     const count=s.floor.loot.length;
-    s.home.door=0;s.floor.repair=2;
+    s.elevator.door=0;s.floor.repair=2;
     step(s,{door:true},STEP,noop,assert.fail);
     assert.equal(s.floor.rich,null);
     s.floor.repair=0;

@@ -37,12 +37,12 @@ test('取得職業後實走第一段，取材擴建、走進新艙放下家具�
   const s=employed(fresh());open(s);
   walk(s,338);run(s,{attack:true},110);walk(s,645);walk(s,130);
   assert.equal(s.home.gear,2);assert.equal(s.home.wood,2);
-  assert.ok(menuCommand(s,'make-tier'));assert.equal(s.home.tier,1);
+  assert.ok(menuCommand(s,'make-tier'));assert.equal(s.elevator.tier,1);
   assert.equal(s.home.gear+s.home.wood,0);assert.equal(craft(s,'tier'),false);
   walk(s,350);run(s,{moveItem:true});walk(s,-90);
-  run(s,{moveItem:true});assert.ok(s.home.items[0].x<0);
-  run(s,{door:true});run(s,{},25);run(s,{next:true});run(s,{},85);
-  assert.equal(s.floor.n,2);assert.equal(s.home.tier,1);assert.ok(s.home.items[0].x<0);
+  run(s,{moveItem:true});assert.ok(s.elevator.items[0].x<0);
+  run(s,{door:true});run(s,{},25);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);
+  assert.equal(s.floor.n,2);assert.equal(s.elevator.tier,1);assert.ok(s.elevator.items[0].x<0);
 });
 test('材料倉滿時溢出保留，擴建後入庫，提領不會立即存回',()=>{
   const s=employed(fresh()),p=s.hero,h=s.home;
@@ -108,7 +108,7 @@ test('維修師與星狐只招募一次，永久繼承，角色能力不繼承',
   s.hero.career.learned=['frost'];s.hero.kits=3;s.floor.elapsed=299;run(s);
   assert.ok(s.dead);successor(s,rng);assert.ok(s.home.crew && s.home.pet);
   assert.deepEqual(s.hero.career.learned,[]);assert.equal(s.hero.kits,0);
-  s.home.door=40;run(s,{next:true});run(s,{},85);assert.equal(s.home.door,65);
+  s.elevator.door=40;open(s);run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);assert.equal(s.elevator.door,65);
 });
 test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',()=>{
   const s=employed(start(()=>.89)),p=s.hero,h=s.home;
@@ -139,7 +139,7 @@ test('定期事件、外圍崩塌、舊入口崩塌的邊界與死亡',()=>{
   f.events=[0,1,2,3];f.elapsed=45;const before=f.loot.length;
   run(s);assert.equal(f.loot.length,before+2);f.elapsed=90;const n=f.enemies.length;
   run(s);assert.equal(f.enemies.length,n+2);f.elapsed=135;run(s);assert.ok(f.float);
-  f.elapsed=180;run(s);assert.equal(s.home.door,88);assert.ok(edge(f)<f.end);
+  f.elapsed=180;run(s);assert.equal(s.elevator.door,88);assert.ok(edge(f)<f.end);
   f.elapsed=f.limit-45;assert.equal(edge(f),LENGTH);
   f.room=2;s.hero.x=area(f).center;run(s);assert.ok(s.dead);
 });
@@ -162,8 +162,8 @@ test('舊版進行中存檔先備份，保留角色、家具、倉庫、倒數�
   const {map,db,alerts}=io(),s=fresh();open(s);
   for(const k of Object.keys(adventure())) delete s.hero[k];
   for(const k of Object.keys(baseCamp())) delete s.home[k];
-  s.hero.traits=[5];s.hero.x=140;s.hero.y=BASE;s.home.armor=2;s.home.gear=13;
-  s.home.items=[{id:'1-0',type:'box',x:130}];
+  s.hero.traits=[5];s.hero.x=140;s.hero.y=BASE;s.elevator.armor=2;s.home.gear=13;
+  s.elevator.items=[{id:'1-0',type:'box',x:130}];
   const f=s.floor;
   for(const k of ['zones','events','end','ev','float','room','recalled','rooms','sites']) delete f[k];
   for(const k of ['enemies','blocks','objects','loot','ledges']) f[k]=f[k].filter(o=>o.x<LENGTH);
@@ -172,11 +172,11 @@ test('舊版進行中存檔先備份，保留角色、家具、倉庫、倒數�
   map.set(key,raw);const file=db(),restored=file.read();
   assert.equal(restored.floor.limit,150);assert.equal(restored.floor.elapsed,88);
   assert.equal(restored.floor.end,LENGTH);assert.deepEqual(restored.hero.traits,[5]);
-  assert.equal(restored.home.gear,13);assert.equal(restored.home.items.length,1);
+  assert.equal(restored.home.gear,13);assert.equal(restored.elevator.items.length,1);
   file.write(restored);assert.equal(map.get(key+':backup-v1'),raw);
   assert.deepEqual(db().read(),restored);assert.equal(alerts.length,0);
   employed(restored);run(restored,{next:true});run(restored,{},85);assert.ok(restored.floor.end>LENGTH);
-  assert.equal(restored.home.armor,2);assert.ok(restored.hero.x<GATE);
+  assert.equal(restored.elevator.armor,2);assert.ok(restored.hero.x<GATE);
 });
 test('守衛蓄力後有地面衝擊，原地受傷，跳起可避開',()=>{
   for(const jump of [true,false]) {

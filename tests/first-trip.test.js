@@ -17,6 +17,12 @@ const key='survivalworld:prototype:v1';
 function run(s,i={},frames=1) {
   for(let n=0;n<frames;n++) step(s,i,STEP,()=>{},rng);
 }
+function departReady(s) {
+  run(s,{door:true});run(s,{},22);
+  run(s,{door:true});run(s,{},22);
+  s.floor.stay.elapsed=s.floor.stay.required;
+  run(s,{next:true});run(s,{},85);
+}
 function database(raw=null) {
   const files=new Map([[key,raw]]),warnings=[];
   const open=()=>storage(()=>({getItem:k=>files.get(k)??null,setItem:(k,v)=>files.set(k,v)}),m=>warnings.push(m));
@@ -69,15 +75,15 @@ test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才抽�
   run(s,{moveItem:true});assert.equal(s.hero.carry.type,'box');
   walk(s,135);s=reload(s);
   assert.equal(s.hero.career.stage,'haul');
-  run(s,{moveItem:true});assert.equal(s.home.items[0].type,'box');
+  run(s,{moveItem:true});assert.equal(s.elevator.items[0].type,'box');
   assert.equal(s.hero.career.stage,'loaded');
   assert.ok(!newArrival(s,'job'));
-  s=reload(s);run(s,{door:true});run(s,{},22);run(s,{next:true});
+  s=reload(s);run(s,{door:true});run(s,{},22);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});
   assert.ok(s.travel);assert.ok(!newArrival(s,'job'));
   s=reload(s);run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'job');
   assert.equal(s.hero.kills,0);assert.equal(s.hero.hp,hp);
-  assert.deepEqual(s.hero.traits,traits);assert.equal(s.home.items.length,1);
+  assert.deepEqual(s.hero.traits,traits);assert.equal(s.elevator.items.length,1);
   s=reload(s);
   assert.ok(newArrival(s,'job',rng));
   s=reload(s);assert.ok(!newArrival(s,'job'));
@@ -91,10 +97,10 @@ test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才抽�
 
 test('空手換樓、只撿材料、拆解門外家具都不算交貨',()=>{
   const s=start(rng);
-  s.hero.gear=1;run(s,{next:true});run(s,{},85);
+  s.hero.gear=1;departReady(s);
   assert.equal(s.home.gear,1);assert.equal(s.floor.n,2);
   s.hero.carry=s.floor.objects.shift();assert.ok(salvage(s));
-  run(s,{next:true});run(s,{},85);
+  departReady(s);
   assert.equal(s.floor.n,3);assert.equal(s.hero.career.stage,'haul');
   assert.ok(!newArrival(s,'job'));
 });
@@ -107,16 +113,16 @@ test('手中家具在電梯內成功收納或自由安置都算，預覽和放�
     assert.equal(s.hero.career.stage,'haul');
     assert.ok(edit?arrange(s,'hand',0,78,0):pack(s));
     assert.equal(s.hero.career.stage,'loaded');
-    assert.equal(s.home.items.length+s.home.packed.length,1);
+    assert.equal(s.elevator.items.length+s.home.packed.length,1);
     assert.ok(!newArrival(s,'job'));
-    run(s,{next:true});run(s,{},85);
+    departReady(s);
     assert.equal(s.hero.career.stage,'job');
   }
 });
 
 test('重搬家產、從收納取出，或丟在門外再撿回均不能跳過首趟',()=>{
   let s=start(rng);
-  s.home.items.push({x:140,type:'box',id:'原有'});
+  s.elevator.items.push({x:140,type:'box',id:'原有'});
   run(s,{moveItem:true});assert.ok(pack(s));assert.ok(unpack(s,0));
   assert.ok(arrange(s,'hand',0,140,0));
   run(s,{moveItem:true});
@@ -130,7 +136,7 @@ test('重搬家產、從收納取出，或丟在門外再撿回均不能跳過�
 test('電梯內倒數到期，手中家具會自動安置或收納，下一層正確開放職業',()=>{
   for(const full of [false,true]) {
     const s=start(rng);
-    if(full) s.home.items=[{x:140,type:'box'}];
+    if(full) s.elevator.items=[{x:140,type:'box'}];
     s.hero.carry=s.floor.objects.shift();
     s.floor.started=true;s.floor.elapsed=s.floor.limit-STEP/2;
     run(s);
@@ -171,7 +177,7 @@ test('第 5 版保留舊角色職業、技能冷卻與家園，尚未抽天賦�
     } else {s.hero.career.legacyBasics=true;assert.deepEqual(p,s);}
     assert.equal(files.get(key),raw);
     assert.ok(db.write(p));assert.equal(files.get(key+':backup-v5'),raw);
-    assert.equal(JSON.parse(files.get(key)).version,10);
+    assert.equal(JSON.parse(files.get(key)).version,11);
     assert.deepEqual(open().read(),p);assert.deepEqual(warnings,[]);
   }
 });

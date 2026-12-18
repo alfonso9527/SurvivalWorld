@@ -66,7 +66,7 @@ test('抵住關門的電梯、急停與反向移動依實際位移踏步',()=>{
 
 test('跳躍與上層鏡頭使用相同高度，空中暫停踏步，落地後恢復',()=>{
   const s=street(120),m=makeMotion();
-  s.home.decks=[1];s.home.tier=1;
+  s.elevator.decks=[1];s.elevator.tier=1;
   m.sync(s,640);
   advance(m,s,{jump:true});
   assert.ok(m.sample(s,640,.5).y<BASE && m.sample(s,640,.5).y>s.hero.y);

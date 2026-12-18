@@ -15,10 +15,10 @@ import { storage } from '../src/save.js';
 function prepared() {
   const s=employed(start(()=>.31));
   Object.assign(s.home,{gear:60,wood:12,gem:12,herb:12,store:3});
-  s.home.items.push({id:'試作',type:'bench',x:52,rise:0});
+  s.elevator.items.push({id:'試作',type:'bench',x:52,rise:0});
   return s;
 }
-function readSnapshot(state,version=10) {
+function readSnapshot(state,version=11) {
   const key='survivalworld:prototype:v1',raw=JSON.stringify({version,state});
   const files=new Map([[key,raw]]);
   const db=storage(()=>({getItem:k=>files.get(k)??null,setItem:(k,v)=>files.set(k,v)}),()=>{});
@@ -52,8 +52,8 @@ test('首趟、未安置工作台、材料不足及儲存失敗不扣材料，�
   assert.ok(!saveGear(s,'blade',true,()=>false));assert.deepEqual(s,before);
   assert.ok(saveGear(s,'blade',true,()=>true));before=structuredClone(s);
   assert.ok(!saveGear(s,'blade',false,()=>false));assert.deepEqual(s,before);
-  s.home.items=[];assert.ok(!craft(s,'vest'));
-  s.home.items=before.home.items;s.home.herb=0;assert.ok(!craft(s,'vest'));
+  s.elevator.items=[];assert.ok(!craft(s,'vest'));
+  s.elevator.items=before.elevator.items;s.home.herb=0;assert.ok(!craft(s,'vest'));
 });
 test('裝備能力與原三件數值相容，時裝覆蓋外觀後不影響裝備',()=>{
   let s=prepared();const p=s.hero;
@@ -120,7 +120,7 @@ test('第八版只補空欄，保留套裝技能、裝備、冷卻和餘券，�
   const {key,raw,db,files}=readSnapshot(old,8),next=db.read();
   assert.deepEqual(next,s);assert.equal(equippedArt(next.hero,2),'foxfire');
   assert.ok(db.write(next));assert.equal(files.get(key+':backup-v8'),raw);
-  assert.equal(JSON.parse(files.get(key)).version,10);
+  assert.equal(JSON.parse(files.get(key)).version,11);
   assert.deepEqual(db.read(),s);
 });
 test('重新創角及陣亡清除個人裝備，已入櫃的八部位仍可用',()=>{

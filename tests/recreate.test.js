@@ -16,9 +16,8 @@ function finish(s) {
 }
 function active() {
   const s=finish(start(rng,true));
-  Object.assign(s.home,{tier:2,decks:[1],door:41,armor:1,crew:true,pet:true,store:2,
-    food:3,gear:4,wood:5,herb:2,gem:1,serial:6,
-    items:[{type:'fridge',x:90,rise:170}],packed:[{type:'box',x:500}]});
+  Object.assign(s.elevator,{tier:2,decks:[1],door:41,armor:1,items:[{type:'fridge',x:90,rise:170}]});
+  Object.assign(s.home,{crew:true,pet:true,store:2,food:3,gear:4,wood:5,herb:2,gem:1,serial:6,packed:[{type:'box',x:500}]});
   return s;
 }
 function records() {
@@ -37,6 +36,7 @@ test('重新創角沿用永久家園，新人沒有舊角色的天賦、職業�
   const before=structuredClone(s),next=prepareRecreation(s,rng);
   assert.deepEqual(s,before);
   assert.deepEqual(next.home,before.home);
+  assert.deepEqual(next.elevator,before.elevator);
   assert.deepEqual(next.hero,newHero(p.id+1,rng,true));
   assert.deepEqual(next.floor,before.floor);
 });
@@ -73,7 +73,7 @@ test('從室內換人回同層電梯，保留倒數、開門、寶箱、進行�
   const next=prepareRecreation(s);
   assert.deepEqual(next.floor,{...f,room:-1});
   assert.equal(next.hero.x,newHero(2,rng,true).x);
-  assert.equal(next.home.door,41);
+  assert.equal(next.elevator.door,41);
   finish(next);
   assert.equal(routeAction(next,'reward',rng),'');
   assert.equal(joinTrial(next),'');
@@ -102,11 +102,12 @@ test('搬運中換人依家具來源歸位或收納，無法放回時仍保留�
   ]) {
     const s=active();
     s.hero.carry=item;
-    const before=structuredClone(s),expected=structuredClone(s.home);
-    if(dest) expected[dest].push(item);
+    const before=structuredClone(s),expected=structuredClone(s.home),cabin=structuredClone(s.elevator);
+    if(dest) (dest==='items'?cabin:expected)[dest].push(item);
     const next=prepareRecreation(s);
     assert.deepEqual(s,before);
     assert.deepEqual(next.home,expected);
+    assert.deepEqual(next.elevator,cabin);
     assert.equal(next.hero.carry,null);
     const {open}=records();
     assert.ok(open().write(next));
@@ -124,7 +125,7 @@ test('換樓中或死亡時不可主動換人，死亡接替仍前進一樓並�
   successor(s,rng,true);
   assert.equal(s.hero.id,2);
   assert.equal(s.floor.n,2);
-  assert.equal(s.home.door,100);
+  assert.equal(s.elevator.door,100);
 });
 
 test('儲存空間不足時不能寫入新角色，原角色和搬運中的家具仍可讀取',()=>{
