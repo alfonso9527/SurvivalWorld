@@ -1,5 +1,8 @@
+import { artKeys, artInputs } from './skill-bar.js';
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
-  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyK:'skill',KeyL:'second',KeyJ:'attack',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
+  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
+
+artKeys.forEach((k,i)=>keys['Key'+k]=artInputs[i]);
 
 export function input(menu,active,sound) {
   const held=new Map();
@@ -33,6 +36,7 @@ export function input(menu,active,sound) {
     b.addEventListener('pointerdown',e=>{
       if(!active() || e.button!==0) return;
       e.preventDefault();
+      if(b.dataset.empty==='true') return menu('arts');
       b.setPointerCapture(e.pointerId);
       b.classList.add('pressed');press(e.pointerId,b.dataset.key);
     });

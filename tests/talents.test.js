@@ -167,7 +167,7 @@ test('污染密室開箱強制變異，結晶與每個箱子的變異都不重�
   assert.ok(q.hero.traits.includes(26));assert.ok(q.hero.talent.log.some(t=>t.includes('強制變異')));
 });
 test('奇數樓活動報名與實際戰鬥，兩個守衛同一擊倒下只發一次，獎勵可跨樓',()=>{
-  const s=sample([2]),p=s.hero;
+  const s=sample([11,2]),p=s.hero;
   issue(s,'join');assert.equal(joinTrial(s),'');p.x=900;
   step(s,{door:true},STEP);assert.equal(s.floor.room,0);
   const r=s.floor.rooms[0];assert.equal(r.enemies.filter(m=>m.trial).length,2);
@@ -193,9 +193,12 @@ test('第 3 版遷移保留出生及成長天賦、舊職業、家具、角色�
   s.home.tier=1;s.home.decks=[1];s.home.items=[{id:'桌',x:100,rise:170,type:'bench'}];
   p.paths=[0,0,0,0,0];p.points=0;
   delete p.talent;delete s.floor.gifts;
-  const value=JSON.stringify({version:3,state:s});
+  p.career.slots[0]='echo';
+  const previous=structuredClone(s);
+  previous.hero.career.slots=previous.hero.career.slots.slice(0,2);
+  const value=JSON.stringify({version:3,state:previous});
   const {db,map,warnings}=database(value);
-  const saved=db.read();assert.deepEqual(saved.hero.traits,p.traits);assert.deepEqual(saved.hero.career,p.career);
+  const saved=db.read();assert.deepEqual(saved.hero.traits,p.traits);assert.deepEqual(saved.hero.career,{...p.career,legacyBasics:true});
   assert.deepEqual(saved.hero.talent.grades,{6:6,2:2,7:0,8:1});assert.deepEqual(saved.hero.talent.used,[6]);
   assert.equal(saved.hero.hp,57);assert.equal(saved.hero.max,125);assert.deepEqual(saved.home,s.home);
   db.write(saved);assert.equal(map.get(key+':backup-v3'),value);
@@ -203,7 +206,7 @@ test('第 3 版遷移保留出生及成長天賦、舊職業、家具、角色�
 });
 test('偽造等級、重複天賦、缺少一次性紀錄會保留原始快照，通知文字會跳脫',()=>{
   for(const mutate of [p=>p.traits.push(6),p=>p.talent.used=[],p=>p.talent.grades[6]=1,p=>p.talent.cards=-1]) {
-    const s=sample([6,2]);mutate(s.hero);
+    const s=sample([6,2]);mutate(s.hero);s.hero.career.slots=['echo',s.hero.career.slots[1]];
     const raw=JSON.stringify({version:5,state:s}),{db,map,warnings}=database(raw);
     assert.equal(db.read(),null);db.write(sample());assert.equal(map.get(key),raw);assert.equal(warnings.length,1);
   }
@@ -223,10 +226,10 @@ test('第 4 版封存舊點數，保留已學技能、裝備欄、冷卻、備�
   assert.deepEqual(q.legacyTraining,{paths:p.paths,points:7});
   assert.ok(!('paths' in q) && !('points' in q));
   assert.deepEqual(q.career.learned,['wave','heal','frost','ward','pull']);
-  assert.deepEqual(q.career.slots,p.career.slots);assert.deepEqual(q.career.timers,p.career.timers);
+  assert.deepEqual(q.career.slots,[...p.career.slots,null,null,null]);assert.deepEqual(q.career.timers,p.career.timers);
   assert.equal(attackPower(q),1);assert.equal(speedOf(q),182);assert.equal(pulsePower(q),3);
   assert.equal(map.get(key),raw);db.write(restored);
-  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,7);
+  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,8);
   assert.deepEqual(db.read(),restored);assert.deepEqual(warnings,[]);
   assert.ok(routeAction(restored,'equip-0-ward'));assert.ok(routeAction(restored,'equip-0-heal'));
   q.career.timers.heal=0;q.hp=15;
@@ -242,6 +245,7 @@ test('舊版高額獻祭保留至少一點生命上限，受傷及陣亡者不�
     const s=sample([15]),p=s.hero;
     p.talent.debt=debt;p.points=0;p.paths=[0,0,0,4,0];p.hp=hp;p.max=max;
     if(!hp) s.dead='測試';
+    p.career.slots=['echo',p.career.slots[1]];
     const {db}=database(JSON.stringify({version:4,state:s}));
     const after=db.read();assert.equal(after.hero.hp,expected);
     assert.equal(after.hero.max,Math.max(1,100-debt));assert.equal(after.dead,s.dead);reload(after);

@@ -83,7 +83,8 @@ test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才抽�
   s=reload(s);assert.ok(!newArrival(s,'job'));
   assert.ok(!newArrival(s,'start'));
   assert.ok(newArrival(s,'route-1'));assert.ok(newArrival(s,'start'));
-  run(s,{skill:true});assert.ok(s.hero.skill>0);
+  run(s,{skill:true});assert.equal(s.hero.skill,0);
+  assert.deepEqual(s.hero.career.slots,[null,'heal',null,null,null]);
   assert.ok(previewTalent(s,'supply'));
   assert.deepEqual(reload(s).hero.traits,traits);
 });
@@ -158,17 +159,19 @@ test('第 5 版保留舊角色職業、技能冷卻與家園，尚未抽天賦�
   for(const unrolled of [false,true]) {
     const s=unrolled?start(rng,true):employed(start(rng));
     if(unrolled) s.hero.career.slots=['echo','sprint'];
-    else s.hero.skill=3.25;
+    else {s.hero.skill=3.25;s.hero.career.slots[0]='echo';}
     s.home.food=16;
-    const raw=JSON.stringify({version:5,state:s});
+    const previous=structuredClone(s);
+    previous.hero.career.slots=previous.hero.career.slots.slice(0,2);
+    const raw=JSON.stringify({version:5,state:previous});
     const {open,files,warnings}=database(raw),db=open(),p=db.read();
     if(unrolled) {
       assert.deepEqual(p.hero.career.slots,[]);
       assert.ok(newArrival(p,'birth',rng));assert.equal(p.hero.career.stage,'ready');
-    } else assert.deepEqual(p,s);
+    } else {s.hero.career.legacyBasics=true;assert.deepEqual(p,s);}
     assert.equal(files.get(key),raw);
     assert.ok(db.write(p));assert.equal(files.get(key+':backup-v5'),raw);
-    assert.equal(JSON.parse(files.get(key)).version,7);
+    assert.equal(JSON.parse(files.get(key)).version,8);
     assert.deepEqual(open().read(),p);assert.deepEqual(warnings,[]);
   }
 });

@@ -1,5 +1,6 @@
+import { artKeys, artInputs, firstTalentArt } from './skill-bar.js';
 import { firstTrip, inProfession } from './progression.js';
-import { JOBS, BRANCHES, ART, remaining, missionReady } from './careers.js';
+import { JOBS, BRANCHES, ART, equippedArt, remaining, missionReady } from './careers.js';
 import { area, section } from './regions.js';
 import { portal, siteName, frontier, collapseTime } from './expedition.js';
 import { capacity, stored, RESOURCES } from './workshop.js';
@@ -82,7 +83,7 @@ function goal(s) {
 }
 export function hud() {
   let color=-1,hat='';
-  const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>['skill','second'].includes(b.dataset.key));
+  const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>artInputs.includes(b.dataset.key));
   let last='', until=0;
   function note(text) {
     if(!text) return;
@@ -96,7 +97,13 @@ export function hud() {
     }
     const job=JOBS[p.career.job];
     const skilled=inProfession(p);
-    for(const key of skillKeys) if(key.hidden===skilled) key.hidden=!skilled;
+    const starter=firstTrip(p) && firstTalentArt(p);
+    for(const key of skillKeys) {
+      const visible=skilled || !!starter && key.dataset.key==='skill';
+      if(key.hidden===visible) key.hidden=!visible;
+      const empty=visible && !equippedArt(p,artInputs.indexOf(key.dataset.key));
+      if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
+    }
     put('player',skilled?'Lv.'+p.rank+' · '+job.name:'倖存者 '+p.id);
     put('tier','Lv.'+(s.home.tier+1));
     el('track').style.left=Math.max(0,100*(p.x-GATE)/(f.end-GATE))+'%';
@@ -135,11 +142,11 @@ export function hud() {
     };
     const door=portal(s)?'互動':!canDoor(s)?'互動':!s.home.door?'修門':f.open?'關門':'開門';
     label('door',door);put('doorLabel',door);
-    if(skilled) {
-      for(const [i,id] of ['skill','second'].entries()) {
-        const k=p.career.slots[i],cd=remaining(p,k);
-        const name=cd?Math.ceil(cd)+'秒':ART[k].name;
-        put(id,name);label(id,name);
+    if(skilled || starter) {
+      for(const [i,id] of artInputs.entries()) {
+        const k=equippedArt(p,i),cd=k && remaining(p,k);
+        const name=cd?Math.ceil(cd)+'秒':ART[k]?.name;
+        put(id,name || '空');label(id,name || artKeys[i]+'＋');
       }
     }
     label('moveItem',p.carry?'放下':'搬起');

@@ -1,3 +1,5 @@
+import { styleDetails, partText } from './fashion-info.js';
+import { suitPowers } from './fashion-power.js';
 import { hero } from '../assets/actors.js';
 import { outfits, makeLook, sameLook, lookName, tryPiece, fashionParts, fashionPrice,
   purchaseFashion, changeLook, saveFashion } from './fashion.js';
@@ -21,8 +23,15 @@ function mannequin(canvas,p,look,time=0,dir=1,walk=false) {
 export function setupFashion(s,write,onSuccess) {
   const node=id=>document.getElementById(id);
   const container=node('content');
-  let closet=false,part='all',selected=outfits.find(o=>!s.home.wardrobe.owned.includes(o.id)) || outfits[0];
-  let preview=makeLook(selected.id),review=false,dir=1,walk=false;
+  let closet=false,part='all',review='',dir=1,walk=false;
+  const initial=outfits.find(o=>!s.home.wardrobe.owned.includes(o.id)) || outfits[0];
+  let preview=makeLook(initial.id);
+  // 可混搭預覽尚未收藏的部件。一次只確認一套，所有部件入櫃才可套用。
+  const missing=()=>outfits.filter(o=>Object.values(preview).includes(o.id) && !s.home.wardrobe.owned.includes(o.id));
+  function nextPurchase() {
+    const pending=missing();
+    return pending.find(o=>o.id===preview[part]) || pending[0];
+  }
   const still=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   let stage;
   function draw(time) {
@@ -31,26 +40,27 @@ export function setupFashion(s,write,onSuccess) {
   function render(note='',focus='') {
     const {owned,tickets}=s.home.wardrobe;
     const items=outfits.filter(o=>!closet || owned.includes(o.id));
-    const acquired=owned.includes(selected.id);
+    const offer=nextPurchase();
     const wearing=sameLook(s.hero.look,preview);
-    const buy=!closet && !acquired;
+    const buy=!!offer;
     const title=lookName(preview);
     const detail=Object.keys(fashionParts).map(k=>outfitById(preview[k]).pieces[k]).join('、');
-    const accent=closet?outfitById(preview[part] || preview.suit || preview.hat || preview.back).accent:selected.accent;
+    const accent=outfitById(preview[part] || preview.suit || preview.hat || preview.back).accent;
     const cards=items.map(o=>{
       const full=makeLook(o.id),trial=tryPiece(preview,part,o.id);
       const current=part==='all'?sameLook(s.hero.look,full):s.hero.look[part]===o.id;
-      const label=current?'穿著中':owned.includes(o.id)?'已擁有':fashionPrice+' 張券';
+      const label=part==='all'?(suitPowers[o.id]?'專屬技能 · ':'')+
+        (current?'穿著中':owned.includes(o.id)?'已擁有':fashionPrice+' 張券'):partText(o.id,part);
       return '<button type="button" data-act="style-pick-'+o.id+'" aria-pressed="'+sameLook(preview,trial)+
         '" style="--tint:'+o.accent+'"><canvas aria-hidden="true" id="thumb-'+o.id+'" width="88" height="80"></canvas>'+
         '<b>'+(part==='all'?o.name:o.pieces[part])+'</b><span>'+label+'</span></button>';
     }).join('');
-    const label=buy?'購買套裝 · '+fashionPrice+' 張券':wearing?'已穿上':closet?'套用穿搭':'穿上整套';
+    const label=buy?'購買'+offer.name+' · '+fashionPrice+' 券':wearing?'已穿上':part==='all' && !closet?'穿上整套':'套用穿搭';
     const disabled=buy?tickets<fashionPrice:wearing;
     const action=review?
-      '<strong>花 '+fashionPrice+' 張試玩券購買「'+title+'」？</strong>'+styleButton('cancel','取消')+
-        '<button class="stylePrimary" data-act="style-pay-'+selected.id+'">確認購買</button>':
-      '<span role="status">'+(note || (buy && disabled?'試玩券不足':wearing?'目前穿搭':buy?'整套入櫃，三個部位可混搭':'試穿中，套用後才會儲存'))+'</span>'+
+      '<strong>花 '+fashionPrice+' 張試玩券購買「'+outfitById(review).name+'」整套？</strong>'+styleButton('cancel','取消')+
+        '<button class="stylePrimary" data-act="style-pay-'+review+'">確認購買</button>':
+      '<span role="status">'+(note || (buy && disabled?'試玩券不足':wearing?'目前穿搭':buy?'還差 '+missing().length+' 套入櫃才能穿上':'試穿中，套用後才會儲存'))+'</span>'+
         '<button class="stylePrimary" data-act="style-'+(buy?'buy':'wear')+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
     container.innerHTML='<div class="styleBar">'+styleButton('shop','精選套裝',!closet)+
       styleButton('closet','我的衣櫃 · '+owned.length,closet)+'<b>試玩券 × '+tickets+'</b></div>'+
@@ -58,11 +68,11 @@ export function setupFashion(s,write,onSuccess) {
       '<div class="styleMirror"><canvas width="104" height="86" id="mannequin" aria-label="試穿'+title+'"></canvas></div>'+
       '<div class="styleName"><strong>'+title+'</strong><span>'+detail+'</span>'+
       '<div>'+styleButton('turn','轉身')+styleButton('walk',walk?'站立':'走動')+'</div></div></div>'+
-      '<div class="styleShelf">'+(closet?'<div class="styleFilters">'+Object.entries(displayParts).map(([k,v])=>
-        styleButton('part-'+k,v,part===k)).join('')+styleButton('clear',part==='all'?'還原':'卸下')+'</div>':'')+
+      '<div class="styleShelf"><div class="styleFilters">'+Object.entries(displayParts).map(([k,v])=>
+        styleButton('part-'+k,v,part===k)).join('')+styleButton('clear',part==='all'?'還原':'卸下')+'</div>'+
       (cards?'<div class="styleCards">'+cards+'</div>':'<div class="styleEmpty">衣櫃還是空的。<br>到精選套裝試穿第一套時裝吧。</div>')+
-      '</div></div><div class="styleActions">'+action+'</div>'+
-      '<div class="styleInfo">僅改變外觀 · 同一存檔永久收藏 · 重新創角不補發試玩券</div>';
+      '</div></div>'+styleDetails(preview,wearing)+'<div class="styleActions">'+action+'</div>'+
+      '<div class="styleInfo">屬性及技能為試玩設定 · 永久收藏 · 重新創角不補發試玩券</div>';
     stage=node('mannequin');
     mannequin(stage,s.hero,preview,0,dir,walk);
     for(const o of items) mannequin(node('thumb-'+o.id),s.hero,tryPiece(preview,part,o.id));
@@ -71,31 +81,33 @@ export function setupFashion(s,write,onSuccess) {
   function act(cmd) {
     let note='',focus=cmd;
     if(cmd==='closet' || cmd==='shop') {
+      if(closet===(cmd==='closet')) return;
       closet=cmd==='closet';
       part='all';
-      preview=closet?{...s.hero.look}:makeLook(selected.id);
-    } else if(cmd.startsWith('part-') && closet && Object.hasOwn(displayParts,cmd.slice(5))) {
+      if(closet) preview={...s.hero.look};
+    } else if(cmd.startsWith('part-') && Object.hasOwn(displayParts,cmd.slice(5))) {
       part=cmd.slice(5);
-    } else if(cmd==='clear' && closet) {
+    } else if(cmd==='clear') {
       preview=tryPiece(preview,part,'');
     } else if(cmd.startsWith('pick-')) {
       const item=outfitById(cmd.slice(5));
       if(!item.id || (closet && !s.home.wardrobe.owned.includes(item.id))) return;
-      if(!closet) selected=item;
       preview=tryPiece(preview,part,item.id);
     } else if(cmd==='turn' || cmd==='walk') {
       if(cmd==='turn') dir=-dir;
       else walk=!walk;
       render('',focus);
       return;
-    } else if(cmd==='buy' && !closet && purchaseFashion(s,selected.id)) {
-      review=true;
+    } else if(cmd==='buy' && !closet && nextPurchase()) {
+      const offer=nextPurchase();
+      if(!purchaseFashion(s,offer.id)) return;
+      review=offer.id;
       render('','cancel');
       return;
-    } else if(review && cmd==='pay-'+selected.id) {
-      if(saveFashion(s,purchaseFashion(s,selected.id),write)) {
-        note=selected.name+' 已入櫃，現在可以穿上';
-        focus='wear';
+    } else if(review && cmd==='pay-'+review) {
+      if(saveFashion(s,purchaseFashion(s,review),write)) {
+        note=outfitById(review).name+' 已入櫃'+(missing().length?'，還差 '+missing().length+' 套':'，現在可以穿上');
+        focus=missing().length?'buy':'wear';
         onSuccess();
       } else note='購買失敗，未扣券。請檢查存檔。';
     } else if(cmd==='wear' && !review) {
@@ -105,7 +117,7 @@ export function setupFashion(s,write,onSuccess) {
       } else note='未能儲存，已保留原穿搭。';
     } else if(cmd==='cancel') focus='buy';
     else return;
-    review=false;
+    review='';
     render(note,focus);
   }
   render();

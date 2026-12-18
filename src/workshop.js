@@ -1,3 +1,4 @@
+import { fashionStat } from './fashion-power.js';
 import { finishDelivery } from './building.js';
 import { inProfession } from './progression.js';
 import { talentStat } from './talent-data.js';
@@ -12,10 +13,10 @@ export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
-export const attackPower=p=>1+talentStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
+export const attackPower=p=>1+talentStat(p,'hit')+fashionStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
 export const pulseRange=()=>114;
 export const pulsePower=p=>3+Number(p.career.job===2)+(p.wear.focus?2:0)+talentStat(p,'pulse');
-export const speedOf=p=>182+talentStat(p,'speed')+(p.carry?talentStat(p,'haul'):0)+(p.wear.boots?32:0)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
+export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carry?talentStat(p,'haul')+fashionStat(p,'haul'):0)+(p.wear.boots?32:0)+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
 export const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 export function award(p,amount) {
   p.xp+=xpGain(p,amount);

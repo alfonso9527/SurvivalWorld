@@ -32,7 +32,7 @@ function display(name,message='',review=null) {
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(firstTrip(state.hero) && ['arts','routes','craft','trials','fusion','fashion'].includes(name)) {
     name='character';
-    message='首趟搬運完成後，換樓就能抽職業、選分支與使用技能。';
+    message='首趟搬運完成後，換樓就能抽職業、選分支與配置五格技能。';
   }
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();

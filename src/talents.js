@@ -1,5 +1,5 @@
 import { GENES, ROLLS, FUSIONS, CHANGES, talentStat, geneLabel, heldLabel, effectText } from './talent-data.js';
-
+import { syncTalentArts } from './skill-bar.js';
 export function talentState() {
   return {grades:{},used:[],baseLife:100,debt:0,day:0,started:false,cards:0,crystals:0,
     passes:0,choice:false,log:[],seq:0,read:0};
@@ -104,6 +104,7 @@ export function fuseGenes(p,a,b,out) {
   const source=heldLabel(p,a)+' ＋ '+heldLabel(p,b);
   removeGene(p,a);removeGene(p,b);
   addGene(p,out,recipe.grade,'融合 · '+source+' →');
+  syncTalentArts(p);
   notifyRecipes(p,before);
   return '融合成功 · '+heldLabel(p,out);
 }
@@ -120,6 +121,7 @@ export function changeGene(p,id,forced=false) {
   if(!forced) p.talent.choice=false;
   removeGene(p,id);
   addGene(p,plan.out,plan.grade,(forced?'污染強制變異':'自主變異')+' · '+old+' →');
+  syncTalentArts(p);
   notifyRecipes(p,before);
   return old+' → '+heldLabel(p,plan.out);
 }

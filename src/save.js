@@ -1,3 +1,5 @@
+import { artKeys, expandSlots } from './skill-bar.js';
+import { suitArts } from './fashion-power.js';
 import { makeLook, newWardrobe, validFashion } from './fashion.js';
 import { rankLife } from './talents.js';
 import { GENES } from './talent-data.js';
@@ -9,7 +11,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, EQUIP, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=7;
+const SAVE_VERSION=8;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -40,6 +42,7 @@ function migrate(s) {
 }
 function upgradeRole(s) {
   s.hero.career=career('job');
+  s.hero.career.slots=['echo','sprint'];
   s.floor.mission=mission();
   s.home.decks=[];
   return s;
@@ -65,6 +68,22 @@ function archiveTraining(s,version) {
   }
   return true;
 }
+function validSlots(p,version) {
+  const a=p.career,slots=a.slots;
+  if(a.legacyBasics!==undefined && (version<8 || a.legacyBasics!==true)) return false;
+  if(!slots.length) return version>=6 && a.job===null && !a.styleSlots && !a.legacyBasics;
+  if(version<8) return !a.styleSlots && slots.length===2 && slots[0]!==slots[1] &&
+    slots.every(k=>k==='echo' || k==='sprint' || Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k));
+  if(a.job===null && (a.stage!=='job' || !a.legacyBasics)) return false;
+  const keys=slots.filter(k=>k!==null);
+  if(slots.length!==artKeys.length || new Set(keys).size!==keys.length ||
+    !keys.every(k=>Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k))) return false;
+  if(a.styleSlots===undefined) return true;
+  if(!a.styleSlots || typeof a.styleSlots!=='object' || Array.isArray(a.styleSlots)) return false;
+  const styles=Object.entries(a.styleSlots);
+  return new Set(Object.values(a.styleSlots)).size===styles.length &&
+    styles.every(([index,k])=>artKeys.some((_,i)=>String(i)===index) && Object.hasOwn(suitArts,k) && known(p,k));
+}
 function validRole(p,h,f,version) {
   const a=p.career,m=f.mission;
   const route=i=>count(i) && i<BRANCHES.length;
@@ -82,8 +101,7 @@ function validRole(p,h,f,version) {
   if(!widths(h).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
   return list(a.learned,k=>JOBS.some(j=>j.skill===k)) && new Set(a.learned).size===a.learned.length
     && h.items.every((o,i)=>fitsCabin(h,o,i))
-    && ((version>=6 && a.job===null && !a.slots.length) ||
-      (a.slots.length===2 && a.slots[0]!==a.slots[1] && a.slots.every(k=>Object.hasOwn(ART,k) && known(p,k))))
+    && validSlots(p,version)
     && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && Number.isFinite(v) && v>=0)
     && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx))
     && list(a.earned,route) && list(a.bonus,i=>p.traits.includes(i))
@@ -135,6 +153,7 @@ export function storage(getStore,notify) {
           }
           // 舊版尚未出生的兩個通用技能欄只是預設值。已抽職業或待補抽的角色沿用原進度。
           if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
+          else expandSlots(data.state.hero.career);
         }
         return data.state;
       }

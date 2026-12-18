@@ -1,4 +1,6 @@
-import { inProfession } from './progression.js';
+import { validSlot, artKeys, firstTalentArt, hasTalentArt, initialArts } from './skill-bar.js';
+import { suitArts, activeSuit } from './fashion-power.js';
+import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
 // 名稱、效果、冷卻和分支皆為試玩資料。
 export const JOBS=[
@@ -9,6 +11,7 @@ export const JOBS=[
   {name:'機巧師',skill:'pull',passive:'拆解家具多得 1 個零件',mark:'機'},
 ];
 export const ART={
+  ...suitArts,
   echo:{name:'共鳴',desc:'對周圍敵人造成傷害並擊退',seconds:7,color:'#68edff'},
   sprint:{name:'疾行',desc:'4 秒內提高移速，可在搬運時使用',seconds:10,color:'#ffdc75'},
   wave:{name:'破空',desc:'對前方敵人造成三倍普攻傷害',seconds:5,color:'#ff9263'},
@@ -23,7 +26,7 @@ export const BRANCHES=[
   {name:'營造',goal:'拆除 2 道路障',perk:'拆路障傷害 +1，搬運不再減速',quota:2},
 ];
 export function career(stage='job') {
-  return {stage,job:null,branch:null,slots:stage==='talent'?[]:['echo','sprint'],learned:[],timers:{},ward:0,sprint:0,
+  return {stage,job:null,branch:null,slots:[],learned:[],timers:{},ward:0,sprint:0,
     fx:'',flash:0,earned:[],bonus:[]};
 }
 export function mission() { return {counts:[0,0,0],claimed:false}; }
@@ -31,8 +34,8 @@ export function drawJob(p,random=Math.random) {
   const a=p.career;
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   a.job=Math.floor(random()*JOBS.length);
-  if(!a.slots.length) a.slots.push('echo');
-  a.slots[1]=JOBS[a.job].skill;
+  if(!a.slots.length) a.slots=initialArts(p,JOBS[a.job]);
+  else a.slots[1]=JOBS[a.job].skill??null;
   a.stage='route';
   return true;
 }
@@ -43,31 +46,58 @@ export function follow(p,index) {
   return true;
 }
 export function known(p,k) {
+  if(!k) return false;
+  if(firstTrip(p)) return hasTalentArt(p,k);
   if(!p.career.slots.length) return false;
-  if(k==='echo'||k==='sprint') return true;
+  if(Object.hasOwn(suitArts,k)) return activeSuit(p)?.skill===k;
+  if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   const i=JOBS.findIndex(j=>j.skill===k);
   return i>=0 && (i===p.career.job || p.career.learned.includes(k));
 }
+// 時裝技能覆蓋在原欄位上，移開或拆套後可立即顯示底下的技能。
+export function equippedArt(p,slot) {
+  if(firstTrip(p)) return slot===0?firstTalentArt(p):null;
+  const a=p.career,style=a.styleSlots?.[slot];
+  return style && known(p,style)?style:a.slots[slot];
+}
 export function equipArt(p,slot,k) {
-  if(!inProfession(p) || ![0,1].includes(slot) || !known(p,k)) return false;
-  const a=p.career,old=a.slots[slot];
-  if(old===k) return false;
-  if(a.slots[1-slot]===k) a.slots[1-slot]=old;
+  if(!inProfession(p) || !validSlot(slot) || !known(p,k) || equippedArt(p,slot)===k) return false;
+  const a=p.career;
+  if(Object.hasOwn(suitArts,k)) {
+    const layer=a.styleSlots??={};
+    const old=artKeys.findIndex((_,i)=>layer[i]===k);
+    if(old>=0) {
+      if(layer[slot]) layer[old]=layer[slot];
+      else delete layer[old];
+    }
+    layer[slot]=k;
+    return true;
+  }
+  const old=a.slots.indexOf(k);
+  if(old>=0) a.slots[old]=a.slots[slot];
   a.slots[slot]=k;
+  if(a.styleSlots) delete a.styleSlots[slot];
+  return true;
+}
+export function removeArt(p,slot) {
+  if(!inProfession(p) || !validSlot(slot) || !equippedArt(p,slot)) return false;
+  if(p.career.styleSlots?.[slot]) delete p.career.styleSlots[slot];
+  else p.career.slots[slot]=null;
   return true;
 }
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
-export const recharge=(p,k)=>k==='echo'?Math.max(2,ART.echo.seconds-talentStat(p,'haste')):ART[k].seconds;
+export const recharge=(p,k)=>Math.max(2,ART[k].seconds-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
 export function advanceArts(p,dt) {
   const a=p.career;
   for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
 }
 export function beginArt(p,slot,emit) {
-  if(!inProfession(p)) return;
-  const a=p.career,key=a.slots[slot],spec=ART[key];
+  if(!inProfession(p) && !(firstTrip(p) && slot===0 && firstTalentArt(p))) return;
+  const a=p.career,key=equippedArt(p,slot),spec=ART[key];
+  if(!key) {emit('note','空欄位，請到技能頁配置');return;}
   if(!known(p,key)) return;
-  if(p.carry && key!=='sprint') {emit('note','先放下家具');return;}
+  if(p.carry && key!=='sprint' && !spec.carry) {emit('note','先放下家具');return;}
   if(remaining(p,key)>0) {emit('note',spec.name+'充能中');return;}
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='echo') p.skill=recharge(p,key);

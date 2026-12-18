@@ -50,7 +50,26 @@ export function artEffect(c,p,t) {
   if(a.flash<=0 || a.fx==='echo' || !ART[a.fx]) return;
   const progress=1-a.flash/.42,col=ART[a.fx].color;
   c.save();c.translate(p.x,p.y-21);c.scale(p.dir,1);c.globalAlpha=1-progress;
-  if(a.fx==='wave') {
+  if(a.fx==='foxfire') {
+    for(let i=0;i<3;i++) {
+      const x=progress*ART.foxfire.range-i*13,y=(i-1)*9+Math.sin(progress*9+i)*4;
+      glow(c,x,y,23,'#ff6235da');
+      line(c,x-19,y+3,x,y,'#ff5747',4);
+      line(c,x-10,y-2,x+3,y,'#ffe68b',3);
+      rect(c,x,y-2,5,5,'#fff2d6');
+    }
+  } else if(a.fx==='stasis' || a.fx==='cyclone') {
+    const r=ART[a.fx].range*progress,star=a.fx==='stasis';
+    for(let i=0;i<3;i++) {
+      const start=i*Math.PI*2/3+progress*5;
+      c.beginPath();c.ellipse(0,0,r,r*.55,0,start,start+1.55);
+      c.strokeStyle=col;c.lineWidth=3;c.stroke();
+    }
+    if(star) for(let i=0;i<14;i++) {
+      const x=Math.cos(i*2.4)*r,y=Math.sin(i*2.4)*r*.55;
+      rect(c,x-1,y-6,3,13,col);rect(c,x-4,y-1,9,3,'#ffedc9');
+    }
+  } else if(a.fx==='wave') {
     for(let i=0;i<4;i++) {
       c.beginPath();c.arc(12+progress*123-i*6,0,34,-1.1,1.1);
       c.strokeStyle=col;c.lineWidth=3;c.stroke();

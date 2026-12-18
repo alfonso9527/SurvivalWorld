@@ -1,8 +1,11 @@
+import { firstTalentArt } from './skill-bar.js';
+import { styleSummary } from './fashion-info.js';
+import { activeSuit, suitArts } from './fashion-power.js';
 import { lookName } from './fashion.js';
 import { firstTrip, exploring } from './progression.js';
 import { arrivalPage, routesPage, artsPage } from './role-ui.js';
 import { routeAction } from './routes.js';
-import { JOBS } from './careers.js';
+import { JOBS, ART, known } from './careers.js';
 import { widths, carryDestination } from './building.js';
 import { talentPages, talentPage, talentPreview, talentCards } from './talent-ui.js';
 import { VERSION, GOODS, GATE, level } from './data.js';
@@ -92,12 +95,15 @@ function character(p) {
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
     sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層開放職業')+
     intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能抽職業。':'回電梯放下手中的家具，關好門後換樓。')+
+    row('天賦主動技能',ART[firstTalentArt(p)]?'K · '+ART[firstTalentArt(p)].name:'K · 空位')+
     intro('取得職業並選好分支後，這裡也能進入時裝商店。')+
     sectionTitle('已生效的天賦')+talentCards(p);
+  const set=activeSuit(p);
   return '<div class="quick">'+action('tab-routes',JOBS[p.career.job].name+' · 玩法分支')+action('tab-arts','替換技能')+'</div>'+
-    entry(lookName(p.look),'試穿套裝與混搭衣櫃',action('tab-fashion','時裝商店',false,'prize'))+
+    entry(lookName(p.look),styleSummary(p.look),action('tab-fashion','時裝商店',false,'prize'))+
+    (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+
     entry('倖存者 '+p.id+'　·　Lv.'+p.rank,'經驗 '+p.xp+' / '+needed(p),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
-    row('擊倒 '+p.kills+' 隻','普攻 '+attackPower(p)+'　共鳴 '+pulsePower(p))+
+    row('擊倒 '+p.kills+' 隻','普攻 '+attackPower(p)+(known(p,'echo')?'　共鳴 '+pulsePower(p):''))+
     sectionTitle('裝備與外觀')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>'+
     Object.keys(EQUIP).map(k=>row(EQUIP[k],action('wear-'+k,!p.owned[k]?'待製作':p.wear[k]?'卸下':'穿戴',!p.owned[k]))).join('')+
     sectionTitle('目前天賦')+action('tab-talents','管理天賦與進化')+talentCards(p);
@@ -127,11 +133,12 @@ function directions(s) {
   if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
     intro('開門找一件家具，搬回電梯放下或收納，關門換樓後就能抽職業。走近地上的物資會自動拾取。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('開關門、修門、互動','E')+
+    (firstTalentArt(s.hero)?row('天賦技能 · '+ART[firstTalentArt(s.hero)].name,'K'):'')+
     row('在地面搬起或放下','F')+row('背包收納、電梯、自由建造','B　T　N')+
     row('普攻、補血、關門後換樓','J　Q　R')+row('角色、天賦、地圖','C　P　G')+
     intro('可直接點角色上方的提示。搬運中不能攻擊。已進入電梯的怪物也會跟著換樓。');
   return intro(level(f.n).tip+' 開門後開始倒數，崩塌從最右側往電梯推進。')+
-    row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、技能一、技能二','按住 J　K　L')+row('技能替換、自由建造','V　N')+
+    row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能替換、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
     row('關門後換樓','電梯內 R')+row('背包、電梯、地圖','B　T　G')+
     row('角色、天賦、音效、暫停','C　P　M　Esc')+

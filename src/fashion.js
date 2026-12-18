@@ -45,7 +45,10 @@ export function purchaseFashion(s,id) {
 }
 export function changeLook(s,look) {
   if(!canDress(s) || !validFashion({look},s.home) || sameLook(look,s.hero.look)) return null;
-  return {...s,hero:{...s.hero,look:{...look}}};
+  // 任一部位改變即拆掉原套裝，保留原本的技能與所有冷卻。
+  const career={...s.hero.career};
+  delete career.styleSlots;
+  return {...s,hero:{...s.hero,look:{...look},career}};
 }
 export function saveFashion(s,next,write) {
   if(!next || !write(next)) return false;

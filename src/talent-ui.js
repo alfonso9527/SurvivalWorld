@@ -1,3 +1,5 @@
+import { talentArts } from './skill-bar.js';
+import { ART } from './careers.js';
 import { firstTrip } from './progression.js';
 import { GENES, GRADES, GLOW, FUSIONS, heldLabel, geneLabel, effectText } from './talent-data.js';
 import { changePlan, drawReason, fusionOptions, openPool, sacrificeCost } from './talents.js';
@@ -28,6 +30,7 @@ function giftCard(p,id,manage) {
   const detail=g.extra?'已觸發，重抽不再追加':r===6?'最高階':'起始下限 '+GRADES[g.min];
   return '<article class="giftCard" style="--glint:'+GLOW[r]+'">'+mark(r)+'<div><strong>'+g.name+
     '</strong><small>'+source+' · '+detail+'</small><div>'+effectText(id,r)+'</div>'+
+    (talentArts[id]?'<small>主動技能 · '+ART[talentArts[id]].name+'</small>':'')+
     (tools.length?'<div class="giftTools">'+tools.join('')+'</div>':'')+'</div></article>';
 }
 export function talentCards(p,manage=false) {

@@ -1,3 +1,5 @@
+import { artInputs } from './skill-bar.js';
+import { activeSuit, fashionStat, suitArts } from './fashion-power.js';
 import { exploring, arriveForJob } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
@@ -85,7 +87,7 @@ function bank(s,emit) {
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
-  return (s.home.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+(s.hero.career.job===1?10:0);
+  return (s.home.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
 function eat(s,emit) {
   const p=s.hero;
@@ -146,15 +148,18 @@ export function successor(s,random=Math.random,interactive=false) {
 function strike(s,emit,art=null) {
   const p=s.hero, f=area(s.floor);
   const pulse=art==='echo' || art==='frost';
+  const fire=art==='foxfire'?suitArts.foxfire:null;
+  const elite=activeSuit(p)?.elite||0;
+  let hits=0;
   if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
   p.swing=.34;
   emit('swing');
-  const inFront=o=>pulse?near(p,o,art==='frost'?150:pulseRange(p)):(o.x-p.x)*p.dir>=-13 && near(p,o,art==='wave'?168:64);
+  const inFront=o=>pulse?near(p,o,art==='frost'?150:pulseRange(p)):(o.x-p.x)*p.dir>=(fire?0:-13) && near(p,o,fire?fire.range:art==='wave'?168:64);
   const walls=obstacles(s);
   const b=walls.find(o=>!o.door && inFront(o));
   if(!art && b && p.y>BASE-b.h) {
-    b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash'))-Number(p.career.branch===2));
+    b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash')+fashionStat(p,'smash'))-Number(p.career.branch===2));
     emit('hit','',b.x,BASE-48);
     if(!b.hp) {
       progressMission(s,2,emit);
@@ -165,8 +170,9 @@ function strike(s,emit,art=null) {
   for(const m of f.enemies) {
     if(!inFront(m) || Math.abs(p.y-m.y)>(pulse?110:m.big?53:39)) continue;
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
-    const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(art==='wave'?3:1);
-    m.hp-=damage+(p.career.branch===0 && m.big?2:0);
+    const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(fire?fire.scale:art==='wave'?3:1);
+    hits++;
+    m.hp-=damage+(m.big?elite+(p.career.branch===0?2:0):0);
     if(art==='frost') m.ice=2;
     m.hurt=.16;
     if(m.target!=='shock' || !m.wind) m.wind=0;
@@ -176,7 +182,7 @@ function strike(s,emit,art=null) {
     emit('hit','',m.x,m.y-19);
     if(m.hp<=0) {
       p.kills++;progressMission(s,0,emit);
-      p.hp=Math.min(p.max,p.hp+talentStat(p,'drain'));
+      p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain'));
       if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色升至 Lv.'+p.rank);
       if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
       f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
@@ -184,7 +190,18 @@ function strike(s,emit,art=null) {
       trialKill(s,m,emit);
     }
   }
+  if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
   f.enemies=f.enemies.filter(m=>m.hp>0);
+}
+// 星幕和氣旋只影響當前區域，沿用技能的牆壁及電梯門遮擋。
+function suitField(s,key) {
+  const spec=suitArts[key],p=s.hero,walls=obstacles(s);
+  if(spec.heal) p.hp=Math.min(p.max,p.hp+spec.heal);
+  for(const m of area(s.floor).enemies) {
+    if(!near(p,m,spec.range) || Math.abs(p.y-m.y)>110 || walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
+    if(spec.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
+    if(spec.push) m.knock=(Math.sign(m.x-p.x)||p.dir)*spec.push;
+  }
 }
 function hunt(s,m,dt,walls,emit) {
   const f=s.floor,p=s.hero;
@@ -226,7 +243,7 @@ function hunt(s,m,dt,walls,emit) {
         m.target='';
         if(!hit || p.hurt || p.career.ward) return;
         const damage=wave?30:m.kind==='king'?36:m.big?25:14;
-        const defense=(p.wear.coat?5:0)+talentStat(p,'guard')+(p.career.job===3?2:0);
+        const defense=(p.wear.coat?5:0)+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
         p.hp=Math.max(0,p.hp-Math.max(0,damage-defense));
         p.hurt=.72;
         emit('hurt','',p.x,p.y-26);
@@ -295,7 +312,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(inside(p) && up<=s.home.decks.length && p.x>=deckLeft(s.home,up)+22) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
-    } else p.vy=burden?-337:-430;
+    } else p.vy=burden && !activeSuit(p)?.light?-337:-430;
     p.grace=p.jumpBuffer=0;
     p.grounded=false;
     emit('jump');
@@ -306,8 +323,10 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   const desired=axis*speed*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
-  const art=i.skill || i.second ? beginArt(p,i.skill?0:1,emit) : null;
-  if(art==='echo' || art==='frost' || art==='wave') strike(s,emit,art);
+  const slot=artInputs.findIndex(key=>i[key]);
+  const art=slot<0?null:beginArt(p,slot,emit);
+  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire') strike(s,emit,art);
+  if(art==='stasis' || art==='cyclone') suitField(s,art);
   if(!p.carry && !p.swing && i.attack) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,64) && (!sealed(s) || inside(m)===inside(p)))
@@ -317,11 +336,13 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     strike(s,emit);
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
-  const reach=art==='pull'?230:Math.max(s.home.pet?55:20,p.career.branch===1?70:0);
-  const height=art==='pull'?180:Math.max(s.home.pet?48:30,p.career.branch===1?60:0);
+  const pull=art==='pull' || art==='cyclone';
+  const extra=fashionStat(p,'reach');
+  const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(s.home.pet?55:20,p.career.branch===1?70:0)+extra;
+  const height=pull?180:Math.max(s.home.pet?48:30,p.career.branch===1?60:0)+extra;
   a.loot=a.loot.filter(o=>{
     if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
-    if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (art==='pull' || p.y>BASE-w.h))) return true;
+    if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h))) return true;
     p[o.type]++;
     emit('pickup',MATERIALS[o.type]+' +1',o.x,o.y-9);
     return false;

@@ -1,7 +1,7 @@
 import { exploring } from './progression.js';
 import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
-import { BRANCHES, drawJob, equipArt, mission, missionReady, follow, ART } from './careers.js';
+import { BRANCHES, drawJob, equipArt, removeArt, mission, missionReady, follow, ART } from './careers.js';
 import { newHero } from './data.js';
 import { inside } from './physics.js';
 import { craft, award, xpGain } from './workshop.js';
@@ -46,6 +46,7 @@ export function routeAction(s,cmd,random=Math.random) {
   const p=s.hero,a=p.career,m=s.floor.mission;
   if(s.dead || s.travel || a.stage!=='play') return '';
   const [task,id,key]=cmd.split('-');
+  if(task==='clearArt' && removeArt(p,Number(id))) return '已卸下技能，冷卻繼續計時';
   if(task==='equip' && equipArt(p,Number(id),key)) return '已裝備 '+ART[key].name+'，替換不重置冷卻';
   if(!inside(p)) return '';
   if(task==='route' && follow(p,Number(id))) return '目前路線為'+BRANCHES[a.branch].name;

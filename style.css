@@ -375,3 +375,62 @@ dialog[open][data-page=fashion]{width:min(95vw,55em);max-height:95dvh}
   .styleInfo{font-size:.78em}
   .styleMirror canvas{max-height:30dvh}
 }
+
+/* 五格技能。觸控時將三個新增欄位排在動作鍵上方，直向時五格並排。 */
+#bar{gap:clamp(5px,1vw,24px)}
+#bar [data-key=third],#bar [data-key=fourth],#bar [data-key=fifth]{color:#e1caff}
+#bar [data-empty=true],#pad button[data-empty=true]{color:#a3b6cc;border-style:dashed;background-color:#14223699}
+#pad .special[data-key=third],#pad .special[data-key=fourth],#pad .special[data-key=fifth]{
+  bottom:calc(var(--rad)*2 + 1.2rem);border-color:#e4c592;background-color:#372f29d9;color:#ffe4b2}
+#pad .special[data-key=third]{right:calc(var(--rad)*2 + 1.2rem)}
+#pad .special[data-key=fourth]{right:calc(var(--rad) + .6rem)}
+#pad .special[data-key=fifth]{right:0}
+#pad .special[data-empty=true]{background:#12223694;color:#bbc9db;border-color:#8598a9}
+.loadout button{color:var(--glint);border:1px solid #395268;background:#0a1829;border-radius:.44em;flex:1;padding:.55em .08em;font-size:.93em;white-space:nowrap}
+.loadout button:disabled{border-style:dashed;cursor:default}
+.loadout button:enabled:hover{border-color:#edbf85}
+.loadout kbd{margin-right:.26em}
+.art .quick{gap:.26em}
+.art .quick .do{min-width:2.4em;padding:.65em .28em}
+.art .do:disabled{border-color:#ffda88;color:var(--gold);background:#3e3325}
+@media(min-width:761px) and (max-width:940px){
+  #bar{font-size:.81rem;gap:.48rem}
+  #bar button,.pair{gap:.23rem}
+}
+@media(max-width:575px){
+  .loadout{gap:.25em}
+  .loadout button{display:flex;flex-direction:column;align-items:center;gap:.35em}
+  .entry.art{display:block}
+  .art .quick{margin-top:.5em;gap:.48em}
+}
+@media(max-aspect-ratio:1/1),(max-width:540px) and (orientation:landscape){
+  #pad .special[data-key]{bottom:calc(var(--rad)*2 + 1.2rem);right:calc((var(--rad) + .6rem)*var(--pos))}
+  #pad [data-key=skill]{--pos:4}
+  #pad [data-key=second]{--pos:3}
+  #pad [data-key=third]{--pos:2}
+  #pad [data-key=fourth]{--pos:1}
+  #pad [data-key=fifth]{--pos:0}
+  #objective{bottom:calc(var(--rad)*3 + 6%)}
+}
+
+/* 時裝試穿與套裝進度 */
+.styleEffects{display:grid;gap:.32em;margin-top:.65em;font-size:.89em;color:#c5d6e7;line-height:1.48}
+.stylePieces{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em}
+.stylePieces>div{display:flex;align-items:center;justify-content:space-between;gap:.25em;padding:.42em .64em;background:#1a3045;border:1px solid #305069;border-radius:.35em}
+.styleEffects b{color:#ffda94}
+.styleEffects button{color:var(--mint);text-decoration:underline;text-underline-offset:.2em}
+[data-page=fashion] .styleCards canvas{max-height:12dvh}
+[data-page=fashion] .styleMirror canvas{max-height:25dvh}
+[data-page=fashion] .styleCards span{font-size:.79em}
+[data-page=fashion] .styleActions{margin-top:.45em;padding-top:.55em}
+@media(max-width:700px){
+  .stylePieces>div{flex-direction:column;gap:0;padding:.35em .1em}
+  [data-page=fashion] .styleCards canvas{max-height:10dvh}
+  [data-page=fashion] .styleMirror canvas{max-height:18dvh}
+  [data-page=fashion] .styleCards b{font-size:.94em}
+  [data-page=fashion] .styleCards span{font-size:.74em}
+}
+@media(max-height:520px){
+  [data-page=fashion] .styleActions{position:sticky;bottom:0;background:#0d1a2b;padding:.4em .2em;border-top:1px solid #365471;z-index:1}
+  [data-page=fashion] .styleCards canvas{max-height:10dvh}
+}
