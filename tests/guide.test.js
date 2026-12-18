@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { start, step } from '../src/game.js';
+import { STEP, BASE } from '../src/data.js';
+import { firstTripGuide } from '../src/guide.js';
+import { prepareRecreation, newArrival } from '../src/routes.js';
+import { storage } from '../src/save.js';
+import { pack, salvage } from '../src/workshop.js';
+import { arrange } from '../src/building.js';
+import { stayLabel } from '../src/elevator.js';
+
+const rng=()=>.51;
+function run(s,input={},frames=1) {
+  for(let i=0;i<frames;i++) step(s,input,STEP,()=>{},rng);
+}
+function reload(s) {
+  let raw=null;
+  const store=storage(()=>({getItem:()=>raw,setItem:(_,v)=>{raw=v;}}),assert.fail);
+  assert.ok(store.write(s));
+  return store.read();
+}
+test('新手照著五步指引搬箱、關門和換樓，等候與重讀都不引導重新開門',()=>{
+  let s=start(rng,true);
+  assert.equal(firstTripGuide(s),null);
+  assert.ok(newArrival(s,'birth',rng));
+  assert.ok(newArrival(s,'start',rng));
+  const check=(n,control,action)=>{
+    const g=firstTripGuide(s);
+    assert.equal(g.step,n);assert.equal(g.control,control);assert.equal(g.action?.[1],action);
+  };
+  check(1,'door','door');
+  run(s,{door:true});run(s,{axis:1},36);
+  check(2,'right');
+  assert.equal(firstTripGuide(s).target,s.floor.objects[0]);
+  run(s,{axis:1},32);check(2,'moveItem','moveItem');
+  run(s,{moveItem:true});check(3,'left');
+  run(s,{axis:-1},103);check(3,'moveItem','moveItem');
+  run(s,{moveItem:true});check(4,'door','door');
+  run(s,{door:true});check(4,null);
+  run(s,{},22);s=reload(s);
+  check(5,null);assert.match(firstTripGuide(s).text,/再等/);
+  run(s,{next:true});assert.equal(s.travel,0);
+  for(let i=0;i<3;i++) {
+    run(s,{},500);
+    check(5,null);assert.doesNotMatch(firstTripGuide(s).text,/開門/);
+  }
+  run(s,{},160);check(5,'next','next');
+  assert.equal(s.hero.hp,s.hero.max);
+  run(s,{next:true});assert.equal(firstTripGuide(s),null);
+  run(s,{},85);
+  assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'job');assert.equal(firstTripGuide(s),null);
+});
+test('提示反映原有家產、空位不足、收納或自由安置、重新創角與空手換樓',()=>{
+  for(const build of [true,false]) {
+    let s=start(rng);
+    s.elevator.items=[{type:'box',x:140,id:'原有'}];
+    run(s,{moveItem:true});assert.match(firstTripGuide(s).text,/原有/);
+    run(s,{moveItem:true});run(s,{door:true});run(s,{},22);
+    s.hero.carry=s.floor.objects.shift();
+    assert.equal(firstTripGuide(s).action[1],'inventory');
+    assert.ok(build?arrange(s,'hand',0,65,0):pack(s));
+    assert.equal(firstTripGuide(s).step,4);
+    run(s,{door:true});run(s,{},1820);
+    s=prepareRecreation(s,rng);
+    newArrival(s,'birth',rng);newArrival(s,'start');
+    assert.match(firstTripGuide(s).text,/空手換樓/);
+    run(s,{next:true});run(s,{},85);
+    assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'haul');
+    assert.equal(firstTripGuide(s).step,1);
+  }
+});
+test('拆錯箱子會改指下一件家具，站在家具上時引導下穿，崩塌時讓位給逃生提示',()=>{
+  const s=start(rng),f=s.floor,p=s.hero;
+  run(s,{door:true});run(s,{},22);
+  p.carry=f.objects.shift();assert.ok(salvage(s));
+  assert.equal(firstTripGuide(s).target,f.objects[0]);
+  p.x=f.objects[0].x;p.y=BASE-65;
+  assert.equal(firstTripGuide(s).control,'down');
+  f.elapsed=f.limit-10;
+  assert.equal(firstTripGuide(s),null);
+  assert.doesNotMatch(stayLabel(f),/可主動/);
+});
+test('等候時發生入侵或門縫受阻，先教玩家自衛，清除後回到關門提示',()=>{
+  const s=start(rng);
+  run(s,{door:true});run(s,{},22);
+  s.hero.carry=s.floor.objects.shift();pack(s);
+  const m=s.floor.enemies[0];
+  for(const x of [150,211]) {
+    m.x=x;
+    assert.equal(firstTripGuide(s).action[1],'attack');
+  }
+  m.x=250;
+  assert.equal(firstTripGuide(s).action[1],'door');
+});

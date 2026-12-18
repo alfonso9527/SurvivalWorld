@@ -66,7 +66,7 @@ export const CHANGES=[
 ];
 const statText={
   speed:'移速',smash:'路障傷害',life:'生命上限',haul:'搬運移速',hit:'普攻傷害',
-  drain:'擊倒回血',wood:'拆解木材',gear:'拆解零件',food:'罐頭回復',
+  drain:'擊倒回血',wood:'拆解非工坊家具獲木材',gear:'拆解非工坊家具獲零件',food:'罐頭回復',
   xp:'每次經驗',guard:'怪物減傷',haste:'共鳴冷卻',pulse:'共鳴傷害',
 };
 export function geneValue(id,rank,key) {

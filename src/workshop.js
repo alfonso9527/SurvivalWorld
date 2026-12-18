@@ -108,17 +108,21 @@ export function craft(s,key) {
   deposit(s,true);
   return true;
 }
+// 安置後不再標記為手持製作品，但編輯、搬放及舊存檔都保留工坊編號。
+export const workshopMade=item=>!!item?.crafted || /^工坊-\d+$/.test(item?.id);
 export function salvage(s) {
   const p=s.hero;
   if(!p.carry || s.dead || s.travel) return false;
-  const k=p.carry.type;
+  const k=p.carry.type,made=workshopMade(p.carry);
   p.carry=null;
   if(k==='box'||k==='shelf') p.wood++;
   else p.gear++;
   if(k==='shelf'||k==='bench') p.gear++;
-  p.wood+=talentStat(p,'wood');
-  p.gear+=talentStat(p,'gear');
-  if(p.career.job===4) p.gear++;
+  if(!made) {
+    p.wood+=talentStat(p,'wood');
+    p.gear+=talentStat(p,'gear');
+    if(p.career.job===4) p.gear++;
+  }
   deposit(s);
   return true;
 }

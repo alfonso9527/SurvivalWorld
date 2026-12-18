@@ -28,7 +28,7 @@ export function validWorld(f) {
       Number.isFinite(c.outer) && c.outer>=0 && Number.isFinite(c.inner) && c.inner>0 && c.outer+c.inner<=f.limit) &&
     Number.isFinite(f.elapsed) && f.elapsed>=0 && (f.limit===null || f.elapsed<=f.limit) &&
     typeof f.started==='boolean' && !!st && Number.isFinite(st.required) && st.required>=0 &&
-    Number.isFinite(st.elapsed) && st.elapsed>=0 && st.elapsed<=st.required &&
+    Number.isFinite(st.elapsed) && st.elapsed>=0 && st.elapsed<=st.required && st.elapsed<=f.elapsed+1e-8 &&
     (f.started || (st.elapsed===0 && f.elapsed===0));
 }
 export const collapseRemaining=f=>f.limit===null?Infinity:Math.max(0,f.limit-f.elapsed);
@@ -40,6 +40,13 @@ export function worldFrontier(f,entry) {
   const left=collapseRemaining(f),{outer,inner}=f.world.collapse;
   if(left<=inner) return entry*left/inner;
   return outer?entry+(f.end-entry)*Math.min(1,(left-inner)/outer):f.end;
+}
+// 反推邊界抵達指定通道的時間，入口內外的收縮速度不同。
+export function passageSeconds(f,entry,x) {
+  if(!f.started || f.limit===null) return Infinity;
+  const {outer,inner}=f.world.collapse;
+  const remainingAtExit=x<=entry?inner*x/entry:inner+outer*(x-entry)/(f.end-entry);
+  return Math.max(0,collapseRemaining(f)-remainingAtExit);
 }
 export function advanceWorld(f,dt) {
   if(!f.started) return;

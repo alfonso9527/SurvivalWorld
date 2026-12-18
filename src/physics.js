@@ -8,7 +8,8 @@ export function edges(s) {
 }
 
 export const bound = (x,a,b) => Math.max(a, Math.min(b,x));
-export const inside = actor => actor.x <= GATE - 12;
+export const CABIN_RIGHT=GATE-12;
+export const inside = actor => actor.x<=CABIN_RIGHT;
 export const near = (a,b,r) => Math.abs(a.x-b.x) <= r;
 export const sealed = s => s.elevator.door > 0 && (!s.floor.open || s.floor.aperture < 1);
 

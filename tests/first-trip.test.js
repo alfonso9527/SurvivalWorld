@@ -20,7 +20,8 @@ function run(s,i={},frames=1) {
 function departReady(s) {
   run(s,{door:true});run(s,{},22);
   run(s,{door:true});run(s,{},22);
-  s.floor.stay.elapsed=s.floor.stay.required;
+  // 只驗證空手換樓的職業條件，同步推進兩個時鐘，避免第二層巨獸撞門干擾。
+  s.floor.elapsed=s.floor.stay.elapsed=s.floor.stay.required;
   run(s,{next:true});run(s,{},85);
 }
 function database(raw=null) {
@@ -78,7 +79,7 @@ test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才抽�
   run(s,{moveItem:true});assert.equal(s.elevator.items[0].type,'box');
   assert.equal(s.hero.career.stage,'loaded');
   assert.ok(!newArrival(s,'job'));
-  s=reload(s);run(s,{door:true});run(s,{},22);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});
+  s=reload(s);run(s,{door:true});run(s,{},Math.ceil(s.floor.stay.required/STEP));run(s,{next:true});
   assert.ok(s.travel);assert.ok(!newArrival(s,'job'));
   s=reload(s);run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'job');

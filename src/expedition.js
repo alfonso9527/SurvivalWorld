@@ -1,15 +1,25 @@
-import { collapseDuration, worldFrontier } from './world.js';
+import { collapseDuration, worldFrontier, passageSeconds, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
 import { luckyRoll } from './luck.js';
 import { visitTalentRoom, talentChest } from './talent-events.js';
 import { progressMission } from './careers.js';
 import { BASE, GATE, LENGTH, monster, drop } from './data.js';
 import { area, EVENTS } from './regions.js';
-import { inside, bound, near, edges, obstacles } from './physics.js';
+import { CABIN_RIGHT, inside, bound, near, edges, obstacles } from './physics.js';
 import { award, deposit, hasDevice } from './workshop.js';
 
 export const collapseTime=collapseDuration;
-export const frontier=f=>worldFrontier(f,LENGTH);
+// 以角色中心為準，紅線與死亡判定都停在艙內最後一個安全位置。
+export const frontier=f=>Math.max(CABIN_RIGHT,worldFrontier(f,LENGTH));
+export const passageClosed=(f,o)=>(o.type==='enter'||o.type==='exit') && o.x>frontier(f);
+export function exitWarning(s) {
+  const f=s.floor;
+  if(f.room<0 || !collapsing(f)) return '';
+  const exit=area(f).sites.find(o=>o.type==='exit');
+  if(!exit || passageClosed(f,exit)) return '出口已崩塌 · '+(recallReason(s)?'無可用信標':'從背包使用回程信標');
+  const seconds=Math.ceil(passageSeconds(f,LENGTH,exit.x));
+  return (s.hero.x>exit.x?'← ':'→ ')+'中央出口約 '+seconds+' 秒後封閉';
+}
 export function portal(s) {
   const f=s.floor,p=s.hero;
   if(!p.grounded || p.y!==BASE) return null;
@@ -42,7 +52,7 @@ export function interact(s,o,emit,random=Math.random) {
   const p=s.hero,f=s.floor,h=s.home;
   if(!o || o!==portal(s) || s.dead || s.travel) return;
   if(o.type==='enter' || o.type==='exit') {
-    if(o.x>frontier(f)) return emit('note','通道已崩塌');
+    if(passageClosed(f,o)) return emit('note','通道已崩塌');
     f.room=o.type==='enter'?o.to:-1;
     warp(p,o.x);
     if(f.room>=0) {

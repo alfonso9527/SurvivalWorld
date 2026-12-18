@@ -559,3 +559,18 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   .statEffect{padding:.3em .7em;font-size:.92em}
   .statEffect div{display:inline;margin-left:.7em}
 }
+
+/* 首趟使用既有目標列與操作鍵，不遮住角色和場景。 */
+.tripBrief,.birthTip{border-left:3px solid var(--gold);border-radius:.28em;background:#1e3143;padding:.6em .85em;margin:.1em 0 .7em;color:#ebf1f6}
+.tripBrief b,.birthTip{color:var(--gold)}
+.tripBrief p{margin:.28em 0 0;line-height:1.55}
+#objective[data-step]:not([data-step=""]){display:flex;align-items:center;padding:.38em .72em;gap:.66em;line-height:1.4;background:#071827f5;border:1px solid #836335;border-radius:.5em}
+#objective[data-step]:not([data-step=""]):before{content:attr(data-step);white-space:nowrap;color:#2c2116;background:var(--gold);font-size:.92em;letter-spacing:.03em;margin:0;padding:.15em .46em;border-radius:.27em}
+#bar button.guided kbd{color:#302417;background:var(--gold);border-color:#fff0ac;box-shadow:0 0 .8em #ffce723d}
+#pad button.guided,header button.guided{color:#ffeaba;border-color:var(--gold);box-shadow:0 0 0 2px #ffce73,0 0 16px #ffce7359}
+@media (orientation:landscape) and (max-height:520px){
+  #objective[data-step]:not([data-step=""]){bottom:5%;max-width:45%;font-size:clamp(11px,1.46vw,15px)}
+}
+@media(max-aspect-ratio:1/1){
+  #objective[data-step]:not([data-step=""]){font-size:1.15rem;max-width:94%}
+}

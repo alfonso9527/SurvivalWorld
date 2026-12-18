@@ -32,7 +32,8 @@ export function finishDelivery(p,item) {
 // 換人時，家園家具歸位或收納。尚未帶回的樓層物件不會自動入庫。
 export function carryDestination(h,item) {
   if(!item) return null;
-  if(item.packed || item.crafted) return 'packed';
+  // 門外落地後只剩家產標記，物件座標已不代表原來的艙內位置。
+  if(item.packed || item.crafted || item.fromHome) return 'packed';
   if(item.x>=GATE) return null;
   return fitsCabin(h,item)?'items':'packed';
 }

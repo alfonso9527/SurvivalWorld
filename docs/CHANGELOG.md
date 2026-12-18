@@ -4,6 +4,8 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-18 | v0.10.1 | 接續 [fcf14d5](https://github.com/alfonso9527/SurvivalWorld/commit/fcf14d5fed91831c87b1e6da444ce20ec145b891)。新增首趟五步引導，修正家產遺失、工坊拆解循環、崩塌紅線、失效出口提示和計時驗證。沿用第 11 版快照。 | 143 項測試、67 個檔案語法檢查、單檔建置、兩版合計 512 份隔離快照及三種 WebKitGTK 視窗通過。實機觸控未測。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
+| 2026-12-18 | v0.10.0 | 補記 [穿越改版](https://github.com/alfonso9527/SurvivalWorld/compare/ca51585f2a3ff48acfc4c8f9f97f10566166ba76...fcf14d5fed91831c87b1e6da444ce20ec145b891)。最低停留、獨立世界崩塌及自動撤離，電梯與家園資料分離，第 11 版存檔。 | 審查時通過 133 項測試、單檔建置及 256 份舊檔遷移。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.9.0 文件交接 | 接續 [5d4aede](https://github.com/alfonso9527/SurvivalWorld/commit/5d4aede07d31ce8270ebd276e9120050a228f33c)，提交「記錄電梯穿越、最低停留與動態世界規則」。整理成長方向、混合穿越、崩塌撤離、規則偵測與干涉，列出世界難度四項待決問題及[程式現況](PROGRESS.md#穿越流程交接)。 | 純文件更新。核對程式與文件連結，遊戲及存檔版本不變。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.9.0 | 由 [75fe951](https://github.com/alfonso9527/SurvivalWorld/commit/75fe951eacef7624c82e52aa5f36b4ba75df93ab) 接續，提交「新增 v0.9.0 創角配點與幸運效果」。六項屬性開放配點，先啟用幸運。實裝天賦階級加成、暴擊、稀有掉落、珍稀寶箱、星雨與晶礦層。第 10 版存檔為原有角色補點。 | 125 項測試、語法、單檔建置、256 份舊檔遷移及三種 WebKitGTK 視窗通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.8.0 | 由 [0c23f2b](https://github.com/alfonso9527/SurvivalWorld/commit/0c23f2be4e61f5b7300f2e575d4a4e9297035cc2) 接續，提交「新增 v0.8.0 八部位紙娃娃、六欄裝備與存檔升級」。大頭短身試作、八部位共 48 件時裝、六欄 12 件裝備、存檔第 9 版。保留三件套、舊裝備和永久收藏。 | 112 項測試、語法、建置、256 份存檔遷移與三種 WebKitGTK 視窗通過。實體手機未測。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |

@@ -16,7 +16,7 @@ export function advanceStay(f,dt) {
   if(f.started) f.stay.elapsed=Math.min(f.stay.required,f.stay.elapsed+dt);
 }
 export function stayLabel(f) {
-  return !f.started?'首次開門後起算':stayReady(f)?'可主動離開':Math.ceil(stayRemaining(f))+' 秒後可離開';
+  return !f.started?'首次開門後起算':stayReady(f)?'最低停留已滿':'還需停留 '+Math.ceil(stayRemaining(f))+' 秒';
 }
 export const cabinUpgrade=key=>key==='tier'||key==='armor';
 export function departureReason(s,inCabin) {

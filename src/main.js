@@ -15,6 +15,7 @@ import { makeView } from './view.js';
 import { storage } from './save.js';
 import { input, audio } from './controls.js';
 import { panel, menuCommand } from './menus.js';
+import { firstTripGuide } from './guide.js';
 import { hud, el } from './hud.js';
 
 const ui=hud();
@@ -153,7 +154,11 @@ modal.oncancel=e=>{
   e.preventDefault();
   if(!state.dead && page!=='arrival') display(page==='recreate' || page==='attributes'?'character':'');
 };
-el('hint').onclick=()=>controls.tap(el('hint').dataset.action);
+el('hint').onclick=()=>{
+  const action=el('hint').dataset.action;
+  if(action==='inventory') toggleMenu(action);
+  else controls.tap(action);
+};
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {
   controls.clear();persist();
@@ -182,8 +187,9 @@ function frame(now) {
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
-  const point=view.draw(state,time,page?0:dt,tick/STEP);
-  ui.update(state,point);
+  const guide=firstTripGuide(state);
+  const point=view.draw(state,time,page?0:dt,tick/STEP,guide?.target);
+  ui.update(state,point,guide);
   fitting?.draw(now/1000);
   requestAnimationFrame(frame);
 }

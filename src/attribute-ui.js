@@ -17,7 +17,8 @@ export function attributeEditor(p,draft=p.attributes) {
       statButton(key,'less','−','減少一點',spent<=min)+statButton(key,'more','＋','增加一點',!left)+
       statButton(key,'max','全加','剩餘點數全加到',!left)+'</div></div>';
   }).join('');
-  return '<div class="statEditor"><div class="statHead"><div>可用點數　<strong aria-live="polite">'+left+'</strong> / '+total+
+  return '<div class="statEditor">'+(birth?'<div class="birthTip">先配點或保留點數，再免費抽天賦。抽到立即生效。</div>':'')+
+    '<div class="statHead"><div>可用點數　<strong aria-live="polite">'+left+'</strong> / '+total+
     '</div><button data-act="attr-reset"'+(left===available?' disabled':'')+'>重設本次配點</button></div>'+
     '<div class="statGrid">'+cards+'</div>'+
     '<div class="statEffect"><b>幸運 '+luckOf(preview)+'</b>　暴擊率 '+(chanceFromLuck(preview,'critical')/100).toFixed(2)+'%　暴擊傷害 ×'+criticalFactor+

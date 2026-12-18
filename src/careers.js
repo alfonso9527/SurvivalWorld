@@ -8,7 +8,7 @@ export const JOBS=[
   {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
   {name:'霜術師',skill:'frost',passive:'共鳴傷害 +1',mark:'霜'},
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
-  {name:'機巧師',skill:'pull',passive:'拆解家具多得 1 個零件',mark:'機'},
+  {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
 ];
 export const ART={
   ...suitArts,

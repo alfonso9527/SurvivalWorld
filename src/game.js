@@ -70,6 +70,9 @@ function moveItem(s, emit) {
 export function canDoor(s) {
   return inside(s.hero) || s.hero.x<=GATE+44;
 }
+export function gateBlocked(s) {
+  return s.floor.open && [s.hero,...s.floor.enemies].some(o=>near(o,{x:GATE},11.99));
+}
 function toggleDoor(s,emit,random) {
   const f=s.floor;
   if(!canDoor(s)) return emit('note','回到電梯旁才能操作');
@@ -78,7 +81,7 @@ function toggleDoor(s,emit,random) {
     s.elevator.door=100;
     emit('place','修復完成');
   }
-  if(f.open && [s.hero,...f.enemies].some(o=>near(o,{x:GATE},11.99))) {
+  if(gateBlocked(s)) {
     return emit('note','門口有阻擋，先離開門縫');
   }
   f.open=!f.open;
@@ -115,7 +118,7 @@ function depart(s,emit) {
   if(reason) return emit('note',reason);
   bank(s,emit);
   s.travel=1.25;
-  emit('leave');
+  emit('leave',s.hero.career.stage==='haul'?'尚未交貨 · 下一層繼續首趟搬運':'');
 }
 function arrive(s, random, emit) {
   const f=s.floor;

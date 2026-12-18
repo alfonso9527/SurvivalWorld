@@ -16,9 +16,9 @@ import { talentPages, talentPage, talentPreview, talentCards } from './talent-ui
 import { VERSION, GOODS, GATE, level } from './data.js';
 import { inside } from './physics.js';
 import { EVENTS, DISTRICTS } from './regions.js';
-import { frontier, recall, recallReason } from './expedition.js';
+import { frontier, recall, recallReason, exitWarning } from './expedition.js';
 import {
-  MATERIALS, RESOURCES, RECIPES, DYES, EQUIP, needed, transfer, craft, quote, pack, unpack, salvage,
+  MATERIALS, RESOURCES, RECIPES, DYES, EQUIP, needed, transfer, craft, quote, pack, unpack, salvage, workshopMade,
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
@@ -55,7 +55,7 @@ function carrying(s) {
   if(!item) return '';
   return sectionTitle('搬運中　·　'+GOODS[item.type].name)+(inside(s.hero)?action('tab-build','拖曳擺放'):'')+
     '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
-    intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。');
+    intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));
 }
 function elevator(s) {
   const h=s.home,c=s.elevator,p=s.hero;
@@ -122,8 +122,9 @@ function chart(s) {
   const pos=f.room>=0?f.rooms[f.room].center:p.x;
   const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
   const time=collapseRemaining(f),away=Math.round(Math.max(0,p.x-GATE)/10);
-  const next=f.events[f.ev];
+  const next=f.events[f.ev],warning=exitWarning(s);
   return row('目前位置　·　'+label,'距電梯 '+away+' m')+
+    (warning?row('撤離',warning):'')+
     meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
     (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
     (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
@@ -133,7 +134,7 @@ function chart(s) {
       const closed=frontier(f)<r.center;
       const name=i===0?level(f.n).name:DISTRICTS[r.kind].name;
       const hidden=r.secret && f.blocks.some(b=>b.x===r.center && b.hp);
-      const mark=hidden?'封鎖中':f.room===i?'所在位置':closed?'已崩塌':r.visited?'已探索':r.stair;
+      const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+DISTRICTS[r.kind].color+'"></i><span>'+unit(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
     }).join('') || intro('保留舊進度中，下一層啟用擴大地圖。'))+
     intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。');
@@ -141,7 +142,11 @@ function chart(s) {
 function directions(s) {
   const f=s.floor;
   if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
-    intro('開門找一件家具，搬回電梯放下或收納，等最低停留結束，關門換樓後就能抽職業。走近地上的物資會自動拾取。')+
+    intro('看金色箭頭找家具，按亮起的操作鍵或點頭頂提示。只撿物資或拆解家具不算交貨。')+
+    row('① 開門　② 搬起','靠近門外家具底部')+
+    row('③ 搬回電梯交貨','放下、收納或自由建造')+
+    row('④ 關門　⑤ 換樓','留在艙內等候，選單會暫停計時')+
+    intro('抵達下一層再抽職業。沒有交貨也能換樓，首趟任務會延續。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('開關門、修門、互動','E')+
     (firstTalentArt(s.hero)?row('天賦技能 · '+ART[firstTalentArt(s.hero)].name,'K'):'')+
     row('在地面搬起或放下','F')+row('背包收納、電梯、自由建造','B　T　N')+

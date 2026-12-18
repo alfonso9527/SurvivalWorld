@@ -3,10 +3,11 @@ import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
 import { bottom } from './building.js';
 import { landscape, extension, landmark, companion } from '../assets/world.js';
+import { passageClosed } from './expedition.js';
 import { area } from './regions.js';
 import { pulseRange } from './workshop.js';
 import { BASE, GATE, LENGTH, GOODS } from './data.js';
-import { furniture } from './physics.js';
+import { furniture, bound } from './physics.js';
 import { makeMotion } from './motion.js';
 import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
@@ -43,7 +44,7 @@ export function makeView(canvas) {
   }
   function sync(s) { motion.sync(s,canvas.width); }
   function advance(s) { motion.advance(s,canvas.width); }
-  function draw(s,t,dt,alpha=1) {
+  function draw(s,t,dt,alpha=1,target=null) {
     const f=s.floor, w=canvas.width;
     if(theme!==f.theme) {
       theme=f.theme;
@@ -75,7 +76,7 @@ export function makeView(canvas) {
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
-    for(const o of a.sites) if(visible(o) && !a.blocks.some(b=>b.secret && b.x===o.x && b.hp)) landmark(c,f,s.home,o,t);
+    for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !a.blocks.some(b=>b.secret && b.x===o.x && b.hp)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
     function shadow(x,w) {
@@ -86,6 +87,19 @@ export function makeView(canvas) {
       if(y===BASE) shadow(o.x,GOODS[o.type].w*.65);
       else rect(c,o.x-GOODS[o.type].w/2,y,GOODS[o.type].w,2,'#b6935d');
       prop(c,o.type,o.x,y);
+    }
+    if(target) {
+      // 窄螢幕上目標可能在鏡頭外，先在邊緣指路，進入視野再指向家具。
+      const marker=bound(target.x,cam+18,cam+w-18);
+      const top=bottom(target)-GOODS[target.type].h-18+Math.round(2*Math.sin(t*4));
+      c.save();c.translate(marker,top);
+      if(marker!==target.x) c.rotate(Math.sign(marker-target.x)*Math.PI/2);
+      glow(c,0,5,18,'#ffbf4799');
+      for(let i=0;i<7;i++) {
+        rect(c,-8+i,i,17-2*i,3,'#392818');
+        rect(c,-6+i,i,13-2*i,1,'#ffdf81');
+      }
+      c.restore();
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     for(const m of a.enemies) if(visible(m)) {
@@ -145,7 +159,7 @@ export function makeView(canvas) {
     }
     const border=edge(f);
     if(border<cam+w && collapsing(f)) {
-      const x=Math.max(GATE+1,border);
+      const x=border;
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }

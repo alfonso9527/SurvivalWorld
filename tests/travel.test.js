@@ -4,6 +4,8 @@ import { start, step, successor, edge } from '../src/game.js';
 import { floorState, STEP, GATE, LENGTH, monster } from '../src/data.js';
 import { stayReady, stayRemaining } from '../src/elevator.js';
 import { collapseRemaining, collapsing, TRIAL_STAY } from '../src/world.js';
+import { passageClosed, exitWarning, portal, interact } from '../src/expedition.js';
+import { CABIN_RIGHT } from '../src/physics.js';
 import { storage } from '../src/save.js';
 import { prepareRecreation } from '../src/routes.js';
 import { canJoin } from '../src/talent-events.js';
@@ -132,4 +134,48 @@ test('損壞的新計時、世界政策及物件重複歸屬不覆寫原檔',()=
     const raw=JSON.stringify({version:11,state:s}),{open,files}=db(raw),file=open();
     assert.equal(file.read(),null);assert.ok(!file.write(start(rng)));assert.equal(files.get(key),raw);
   }
+});
+
+test('最低停留不能比已經過的世界時間長，異常舊內容保留，同步快照照常讀入',()=>{
+  const s=start(rng);run(s,{door:true});run(s,{},194);
+  reload(s);
+  s.floor.stay.elapsed=30;
+  const raw=JSON.stringify({version:11,state:s}),{open,files}=db(raw),file=open();
+  assert.equal(file.read(),null);assert.ok(!file.write(start(rng)));
+  assert.equal(files.get(key),raw);
+});
+test('崩塌紅線抵達門縫後停在艙內安全端，角色中心位於線上可生還，線外會死亡',()=>{
+  for(const x of [CABIN_RIGHT,200,211,212]) {
+    const s=quiet(start(rng)),f=s.floor;
+    run(s,{door:true});f.aperture=1;f.elapsed=295;f.stay.elapsed=30;s.hero.x=x;
+    assert.equal(edge(f),CABIN_RIGHT);
+    run(s);
+    assert.equal(!!s.dead,x>CABIN_RIGHT);
+    if(!s.dead) {run(s,{},305);assert.equal(s.floor.n,2);assert.equal(s.dead,false);}
+  }
+});
+test('內外兩段崩塌都依出口位置預警，消失後不再導向該出口，僅能用有效信標',()=>{
+  for(const index of [0,1]) {
+    const s=start(rng),f=s.floor;
+    run(s,{door:true});f.aperture=1;f.room=index;f.gifts.trial='active';
+    const x=f.rooms[index].center;
+    const left=index===0?45*x/LENGTH:45+100*(x-LENGTH)/(f.end-LENGTH);
+    s.hero.x=x-31;f.elapsed=f.limit-left-.5;
+    const site=portal(s);
+    assert.equal(site.type,'exit');
+    assert.ok(!passageClosed(f,site));
+    assert.match(exitWarning(s),/中央出口約 1 秒後封閉/);
+    f.elapsed+=.75;
+    assert.ok(edge(f)>s.hero.x && passageClosed(f,site));
+    assert.match(exitWarning(s),/出口已崩塌 · 無可用信標/);
+    const notes=[];
+    interact(s,site,(_,msg)=>notes.push(msg));
+    assert.equal(f.room,index);assert.deepEqual(notes,['通道已崩塌']);
+    s.elevator.items=[{type:'generator',x:55},{type:'beacon',x:121}];
+    assert.match(exitWarning(s),/從背包使用回程信標/);
+    f.recalled=true;assert.match(exitWarning(s),/無可用信標/);
+    f.recalled=false;f.open=false;assert.match(exitWarning(s),/無可用信標/);
+  }
+  const s=start(rng);s.floor=floorState(3,rng);s.floor.room=0;s.floor.started=true;
+  assert.equal(exitWarning(s),'');
 });
