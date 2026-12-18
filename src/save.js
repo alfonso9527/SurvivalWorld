@@ -149,11 +149,13 @@ function expandDoll(p) {
   return true;
 }
 export function storage(getStore,notify) {
-  let old=null,blocked=false,backup=false;
+  let old=null,blocked=false,backup=false,observed=false,retired=false;
   function stop(message) { blocked=true;notify(message);return false; }
   function read() {
+    if(retired) return null;
     try {
       old=getStore().getItem(KEY);
+      observed=true;
       if(old===null) return null;
       const data=JSON.parse(old);
       if([1,2,3,4].includes(data.version) && basic(data.state)) {
@@ -212,8 +214,64 @@ export function storage(getStore,notify) {
       backup=false;
       store.setItem(KEY,next);
       old=next;
+      observed=true;
       return true;
     } catch { return stop('無法寫入存檔。本次僅暫存。'); }
   }
-  return {read,write};
+  // 原分頁仍可能收到離開、失焦或自動存檔事件。清除後永久停用這個存檔實例。
+  function retire() {
+    retired=blocked=true;
+    old=null;
+    backup=false;
+  }
+  function removedElsewhere(event) {
+    if(retired || event.key!==KEY || event.newValue!==null) return false;
+    try {
+      if(event.storageArea!==getStore()) return false;
+    } catch {return false;}
+    retire();
+    return true;
+  }
+  function clearAccount() {
+    if(retired || !observed) return {ok:false,message:'無法核對本機存檔，請重新載入後再試。'};
+    const conflict='進度已在其他分頁變更，請重新載入後確認。';
+    let store;
+    const copies=new Map(),removed=[];
+    let mainRemoved=false;
+    // 只處理本作實際使用的升級備份。先讀齊再刪，保留主檔到最後一步。
+    try {
+      store=getStore();
+      if(store.getItem(KEY)!==old) return {ok:false,message:conflict};
+      for(let v=1;v<SAVE_VERSION;v++) {
+        const key=backupKey(v),raw=store.getItem(key);
+        if(raw!==null) copies.set(key,raw);
+      }
+      for(const [key,raw] of copies) {
+        if(store.getItem(key)!==raw || store.getItem(KEY)!==old) throw Error(conflict);
+        store.removeItem(key);
+        removed.push(key);
+        if(store.getItem(key)!==null) throw Error('備份未移除');
+      }
+      if(store.getItem(KEY)!==old) throw Error(conflict);
+      store.removeItem(KEY);
+      mainRemoved=true;
+      if(store.getItem(KEY)!==null) throw Error('主檔未移除');
+    } catch {
+      // 瀏覽器儲存不支援多鍵交易。失敗時只補回缺少的備份，不覆蓋其他分頁的新資料。
+      try {
+        if(removed.length) {
+          const current=store.getItem(KEY);
+          if(current===old || (!mainRemoved && current!==null)) {
+            for(const key of removed) if(store.getItem(key)===null) store.setItem(key,copies.get(key));
+          }
+        }
+      } catch {
+        return {ok:false,message:'清除中斷，部分備份可能未還原。請檢查瀏覽器儲存權限並重新載入。'};
+      }
+      return {ok:false,message:'無法確認清除完成。請關閉其他遊戲分頁，檢查儲存權限並重新載入。'};
+    }
+    retire();
+    return {ok:true};
+  }
+  return {read,write,clearAccount,removedElsewhere,get retired(){return retired;}};
 }

@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-18 | v0.10.3 | 接續 [d3605e3](https://github.com/alfonso9527/SurvivalWorld/commit/d3605e389317974eaca48d80a1f77bf66e1cdad1)。新增清除本機帳號的確認畫面、指定存檔和備份移除、其他分頁停寫與重新開始。保留重新創角的家產繼承規則。 | 153 項測試、70 個檔案語法檢查、單檔建置、512 份隔離快照及五種 WebKitGTK 視窗通過。實機觸控未測。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.10.2 | 接續 [201a7a1](https://github.com/alfonso9527/SurvivalWorld/commit/201a7a13c50a768d77a37a8a777a58694fd15679)。首趟交貨後換樓自選五種職業之一，確認前可比較與改選。天賦抽取、技能效果、分支及已就職角色維持原狀，沿用第 11 版快照。 | 145 項測試、68 個檔案語法檢查、單檔建置、512 份隔離快照及四種 WebKitGTK 視窗通過。實機觸控未測。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.10.1 | 接續 [fcf14d5](https://github.com/alfonso9527/SurvivalWorld/commit/fcf14d5fed91831c87b1e6da444ce20ec145b891)。新增首趟五步引導，修正家產遺失、工坊拆解循環、崩塌紅線、失效出口提示和計時驗證。沿用第 11 版快照。 | 143 項測試、67 個檔案語法檢查、單檔建置、兩版合計 512 份隔離快照及三種 WebKitGTK 視窗通過。實機觸控未測。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |
 | 2026-12-18 | v0.10.0 | 補記 [穿越改版](https://github.com/alfonso9527/SurvivalWorld/compare/ca51585f2a3ff48acfc4c8f9f97f10566166ba76...fcf14d5fed91831c87b1e6da444ce20ec145b891)。最低停留、獨立世界崩塌及自動撤離，電梯與家園資料分離，第 11 版存檔。 | 審查時通過 133 項測試、單檔建置及 256 份舊檔遷移。[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions) |

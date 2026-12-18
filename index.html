@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.10.2</title>
+  <title>SurvivalWorld · 電梯求生 v0.10.3</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -74,13 +74,42 @@
     </div>
     <dialog id="modal">
       <small id="edition"></small>
-      <h1 id="heading"></h1>
+      <div class="menuHeading">
+        <h1 id="heading"></h1>
+        <button type="button" id="clearAccount" aria-haspopup="dialog" hidden>清除帳號</button>
+      </div>
       <div id="tabs"></div>
       <div id="feedback" role="status"></div>
       <div id="content"></div>
       <footer><button id="secondary"></button><button id="confirm"></button></footer>
     </dialog>
   </main>
+  <dialog id="accountDialog" aria-labelledby="accountTitle" aria-describedby="accountScope">
+    <h2 id="accountTitle">清除本機帳號？</h2>
+    <div class="accountBody">
+      <p id="accountScope">只會清除此瀏覽器中這份《電梯求生》存檔，以下資料都會永久刪除。</p>
+      <div class="accountLoss">
+        <strong id="accountTarget"></strong>
+        <ul>
+          <li>角色、天賦、職業、裝備與樓層進度</li>
+          <li>電梯、家園、永久倉庫、家具與夥伴</li>
+          <li>時裝衣櫃、剩餘試玩券及舊版存檔備份</li>
+        </ul>
+      </div>
+      <p>想保留家園？請取消，進入角色頁選「重新創角」。</p>
+      <label class="accountCheck"><input id="acceptLoss" type="checkbox" autocomplete="off">我了解清除後無法復原</label>
+      <p id="accountError" role="alert" hidden></p>
+    </div>
+    <footer>
+      <button type="button" id="cancelClear" autofocus>取消，保留帳號</button>
+      <button type="button" id="confirmClear" disabled>永久清除帳號</button>
+    </footer>
+  </dialog>
+  <dialog id="accountDone" aria-labelledby="clearedTitle">
+    <h2 id="clearedTitle">本機帳號已清除</h2>
+    <p id="clearedNote">重新開始時，你會從第 1 層建立新角色。</p>
+    <footer><button type="button" id="restartGame">重新開始</button></footer>
+  </dialog>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

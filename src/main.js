@@ -14,6 +14,7 @@ import { STEP } from './data.js';
 import { start, step, successor } from './game.js';
 import { makeView } from './view.js';
 import { storage } from './save.js';
+import { setupAccount } from './account-ui.js';
 import { input, audio } from './controls.js';
 import { panel, menuCommand } from './menus.js';
 import { firstTripGuide } from './guide.js';
@@ -28,6 +29,7 @@ const save=storage(()=>localStorage,msg=>{
 });
 const state=save.read() || start(Math.random,true);
 const modal=el('modal');
+setupAccount(state,save);
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,()=>!page && !state.dead,sound);
 function persist() { save.write(state);dirty=false; }
@@ -50,13 +52,17 @@ function display(name,message='',review=null) {
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist);
-    el('confirm').focus({preventScroll:true});
+    // 尚未選職業或分支時，先聚焦可選項目，避免 Enter 開啟清除帳號。
+    const focus=page==='arrival' && el('confirm').disabled?
+      el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');
+    focus?.focus({preventScroll:true});
   } else {
     view.sync(state);
     modal.close(); el('screen').focus();
   }
 }
 function toggleMenu(name) {
+  if(save.retired || el('accountDialog').open) return;
   if((page==='recreate' || page==='attributes') && name==='pause') return display('character');
   if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
 }
@@ -176,6 +182,7 @@ el('hint').onclick=()=>{
 };
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {
+  if(save.retired) return;
   controls.clear();persist();
   if(!page && state.floor.started) display('pause');
 }
@@ -190,6 +197,7 @@ function emit(kind,message,x,y) {
 }
 let lastSave=0;
 function frame(now) {
+  if(save.retired) return;
   const dt=Math.min((now-prev)/1000,.1);prev=now;
   if(!page) {
     time+=dt;tick+=dt;

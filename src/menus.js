@@ -166,6 +166,7 @@ export function panel(s,page,message='',plan=null) {
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
   const visibleTabs=firstTrip(p)?['inventory','home','character','talents','map']:Object.keys(tabs);
   byId('modal').dataset.page=page;
+  byId('clearAccount').hidden=!['pause','character','arrival','dead'].includes(page);
   byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
   const recreate=page==='recreate';
   byId('tabs').hidden=draft || death || page==='pause' || page==='review' || recreate || page==='fashion' || page==='gear' || page==='attributes';
