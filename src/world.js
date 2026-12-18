@@ -1,16 +1,15 @@
-// 試玩世界設定：停留時間與崩塌條件均非正式平衡數值。
-// 世界 ID 與入口主題分離；目的地策略可替換為隨機、連續區域或指定重訪。
+import { worldProfiles, drawDestination, nextStop, worldById } from './destinations.js';
+// 停留時間與崩塌條件均非正式平衡數值。
 export const TRIAL_STAY=30;
-export const worldProfiles=[
-  {id:'market',theme:0,limit:300,outer:100,inner:45},
-  {id:'warehouse',theme:1,limit:360,outer:120,inner:60},
-  {id:'twilight',theme:2,limit:null,outer:0,inner:0},
-];
-export function selectWorld(n,context={},policy=(number)=>worldProfiles[(number-1)%worldProfiles.length]) {
-  return policy(n,context);
+export function selectWorld(n,context={},policy) {
+  if(policy) return policy(n,context);
+  const {destination,previousWorld}=context;
+  if(destination) return {...worldById(destination.id),visit:destination.visit,region:destination.region};
+  const profile=n===1?worldProfiles[0]:drawDestination(context);
+  return {...profile,...nextStop(previousWorld,profile)};
 }
 export function configureWorld(f,profile) {
-  f.world={id:profile.id,collapse:{kind:profile.limit===null?'none':'timed',outer:profile.outer,inner:profile.inner}};
+  f.world={id:profile.id,visit:profile.visit??1,region:profile.region??1,collapse:{kind:profile.limit===null?'none':'timed',outer:profile.outer,inner:profile.inner}};
   f.limit=profile.limit;
   f.stay={required:profile.stay??TRIAL_STAY,elapsed:0};
   return f;

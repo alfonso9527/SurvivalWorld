@@ -52,7 +52,7 @@ test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job-1'));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,11);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,12);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.elevator.items,s.elevator.items);assert.deepEqual(widths(after.elevator),[3]);

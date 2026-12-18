@@ -13,7 +13,8 @@ import { routeAction } from './routes.js';
 import { JOBS, ART, known } from './careers.js';
 import { widths, carryDestination } from './building.js';
 import { talentPages, talentPage, talentPreview, talentCards } from './talent-ui.js';
-import { VERSION, GOODS, GATE, level } from './data.js';
+import { worldById, worldName, regionName, stopName } from './destinations.js';
+import { VERSION, GOODS, GATE } from './data.js';
 import { inside } from './physics.js';
 import { EVENTS, DISTRICTS } from './regions.js';
 import { frontier, recall, recallReason, exitWarning } from './expedition.js';
@@ -123,7 +124,9 @@ function chart(s) {
   const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
   const time=collapseRemaining(f),away=Math.round(Math.max(0,p.x-GATE)/10);
   const next=f.events[f.ev],warning=exitWarning(s);
-  return row('目前位置　·　'+label,'距電梯 '+away+' m')+
+  return row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
+    row('世界規則',worldById(f.world.id).rule)+
+    row('目前位置　·　'+label,'距電梯 '+away+' m')+
     (warning?row('撤離',warning):'')+
     meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
     (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
@@ -132,7 +135,7 @@ function chart(s) {
     transport(s)+sectionTitle('主街與支線　·　已進入 '+f.rooms.filter(r=>r.visited).length+' / '+f.rooms.length)+
     (f.rooms.map((r,i)=>{
       const closed=frontier(f)<r.center;
-      const name=i===0?level(f.n).name:DISTRICTS[r.kind].name;
+      const name=i===0?worldName(f.world):DISTRICTS[r.kind].name;
       const hidden=r.secret && f.blocks.some(b=>b.x===r.center && b.hp);
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+DISTRICTS[r.kind].color+'"></i><span>'+unit(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
@@ -146,15 +149,16 @@ function directions(s) {
     row('① 開門　② 搬起','靠近門外家具底部')+
     row('③ 搬回電梯交貨','放下、收納或自由建造')+
     row('④ 關門　⑤ 換樓','留在艙內等候，選單會暫停計時')+
-    intro('抵達下一層再自選職業。沒有交貨也能換樓，首趟任務會延續。')+
+    intro('交貨後抵達下一層再自選職業。空手換樓會延續首趟任務。下一站隨機，也可能進入同一世界的新區域。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('開關門、修門、互動','E')+
     (firstTalentArt(s.hero)?row('天賦技能 · '+ART[firstTalentArt(s.hero)].name,'K'):'')+
     row('在地面搬起或放下','F')+row('背包收納、電梯、自由建造','B　T　N')+
     row('普攻、補血、關門後換樓','J　Q　R')+row('角色、天賦、地圖','C　P　G')+
     intro('可直接點角色上方的提示。搬運中不能攻擊。已進入電梯的怪物也會跟著換樓。');
-  return intro(level(f.n).tip+' 最低停留結束、回電梯關門後才可換樓。崩塌時間由世界決定。')+
+  return intro(worldById(f.world.id).tip+' 最低停留結束、回電梯關門後才可換樓。崩塌時間由世界決定。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能替換、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
+    intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
     row('關門後換樓','電梯內 R')+row('背包、電梯、地圖','B　T　G')+
     row('角色、天賦、音效、暫停','C　P　M　Esc')+
     intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回電梯自動入庫。電梯和倉庫永久保留，陣亡會失去角色與隨身物資。');
@@ -175,7 +179,7 @@ export function panel(s,page,message='',plan=null) {
   byId('content').innerHTML=gift?talentPage(s,page,escapeText):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
     page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='fashion' || page==='gear'?'':
-    death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+level(s.deathFloor??f.n).name)+row('擊倒',p.kills)+
+    death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+
     sectionTitle('保留倉庫　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
     page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',s.elevator.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+

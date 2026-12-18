@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor, edge } from '../src/game.js';
 import { floorState, STEP, GATE, LENGTH, monster } from '../src/data.js';
+import { worldById } from '../src/destinations.js';
 import { stayReady, stayRemaining } from '../src/elevator.js';
 import { collapseRemaining, collapsing, TRIAL_STAY } from '../src/world.js';
 import { passageClosed, exitWarning, portal, interact } from '../src/expedition.js';
@@ -61,7 +62,7 @@ test('關門、重新開門、讀檔與換角均延續最低停留；到期不�
 });
 test('各世界崩塌規則與速度不同，永不崩塌世界可長期探索、報名試煉及離開',()=>{
   const s=quiet(employed(start(rng)));
-  const a=floorState(1,rng),b=floorState(2,rng),c=floorState(3,rng);
+  const a=floorState(1,rng),b=floorState(2,rng,{},()=>worldById('warehouse')),c=floorState(3,rng,{},()=>worldById('twilight'));
   assert.notEqual(a.world.id,b.world.id);
   assert.notEqual(a.limit,b.limit);
   assert.notEqual(a.world.collapse.inner,b.world.collapse.inner);
@@ -176,6 +177,6 @@ test('內外兩段崩塌都依出口位置預警，消失後不再導向該出�
     f.recalled=true;assert.match(exitWarning(s),/無可用信標/);
     f.recalled=false;f.open=false;assert.match(exitWarning(s),/無可用信標/);
   }
-  const s=start(rng);s.floor=floorState(3,rng);s.floor.room=0;s.floor.started=true;
+  const s=start(rng);s.floor=floorState(3,rng,{},()=>worldById('twilight'));s.floor.room=0;s.floor.started=true;
   assert.equal(exitWarning(s),'');
 });

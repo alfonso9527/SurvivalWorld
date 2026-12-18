@@ -28,9 +28,10 @@ button.panel:hover,footer button:hover{border-color:#a7dbc8;background:#1d3345}
 .pockets span{padding:.23rem .68rem .23rem .48rem;color:#e0eaf4;background:#091626df;border:1px solid #334856;border-radius:4px;font:bold .92rem monospace;gap:.48rem}
 .pockets svg{width:1.13rem}
 .floor{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
-.location{padding:.5rem 1.2rem;letter-spacing:.1rem;gap:.85rem}
+.location{padding:.5rem .8rem;letter-spacing:.1rem;justify-content:center;gap:.6rem}
 #number{font:900 1.3rem monospace;letter-spacing:.04rem;color:var(--gold);border-right:1px solid #465568;padding-right:.8rem}
 #place{font-size:1.12rem}
+#region{font-size:.85rem;color:var(--mint);letter-spacing:0}
 #clock{color:var(--mint);font-variant-numeric:tabular-nums;text-shadow:0 2px 3px black;letter-spacing:.06rem;font-size:.88rem;background:#091626db;margin:.4rem auto;width:max-content;padding:.27rem .68rem;border-radius:4px}
 #clock{display:grid;gap:.15rem;max-width:100%}
 #worldClock{font-size:.9em;color:#d3e1e9}

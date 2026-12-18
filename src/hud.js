@@ -8,7 +8,8 @@ import { portal, siteName, frontier, passageClosed, exitWarning, recallReason } 
 import { capacity, stored, RESOURCES } from './workshop.js';
 import { GENES, heldLabel } from './talent-data.js';
 import { hazardPlan } from './talent-events.js';
-import { BASE, GOODS, level, GATE } from './data.js';
+import { worldById } from './destinations.js';
+import { BASE, GOODS, GATE } from './data.js';
 import { inside, near } from './physics.js';
 import { canDoor, gateBlocked, nearestItem } from './game.js';
 import { avatar } from '../assets/actors.js';
@@ -109,12 +110,14 @@ export function hud() {
     put('life',p.hp+' / '+p.max);
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
-    put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':level(f.n).name));
+    const profile=worldById(f.world.id);
+    put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
+    put('region',f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'崩塌未起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=!departureReason(s,f.room===-1 && inside(p));
     put('stayClock',s.travel?'電梯運行中':ready?'可主動換樓':stayLabel(f));
-    put('worldClock',world+' · '+(f.float?'靈潮':level(f.n).rule));
+    put('worldClock',world+' · '+(f.float?'靈潮':profile.rule));
     el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
     const objective=el('objective');

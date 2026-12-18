@@ -229,7 +229,7 @@ test('第 4 版封存舊點數，保留已學技能、裝備欄、冷卻、備�
   assert.deepEqual(q.career.slots,[...p.career.slots,null,null,null]);assert.deepEqual(q.career.timers,p.career.timers);
   assert.equal(attackPower(q),1);assert.equal(speedOf(q),182);assert.equal(pulsePower(q),3);
   assert.equal(map.get(key),raw);db.write(restored);
-  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,11);
+  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,12);
   assert.deepEqual(db.read(),restored);assert.deepEqual(warnings,[]);
   assert.ok(routeAction(restored,'equip-0-ward'));assert.ok(routeAction(restored,'equip-0-heal'));
   q.career.timers.heal=0;q.hp=15;

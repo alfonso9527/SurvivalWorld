@@ -1,3 +1,4 @@
+import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
@@ -18,7 +19,7 @@ import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
   const motion=makeMotion();
-  let sky, street, theme, floor, shake=0, particles=[];
+  let sky, street, streetWorld, floor, shake=0, particles=[];
   const scenes=new Map();
   const r=seed(432);
   const rain=Array.from({length:290},()=>[r()*1200,r()*320,1+r()*4]);
@@ -46,10 +47,10 @@ export function makeView(canvas) {
   function advance(s) { motion.advance(s,canvas.width); }
   function draw(s,t,dt,alpha=1,target=null) {
     const f=s.floor, w=canvas.width;
-    if(theme!==f.theme) {
-      theme=f.theme;
-      street=district(theme);
-      sky=skyline(theme);
+    if(streetWorld!==f.world) {
+      streetWorld=f.world;
+      street=district(f.theme,worldById(f.world.id),f.world.region);
+      sky=skyline(f.theme);
     }
     const a=area(f);
     if(a!==floor) {floor=a;particles=[];scenes.clear();shake=0;}

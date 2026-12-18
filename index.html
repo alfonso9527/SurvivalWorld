@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.10.3</title>
+  <title>SurvivalWorld · 電梯求生 v0.11.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=3dcb96e72936">
+  <link rel="stylesheet" href="style.css?v=42a55e7f36d9">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -32,7 +32,7 @@
         </div>
       </div>
       <div class="floor">
-        <div class="panel location"><span id="number"></span><strong id="place"></strong></div>
+        <div class="panel location"><span id="number"></span><strong id="place"></strong><span id="region"></span></div>
         <div id="clock"><span id="stayClock"></span><span id="worldClock"></span></div>
         <button id="route" data-menu="map" aria-label="查看地圖與位置"><i id="limit"></i><b id="track"></b></button>
       </div>
@@ -114,7 +114,7 @@
   "imports": {
     "./assets/accessories.js": "./assets/accessories.js?v=e68f43da7b46",
     "./assets/actors.js": "./assets/actors.js?v=9e5fdd7755ec",
-    "./assets/city.js": "./assets/city.js?v=c7cee8d48080",
+    "./assets/city.js": "./assets/city.js?v=cc633634daab",
     "./assets/doll.js": "./assets/doll.js?v=bdb4413ea510",
     "./assets/fashion.js": "./assets/fashion.js?v=c4be5c03f1ef",
     "./assets/gear-icons.js": "./assets/gear-icons.js?v=49f9fd905fb3",
@@ -130,7 +130,8 @@
     "./src/building.js": "./src/building.js?v=ec9aff9a7476",
     "./src/careers.js": "./src/careers.js?v=6e90b2967959",
     "./src/controls.js": "./src/controls.js?v=11aa6967565a",
-    "./src/data.js": "./src/data.js?v=659fd005953b",
+    "./src/data.js": "./src/data.js?v=b32e4dc4ff19",
+    "./src/destinations.js": "./src/destinations.js?v=22ef2b9bbe62",
     "./src/editor.js": "./src/editor.js?v=b31d876f8a18",
     "./src/elevator.js": "./src/elevator.js?v=c8c567d5ce39",
     "./src/equipment-ui.js": "./src/equipment-ui.js?v=60fff565d738",
@@ -140,18 +141,18 @@
     "./src/fashion-power.js": "./src/fashion-power.js?v=317736ef6fa7",
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=b0a070244192",
     "./src/fashion.js": "./src/fashion.js?v=74b313a81f5b",
-    "./src/game.js": "./src/game.js?v=5a089cb3e67e",
+    "./src/game.js": "./src/game.js?v=213dd8040b6f",
     "./src/guide.js": "./src/guide.js?v=e08f83fc6068",
-    "./src/hud.js": "./src/hud.js?v=f4740eb26a2c",
+    "./src/hud.js": "./src/hud.js?v=3c3aa37b15be",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
-    "./src/menus.js": "./src/menus.js?v=9fb3887f4f22",
+    "./src/menus.js": "./src/menus.js?v=9ec816dd0f2a",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
     "./src/physics.js": "./src/physics.js?v=d89967acc8b7",
     "./src/progression.js": "./src/progression.js?v=bcc1c1855bf8",
     "./src/regions.js": "./src/regions.js?v=b440ad2d4d5c",
     "./src/role-ui.js": "./src/role-ui.js?v=04f83f4a52f2",
     "./src/routes.js": "./src/routes.js?v=05af418da238",
-    "./src/save.js": "./src/save.js?v=57f3c7414aa3",
+    "./src/save.js": "./src/save.js?v=0ad14e07ba09",
     "./src/skill-bar.js": "./src/skill-bar.js?v=7af11467d4d7",
     "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",
     "./src/talent-data.js": "./src/talent-data.js?v=0bfc5dfc5ecc",
@@ -159,9 +160,9 @@
     "./src/talent-state.js": "./src/talent-state.js?v=42b43fa2c7e2",
     "./src/talent-ui.js": "./src/talent-ui.js?v=475c72ae8510",
     "./src/talents.js": "./src/talents.js?v=da1ba357d568",
-    "./src/view.js": "./src/view.js?v=890c98b1e025",
+    "./src/view.js": "./src/view.js?v=bcc780d75692",
     "./src/workshop.js": "./src/workshop.js?v=868ca369a57c",
-    "./src/world.js": "./src/world.js?v=4032816b033b"
+    "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
   <script type="module" src="src/main.js?v=368fa849504f"></script>

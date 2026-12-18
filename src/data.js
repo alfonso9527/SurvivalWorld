@@ -4,7 +4,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.10.3';
+export const VERSION = '0.11.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -29,12 +29,6 @@ export function newHero(id,random=Math.random,interactive=false) {
   return p;
 }
 
-export const LEVELS = [
-  { name:'廢棄超市', rule:'追獵', tip:'首次開門後起算最低停留，怪物會跟進電梯。' },
-  { name:'冷鏈倉庫', rule:'破門', tip:'紅晶巨獸能撞壞關閉的門。擊退牠，再修門。' },
-  { name:'暮光賣場', rule:'低重力', tip:'跳躍高度提升，巨獸仍可破門。' },
-];
-export function level(n) { return LEVELS[(n-1)%LEVELS.length]; }
 export function monster(x, big = false) {
   const hp = big ? 8 : 3;
   return { x, y:BASE, vy:0, vx:0, dir:-1, hp, max:hp, big, hurt:0, wind:0,
@@ -42,9 +36,11 @@ export function monster(x, big = false) {
 }
 export function drop(x,y,type) { return { x, y, type }; }
 export function floorState(n, random=Math.random, context={}, policy) {
-  const profile=selectWorld(n,context,policy);
+  const profile=selectWorld(n,{...context,random},policy);
   const theme=profile.theme;
-  const offset = n === 1 ? 0 : Math.floor(random()*53);
+  // 連續區域使用不同的貨架及平台位置，首層木箱與教學路線不變。
+  const region=profile.region??1;
+  const offset=n===1?0:(region-1)*17+Math.floor(random()*(region===3?19:17));
   const objects = [
     ['box',352], [theme === 1 ? 'shelf' : 'fridge',550+offset],
     [theme === 1 ? 'fridge' : 'shelf',940+offset], ['box',1150], ['shelf',1490],
@@ -69,6 +65,12 @@ export function floorState(n, random=Math.random, context={}, policy) {
   if(theme===2) {
     ledges[0].h=112; ledges[1].h=111; ledges[2].h=147;
     ledges[3].h=133; blocks[0].x+=22;
+  }
+  if(region>1) {
+    const shift=region===2?32:-32;
+    ledges[1].x+=shift;
+    ledges[2].x-=shift;
+    ledges[3].x+=shift;
   }
   for(const [i,j,dx] of [[1,0,0],[2,1,-25],[3,2,12],[5,3,-36],[6,3,34]]) {
     loot[i].x=ledges[j].x+dx;

@@ -1,3 +1,4 @@
+import { migrateJourney, validJourney } from './destinations.js';
 import { CABIN_FIELDS, migrateElevator } from './elevator.js';
 import { migrateWorld, validWorld } from './world.js';
 import { validAttributes, legacyAttributes } from './attributes.js';
@@ -15,7 +16,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=11;
+const SAVE_VERSION=12;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -117,7 +118,7 @@ function valid(s,version=SAVE_VERSION) {
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  return (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
+  return (version<12 || validJourney(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
       (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && s.deathFloor+1===f.n) &&
       s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
@@ -171,8 +172,8 @@ export function storage(getStore,notify) {
         return null;
       }
       if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
-        if(data.version<SAVE_VERSION) {
-          backup=data.version;
+        if(data.version<SAVE_VERSION) backup=data.version;
+        if(data.version<11) {
           const {hero,floor}=data.state;
           hero.attributes??=legacyAttributes(old);
           if(!Object.hasOwn(floor,'rich')) floor.rich=floor.started?false:null;
@@ -191,6 +192,9 @@ export function storage(getStore,notify) {
           else expandSlots(data.state.hero.career);
           migrateElevator(data.state);
           migrateWorld(floor,LENGTH);
+        }
+        if(data.version<12) {
+          migrateJourney(data.state);
           if(!valid(data.state)) {
             stop('舊存檔穿越資料異常，已保留原檔。');
             return null;

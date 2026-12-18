@@ -1,4 +1,4 @@
-import { BASE, GATE, LENGTH, LEVELS } from '../src/data.js';
+import { BASE, GATE, LENGTH } from '../src/data.js';
 import { rect, line, poly, glow, fade, textAt, seed, surface } from './paint.js';
 
 function cable(c,x,y,x2,y2,sag,color,width=1) {
@@ -73,7 +73,7 @@ function stock(c,x,y,w,r) {
   }
   for(const a of [x,x+w-3]) rect(c,a,y,3,54,'#244858');
 }
-function neon(c,x,y,theme) {
+function neon(c,x,y,theme,sign) {
   const col=['#ff5d72','#4cbdff','#f981cf'][theme];
   rect(c,x-78,y-19,156,39,'#0a1121');
   rect(c,x-76,y-18,152,35,'#405360');
@@ -84,7 +84,7 @@ function neon(c,x,y,theme) {
   c.strokeStyle=col;c.lineWidth=1;
   c.strokeRect(x-72.5,y-14.5,145,29);
   for(let k=0;k<2;k++) {
-    textAt(c,['暮光超市','冷鏈倉庫','暮光超市'][theme],x+13,y-1,21,k?'#ffddce':col);
+    textAt(c,sign,x+13,y-1,21,k?'#ffddce':col);
     const a=x-61;
     line(c,a,y-8,a+4,y-8,col,2);
     line(c,a+4,y-8,a+9,y+5,col,2);
@@ -97,7 +97,7 @@ function neon(c,x,y,theme) {
   glow(c,x,y,117,col+'59',.48);
   for(const i of [-1,1]) for(let j=0;j<3;j++) rect(c,x+i*(83+j*6)-2,y-2,4,3,col);
 }
-function storeFront(c,x,theme,r,index) {
+function storeFront(c,x,theme,r,index,sign) {
   const roof=119;
   const wall='#0c1a2b';
   rect(c,x,roof,366,146,wall);
@@ -155,7 +155,7 @@ function storeFront(c,x,theme,r,index) {
     rect(c,x+dx,113,6,151,wall);
     rect(c,x+dx+1,117,2,142,'#335964');
   }
-  if(index%2===0) neon(c,x+181,122,theme);
+  if(index%2===0) neon(c,x+181,122,theme,sign);
   else {
     rect(c,x+70,111,226,30,'#182634');
     textAt(c,index===1?'生 鮮 冷 藏   /   02':'補 給 倉 庫   /   04',x+183,126,14,'#85bcbd');
@@ -276,8 +276,8 @@ function street(c,r) {
   }
   fade(c,0,285,w,75,'#02091800','#030914');
 }
-export function district(theme) {
-  const c=surface(LENGTH+60,360),r=seed(131+theme);
+export function district(theme,profile,region) {
+  const c=surface(LENGTH+60,360),r=seed(131+theme+17*(region-1));
   for(let i=0;i<4;i++){
     const x=218+i*366;
     rect(c,x+49,96,45,18,'#192c40');
@@ -290,7 +290,7 @@ export function district(theme) {
     rect(c,x+94,36,3,2,'#ff674e');
     glow(c,x+95,37,8,'#ff485478');
     cable(c,x+296,80,x+460,39,28,'#091521',2);
-    storeFront(c,x,theme,r,i);
+    storeFront(c,x,theme,r,i,i===0?profile.name:profile.regions[region-1]);
   }
   street(c,r);
   lift(c,r);

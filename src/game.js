@@ -1,3 +1,4 @@
+import { planDestination, mapRandom, stopName } from './destinations.js';
 import { newElevator, advanceStay, departureReason } from './elevator.js';
 import { advanceWorld, collapsed } from './world.js';
 import { levelNotice } from './attributes.js';
@@ -113,17 +114,24 @@ function eat(s,emit) {
   p.hp+=gain;
   emit('bank','生命 +'+gain);
 }
-function depart(s,emit) {
+function depart(s,emit,random) {
   const reason=departureReason(s,s.floor.room===-1 && inside(s.hero));
   if(reason) return emit('note',reason);
   bank(s,emit);
+  s.destination=planDestination(s,random);
   s.travel=1.25;
   emit('leave',s.hero.career.stage==='haul'?'尚未交貨 · 下一層繼續首趟搬運':'');
+}
+function nextFloor(s,random) {
+  const destination=s.destination??planDestination(s,random,true);
+  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination});
+  delete s.destination;
+  return next;
 }
 function arrive(s, random, emit) {
   const f=s.floor;
   const intruders=f.enemies.filter(inside);
-  s.floor=floorState(f.n+1,random,{previousWorld:f.world,elevator:s.elevator,hero:s.hero});
+  s.floor=nextFloor(s,random);
   s.floor.enemies.push(...intruders);
   s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
@@ -132,7 +140,7 @@ function arrive(s, random, emit) {
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
   s.hero.swing=0;
-  emit('arrive',intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+' 樓');
+  emit('arrive',intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world));
 }
 function die(s, emit, cause) {
   if(s.dead) return;
@@ -148,7 +156,8 @@ function die(s, emit, cause) {
 export function successor(s,random=Math.random,interactive=false) {
   if(!s.dead) return;
   s.hero=newHero(s.hero.id+1,random,interactive);
-  if(!s.deathFloor) s.floor=floorState(s.floor.n+1,random,{previousWorld:s.floor.world,elevator:s.elevator,hero:s.hero});
+  if(!s.deathFloor) s.floor=nextFloor(s,random);
+  delete s.deathWorld;
   delete s.deathFloor;
   s.elevator.door=100;
   s.dead=false;
@@ -284,6 +293,8 @@ function evacuate(s,random,emit) {
   const p=s.hero;
   if(s.floor.room!==-1 || !inside(p)) {
     s.deathFloor=s.floor.n;
+    const {id,visit,region}=s.floor.world;
+    s.deathWorld={id,visit,region};
     die(s,emit,'世界完全崩塌，未能撤回電梯');
   } else {
     bank(s,emit);
@@ -324,7 +335,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(i.eat) eat(s,emit);
   if(i.next) {
-    depart(s,emit);
+    depart(s,emit,random);
     if(s.travel) return;
   }
   if(f.started) {
