@@ -16,6 +16,6 @@ export function jobScreen(s) {
 }
 export function employed(s) {
   if(s.hero.career.stage!=='job') jobScreen(s);
-  for(const cmd of ['job','route-2','start']) assert.ok(newArrival(s,cmd,()=>0));
+  for(const cmd of ['job-0','route-2','start']) assert.ok(newArrival(s,cmd));
   return s;
 }

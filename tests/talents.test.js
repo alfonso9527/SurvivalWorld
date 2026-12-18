@@ -25,7 +25,7 @@ function sample(ids=[0],ranks=[]) {
   });
   rankLife(p);
   p.career.stage='job';
-  for(const cmd of ['job','route-0','start']) assert.ok(newArrival(s,cmd,()=>0));
+  for(const cmd of ['job-0','route-0','start']) assert.ok(newArrival(s,cmd));
   return s;
 }
 function database(value) {

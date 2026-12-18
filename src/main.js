@@ -1,5 +1,6 @@
 import { adjustAttributes, commitAttributes, pointsLeft } from './attributes.js';
 import { attributeEditor } from './attribute-ui.js';
+import { JOBS } from './careers.js';
 import { setupEquipment } from './equipment-ui.js';
 import { EQUIP, saveGear } from './workshop.js';
 import { setupFashion } from './fashion-ui.js';
@@ -37,7 +38,7 @@ function display(name,message='',review=null) {
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(firstTrip(state.hero) && ['arts','routes','craft','trials','fusion','fashion','gear'].includes(name)) {
     name='character';
-    message='首趟搬運完成後，換樓就能抽職業、選分支與配置五格技能。';
+    message='首趟搬運完成後，換樓就能自選職業、選分支與配置五格技能。';
   }
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
@@ -59,6 +60,15 @@ function toggleMenu(name) {
   if((page==='recreate' || page==='attributes') && name==='pause') return display('character');
   if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
 }
+// 單選僅更新確認按鈕。就職前不寫入角色、技能或存檔。
+modal.addEventListener('change',event=>{
+  const choice=event.target;
+  if(page!=='arrival' || state.hero.career.stage!=='job' || !choice.matches('input[name="job"]:checked')) return;
+  const job=JOBS[choice.value];
+  if(!job) return;
+  el('confirm').textContent='確認就職 · '+job.name;
+  el('confirm').disabled=false;
+});
 el('confirm').onclick=()=>{
   if(page==='attributes') {
     if(commitAttributes(state,allocation,save.write)) return display('character','已分配屬性點數');
@@ -66,8 +76,11 @@ el('confirm').onclick=()=>{
   }
   if(page==='recreate') return display('character');
   if(page==='arrival') {
-    const a=state.hero.career;
-    if(newArrival(state,({talent:'birth',ready:'start',job:'job',route:'start'})[a.stage])) {
+    const stage=state.hero.career.stage;
+    const selection=modal.querySelector('input[name="job"]:checked');
+    if(stage==='job' && !selection) return;
+    const command=stage==='job'?'job-'+selection.value:stage==='talent'?'birth':'start';
+    if(newArrival(state,command)) {
       sound.unlock();sound.play('arrive');persist();display(exploring(state.hero)?'':'arrival');
     }
     return;
@@ -121,7 +134,9 @@ modal.addEventListener('click',event=>{
     return display('arrival');
   }
   if(page==='arrival') {
-    if(newArrival(state,cmd)) {persist();panel(state,page);sound.play('pickup');}
+    if(state.hero.career.stage==='route' && cmd.startsWith('route-') && newArrival(state,cmd)) {
+      persist();panel(state,page);sound.play('pickup');
+    }
     return;
   }
   if(page==='review') {

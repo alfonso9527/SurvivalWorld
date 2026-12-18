@@ -2,7 +2,7 @@ import { levelNotice } from './attributes.js';
 import { exploring } from './progression.js';
 import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
-import { BRANCHES, drawJob, equipArt, removeArt, mission, missionReady, follow, ART } from './careers.js';
+import { BRANCHES, chooseJob, equipArt, removeArt, mission, missionReady, follow, ART } from './careers.js';
 import { newHero } from './data.js';
 import { inside } from './physics.js';
 import { craft, award, xpGain } from './workshop.js';
@@ -36,7 +36,10 @@ export function newArrival(s,command,random=Math.random) {
     a.stage='haul';
     return true;
   }
-  if(command==='job') return drawJob(p,random);
+  if(a.stage==='job') {
+    if(typeof command!=='string' || !/^job-(0|[1-9]\d*)$/.test(command)) return false;
+    return chooseJob(p,Number(command.slice(4)));
+  }
   if(command.startsWith('route-') && a.stage==='route') return follow(p,Number(command.slice(6)));
   if(command==='start' && a.stage==='route' && a.branch!==null) {
     a.stage='play';

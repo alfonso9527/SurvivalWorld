@@ -21,7 +21,7 @@ function reload(s) {
 function mechanic() {
   const s=jobScreen(start(rng));
   assert.equal(s.hero.talent.grades[7],1);
-  for(const cmd of ['job','route-2','start']) assert.ok(newArrival(s,cmd,()=>.95));
+  for(const cmd of ['job-4','route-2','start']) assert.ok(newArrival(s,cmd));
   assert.equal(s.hero.career.job,4);
   return s;
 }

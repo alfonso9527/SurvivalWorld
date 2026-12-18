@@ -41,7 +41,7 @@ test('收齊六套恰好用完免費券，購買不自動換裝，拒絕重買�
   assert.equal(purchaseFashion(s,'moon'),null);
 });
 
-test('開局、職業待抽、換樓和死亡時無法購買或更衣',()=>{
+test('開局、職業待選、換樓和死亡時無法購買或更衣',()=>{
   const s=purchaseFashion(play(),'fox');
   for(const p of [start(rng,true).hero,start(rng).hero,jobScreen(start(rng)).hero]) {
     assert.equal(purchaseFashion({...s,hero:p},'rabbit'),null);

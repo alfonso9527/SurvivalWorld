@@ -40,9 +40,9 @@ export function firstTripGuide(s) {
     if(gateBlocked(s)) return guide(4,'門縫有怪物，擊退後再關門',attack);
     if(f.open) return guide(4,'已交貨，關門擋住怪物',['E','door','關閉電梯門']);
     if(f.aperture>0) return guide(4,'正在關門…');
-    if(!departureReason(s,home)) return guide(5,'換樓後抽職業，再選分支',['R','next','前往下一層']);
+    if(!departureReason(s,home)) return guide(5,'換樓後自選職業，再選分支',['R','next','前往下一層']);
     const left=stayRemaining(f);
-    const tip=left>f.stay.required*2/3?'留在艙內即可':left>f.stay.required/3?'選單會暫停計時':'抵達下層抽職業';
+    const tip=left>f.stay.required*2/3?'留在艙內即可':left>f.stay.required/3?'選單會暫停計時':'抵達下層選職業';
     return guide(5,'再等 '+Math.ceil(left)+' 秒 · '+tip);
   }
   if(home && !f.open) {

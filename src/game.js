@@ -64,7 +64,7 @@ function moveItem(s, emit) {
     (home?s.elevator.items:area(s.floor).objects).push(item);
     const delivered=home && finishDelivery(p,p.carry);
     p.carry=null;
-    emit('place',GOODS[item.type].name+(delivered?'已搬回電梯 · 下一層開放職業':home?'已安置在電梯':'已放下'));
+    emit('place',GOODS[item.type].name+(delivered?'已搬回電梯 · 下一層自選職業':home?'已安置在電梯':'已放下'));
   }
 }
 export function canDoor(s) {

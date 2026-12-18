@@ -93,7 +93,7 @@ function recreationPage(s) {
   return '<div class="giftPreview">'+
     row('倖存者 '+p.id+'　·　Lv.'+p.rank,(JOBS[p.career.job]?.name||'倖存者')+'　·　'+p.traits.length+' 項天賦')+
     sectionTitle('保留電梯 Lv.'+(s.elevator.tier+1)+'、永久倉庫、家具、夥伴與時裝衣櫃')+stockSummary(h)+
-    intro('新角色從 '+f.n+' 樓的電梯出發，重新配點並抽天賦。搬回一件門外家具並換樓後，再抽職業和選分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
+    intro('新角色從 '+f.n+' 樓的電梯出發，重新配點並抽天賦。搬回一件門外家具並換樓後，自選職業和玩法分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
     '<h2 class="loss">永久放棄目前角色，無法復原</h2>'+
     intro('等級、屬性點數、天賦、職業、技能、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
@@ -101,8 +101,8 @@ function recreationPage(s) {
 function character(p) {
   const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'目前只有幸運生效',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
-    stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層開放職業')+
-    intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能抽職業。':'回電梯放下手中的家具，停留時間滿並關好門後換樓。')+
+    stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層自選職業')+
+    intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能自選職業。':'回電梯放下手中的家具，停留時間滿並關好門後換樓。')+
     row('天賦主動技能',ART[firstTalentArt(p)]?'K · '+ART[firstTalentArt(p)].name:'K · 空位')+
     intro('取得職業並選好分支後，這裡可管理裝備與時裝。')+
     sectionTitle('已生效的天賦')+talentCards(p);
@@ -146,7 +146,7 @@ function directions(s) {
     row('① 開門　② 搬起','靠近門外家具底部')+
     row('③ 搬回電梯交貨','放下、收納或自由建造')+
     row('④ 關門　⑤ 換樓','留在艙內等候，選單會暫停計時')+
-    intro('抵達下一層再抽職業。沒有交貨也能換樓，首趟任務會延續。')+
+    intro('抵達下一層再自選職業。沒有交貨也能換樓，首趟任務會延續。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('開關門、修門、互動','E')+
     (firstTalentArt(s.hero)?row('天賦技能 · '+ART[firstTalentArt(s.hero)].name,'K'):'')+
     row('在地面搬起或放下','F')+row('背包收納、電梯、自由建造','B　T　N')+
@@ -166,7 +166,7 @@ export function panel(s,page,message='',plan=null) {
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
   const visibleTabs=firstTrip(p)?['inventory','home','character','talents','map']:Object.keys(tabs);
   byId('modal').dataset.page=page;
-  byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'職業抽獎',route:'選擇路線'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
+  byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
   const recreate=page==='recreate';
   byId('tabs').hidden=draft || death || page==='pause' || page==='review' || recreate || page==='fashion' || page==='gear' || page==='attributes';
   byId('tabs').innerHTML=visibleTabs.map(k=>action('tab-'+k,tabs[k],false,k===(gift?'talents':page)?'selected':'')).join('');
@@ -182,8 +182,8 @@ export function panel(s,page,message='',plan=null) {
     page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'||page==='fashion'||page==='gear'?'返回角色':page==='pause'?'背包與倉庫':'操作說明';
-  byId('confirm').disabled=page==='attributes' || draft && stage==='route' && p.career.branch===null;
-  byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'免費抽取職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
+  byId('confirm').disabled=page==='attributes' || draft && (stage==='job' || stage==='route' && p.career.branch===null);
+  byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'請先選擇職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
   if(!message || gift) byId('content').scrollTop=0;
 }
 export function menuCommand(s,cmd) {
@@ -203,7 +203,7 @@ export function menuCommand(s,cmd) {
   if(task==='pack') {
     const pending=p.career.stage==='haul';
     if(!pack(s)) return '';
-    return pending && p.career.stage==='loaded'?'搬運完成，下一層開放職業':'已收納，可在電梯頁取出';
+    return pending && p.career.stage==='loaded'?'搬運完成，下一層自選職業':'已收納，可在電梯頁取出';
   }
   if(task==='take' && unpack(s,Number(k))) return '已取出，回到遊戲按 F 放下';
   if(task==='recall' && recall(s)) return '已返回電梯';

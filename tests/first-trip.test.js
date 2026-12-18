@@ -49,7 +49,7 @@ test('先抽天賦看結果，開始探索時沒有職業、技能、分支、�
   assert.equal(s.hero.career.stage,'ready');
   assert.match(arrivalPage(s),/搬一件家具/);
   s=reload(s);
-  assert.ok(!newArrival(s,'job'));
+  assert.ok(!newArrival(s,'job-0'));
   assert.ok(!newArrival(s,'birth'));
   assert.ok(newArrival(s,'start'));
   const p=s.hero;
@@ -61,15 +61,15 @@ test('先抽天賦看結果，開始探索時沒有職業、技能、分支、�
   assert.equal(p.skill,0);
   assert.equal(p.career.sprint,0);
   assert.equal(routeAction(s,'route-2'),'');
-  assert.equal(newArrival(s,'job'),false);
+  assert.equal(newArrival(s,'job-0'),false);
   assert.equal(previewTalent(s,'supply'),null);
   assert.equal(previewTalent(s,'join'),null);
   s.home.gear=s.home.wood=10;
   assert.ok(!craft(s,'tier'));
-  assert.doesNotMatch(talentPage(s,'talents',String),/抽取職業|試玩補給|參加試煉|tab-fusion/);
+  assert.doesNotMatch(talentPage(s,'talents',String),/自選職業|試玩補給|參加試煉|tab-fusion/);
 });
 
-test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才抽職業，重整時不能重抽',()=>{
+test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才自選職業，重整時不能重選',()=>{
   let s=start(rng);
   const {traits,hp}=s.hero;
   run(s,{door:true});run(s,{},22);walk(s,334);
@@ -78,16 +78,16 @@ test('從出生位置實走搬回木箱，全程不攻擊，換樓抵達才抽�
   assert.equal(s.hero.career.stage,'haul');
   run(s,{moveItem:true});assert.equal(s.elevator.items[0].type,'box');
   assert.equal(s.hero.career.stage,'loaded');
-  assert.ok(!newArrival(s,'job'));
+  assert.ok(!newArrival(s,'job-0'));
   s=reload(s);run(s,{door:true});run(s,{},Math.ceil(s.floor.stay.required/STEP));run(s,{next:true});
-  assert.ok(s.travel);assert.ok(!newArrival(s,'job'));
+  assert.ok(s.travel);assert.ok(!newArrival(s,'job-0'));
   s=reload(s);run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'job');
   assert.equal(s.hero.kills,0);assert.equal(s.hero.hp,hp);
   assert.deepEqual(s.hero.traits,traits);assert.equal(s.elevator.items.length,1);
   s=reload(s);
-  assert.ok(newArrival(s,'job',rng));
-  s=reload(s);assert.ok(!newArrival(s,'job'));
+  assert.ok(newArrival(s,'job-1'));
+  s=reload(s);assert.ok(!newArrival(s,'job-0'));
   assert.ok(!newArrival(s,'start'));
   assert.ok(newArrival(s,'route-1'));assert.ok(newArrival(s,'start'));
   run(s,{skill:true});assert.equal(s.hero.skill,0);
@@ -103,7 +103,7 @@ test('空手換樓、只撿材料、拆解門外家具都不算交貨',()=>{
   s.hero.carry=s.floor.objects.shift();assert.ok(salvage(s));
   departReady(s);
   assert.equal(s.floor.n,3);assert.equal(s.hero.career.stage,'haul');
-  assert.ok(!newArrival(s,'job'));
+  assert.ok(!newArrival(s,'job-0'));
 });
 
 test('手中家具在電梯內成功收納或自由安置都算，預覽和放置失敗不算',()=>{
@@ -115,7 +115,7 @@ test('手中家具在電梯內成功收納或自由安置都算，預覽和放�
     assert.ok(edit?arrange(s,'hand',0,78,0):pack(s));
     assert.equal(s.hero.career.stage,'loaded');
     assert.equal(s.elevator.items.length+s.home.packed.length,1);
-    assert.ok(!newArrival(s,'job'));
+    assert.ok(!newArrival(s,'job-0'));
     departReady(s);
     assert.equal(s.hero.career.stage,'job');
   }
@@ -158,7 +158,7 @@ test('已交貨後陣亡或主動換人，新人繼承家具，從自己的第�
     assert.equal(s.hero.id,2);assert.equal(s.home.packed.length,1);
     assert.ok(newArrival(s,'birth',rng));assert.ok(newArrival(s,'start'));
     assert.equal(s.hero.career.stage,'haul');
-    assert.ok(!newArrival(s,'job'));
+    assert.ok(!newArrival(s,'job-0'));
   }
 });
 

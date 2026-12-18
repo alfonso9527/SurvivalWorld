@@ -184,7 +184,7 @@ export function storage(getStore,notify) {
             stop('舊衣櫃資料異常，已保留原檔。');
             return null;
           }
-          // 舊版尚未出生的兩個通用技能欄只是預設值。已抽職業或待補抽的角色沿用原進度。
+          // 舊版尚未出生的兩個通用技能欄只是預設值。已就職或待選職業的角色沿用原進度。
           if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
           else expandSlots(data.state.hero.career);
           migrateElevator(data.state);

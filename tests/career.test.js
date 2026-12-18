@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { arrivalPage } from '../src/role-ui.js';
 import { jobScreen } from './role-fixture.js';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
@@ -16,7 +17,7 @@ function run(s,i={},n=1) {
 }
 function create(job=0,branch=0,birth=rng) {
   const s=start(rng,true);
-  assert.ok(newArrival(s,'birth',birth));jobScreen(s);assert.ok(newArrival(s,'job',()=>job/5+.01));
+  assert.ok(newArrival(s,'birth',birth));jobScreen(s);assert.ok(newArrival(s,'job-'+job));
   assert.ok(newArrival(s,'route-'+branch));assert.ok(newArrival(s,'start'));
   return s;
 }
@@ -27,22 +28,22 @@ function record(s) {
   assert.deepEqual(errors,[]);assert.deepEqual(restored,s);
   return restored;
 }
-test('新存檔先抽出生天賦再抽職業，重載、連點不能重抽，也不能略過職業或路線',()=>{
+test('新存檔先抽出生天賦再自選職業，重載、連點不能改選，也不能略過職業或路線',()=>{
   let s=record(start(rng,true));
-  assert.deepEqual(s.hero.traits,[]);assert.ok(!newArrival(s,'job'));
+  assert.deepEqual(s.hero.traits,[]);assert.ok(!newArrival(s,'job-0'));
   run(s,{door:true});assert.ok(!s.floor.started);
   const rolls=[.48,0,0,0,0,0];
   assert.ok(newArrival(s,'birth',()=>rolls.shift()??0));assert.equal(s.hero.traits.length,3);
   s=record(s);assert.ok(!newArrival(s,'birth'));
-  assert.ok(!newArrival(s,'job'));
+  assert.ok(!newArrival(s,'job-0'));
   jobScreen(s);s=record(s);
-  assert.ok(newArrival(s,'job',()=>.99));assert.equal(s.hero.career.job,4);
-  s=record(s);assert.ok(!newArrival(s,'job'));assert.ok(!newArrival(s,'start'));
+  assert.ok(newArrival(s,'job-4'));assert.equal(s.hero.career.job,4);
+  s=record(s);assert.ok(!newArrival(s,'job-0'));assert.ok(!newArrival(s,'start'));
   assert.ok(newArrival(s,'route-1'));assert.ok(newArrival(s,'start'));
-  s=record(s);assert.ok(!newArrival(s,'birth'));assert.ok(!newArrival(s,'job'));
+  s=record(s);assert.ok(!newArrival(s,'birth'));assert.ok(!newArrival(s,'job-0'));
   assert.equal(s.hero.career.branch,1);
 });
-test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫、家具與角色進度',()=>{
+test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫、家具與角色進度',()=>{
   const s=start(rng);s.hero.skill=3.25;s.hero.paths=[0,0,0,2,0];s.hero.points=1;s.hero.max+=20;s.elevator.tier=2;
   s.elevator.items=[{type:'bench',x:-230,id:'桌'}];s.home.gear=33;s.hero.hp=43;
   delete s.elevator.decks;delete s.hero.career;delete s.floor.mission;
@@ -50,7 +51,7 @@ test('第 2 版存檔補抽職業，保留原始天賦、技能冷卻、倉庫�
   const m=new Map([[key,raw]]);
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
-  assert.ok(newArrival(data,'job',rng));db.write(data);
+  assert.ok(newArrival(data,'job-1'));db.write(data);
   assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,11);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
@@ -156,4 +157,33 @@ test('先前走過的房間可在選擇探勘後重新調查，每間只計一�
   run(s,{door:true});run(s,{door:true});run(s,{door:true});
   assert.equal(s.floor.mission.counts[1],1);
   record(s);
+});
+
+test('五個職業全部可看可選，選擇不耗亂數且只發指定技能，讀檔後不能重選',()=>{
+  const rngForbidden=()=>assert.fail('就職不應取用亂數');
+  for(const [index,job] of JOBS.entries()) {
+    const s=jobScreen(start(rng)),before=structuredClone(s);
+    const html=arrivalPage(s);
+    assert.equal(html.match(/name="job"/g).length,JOBS.length);
+    assert.ok(!html.includes(' checked') && !html.includes('抽取職業'));
+    assert.ok(html.includes(job.name) && html.includes(job.passive));
+    assert.ok(html.includes(ART[job.skill].name) && html.includes(ART[job.skill].desc));
+    assert.deepEqual(s,before);
+    assert.ok(newArrival(s,'job-'+index,rngForbidden));
+    assert.equal(s.hero.career.job,index);
+    assert.equal(s.hero.career.stage,'route');
+    assert.equal(s.hero.career.branch,null);
+    assert.equal(s.hero.career.slots[1],job.skill);
+    assert.deepEqual(s.hero.traits,before.hero.traits);
+    const restored=record(s);
+    assert.ok(!newArrival(restored,'job-'+((index+1)%JOBS.length),rngForbidden));
+    assert.deepEqual(restored,s);
+  }
+});
+test('未指定、越界、舊抽獎指令與不完整的職業編號均不會就職',()=>{
+  const s=jobScreen(start(rng)),before=structuredClone(s);
+  for(const cmd of [null,'job','job-','job--1','job-0.5','job-01','job- 1','job-2x','job-'+JOBS.length,'route-0','start']) {
+    assert.equal(newArrival(s,cmd),false);
+    assert.deepEqual(s,before);
+  }
 });

@@ -1,3 +1,4 @@
+import { jobIcons } from '../assets/job-icons.js';
 import { attributeEditor } from './attribute-ui.js';
 import { talentCards } from './talent-ui.js';
 import { artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
@@ -19,8 +20,17 @@ function choices(s,draft) {
       '<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
   }).join('')+'</div>';
 }
-function summonCard(seal,title,detail) {
-  return '<div class="summon"><div class="sign"><i>'+seal+'</i></div><b>'+title+'</b><span>'+detail+'</span></div>';
+function jobOptions() {
+  return '<div class="jobOptions" role="radiogroup" aria-label="自選職業">'+JOBS.map((job,i)=>{
+    const art=ART[job.skill];
+    const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(jobIcons[job.skill]||'')+'"/></svg>';
+    return '<label class="jobOption" style="--glint:'+(art?.color||'#ced7ed')+'">'+
+      '<input type="radio" name="job" value="'+i+'">'+icon+
+      '<span class="jobName">'+job.name+'</span><span class="jobSkill">'+
+      (art?'<b>'+art.name+'</b> · 冷卻 '+art.seconds+' 秒':'無主動技能')+'</span>'+
+      (art?'<span class="jobEffect">'+art.desc+'</span>':'')+
+      '<span class="jobPassive">被動 · '+job.passive+'</span></label>';
+  }).join('')+'</div>';
 }
 export function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
@@ -28,12 +38,13 @@ export function arrivalPage(s) {
   if(stage==='ready') return '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b>'+
     '<p>開門往右走，找金色箭頭。點頭頂提示搬起家具，回電梯放下或收納，再關門。</p>'+
     '<p>'+(s.floor.started?'本層已開門，停留時間接續計算。':'首次開門起至少停留 '+s.floor.stay.required+' 秒。')+
-    '在艙內就能等。交貨並換樓後開放職業。</p></div>'+
+    '在艙內就能等。交貨並換樓後自選職業。</p></div>'+
     '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+
     (firstTalentArt(p)?'<p>K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
-  const banner='<div class="steps"><span class="lit">職業抽獎</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
-  if(stage==='job') return banner+summonCard('職','第 '+s.floor.n+' 樓　·　職業已開放','首趟完成　·　抽取職業後選擇分支')+
-    '<p>每名倖存者可免費抽取一次。抽到的職業會和你原有的天賦一起生效。</p>'+talentCards(p);
+  const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
+  if(stage==='job') return banner+
+    '<p class="jobIntro">選擇一個職業。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
+    jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
     '<p>K 放天賦主動技能，L 放職業主動技能。沒有主動技能就留空。就職後可自由配置五格。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
 }

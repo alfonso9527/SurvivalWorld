@@ -30,10 +30,12 @@ export function career(stage='job') {
     fx:'',flash:0,earned:[],bonus:[]};
 }
 export function mission() { return {counts:[0,0,0],claimed:false}; }
-export function drawJob(p,random=Math.random) {
+// 職業編號沿用舊存檔。只有符合就職條件且明確指定現有職業才能套用。
+export function chooseJob(p,index) {
   const a=p.career;
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
-  a.job=Math.floor(random()*JOBS.length);
+  if(!Number.isInteger(index) || index<0 || index>=JOBS.length) return false;
+  a.job=index;
   if(!a.slots.length) a.slots=initialArts(p,JOBS[a.job]);
   else a.slots[1]=JOBS[a.job].skill??null;
   a.stage='route';
