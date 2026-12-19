@@ -36,9 +36,8 @@ export function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
   if(stage==='talent') return attributeEditor(p);
   if(stage==='ready') return '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b>'+
-    '<p>跟著閃爍的金色圖示完成每一步。搬運時沒有怪物。交貨後練習攻擊，再關門換樓。選好職業與分支後可自由操作。</p>'+
-    '<p>'+(s.floor.started?'本層已開門，停留時間接續計算。':'首次開門起至少停留 '+s.floor.stay.required+' 秒。')+
-    '在艙內就能等。交貨並換樓後自選職業。</p></div>'+
+    '<p>跟著閃爍的金色圖示操作。搬運時沒有怪物。交貨後擊倒練習怪，關好門就能點「換樓」或按 R 出發，不用等倒數。</p>'+
+    '<p>抵達下一層後自選職業與分支，之後的樓層才需要等最低停留時間結束。</p></div>'+
     '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+
     (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';

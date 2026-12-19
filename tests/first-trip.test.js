@@ -79,7 +79,7 @@ test('從出生位置實走搬回木箱，交貨才練習攻擊，換樓抵達�
   run(s,{moveItem:true});assert.equal(s.elevator.items[0].type,'box');
   assert.equal(s.hero.career.stage,'loaded');
   assert.ok(!newArrival(s,'job-0'));
-  s=reload(s);run(s,{attack:true},110);run(s,{door:true});run(s,{},Math.ceil(s.floor.stay.required/STEP));run(s,{next:true});
+  s=reload(s);run(s,{attack:true},110);run(s,{door:true});run(s,{},22);assert.ok(s.floor.stay.elapsed<s.floor.stay.required);run(s,{next:true});
   assert.ok(s.travel);assert.ok(!newArrival(s,'job-0'));
   s=reload(s);run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.hero.career.stage,'job');

@@ -40,13 +40,10 @@ test('新手照著六步指引搬箱、練習攻擊、關門和換樓，等候�
   run(s,{attack:true},110);check(5,'door','door');
   run(s,{door:true});check(5,null);
   run(s,{},22);s=reload(s);
-  check(6,null);assert.match(firstTripGuide(s).text,/再等/);
-  run(s,{next:true});assert.equal(s.travel,0);
-  for(let i=0;i<3;i++) {
-    run(s,{},450);
-    check(6,null);assert.doesNotMatch(firstTripGuide(s).text,/開門/);
-  }
-  run(s,{},210);check(6,'next','next');
+  assert.ok(s.floor.stay.elapsed<s.floor.stay.required);
+  check(6,'next','next');
+  assert.doesNotMatch(firstTripGuide(s).text,/再等|開門/);
+  assert.equal(s.travel,0);
   assert.equal(s.hero.hp,s.hero.max);
   run(s,{next:true});assert.equal(firstTripGuide(s),null);
   run(s,{},85);
@@ -97,33 +94,38 @@ test('等候時發生入侵或門縫受阻，先教玩家自衛，清除後回�
   assert.equal(firstTripGuide(s).action[1],'door');
 });
 
-test('首趟門完全關妥就預告 R，倒數中拒絕提前輸入，讀檔到點後需再次按鍵才換樓',()=>{
+test('首趟只等門關妥，關門動畫期間不能提前換樓，讀檔後立即可選擇出發',()=>{
   let s=start(rng);
   s.hero.career.stage='loaded';
-  Object.assign(s.floor,{started:true,open:true,aperture:1,rich:false,elapsed:24});
-  s.floor.stay.elapsed=24;
+  Object.assign(s.floor,{started:true,open:true,aperture:1,rich:false,elapsed:6});
+  s.floor.stay.elapsed=6;
+  run(s,{next:true});assert.equal(s.travel,0);
   run(s,{door:true});
-  assert.equal(firstTripGuide(s).preview,undefined);
-  run(s,{},20);
-  const g=firstTripGuide(s);
-  assert.equal(g.text,'再等 6 秒可按 R 自行換樓');
-  assert.deepEqual(g.preview,['R','next','換樓鎖定 · 6 秒']);
-  assert.equal(g.control,null);
-  assert.equal(g.action,null);
-  run(s,{next:true},60);
+  assert.equal(firstTripGuide(s).control,null);
+  run(s,{next:true},5);
   assert.equal(s.travel,0);
+  run(s,{},16);
   s=reload(s);
-  assert.equal(firstTripGuide(s).preview[2],'換樓鎖定 · 5 秒');
-  run(s,{},320);
   const ready=firstTripGuide(s);
   assert.equal(ready.preview,undefined);
   assert.match(ready.text,/按 R 或點頭頂提示自行換樓/);
   assert.deepEqual(ready.action,['R','next','前往下一層']);
   assert.equal(ready.control,'next');
   assert.equal(s.travel,0);
+  assert.ok(s.floor.stay.elapsed<7);
+  assert.equal(s.floor.stay.elapsed,s.floor.elapsed);
   run(s,{next:true});assert.ok(s.travel>0);
   assert.equal(firstTripGuide(s),null);
   run(s,{},85);assert.equal(s.floor.n,2);
+});
+test('沒有可搬家具且尚未交貨的舊樓層仍需停留，換樓後繼續教學',()=>{
+  const s=start(rng);
+  Object.assign(s.floor,{objects:[],started:true,open:false,aperture:0,elapsed:29});
+  s.floor.stay.elapsed=29;
+  assert.equal(firstTripGuide(s).preview[2],'換樓鎖定 · 1 秒');
+  run(s,{next:true});assert.equal(s.travel,0);
+  run(s,{},65);assert.equal(firstTripGuide(s).control,'next');
+  run(s,{next:true});run(s,{},85);assert.equal(s.hero.career.stage,'haul');
 });
 test('最低停留已滿才關門，關妥立即開放 R，未交貨的角色仍需搬運',()=>{
   for(const loaded of [false,true]) {
@@ -142,9 +144,9 @@ test('一般樓層關門提示說明手動換樓，倒數到點可選擇重開�
   employed(s);
   Object.assign(s.floor,{started:true,open:false,aperture:0,rich:false,elapsed:29.5});
   s.floor.stay.elapsed=29.5;
-  assert.equal(manualDepartureTip(s.floor),'再等 1 秒可按 R 自行換樓');
+  assert.equal(manualDepartureTip(s),'再等 1 秒可按 R 自行換樓');
   run(s,{},60);
-  assert.equal(manualDepartureTip(s.floor),'按 R 自行換樓，或按 E 繼續探索');
+  assert.equal(manualDepartureTip(s),'按 R 自行換樓，或按 E 繼續探索');
   assert.equal(s.travel,0);
   run(s,{door:true});
   assert.ok(s.floor.open);
@@ -152,11 +154,15 @@ test('一般樓層關門提示說明手動換樓，倒數到點可選擇重開�
 });
 
 test('觸控引導指向畫面按鈕，首趟不提示重開門，一般樓層保留探索選項',()=>{
-  const f=start(rng).floor;
+  const s=start(rng),f=s.floor;
   f.started=true;
-  f.stay.elapsed=f.stay.required-.2;
-  assert.equal(manualDepartureTip(f,true,true),'再等 1 秒，換樓鍵會亮起');
-  f.stay.elapsed=f.stay.required;
-  assert.equal(manualDepartureTip(f,true,true),'點右下「換樓」前往下一層');
-  assert.equal(manualDepartureTip(f,false,true),'點「換樓」出發，或點「開門」繼續探索');
+  f.stay.elapsed=11;
+  s.hero.career.stage='loaded';
+  assert.equal(manualDepartureTip(s,true),'點右下「換樓」前往下一層');
+  const normal=employed(start(rng));
+  normal.floor.started=true;
+  normal.floor.stay.elapsed=11;
+  assert.equal(manualDepartureTip(normal,true),'再等 19 秒，換樓鍵會亮起');
+  normal.floor.stay.elapsed=normal.floor.stay.required;
+  assert.equal(manualDepartureTip(normal,true),'點「換樓」出發，或點「開門」繼續探索');
 });

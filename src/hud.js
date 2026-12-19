@@ -69,7 +69,7 @@ function goal(s,touch) {
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
   if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
-  if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(f,false,touch);
+  if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(s,touch);
   if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);
   if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
   const k=p.career.branch;
@@ -120,7 +120,8 @@ export function hud() {
     const world=f.limit===null?'永不崩塌':!f.started?'崩塌未起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
     const touch=pad.matches;
-    put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):stayLabel(f));
+    const status=guide?.step && !guide.preview?'完成教學免等':stayLabel(f);
+    put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):status);
     put('worldClock',world+' · '+(f.float?'靈潮':profile.rule));
     el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
@@ -128,7 +129,7 @@ export function hud() {
     const badge=guide?(guide.step?'首趟 '+guide.step+'/6':'撤回'):'';
     objective.classList.toggle('waiting',!!guide?.preview);
     if(objective.dataset.step!==badge) objective.dataset.step=badge;
-    const tip=touch && guide?.step===6?manualDepartureTip(f,true,true):guide?.text;
+    const tip=touch && guide?.step===6?manualDepartureTip(s,true):guide?.text;
     put('objective',tip??goal(s,touch));
     if(highlighted!==guide?.control) {
       highlighted=guide?.control;

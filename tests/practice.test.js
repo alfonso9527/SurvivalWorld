@@ -71,8 +71,8 @@ test('放下和收納均只生成一隻練習怪，不反擊、不重生、不�
     assert.equal(s.hero.kills,0);
     s=reload(s);quiet(s);
     assert.equal(openingGuide(s).control,'door');
-    run(s,{door:true});run(s,{},20);run(s,{next:true});assert.equal(s.travel,0);
-    run(s,{},1800);run(s,{next:true});run(s,{},80);
+    run(s,{door:true});run(s,{},20);run(s,{next:true});assert.ok(s.travel>0);
+    run(s,{},80);
     assert.equal(s.hero.career.stage,'job');
     assert.ok(s.floor.enemies.some(m=>m.kind==='king'));
     assert.ok(s.floor.rooms.every(r=>r.enemies.length>0));

@@ -1,3 +1,5 @@
+import { practiceTarget } from './practice.js';
+
 // 電梯艙體與永久倉庫分開持有；角色、世界及運行狀態由各自系統結算。
 export const CABIN_FIELDS=['decks','tier','items','armor','door'];
 export function newElevator() {
@@ -12,6 +14,11 @@ export function migrateElevator(s) {
 }
 export const stayRemaining=f=>Math.max(0,f.stay.required-f.stay.elapsed);
 export const stayReady=f=>f.started && stayRemaining(f)<=1e-8;
+// 免等資格跟著目前角色的交貨與練習進度，不改寫該層的計時或存檔。
+export function meetsStay(s) {
+  const f=s.floor;
+  return stayReady(f) || (f.started && s.hero.career.stage==='loaded' && !practiceTarget(f));
+}
 export function advanceStay(f,dt) {
   if(f.started) f.stay.elapsed=Math.min(f.stay.required,f.stay.elapsed+dt);
 }
@@ -24,7 +31,7 @@ export function departureReason(s,inCabin) {
   if(!inCabin) return '先回到電梯內';
   if(s.hero.carry) return '請先放下家具';
   if(!s.floor.started) return '首次開門後才開始計算最低停留時間';
-  if(!stayReady(s.floor)) return '最低停留尚未結束，還需 '+Math.ceil(stayRemaining(s.floor))+' 秒';
+  if(!meetsStay(s)) return '最低停留尚未結束，還需 '+Math.ceil(stayRemaining(s.floor))+' 秒';
   if(s.floor.open || s.floor.aperture>0) return '關好電梯門後再出發';
   return '';
 }

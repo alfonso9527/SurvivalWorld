@@ -105,7 +105,7 @@ function character(p) {
   const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'目前只有幸運生效',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
     stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層自選職業')+
-    intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能自選職業。':'回電梯放下手中的家具，停留時間滿並關好門後換樓。')+
+    intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能自選職業。':'擊倒練習怪，回到電梯關妥門即可換樓，首趟免等。')+
     row('天賦主動技能',ART[firstTalentArt(p)]?'K · '+ART[firstTalentArt(p)].name:'K · 空位')+
     intro('取得職業並選好分支後，這裡可管理裝備與時裝。')+
     sectionTitle('已生效的天賦')+talentCards(p);
@@ -130,7 +130,7 @@ function chart(s) {
     row('世界規則',worldById(f.world.id).rule)+
     row('目前位置　·　'+label,'距電梯 '+away+' m')+
     (warning?row('撤離',warning):'')+
-    meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
+    meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',firstTrip(p)?'完成教學免等':stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
     (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
     (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
     (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king')?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
@@ -151,7 +151,7 @@ function directions(s) {
     row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
     row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
-    row('⑤ 關門　⑥ 換樓','關門後等「換樓」亮起，點它或按 R')+
+    row('⑤ 關門　⑥ 換樓','擊倒練習怪後關妥門，立即點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
   return intro(worldById(f.world.id).tip+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能替換、自由建造','V　N')+

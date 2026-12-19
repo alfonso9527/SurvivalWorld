@@ -19,7 +19,7 @@ function reload(s) {
   assert.ok(db().write(s));
   return db().read();
 }
-test('首趟每步只接受目標動作，等候期間不中斷計時，選好分支才恢復自由操作',()=>{
+test('首趟每步只接受目標動作，關門後免等且不中斷計時，選好分支才恢復自由操作',()=>{
   let s=start(rng);
   const check=key=>assert.equal(openingGuide(s).control,key);
   check('door');
@@ -40,12 +40,13 @@ test('首趟每步只接受目標動作，等候期間不中斷計時，選好�
   assert.equal(s.hero.career.stage,'loaded');
   tick(s,{door:true,next:true},8);check('attack');
   tick(s,{attack:true},84);check('door');
-  tick(s,all);tick(s,all,20);check(null);
-  s=reload(s);check(null);
+  tick(s,all);check(null);
+  tick(s,{},20);check('next');
+  s=reload(s);check('next');
   const x=s.hero.x,time=s.floor.elapsed;
-  tick(s,all,80);
+  tick(s,{...all,next:false},80);
   assert.equal(s.hero.x,x);assert.ok(!s.floor.open && !s.travel && s.floor.elapsed>time);
-  for(let i=0;i<1800 && !openingGuide(s).control;i++) tick(s);
+  assert.ok(s.floor.stay.elapsed<s.floor.stay.required);
   check('next');tick(s,all);assert.ok(s.travel>0);
   tick(s,{},85);assert.equal(s.hero.career.stage,'job');
   assert.ok(!newArrival(s,'start'));
@@ -131,7 +132,7 @@ test('鍵盤、觸控及頭頂提示共用同一限制，舊的長按不能跨�
   key='right';assert.equal(c.poll().axis,0);
 });
 
-test('觸控換樓不需指標捕捉，倒數期間不預約，點一次只送出一次換樓',t=>{
+test('觸控換樓不需指標捕捉，關門期間不預約，點一次只送出一次換樓',t=>{
   const handlers={};
   const button={dataset:{key:'next'},disabled:true,addEventListener:(name,fn)=>handlers[name]=fn};
   globalThis.document={querySelectorAll:()=>[button]};
@@ -139,8 +140,8 @@ test('觸控換樓不需指標捕捉，倒數期間不預約，點一次只送�
   t.after(()=>{delete globalThis.window;delete globalThis.document;});
   const s=start(rng);
   s.hero.career.stage='loaded';
-  Object.assign(s.floor,{started:true,open:false,aperture:0,elapsed:29.5});
-  s.floor.stay.elapsed=29.5;
+  Object.assign(s.floor,{started:true,open:false,aperture:1,elapsed:6});
+  s.floor.stay.elapsed=6;
   const c=input(assert.fail,k=>openingGuide(s)?.control===k,{unlock(){}});
   handlers.click();
   tick(s,{},40);
@@ -157,20 +158,32 @@ test('觸控換樓不需指標捕捉，倒數期間不預約，點一次只送�
   assert.equal(s.hero.career.stage,'job');
 });
 
-test('首趟剩 19 秒只顯示鎖定，最後一刻點按不會讓電梯自動出發',()=>{
+test('舊檔剩 19 秒時首趟直接解鎖，仍須手動出發，下一層恢復最低停留',()=>{
   const s=start(rng);
   s.hero.career.stage='loaded';
   const f=s.floor;
   Object.assign(f,{started:true,open:false,aperture:0,elapsed:11});
   f.stay.elapsed=11;
-  const guide=openingGuide(s);
-  assert.equal(guide.preview[2],'換樓鎖定 · 19 秒');
-  assert.equal(guide.control,null);
-  tick(s,{next:true},Math.round(19/STEP));
-  assert.equal(s.travel,0);
-  assert.equal(openingGuide(s).action[2],'前往下一層');
-  tick(s,{},60);
-  assert.equal(s.travel,0);
-  tick(s,{next:true});
-  assert.ok(s.travel>0);
+  const saved=reload(s);
+  assert.equal(openingGuide(saved).control,'next');
+  assert.equal(saved.floor.stay.elapsed,11);
+  tick(saved,{},60);
+  assert.equal(saved.travel,0);
+  tick(saved,{next:true});
+  assert.ok(saved.travel>0);
+  tick(saved,{},90);
+  assert.equal(saved.hero.career.stage,'job');
+  for(const cmd of ['job-0','route-1','start']) assert.ok(newArrival(saved,cmd));
+  // 排除隨機巨獸破門，單獨驗證下一層的停留限制。
+  saved.floor.enemies=[];
+  tick(saved,{door:true});tick(saved,{},24);
+  tick(saved,{door:true});tick(saved,{},24);
+  tick(saved,{next:true});
+  assert.equal(saved.travel,0);
+  assert.equal(saved.floor.n,2);
+  assert.ok(saved.floor.started && !saved.floor.open && saved.floor.aperture===0);
+  assert.ok(saved.floor.stay.elapsed<2);
+  tick(saved,{},1800);
+  tick(saved,{next:true});
+  assert.ok(saved.travel>0);
 });

@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.11.7 | 接續 [df3f969](https://github.com/alfonso9527/SurvivalWorld/commit/df3f969f39000cdca235fa3e21f1336c9cc8e4a5)。首趟完成交貨及攻擊教學後關門即可出發，舊存檔同步適用。 | 178 項測試、語法、重複建置、512 份舊檔與 WebKit 九個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.6 | 接續 [4d212f4](https://github.com/alfonso9527/SurvivalWorld/commit/4d212f4ab5825fda87499bfa08062dcc872ece5e)。首趟等待期間顯示換樓鎖定與進度條，解鎖後才提示點按。 | 177 項測試、語法、重複建置及 512 份舊檔遷移通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.5 | 接續 [46a8268](https://github.com/alfonso9527/SurvivalWorld/commit/46a8268e65c4d937c0f4906cab61df97542c7881)。修正手機點上方提示無法換樓，右下換樓鍵改用單次點按，倒數結束且可出發時亮起。 | 176 項測試、語法、重複建置、512 份舊檔及 WebKit 六種尺寸模擬點擊通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.4 | 接續 [d18c0f3](https://github.com/alfonso9527/SurvivalWorld/commit/d18c0f3fa4cede061fcf3d09c908f98d3058df9f)。關門後說明何時可按 R 自行換樓，一般樓層可按 E 繼續探索。 | 174 項測試、語法、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
