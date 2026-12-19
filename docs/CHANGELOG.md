@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.12.1 | 接續 [c4af316](https://github.com/alfonso9527/SurvivalWorld/commit/c4af316028ced14fc87696880fc58584d67c3f59)。新增就職後 14 項功能指南、直接前往下一項、頁內操作說明、子頁返回及背包批量取存。 | 193 項測試、86 檔語法、重複建置、256 份 v0.12.0 舊檔相容通過；實體手機未測。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.12.0 | 接續 [df2e33a](https://github.com/alfonso9527/SurvivalWorld/commit/df2e33a4ae9eb8f4aa4957284b70641549057420)。序章 NPC 對話依任務觸發，逐字顯示、回看、逐句保存及暫停計時，保留強制引導。 | 187 項自動測試、82 檔語法、重複建置與 256 份 v0.11.9 快照相容通過；本機 Chromium 缺失，尚未驗證實際畫面。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.9 | 接續 [8d8a4e8](https://github.com/alfonso9527/SurvivalWorld/commit/8d8a4e8ab3d538214f37c0bd1081d64c4c2fd4a0)。右上新增技能、裝備和時裝圖示，頭像聚焦角色資訊與配點，領獎後仍可開啟分支。 | 182 項測試、語法、重複建置、512 份舊檔及 WebKit 十二個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.8 | 接續 [56bd7b3](https://github.com/alfonso9527/SurvivalWorld/commit/56bd7b358687b4989a323d02eee460b7f8cf3c23)。選分支時預覽任務，探索時追蹤進度，達標後引導回電梯領獎。 | 181 項測試、語法、重複建置、512 份舊檔及 WebKit 九個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

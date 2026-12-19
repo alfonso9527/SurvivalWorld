@@ -1,3 +1,4 @@
+import { lessons, nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
 import { departureReason, stayLabel } from './elevator.js';
@@ -116,6 +117,12 @@ export function hud() {
     put('food',p.food);put('gear',p.gear);
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;
+    const lesson=showTools?nextLesson(s):null,book=el('guideBook');
+    put('guideLabel','指引 '+(p.lessons?.length??0)+'/'+lessons.length);
+    book.classList.toggle('learnTarget',!!lesson);
+    const guideTitle=lesson?'下一項：'+lesson.title:'查看生存指南';
+    if(book.title!==guideTitle) {book.title=guideTitle;book.setAttribute('aria-label',guideTitle);}
+
     if(el('tools').hidden===showTools) el('tools').hidden=!showTools;
     // 本層領獎後仍能查看及切換分支。
     if(el('branchButton').hidden!==!!task) el('branchButton').hidden=!!task;

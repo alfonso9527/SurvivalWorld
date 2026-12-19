@@ -1,3 +1,5 @@
+import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
+import { showLessonTip, showLessonCompletion } from './field-guide-ui.js';
 import { currentStory } from './story.js';
 import { setupStory } from './story-ui.js';
 import { resumePractice } from './practice.js';
@@ -51,7 +53,17 @@ function syncStory() {
   story.close();
   return false;
 }
-let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
+let allocation=null,reviewPlan=null,fitting=null,gearPanel=null,backPage='';
+function refreshPanel(...args) {
+  panel(state,...args);
+  showLessonTip(state,page);
+  if(backPage && !['arrival','dead','review','recreate'].includes(page)) {
+    el('secondary').hidden=false;
+    el('secondary').textContent='返回上一頁';
+  }
+}
+function openSubpage(name) { if(page!==name) backPage=page;display(name); }
+
 function display(name,message='',review=null) {
   reviewPlan=review;
   fitting=null;gearPanel=null;
@@ -59,10 +71,11 @@ function display(name,message='',review=null) {
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
+  if(!page) backPage='';
   allocation=page==='attributes'?state.hero.attributes:null;
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
-    persist();panel(state,page,message,review?.plan);
+    persist();refreshPanel(page,message,review?.plan);
     if(!modal.open) modal.showModal();
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
@@ -83,8 +96,8 @@ function toggleMenu(name) {
     ui.note('請先完成指引 · '+guide.text);
     return;
   }
-  if((page==='recreate' || page==='attributes') && name==='pause') return display('character');
-  if(!state.dead && !state.travel && page!=='arrival') display(page===name || (name==='pause' && page)?'':name);
+  if((page==='recreate' || page==='attributes') && name==='pause') {const target=page==='attributes'&&backPage?backPage:'character';backPage='';return display(target);}
+  if(!state.dead && !state.travel && page!=='arrival') {backPage='';display(page===name || (name==='pause' && page)?'':name);}
 }
 // 單選僅更新確認按鈕。就職前不寫入角色、技能或存檔。
 modal.addEventListener('change',event=>{
@@ -97,8 +110,9 @@ modal.addEventListener('change',event=>{
 });
 el('confirm').onclick=()=>{
   if(page==='attributes') {
-    if(commitAttributes(state,allocation,save.write)) return display('character','已分配屬性點數');
-    return display('character','配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
+    const destination=backPage||'character';backPage='';
+    if(commitAttributes(state,allocation,save.write)) return display(destination,'已分配屬性點數');
+    return display(destination,'配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
   }
   if(page==='recreate') return display('character');
   if(page==='arrival') {
@@ -120,6 +134,24 @@ modal.addEventListener('click',event=>{
   const cmd=button.dataset.act;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
+  if(cmd.startsWith('lesson-open-') && page==='help') {
+    const id=cmd.slice(12);
+    if(lessonAvailable(state,id)) openSubpage(id);
+    return;
+  }
+  if(cmd.startsWith('lesson-read-')) {
+    if(markLesson(state,cmd.slice(12),page)) {
+      persist();showLessonCompletion(state);
+      el('feedback').textContent='已完成此項功能指引。';
+    }
+    return;
+  }
+  if(cmd==='lesson-continue') {
+    const next=nextLesson(state);
+    backPage=next?'help':'';
+    display(next?.id??'help');
+    return;
+  }
   const birth=page==='arrival' && state.hero.career.stage==='talent';
   if(cmd.startsWith('attr-') && (birth || page==='attributes')) {
     const [,op,key]=cmd.split('-'),p=state.hero;
@@ -144,7 +176,7 @@ modal.addEventListener('click',event=>{
     const id=cmd.slice(5);
     const ok=saveGear(state,id,true,save.write);
     if(ok) sound.play('bank');
-    return panel(state,page,ok?EQUIP[id]+'已穿戴':'製作失敗，已保留材料與裝備。');
+    return refreshPanel(page,ok?EQUIP[id]+'已穿戴':'製作失敗，已保留材料與裝備。');
   }
   if(page==='fashion' && cmd.startsWith('style-')) {
     if(event.detail>1 && (cmd.startsWith('style-pay-') || cmd==='style-wear')) return;
@@ -163,7 +195,7 @@ modal.addEventListener('click',event=>{
   }
   if(page==='arrival') {
     if(state.hero.career.stage==='route' && cmd.startsWith('route-') && newArrival(state,cmd)) {
-      persist();panel(state,page);sound.play('pickup');
+      persist();refreshPanel(page);sound.play('pickup');
     }
     return;
   }
@@ -178,7 +210,7 @@ modal.addEventListener('click',event=>{
     const note=state.hero.talent.seq>prior && last.startsWith('發現融合')?' · 有新融合可查看':'';
     return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
   }
-  if(cmd.startsWith('tab-')) return display(cmd.slice(4));
+  if(cmd.startsWith('tab-')) return openSubpage(cmd.slice(4));
   if(cmd.startsWith('review-') && Object.hasOwn(talentPages,page)) {
     const plan=previewTalent(state,cmd.slice(7));
     if(plan) display('review','',{from:page,plan});
@@ -190,12 +222,17 @@ modal.addEventListener('click',event=>{
   sound.play('bank');
   persist();
   if(guide || cmd==='recall') {display('');ui.note(message);}
-  else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
+  else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
-el('secondary').onclick=()=>display(page==='attributes'?'character':page==='pause'?'inventory':'pause');
+el('secondary').onclick=()=>{
+  if(backPage && !['arrival','dead','review','recreate'].includes(page)) {
+    const destination=backPage;backPage='';return display(destination);
+  }
+  display(page==='attributes'?'character':page==='pause'?'inventory':'pause');
+};
 modal.oncancel=e=>{
   e.preventDefault();
-  if(!state.dead && page!=='arrival') display(page==='recreate' || page==='attributes'?'character':'');
+  if(!state.dead && page!=='arrival') {const target=page==='attributes'&&backPage?backPage:page==='recreate'||page==='attributes'?'character':'';backPage='';display(target);}
 };
 el('hint').onclick=()=>{
   const action=el('hint').dataset.action;

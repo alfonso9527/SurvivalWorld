@@ -752,3 +752,26 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   #storyText{line-height:1.5;font-size:.98em;min-height:3em}
   #storyDialog button{padding:.35rem .9rem}
 }
+
+/* 就職後指引採輕量提示，不遮住遊戲或強制玩家購買、製作。 */
+#guideBook{position:relative;width:calc(var(--size)*1.35)}
+#guideBook svg{color:var(--gold)}
+#guideBook.learnTarget{border-color:var(--gold);box-shadow:0 0 10px #ffce7055}
+#guideBook.learnTarget::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--gold);top:2px;right:3px;animation:guidePulse 1.25s ease-in-out infinite}
+.fieldIntro{background:#152f3b;border:1px solid #537d83;padding:.75em;border-radius:.5em}
+.fieldIntro b,#featureTip strong{color:var(--mint)}
+.fieldNext{width:100%;color:#2c231b;background:var(--gold);border-color:#ffe2a0}
+.fieldLesson .do{flex:none}
+#featureTip{display:flex;align-items:center;gap:.65em;flex-shrink:0;margin-bottom:.5em;padding:.55em .7em;background:#142e38;border-left:3px solid var(--gold);border-radius:.3em}
+#featureTip div{min-width:0;flex:1}
+#featureTip p{font-size:.83em;line-height:1.4;margin:.2em 0 0;color:#d3e1e7}
+#featureTip button{flex:none;font-size:.82em;min-height:36px}
+.transferActions{flex-wrap:wrap;justify-content:flex-end}
+.transferActions button{min-width:3.25em;padding:.5em .62em}
+@media(max-width:480px),(max-height:430px){
+  #featureTip{max-height:25dvh;overflow:auto;align-items:flex-start;padding:.4em .55em}
+  #featureTip p{font-size:.79em}
+  #featureTip button{min-height:44px}
+  .transferActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){#guideBook.learnTarget::after{animation:none}}

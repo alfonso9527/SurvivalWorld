@@ -1,3 +1,4 @@
+import { validLessons } from './field-guide.js';
 import { validStory } from './story.js';
 import { migrateJourney, validJourney } from './destinations.js';
 import { CABIN_FIELDS, migrateElevator } from './elevator.js';
@@ -133,7 +134,7 @@ function valid(s,version=SAVE_VERSION) {
     && c.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
-    && validStory(p) && validGear(p)
+    && validStory(p) && validLessons(p) && validGear(p)
     && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
     && list(f.events,e=>count(e) && e<EVENTS.length)
     && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])

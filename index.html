@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.12.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.12.1</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=d21ef1a7e7e9">
+  <link rel="stylesheet" href="style.css?v=89915e0bae43">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -50,6 +50,9 @@
         </button>
         <button id="branchButton" class="panel" data-menu="routes" hidden>玩法分支</button>
         <div class="shortcuts">
+          <button id="guideBook" class="panel" data-menu="help" title="生存指南">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h6q3 0 3 3 0-3 3-3h6v15h-6q-3 0-3 2-1-2-3-2H3zm9 3v14"/></svg><span id="guideLabel">指引</span>
+          </button>
           <button class="panel" data-menu="arts" title="技能配置 (V)" aria-label="技能配置 (V)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2 4 14h7l-2 8L20 9h-7z" fill="currentColor"/><path d="M5 3v4M3 5h4m12 11v4m-2-2h4"/></svg>技能
           </button>
@@ -98,6 +101,7 @@
       </div>
       <div id="tabs"></div>
       <div id="feedback" role="status"></div>
+      <aside id="featureTip" hidden></aside>
       <div id="content"></div>
       <footer><button id="secondary"></button><button id="confirm"></button></footer>
     </dialog>
@@ -162,7 +166,7 @@
     "./src/building.js": "./src/building.js?v=2f1420ef3b46",
     "./src/careers.js": "./src/careers.js?v=d7b013923810",
     "./src/controls.js": "./src/controls.js?v=6fffa99bafc1",
-    "./src/data.js": "./src/data.js?v=be2fb61e1b24",
+    "./src/data.js": "./src/data.js?v=297e15d63bb4",
     "./src/destinations.js": "./src/destinations.js?v=22ef2b9bbe62",
     "./src/editor.js": "./src/editor.js?v=b31d876f8a18",
     "./src/elevator.js": "./src/elevator.js?v=bb45d587db3b",
@@ -173,11 +177,13 @@
     "./src/fashion-power.js": "./src/fashion-power.js?v=317736ef6fa7",
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=b0a070244192",
     "./src/fashion.js": "./src/fashion.js?v=74b313a81f5b",
+    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=ca067102cf13",
+    "./src/field-guide.js": "./src/field-guide.js?v=d6b62e057830",
     "./src/game.js": "./src/game.js?v=ef0a33a10a0d",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
-    "./src/hud.js": "./src/hud.js?v=1ad185b398fa",
+    "./src/hud.js": "./src/hud.js?v=0fda8d33a8fa",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
-    "./src/menus.js": "./src/menus.js?v=de8e10310382",
+    "./src/menus.js": "./src/menus.js?v=39cb76e59603",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
     "./src/physics.js": "./src/physics.js?v=d89967acc8b7",
@@ -186,9 +192,9 @@
     "./src/regions.js": "./src/regions.js?v=ab7e47cdb43f",
     "./src/role-ui.js": "./src/role-ui.js?v=bae41535b5e0",
     "./src/routes.js": "./src/routes.js?v=de39746125db",
-    "./src/save.js": "./src/save.js?v=7d23c41bf95b",
+    "./src/save.js": "./src/save.js?v=bf39f6fb1911",
     "./src/skill-bar.js": "./src/skill-bar.js?v=7af11467d4d7",
-    "./src/story-data.js": "./src/story-data.js?v=b07788ed46bf",
+    "./src/story-data.js": "./src/story-data.js?v=1fa5b8ab9f98",
     "./src/story-ui.js": "./src/story-ui.js?v=0e080afd22d2",
     "./src/story.js": "./src/story.js?v=addcb920a6b5",
     "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",
@@ -198,10 +204,10 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=475c72ae8510",
     "./src/talents.js": "./src/talents.js?v=da1ba357d568",
     "./src/view.js": "./src/view.js?v=f60e6147db4b",
-    "./src/workshop.js": "./src/workshop.js?v=a044c94a5b90",
+    "./src/workshop.js": "./src/workshop.js?v=16e2ee122958",
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=a96def8695cc"></script>
+  <script type="module" src="src/main.js?v=d633e0f80520"></script>
 </body>
 </html>

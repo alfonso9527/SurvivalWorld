@@ -1,0 +1,41 @@
+// 就職後的功能教學與原首趟操作鎖定分離。完成代表已閱讀操作指引，不代表已消耗資源或完成任務。
+import { inProfession } from './progression.js';
+import { inside } from './physics.js';
+import { collapsing } from './world.js';
+
+export const lessons=[
+  {id:'arts',title:'技能配置',hint:'點技能旁的 K、L、U、I、O 欄位配置，回到場景再按對應按鍵施放。空欄不用硬裝，替換技能不會重置冷卻。'},
+  {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
+  {id:'map',title:'探索與撤離',hint:'地圖顯示世界規則、支線與崩塌邊界。記住回電梯的路；世界崩塌和最低停留是不同的計時器。'},
+  {id:'inventory',title:'背包與倉庫',hint:'回電梯會自動入庫。需要帶到門外時，可手動取出；容量不足請擴建或使用材料。家具收納、拆解及信標也在此處。'},
+  {id:'home',title:'電梯管理',hint:'在艙內可擴建空間、加蓋樓層、強化門板及取出家具。先看材料與耐久，不必為了教學花費物資。'},
+  {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
+  {id:'craft',title:'製作工坊',hint:'使用倉庫材料製作。工作台安置後才開放裝備、發電機與回程信標；家具製作後要放下才能生效。'},
+  {id:'gear',title:'裝備管理',hint:'查看各部位效果與材料，再製作或更換。已穿戴才生效；防具、鞋靴等跟隨角色，不會隨家園繼承。'},
+  {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
+  {id:'attributes',title:'屬性配點',hint:'點選加號調整自由點數，確認後才正式分配。本版僅幸運有效，其他點數可先保留。'},
+  {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
+  {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
+  {id:'trials',title:'天賦活動',hint:'查看試煉條件與當前進度。奇數樓可在電梯報名地下診所試煉，請依實際畫面條件判斷是否參與。'},
+  {id:'fashion',title:'時裝與衣櫃',hint:'免費試穿不等於取得。確認購買後才消耗試玩券；在衣櫃混搭並套用才會改變外觀與能力。'}
+];
+export const lessonFor=id=>lessons.find(item=>item.id===id);
+export const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
+export function validLessons(p) {
+  const ids=p.lessons;
+  return ids===undefined || Array.isArray(ids) && new Set(ids).size===ids.length && ids.every(id=>!!lessonFor(id));
+}
+export function lessonAvailable(s,id) {
+  const topic=lessonFor(id);
+  return !!topic && inProfession(s.hero) && !s.dead && !s.travel && (!topic.cabin || s.floor.room<0 && inside(s.hero));
+}
+export function nextLesson(s) {
+  if(!inProfession(s.hero) || s.dead || s.travel || collapsing(s.floor)) return null;
+  const todo=lessons.filter(item=>!lessonDone(s.hero,item.id));
+  return todo.find(item=>lessonAvailable(s,item.id))??null;
+}
+export function markLesson(s,id,page) {
+  if(id!==page || !lessonAvailable(s,id) || lessonDone(s.hero,id)) return false;
+  s.hero.lessons=[...(s.hero.lessons??[]),id];
+  return true;
+}
