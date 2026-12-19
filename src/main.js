@@ -1,3 +1,5 @@
+import { drawSpiritDemo } from '../assets/spirit-demo.js';
+import { setupSpiritDemo } from './summon-ui.js';
 import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
 import { showLessonTip, showLessonCompletion } from './field-guide-ui.js';
 import { currentStory } from './story.js';
@@ -53,11 +55,13 @@ function syncStory() {
   story.close();
   return false;
 }
+let spiritDemo=null;
 let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
+  spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
   showLessonTip(state,page);
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
@@ -90,7 +94,7 @@ function dismissPage() {
 
 function display(name,message='',review=null) {
   reviewPlan=review;
-  fitting=null;gearPanel=null;
+  fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
@@ -302,6 +306,7 @@ function frame(now) {
   story.render(now);
   ui.update(state,point,guide);
   fitting?.draw(now/1000);
+  spiritDemo?.(now);
   requestAnimationFrame(frame);
 }
 view.sync(state);

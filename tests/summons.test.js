@@ -10,6 +10,7 @@ import { award, needed } from '../src/workshop.js';
 import { equipArt, known, remaining } from '../src/careers.js';
 import { storage } from '../src/save.js';
 import { artsPage } from '../src/role-ui.js';
+import { demoStats } from '../src/summon-ui.js';
 import { currentStory } from '../src/story.js';
 import { drawSpirits } from '../assets/spirits.js';
 
@@ -216,5 +217,52 @@ test('雙犬同時命中各自送出特效，普攻不誤播技能，連續繪�
     assert.deepEqual(s,copy);
     assert.deepEqual(labels,special?['夜襲','霜牙','夜襲','霜牙']:[]);
     for(const u of p.pack.units) {u.attack=0;u.skill=4.1;}
+  }
+});
+
+test('各階試演顯示原有試玩數值，僅召喚師可在技能頁查看',()=>{
+  assert.doesNotMatch(artsPage(create(1,0).hero),/summonGuide/);
+  for(let tier=0;tier<10;tier++) {
+    const s=create(1+99*tier+50*tier*(tier-1));
+    const page=artsPage(s.hero),stats=demoStats(tier);
+    assert.equal(page.match(/<option value=/g).length,10);
+    assert.ok(page.includes('value="'+tier+'" selected'));
+    const damage=tier?tier+2:1;
+    assert.ok(stats.includes('每隻普攻 '+damage+'　自動技 '+damage*2+'<'));
+    for(const spec of summonRoster[tier].members) {
+      assert.ok(stats.includes(spec.name+' · '+spec.skill));
+      assert.ok(stats.includes('射程 '+spec.reach));
+      if(spec.freeze) assert.ok(stats.includes('凍結 '+spec.freeze+' 秒'));
+    }
+  }
+});
+
+test('一至九階左右施法使用真實落點，普攻不誤播自動技，繪製及讀檔不更動計時或傷害',()=>{
+  for(let tier=1;tier<=9;tier++) for(const dir of [-1,1]) {
+    const s=create(1+99*tier+50*tier*(tier-1)),p=s.hero;
+    p.x=400;
+    const spec=summonRoster[tier].members[0],u=p.pack.units[0];
+    const m={...monster(p.x+dir*38),hp:300,max:300};
+    s.floor.enemies=[m];
+    for(const special of [true,false]) {
+      const hp=m.hp,x=m.x,y=m.y-19;
+      const hits=cues(s,special?{skill:true}:{}).filter(e=>e.cue?.unit);
+      assert.equal(hits.length,1);
+      const hit=hits[0];
+      assert.equal(hit.cue.unit,u);assert.equal(hit.cue.special,special);
+      assert.deepEqual([hit.cue.dir,hit.x,hit.y],[dir,x,y]);
+      assert.equal(hp-m.hp,(2+tier)*(special?2:1));
+      assert.equal(!!m.ice,!!(special && spec.freeze));
+      const copy=reload(s),labels=[];
+      let depth=0;
+      const c=new Proxy({globalAlpha:1,save:()=>depth++,restore:()=>depth--,
+        createRadialGradient:()=>({addColorStop(){}}),fillText:str=>labels.push(str)},
+        {get:(obj,k)=>obj[k]??((...args)=>assert.ok(args.every(v=>Number.isFinite(v)||typeof v==='boolean')))});
+      const strikes=new WeakMap([[u,{x,y,dir,special}]]);
+      drawSpirits(c,p,1,strikes);drawSpirits(c,copy.hero,1);
+      assert.equal(depth,0);assert.deepEqual(s,copy);
+      assert.deepEqual(labels,special?[spec.skill,spec.skill]:[]);
+      u.attack=0;u.skill=4.1;m.ice=0;
+    }
   }
 });

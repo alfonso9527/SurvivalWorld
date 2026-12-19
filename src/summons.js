@@ -2,6 +2,9 @@ import { SUMMONER, summonRoster, summonLevel } from './summon-data.js';
 
 // 每隻召喚物各自保存生命、休養、普攻及技能計時。位置以主人為基準，換區時重整隊形。
 export const spiritHealth=tier=>tier===0?16:32+4*tier;
+// 攻擊與試演共用試玩數值。特效持續時間不影響實際傷害結算。
+export const spiritTiming={interval:.9,cooldown:5,basic:.15,skill:.3};
+export const spiritDamage=(tier,special,rally=false)=>(tier===0?1:2+tier)*(special?2:1)*(rally?2:1);
 function makePack(tier) {
   return {tier,active:false,focus:0,rally:0,units:summonRoster[tier].members.map(()=>({
     hp:spiritHealth(tier),rest:0,attack:0,skill:0,flash:0,dx:0,aim:0
@@ -23,7 +26,7 @@ export function validPack(p) {
   const within=(n,max)=>Number.isFinite(n) && n>=0 && n<=max;
   return within(pack.focus,5) && within(pack.rally,6) && (!pack.active || pack.units.some(u=>u?.hp>0)) &&
     pack.units.every(u=>u && within(u.hp,spiritHealth(pack.tier)) && within(u.rest,12) && (u.hp===0)===(u.rest>0) &&
-      within(u.attack,1) && within(u.skill,5) && within(u.flash,.3) && within(Math.abs(u.dx),240) && within(Math.abs(u.aim),240)
+      within(u.attack,1) && within(u.skill,spiritTiming.cooldown) && within(u.flash,spiritTiming.skill) && within(Math.abs(u.dx),240) && within(Math.abs(u.aim),240)
       && Number.isFinite(u.dx) && Number.isFinite(u.aim));
 }
 export function regroupPack(p) {
@@ -112,13 +115,14 @@ export function updatePack(p,dt,enemies,walls,limits,hit,emit) {
     u.dx+=Math.max(-230*dt,Math.min(230*dt,goal-u.dx));
     if(!target || u.attack>0 || Math.abs(delta-u.dx)>spec.reach) continue;
     const special=u.skill===0;
-    u.attack=.9;
-    if(special) u.skill=5;
-    u.flash=special?.3:.15;u.aim=delta;
-    const damage=(a.tier===0?1:2+a.tier)*(special?2:1)*(a.rally?2:1);
+    u.attack=spiritTiming.interval;
+    if(special) u.skill=spiritTiming.cooldown;
+    u.flash=special?spiritTiming.skill:spiritTiming.basic;u.aim=delta;
+    const damage=spiritDamage(a.tier,special,a.rally);
     if(special && spec.freeze) target.ice=Math.max(target.ice||0,spec.freeze);
     // 保留本次出手的種類與朝向，避免由下一幀的冷卻或移動反推。
-    hit(target,damage,spec.shape==='hound'?{unit:u,special,dir:Math.sign(delta-u.dx)||direction}:undefined);
+    hit(target,damage,{unit:u,special,dir:Math.sign(delta-u.dx)||direction,
+      left:p.x+left,right:p.x+right});
     if(p.pack!==a) break;
   }
 }

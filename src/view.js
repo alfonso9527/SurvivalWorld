@@ -37,7 +37,7 @@ export function makeView(canvas) {
   resize();
   function effect(kind,x,y,cue) {
     if(kind==='swing') {shot=cue && {...cue,startX:x,startY:y};return;}
-    if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special});
+    if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special,left:cue.left,right:cue.right});
     if(kind==='critical') {
       particles.push({x,y:y-26,vx:0,vy:-42,life:.58,label:true});
       kind='hit';

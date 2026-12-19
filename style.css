@@ -785,7 +785,15 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 #bar [data-cooldown]:not([data-cooldown=""])::after,#pad [data-cooldown]:not([data-cooldown=""])::after{content:attr(data-cooldown);position:absolute;top:-1em;right:0;background:#102738;color:#ffdc93;border-radius:.4em;padding:.08em .3em;font-size:.78em;pointer-events:none;white-space:nowrap}
 .summonGuide{color:#c3dfef;margin:.55em 0 1em;font-size:.93em}
 .summonGuide summary{cursor:pointer;padding:.5em;color:#82ffda}
-.summonGuide div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3em}
-.summonGuide span{padding:.45em .65em;background:#101f30;border-radius:.4em}
-.summonGuide [aria-current]{color:#82ffda;background:#163f41}
+.demoPick{display:flex;align-items:stretch;gap:.45em;margin:.25em 0 .45em}
+.demoPick button,.demoPick select{color:#efffff;font:inherit;font-weight:bold;background:#172e44;border:1px solid #3c586c;border-radius:.4em;min-height:2.6em}
+.demoPick select{flex:1;min-width:0;padding:0 .6em;text-align:center}
+.demoPick button{width:3.2em;color:#82ffda}
+.demoPick button:hover{background:#245260}
+.demoStage{display:grid;grid-template-columns:1.15fr 1fr;gap:.75em;align-items:center;background:#101f30;border-radius:.4em;overflow:hidden;line-height:1.6}
+.demoStage canvas{width:100%;display:block}
+.demoStage div{padding:.35em .4em}
+.demoStage b{color:#ffda83}
+.summonGuide small{display:block;margin-top:.45em}
+@media(max-width:550px){.demoStage{grid-template-columns:1fr;gap:0}.demoStage div{padding:.5em .75em}}
 #bar [data-summoned=yes],#pad [data-summoned=yes]{border-color:#82ffda;box-shadow:inset 0 0 0 2px #82ffda75,0 0 .65em #47efc653}

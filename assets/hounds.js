@@ -1,4 +1,4 @@
-import { spiritHealth } from '../src/summons.js';
+import { spiritHealth, spiritTiming } from '../src/summons.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
 
 const houndInk='#0d1129';
@@ -136,8 +136,8 @@ function fangEffect(c,white,phase,special) {
 export function drawHound(c,p,u,i,s,t,hit) {
   const white=i===1,v=white?frostCoat:nightCoat;
   // 同階舊檔沒有瞬時事件時，由既有計時還原剩餘動作。
-  const attacking=u.flash>0,special=attacking && (hit?.special??(u.skill>4.6));
-  const phase=attacking?Math.max(0,1-u.flash/(special?.3:.15)):1;
+  const attacking=u.flash>0,special=attacking && (hit?.special??(u.skill>=spiritTiming.cooldown-spiritTiming.skill));
+  const phase=attacking?Math.max(0,1-u.flash/(special?spiritTiming.skill:spiritTiming.basic)):1;
   const reach=attacking?Math.sin(phase*Math.PI)**.65:0;
   const direction=attacking?(hit?.dir??(Math.sign(u.aim-u.dx)||p.dir)):p.dir;
   const running=Math.abs(p.vx)>12 || (!u.attack && Math.abs(u.dx-(white?-32:32)*p.dir)>4);
