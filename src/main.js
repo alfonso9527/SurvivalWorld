@@ -1,3 +1,8 @@
+import { contractTrial, trialStore } from './contract-trial.js';
+import { drawContractFaces } from './contract-ui.js';
+import { learnContract, summonAction, feedSpirit } from './contract.js';
+import { beginArt, equippedArt } from './careers.js';
+import { artKeys } from './skill-bar.js';
 import { drawSpiritDemo } from '../assets/spirit-demo.js';
 import { setupSpiritDemo } from './summon-ui.js';
 import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
@@ -30,14 +35,21 @@ import { hud, el } from './hud.js';
 const ui=hud();
 const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
-const save=storage(()=>localStorage,msg=>{
+const trial=new URLSearchParams(location.search).get('training')==='summoner'?trialStore():null;
+const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=save.read() || start(Math.random,true);
+const state=trial?contractTrial():save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
-setupAccount(state,save);
+if(trial) {
+  el('clearAccount').disabled=true;
+  el('storage').hidden=false;
+  el('storage').classList.add('trialBanner');
+  el('storage').textContent='九轉試演 · 不存檔　K 召喚　E 開門　V 配置　重載可重試';
+  document.title='九轉試演 · '+document.title;
+} else setupAccount(state,save);
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
   if(page || story.open || state.dead || state.travel) return false;
@@ -55,12 +67,14 @@ function syncStory() {
   story.close();
   return false;
 }
-let spiritDemo=null;
+let spiritDemo=null,contractRequest='';
 let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
+  if(trial) el('clearAccount').hidden=true;
+  if(page==='contract') drawContractFaces(el('content'));
   spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
   showLessonTip(state,page);
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
@@ -99,6 +113,7 @@ function display(name,message='',review=null) {
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
+  if(page!=='contract') contractRequest='';
   if(!page || page==='arrival' || page==='dead') parents.length=0;
   allocation=page==='attributes'?state.hero.attributes:null;
   if(page) {
@@ -181,6 +196,32 @@ modal.addEventListener('click',event=>{
     parents.length=0;
     if(next) parents.push({page:'help',scroll:0});
     display(next?.id??'help');
+    return;
+  }
+  if(['tree','contract','feeding'].includes(page) && state.hero.pack && !cmd.startsWith('tab-')) {
+    if(event.detail>1) return;
+    const p=structuredClone(state.hero),[op,k]=cmd.split('-'),id=Number(k);
+    let message='',success=false;
+    if(page==='tree'&&op==='learn') message=learnContract(p,k);
+    if(page==='feeding'&&op==='feed') message=feedSpirit(p,k);
+    if(page==='contract') {
+      if(contractRequest) {
+        const slot=artKeys.findIndex((_,n)=>equippedArt(p,n)===contractRequest);
+        if(op!=='choose'||slot<0) return;
+        success=!!beginArt(p,slot,(_,label)=>message=label,{id});
+      } else message=summonAction(p,op,id);
+    }
+    if(!message) return;
+    const next={...state,hero:p};
+    if(!save.write(next)) {el('feedback').textContent='儲存失敗，操作未生效。';return;}
+    state.hero=p;
+    sound.play('bank');
+    if(success) {display('');ui.note(message);return;}
+    const box=el('content'),y=box.scrollTop;
+    const expanded=[...box.querySelectorAll('[data-tier][open]')].map(d=>d.dataset.tier);
+    refreshPanel(page,message,contractRequest);
+    for(const d of box.querySelectorAll('[data-tier]')) d.open=expanded.includes(d.dataset.tier);
+    box.scrollTop=y;
     return;
   }
   const birth=page==='arrival' && state.hero.career.stage==='talent';
@@ -279,6 +320,7 @@ window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
 function emit(kind,message,x,y,cue) {
+  if(kind==='contract') {contractRequest=message;return;}
   ui.note(message);
   sound.play(kind==='critical'?'hit':kind);
   view.effect(kind,x,y,cue);
@@ -295,6 +337,10 @@ function frame(now) {
       step(state,guidedInput(openingGuide(state),controls.poll()),STEP,emit);
       view.advance(state);
       tick-=STEP;
+      if(contractRequest && !state.dead && !state.travel) {
+        if(contractRequest==='summon') contractRequest='';
+        tick=0;display('contract','',{plan:contractRequest});break;
+      }
       if(syncStory()) break;
     }
     if(dirty || now-lastSave>=1200) {persist();lastSave=now;}

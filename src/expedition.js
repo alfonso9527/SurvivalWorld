@@ -1,4 +1,4 @@
-import { regroupPack } from './summons.js';
+import { regroupPack } from './contract.js';
 import { collapseDuration, worldFrontier, passageSeconds, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
 import { luckyRoll } from './luck.js';

@@ -54,7 +54,7 @@ test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job-1'));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,13);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,14);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.elevator.items,s.elevator.items);assert.deepEqual(widths(after.elevator),[3]);
@@ -69,7 +69,7 @@ test('六種職業只能替換天賦及已學會的技能，換欄保留各自�
     p.hp=20;run(s,{[source?'second':'skill']:true});assert.equal(remaining(p,key),ART[key].seconds);
     assert.ok(menuCommand(s,'equip-'+dest+'-'+key));assert.deepEqual(p.career.slots,[...(dest?['echo',key]:[key,'echo']),...jobCombat[i].arts.slice(2)]);
     assert.ok(!equipArt(p,0,'sprint'));assert.ok(equipArt(p,dest,'echo'));assert.ok(equipArt(p,dest,key));
-    run(s,{[dest?'second':'skill']:true});assert.ok(remaining(p,key)<ART[key].seconds);record(s);
+    run(s,{[dest?'second':'skill']:true});if(key==='summon') assert.equal(remaining(p,key),0);else assert.ok(remaining(p,key)<ART[key].seconds);record(s);
   }
 });
 test('破空與霜環受牆壁阻擋，回春、守界、疾行及磁引效果可用',()=>{

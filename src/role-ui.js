@@ -4,9 +4,10 @@ import { missionGuide } from './mission-guide.js';
 import { jobIcons } from '../assets/job-icons.js';
 import { attributeEditor } from './attribute-ui.js';
 import { talentCards } from './talent-ui.js';
+import { evolution } from './contract-data.js';
 import { artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
-import { JOBS, BRANCHES, ART, known, equippedArt, remaining, recharge } from './careers.js';
+import { JOBS, BRANCHES, ART, artTitle, known, equippedArt, remaining, recharge } from './careers.js';
 import { inside } from './physics.js';
 import { missionReward } from './routes.js';
 
@@ -33,7 +34,7 @@ function jobOptions() {
       (art?'<b>'+art.name+'</b> · 冷卻 '+art.seconds+' 秒':'無主動技能')+'</span>'+
       (art?'<span class="jobEffect">'+art.desc+'</span>':'')+
       '<span class="jobPassive">被動 · '+job.passive+'</span>'+
-      '<span class="jobKit"><b>J · '+jobCombat[i].basic.name+'</b> '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+ART[key].name).join('　')+'</span></label>';
+      '<span class="jobKit"><b>J · '+jobCombat[i].basic.name+'</b> '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+(ART[key]?.name??'空位')).join('　')+'</span></label>';
   }).join('')+'</div>';
 }
 export function arrivalPage(s) {
@@ -51,7 +52,7 @@ export function arrivalPage(s) {
   const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
     (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+
-    '<p>J 為本職普攻，K、L、U、I、O 預設五招職業技能。天賦、時裝技能可從技能頁替換。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
+    '<p>J 為本職普攻，K、L、U、I、O 可配置職業技能。天賦、時裝技能可從技能頁替換。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
 }
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];
@@ -67,19 +68,21 @@ export function routesPage(s) {
 export function artsPage(p) {
   const slots=artKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  return packPanel(p)+'<div class="entry"><div><b style="color:'+basic.color+'">J · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'；依職業自動變化。</span></div><button class="do" data-act="jobDefaults">套用本職五招</button></div><div class="loadout">'+slots.map((key,i)=>{
-    const spec=ART[key];
+  return packPanel(p)+'<div class="entry"><div><b style="color:'+basic.color+'">J · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'；依職業自動變化。</span></div><button class="do" data-act="jobDefaults">套用本職預設</button></div><div class="loadout">'+slots.map((key,i)=>{
+    const spec=ART[key]&&{...ART[key],name:artTitle(p,key)};
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
       (spec?'aria-label="卸下 '+artKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+artKeys[i]+'</kbd>'+
       (spec?spec.name+' ×':'空位')+'</button>';
   }).join('')+'</div>'+
-    '<p>點技能旁的按鍵配置，點上方欄位卸下。「套用本職五招」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>'+
+    '<p>點技能旁的按鍵配置，點上方欄位卸下。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>'+
     Object.entries(ART).filter(([key])=>known(p,key)).map(([key,spec])=>{
+      const upgrade=evolution(p,key);
+      spec={...spec,name:artTitle(p,key),desc:spec.desc+(upgrade?' '+upgrade.desc:'')};
       const sec=Math.ceil(remaining(p,key));
       const buttons=artKeys.map((c,n)=>'<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+
         (slots[n]===key?' disabled':'')+'>'+c+'</button>').join('');
       return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學')+' · '+spec.name+'</b>　'+
-        (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+spec.desc+'</span></div>'+
+        (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
         '<div class="quick">'+buttons+'</div></div>';
     }).join('');
 }

@@ -1,4 +1,4 @@
-import { validPack } from './summons.js';
+import { validPack, migratePack } from './contract-save.js';
 import { fillJobArts } from './job-combat.js';
 import { validLessons } from './field-guide.js';
 import { validStory } from './story.js';
@@ -20,7 +20,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=13;
+const SAVE_VERSION=14;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -168,6 +168,9 @@ export function storage(getStore,notify) {
       observed=true;
       if(old===null) return null;
       const data=JSON.parse(old);
+      if(data.version===13 && !migratePack(data.state.hero)) {
+        stop('契約資料異常，已保留原檔。');return null;
+      }
       if([1,2,3,4].includes(data.version) && basic(data.state)) {
         if(data.version===1) migrate(data.state);
         if(data.version<3) upgradeRole(data.state);

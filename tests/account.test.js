@@ -19,15 +19,15 @@ function fixture() {
   s.home.wood=7;
   s.home.wardrobe.tickets=1;
   assert.ok(db().write(s));
-  for(let i=1;i<=12;i++) data.set(backup(i),'舊進度'+i);
+  for(let i=1;i<=13;i++) data.set(backup(i),'舊進度'+i);
   const active=db();
   assert.deepEqual(active.read(),s);
   return {data,db,active,store,s,messages};
 }
 
-test('清除主存檔與第 1～12 版備份，保留同來源其他資料與相似鍵',()=>{
+test('清除主存檔與第 1～13 版備份，保留同來源其他資料與相似鍵',()=>{
   const {active,data,s}=fixture();
-  const unrelated=new Map([['other-game','不動'],[key+':notes','不動'],[backup('1-extra'),'不動'],[backup(13),'未使用的鍵']]);
+  const unrelated=new Map([['other-game','不動'],[key+':notes','不動'],[backup('1-extra'),'不動'],[backup(14),'未使用的鍵']]);
   for(const [k,v] of unrelated) data.set(k,v);
   assert.equal(active.clearAccount().ok,true);
   assert.deepEqual(data,unrelated);
@@ -132,7 +132,7 @@ test('清除過程若其他分頁已更新主檔，停止移除並保護新資�
   };
   assert.ok(!active.clearAccount().ok);
   assert.equal(data.get(key),'另一分頁的進度');
-  for(let i=1;i<=12;i++) assert.equal(data.get(backup(i)),'舊進度'+i);
+  for(let i=1;i<=13;i++) assert.equal(data.get(backup(i)),'舊進度'+i);
 });
 
 test('回復途中不覆蓋已更新的備份，儲存空間不足會告知未能還原',()=>{

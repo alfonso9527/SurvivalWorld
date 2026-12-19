@@ -1,5 +1,7 @@
 import { SUMMONER } from './summon-data.js';
-import { regroupPack, withdrawPack, shareDamage, updatePack } from './summons.js';
+import { regroupPack, withdrawPack, bonusOf, hasUnit } from './contract.js';
+import { shareDamage } from './pack-defense.js';
+import { updatePack, packEncounter, boltHit } from './summons.js';
 import { basicAttack, newJobArts } from './job-combat.js';
 import { practiceTarget, approachPlayer, practiceFloor } from './practice.js';
 import { planDestination, mapRandom, stopName } from './destinations.js';
@@ -138,6 +140,7 @@ function arrive(s, random, emit) {
   const tutorial=s.hero.career.stage==='haul' || !!s.dead;
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   s.floor=nextFloor(s,random,tutorial);
+  if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
   s.floor.enemies.push(...intruders);
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
   s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
@@ -182,14 +185,18 @@ function finishEnemy(s,f,m,emit,random) {
   }
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
-  if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色'+levelNotice(p));
+  const prior=p.rank,tier=p.pack?.tier;
+  if(award(p,m.kind==='king'?12:m.big?4:2)) {
+    const extra=p.pack?(tier!==p.pack.tier?'　'+p.pack.tier+' 轉！按 K 查看新契約':'　SP +'+(p.rank-prior)+' · V 技能樹'):'';
+    emit('bank','角色'+levelNotice(p)+extra);
+  }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
   if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
   f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
   emit('break','',m.x,m.y-22);
   trialKill(s,m,emit);
 }
-function strike(s,emit,art,random) {
+function strike(s,emit,art,random,ctx) {
   const p=s.hero, f=area(s.floor);
   const spec=art?newJobArts[art]:basicAttack(p);
   const pulse=art==='echo' || art==='frost';
@@ -199,7 +206,7 @@ function strike(s,emit,art,random) {
   let hits=0;
   if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
-  p.swing=.34;
+  p.swing=.34/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
   const spirit=!art && p.career.job===SUMMONER;
   if(!spirit) emit('swing');
   const range=spec?.range??(pulse?(art==='frost'?150:pulseRange(p)):fire?fire.range:art==='wave'?168:64);
@@ -237,7 +244,14 @@ function strike(s,emit,art,random) {
     const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
     hits++;
     const critical=luckyRoll(p,'critical',random);
-    m.hp-=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1);
+    const dealt=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1);
+    if(spirit) {
+      shot.x=m.x;shot.y=m.y-19;shot.impact=true;
+      boltHit(ctx,m,dealt,shot);
+      m.wind=m.target==='shock'?m.wind:0;m.rest=.16;m.knock=m.big?53*p.dir:130*p.dir;
+      continue;
+    }
+    m.hp-=dealt;
     if(art==='frost') m.ice=2;
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
     m.hurt=.16;
@@ -306,7 +320,7 @@ function hunt(s,m,dt,walls,emit,random) {
         if(!hit || p.hurt || p.career.ward) return;
         const damage=wave?30:m.kind==='king'?36:m.big?25:14;
         const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
-        p.hp=Math.max(0,p.hp-shareDamage(p,Math.max(0,damage-defense),emit));
+        p.hp=Math.max(0,p.hp-shareDamage(p,Math.max(0,damage-defense),emit,m,wave));
         p.hurt=.72;
         emit('hurt','',p.x,p.y-26);
         if(!p.hp) die(s,emit,'遭怪物擊倒');
@@ -397,24 +411,34 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  if(p.jumpBuffer && p.grace) {
+  if(p.pack && p.grounded) p.pack.double=false;
+  const riding=p.pack?.riding&&!p.carry;
+  if(p.jumpBuffer && (p.grace || riding&&!p.pack.double)) {
+    if(riding&&!p.grace) p.pack.double=true;
     const up=footDeck(p)+1;
     if(inside(p) && up<=s.elevator.decks.length && p.x>=deckLeft(s.elevator,up)+22) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
-    } else p.vy=burden && !activeSuit(p)?.light?-337:-430;
+    } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
     p.grace=p.jumpBuffer=0;
     p.grounded=false;
     emit('jump');
   }
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
-  const speed=speedOf(p)*(burden && p.career.branch!==2?.65:1);
+  const speed=speedOf(p)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const desired=axis*speed*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
   const slot=artInputs.findIndex(key=>i[key]);
-  const art=slot<0?null:beginArt(p,slot,emit);
+  const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue)=>{
+    m.hp-=damage;m.hurt=.16;m.alert=true;
+    emit('hit','',m.x,m.y-19,cue);
+    if(m.hp<=0) finishEnemy(s,a,m,emit,random);
+  }):null;
+  if(ctx) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
+  const art=slot<0?null:beginArt(p,slot,emit,ctx);
+  if(ctx) a.enemies=a.enemies.filter(m=>m.hp>0);
   if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
   if(!p.carry && !p.swing && i.attack) {
@@ -424,16 +448,12 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
       if(closest) p.dir=Math.sign(closest.x-p.x) || p.dir;
       else if(i.face===1 || i.face===-1) p.dir=i.face;
     }
-    strike(s,emit,null,random);
+    strike(s,emit,null,random,ctx);
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
   if(p.pack) {
-    updatePack(p,dt,a.enemies,obstacles(s),edges(s),(m,damage,cue)=>{
-      m.hp-=damage;
-      m.hurt=.16;m.alert=true;
-      emit('hit','',m.x,m.y-19,cue);
-      if(m.hp<=0) finishEnemy(s,a,m,emit,random);
-    },emit);
+    Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage));
+    updatePack(ctx,dt,emit,random);
     a.enemies=a.enemies.filter(m=>m.hp>0);
   }
   const pull=art==='pull' || art==='cyclone';

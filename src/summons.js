@@ -1,128 +1,91 @@
-import { SUMMONER, summonRoster, summonLevel } from './summon-data.js';
+import { learned, spiritList } from './contract-data.js';
+import { sustain, maxSpirit, activeUnits, hasUnit, bonusOf, maxMana, spiritStats } from './contract.js';
+import { visibleEnemies, spiritTurn, pulsePack, elementHit } from './spirit-ai.js';
 
-// 每隻召喚物各自保存生命、休養、普攻及技能計時。位置以主人為基準，換區時重整隊形。
-export const spiritHealth=tier=>tier===0?16:32+4*tier;
-// 攻擊與試演共用試玩數值。特效持續時間不影響實際傷害結算。
 export const spiritTiming={interval:.9,cooldown:5,basic:.15,skill:.3};
 export const spiritDamage=(tier,special,rally=false)=>(tier===0?1:2+tier)*(special?2:1)*(rally?2:1);
-function makePack(tier) {
-  return {tier,active:false,focus:0,rally:0,units:summonRoster[tier].members.map(()=>({
-    hp:spiritHealth(tier),rest:0,attack:0,skill:0,flash:0,dx:0,aim:0
-  }))};
-}
-export function syncPack(p) {
-  if(p.career.job!==SUMMONER) return;
-  const {tier}=summonLevel(p.rank);
-  if(p.pack?.tier===tier) return;
-  const active=p.pack?.active??false;
-  p.pack=makePack(tier);
-  p.pack.active=active;
-}
-export function validPack(p) {
-  const pack=p.pack;
-  if(p.career.job!==SUMMONER) return pack===undefined;
-  if(!pack || pack.tier!==summonLevel(p.rank).tier || typeof pack.active!=='boolean' ||
-    !Array.isArray(pack.units) || pack.units.length!==summonRoster[pack.tier].members.length) return false;
-  const within=(n,max)=>Number.isFinite(n) && n>=0 && n<=max;
-  return within(pack.focus,5) && within(pack.rally,6) && (!pack.active || pack.units.some(u=>u?.hp>0)) &&
-    pack.units.every(u=>u && within(u.hp,spiritHealth(pack.tier)) && within(u.rest,12) && (u.hp===0)===(u.rest>0) &&
-      within(u.attack,1) && within(u.skill,spiritTiming.cooldown) && within(u.flash,spiritTiming.skill) && within(Math.abs(u.dx),240) && within(Math.abs(u.aim),240)
-      && Number.isFinite(u.dx) && Number.isFinite(u.aim));
-}
-export function regroupPack(p) {
-  for(const u of p.pack?.units??[]) u.dx=u.aim=u.flash=0;
-}
-export function withdrawPack(p) {
-  if(!p.pack) return;
-  p.pack.active=false;
-  p.pack.focus=p.pack.rally=0;
-  regroupPack(p);
-}
-// 指令先檢查條件，失敗不扣冷卻。
-export function commandPack(p,key) {
-  const a=p.pack;
-  if(!a || p.career.job!==SUMMONER || p.career.stage!=='play') return '尚未就職召喚師';
-  if(key==='summon') {
-    if(a.active) return '夥伴已在場上';
-    if(!a.units.some(u=>u.hp>0)) return '夥伴休養中';
-    a.active=true;
-    regroupPack(p);
-    return '';
+export function packEncounter(p,enemies,walls,limits,damage) {
+  const a=p.pack,{left,right,foes}=visibleEnemies(p,enemies,walls,limits);
+  // 所有連鎖、持續傷害與指令均經同一擊倒出口。先扣血再追擊，避免重入重複結算。
+  function hit(m,amount,cue) {
+    if(m.hp<=0||amount<=0) return;
+    const focused=a.focus&&m.marked;
+    const scale=1+(focused?.25:0)+(focused&&learned(p,'deathMark')?.2:0)+(m.exposed?.2:0)+(m.dragon||0)*.04;
+    if(learned(p,'inscribe')&&cue) m.seal=Math.min(4+learned(p,'inscribe')*2,(m.seal||0)+1);
+    damage(m,Math.max(1,Math.round(amount*scale)),cue);
+    if(m.hp>0) return;
+    if(learned(p,'reservoir')) a.souls=Math.min(100,a.souls+(m.big?5:1)*(1+learned(p,'harvest')));
+    if(learned(p,'feast')) {a.feast=Math.min(learned(p,'feast')*3,a.feast+1);a.buff.feast=7;}
+    const blast=focused&&learned(p,'deathMark');
+    if(focused) {
+      const next=foes.find(v=>v.hp>0);
+      if(next&&learned(p,'pursuit')) next.marked=true;
+      else a.focus=0;
+    }
+    if(m.fire||blast) for(const v of foes) if(v.hp>0 && Math.abs(v.x-m.x)<96) {
+      if(m.fire) v.fire=Math.max(1,v.fire||0);
+      hit(v,(m.fire?5:0)+(blast?7:0));
+    }
   }
-  if(!a.active) return '請先召喚夥伴';
-  if(key==='recallPack') withdrawPack(p);
-  if(key==='focusPack') a.focus=5;
-  if(key==='rallyPack') a.rally=6;
-  if(key==='mendPack') {
-    const max=spiritHealth(a.tier);
-    if(!a.units.some(u=>u.hp>0 && u.hp<max)) return '出戰夥伴的生命已滿';
-    for(const u of a.units) if(u.hp>0) u.hp=Math.min(max,u.hp+10);
-  }
-  return '';
+  return {p,left,right,foes,hit,damage};
 }
-// 只分擔已扣除防禦後的怪物傷害，不干涉崩塌或永久死亡。
-export function shareDamage(p,damage,emit) {
-  const a=p.pack;
-  if(!a?.active) return damage;
-  const guardian=a.units.reduce((best,u)=>u.hp>best.hp?u:best);
-  const amount=Math.min(guardian.hp,Math.floor(damage/3));
-  guardian.hp-=amount;
-  if(!guardian.hp) {
-    guardian.rest=12;
-    const member=summonRoster[a.tier].members[a.units.indexOf(guardian)];
-    if(!a.units.some(u=>u.hp>0)) withdrawPack(p);
-    emit('note',member.name+' 回到召喚空間休養');
+export function boltHit(ctx,m,amount,shot) {
+  const {p,foes,hit}=ctx,a=p.pack;
+  const mult=1+.08*bonusOf(p,2)+.04*bonusOf(p,10)+.02*learned(p,'lord')*(a.tier+1)+(a.buff.power?.35:0)+(a.buff.divine?.2:0);
+  hit(m,(amount+bonusOf(p,0))*mult,shot);
+  if(bonusOf(p,5)) p.hp=Math.min(p.max,p.hp+bonusOf(p,5));
+  if(!learned(p,'chainBolt')) return;
+  a.mp=Math.min(maxMana(p),a.mp+2);
+  const chain=foes.filter(v=>v!==m&&v.hp>0&&Math.abs(v.x-m.x)<145).slice(0,learned(p,'thunderBolt')?5:2);
+  for(const v of [m,...chain]) {
+    if(v!==m) hit(v,amount*.8);
+    if(learned(p,'prismBolt')) elementHit(p,v,a.element,foes,hit);
+    if(learned(p,'echoBolt')) hit(v,activeUnits(p).filter(u=>Math.abs(v.x-p.x-u.dx)<120).length);
+    if(learned(p,'thunderBolt')) hit(v,amount*2);
   }
-  return damage-amount;
 }
-// 夥伴只在主人同側的可達範圍內作戰。每次選敵前重查生命，雙犬不會重複結算同一目標。
-export function updatePack(p,dt,enemies,walls,limits,hit,emit) {
-  const a=p.pack;
-  if(!a) return;
-  const tick=n=>Math.max(0,n-dt);
+export function updatePack(ctx,dt,emit,random) {
+  const {p,foes,hit}=ctx,a=p.pack,b=a.buff;
+  const tick=(n,speed=1)=>Math.max(0,n-dt*speed);
   a.focus=tick(a.focus);a.rally=tick(a.rally);
-  let left=Math.max(-240,limits[0]+10-p.x),right=Math.min(240,limits[1]-10-p.x);
-  for(const w of walls) {
-    const dx=w.x-p.x;
-    if(dx>0) right=Math.min(right,dx-w.w/2-7);
-    else left=Math.max(left,dx+w.w/2+7);
+  if(hasUnit(p,4)) {
+    a.cycle+=dt;
+    if(a.cycle>=35) {a.cycle=0;a.shield=Math.max(a.shield,18);}
   }
-  const clamp=n=>Math.max(Math.min(0,left),Math.min(Math.max(0,right),n));
-  const members=summonRoster[a.tier].members;
-  for(const [i,u] of a.units.entries()) {
-    u.attack=tick(u.attack);u.skill=tick(u.skill);u.flash=tick(u.flash);
-    if(u.rest>0) {
-      u.rest=tick(u.rest);
-      if(!u.rest) {
-        u.hp=spiritHealth(a.tier);
-        emit('note',members[i].name+(a.active?' 已歸隊':' 已可召喚'));
+  if(hasUnit(p,6)) a.phase=(a.phase+dt)%24;
+  if(learned(p,'divine') && a.units.some(u=>u.out&&u.awake)) b.divine=1;
+  for(const k of Object.keys(b)) {
+    b[k]=tick(b[k]);
+    if(b[k]) continue;
+    if(k==='avatar') a.avatar=null;
+    if(k==='feast') a.feast=0;
+    if(k.startsWith('legacy')) {
+      const old=a.units[Number(k.slice(6))];
+      if(old&&!old.hp) old.hp=maxSpirit(p,old);
+    }
+    delete b[k];
+  }
+  sustain(p,dt,emit);
+  for(const m of foes) {
+    for(const k of ['weakness','exposed','burn']) if(m[k]) m[k]=tick(m[k]);
+    if(m.retaliate) {m.retaliate=false;hit(m,6);}
+    if(!a.focus) m.marked=false;
+  }
+  if(a.focus&&!foes.some(m=>m.marked&&m.hp>0)) a.focus=0;
+  a.clock+=dt;
+  if(a.clock>=1) {a.clock-=1;pulsePack(p,foes,hit,emit);}
+  for(const u of a.avatar?[...a.units,a.avatar]:a.units) {
+    if(u.egg) {
+      u.egg=tick(u.egg);
+      if(!u.egg) {
+        u.lives++;u.hp=maxSpirit(p,u);u.out=a.active=true;u.revived=4;
+        emit('note','鳳凰涅槃 · 第 '+u.lives+' 次');
       }
     }
-    if(!a.active || !u.hp) continue;
-    const spec=members[i];
-    u.dx=clamp(u.dx);
-    let target=null,score=Infinity;
-    for(const m of enemies) {
-      const dx=m.x-p.x;
-      if(m.hp<=0 || m.practice || dx<left || dx>right || Math.abs(m.y-p.y)>56) continue;
-      const value=a.focus?-m.hp:Math.abs(dx-u.dx);
-      if(value<score) {score=value;target=m;}
-    }
-    const side=i===0?1:-1;
-    const delta=target?target.x-p.x:0;
-    const direction=Math.sign(delta)||p.dir;
-    const goal=clamp(target?delta-direction*(spec.reach*.6+side*8):side*32*p.dir);
-    u.dx+=Math.max(-230*dt,Math.min(230*dt,goal-u.dx));
-    if(!target || u.attack>0 || Math.abs(delta-u.dx)>spec.reach) continue;
-    const special=u.skill===0;
-    u.attack=spiritTiming.interval;
-    if(special) u.skill=spiritTiming.cooldown;
-    u.flash=special?spiritTiming.skill:spiritTiming.basic;u.aim=delta;
-    const damage=spiritDamage(a.tier,special,a.rally);
-    if(special && spec.freeze) target.ice=Math.max(target.ice||0,spec.freeze);
-    // 保留本次出手的種類與朝向，避免由下一幀的冷卻或移動反推。
-    hit(target,damage,{unit:u,special,dir:Math.sign(delta-u.dx)||direction,
-      left:p.x+left,right:p.x+right});
-    if(p.pack!==a) break;
+    for(const k of ['flash','attack','awake','fed','form','passive','guard','revived','slow']) if(u[k]) u[k]=tick(u[k]);
+    if(!u.guard) u.shield=0;
+    const rate=spiritStats(p,u).recovery*(b.overload?1.8:1)*(b.free?2:a.rally?1.25:1)*(u.id===7&&b.thunder?1.5:1)*(u.awake?1.4:1);
+    for(const k of ['skill','second','third']) u[k]=tick(u[k],rate);
+    if(u.out&&u.hp) spiritTurn({...ctx,emit,dt,random},u);
   }
 }

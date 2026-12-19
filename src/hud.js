@@ -1,3 +1,5 @@
+import { manaLine } from './contract-ui.js';
+import { artTitle } from './careers.js';
 import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
 import { lessons, nextLesson } from './field-guide.js';
@@ -62,7 +64,7 @@ function goal(s,touch) {
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
   const boss=f.enemies.find(m=>m.kind==='king');
-  if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+boss.hp+' / '+boss.max+'　·　擊倒後可開啟寶庫';
+  if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+Math.ceil(boss.hp)+' / '+Math.ceil(boss.max)+'　·　擊倒後可開啟寶庫';
   if(f.room<0 && f.zones.length && !boss && !f.sites.at(-1).done && p.x>f.end-650) return '守衛已倒下　·　往右開啟寶庫';
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
@@ -114,7 +116,12 @@ export function hud() {
     const unread=p.talent.seq>p.talent.read;
     put('giftButton',unread?'天賦 •':'天賦');
     el('giftButton').classList.toggle('unread',unread);
-    put('life',p.hp+' / '+p.max);
+    const mana=el('mana');
+    if(mana) {
+      mana.hidden=!p.pack;
+      if(p.pack) put('mana',manaLine(p)+(p.pack.sp.reservoir?' · 魂 '+p.pack.souls:''));
+    }
+    put('life',Math.ceil(p.hp)+' / '+p.max);
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
     const task=missionGuide(s),button=el('missionButton');
@@ -200,18 +207,18 @@ export function hud() {
     if(skilled || starter) {
       for(const [i,id] of artInputs.entries()) {
         const k=equippedArt(p,i),cd=k && remaining(p,k);
-        const name=ART[k]?.name;
+        const name=artTitle(p,k);
         put(id,name || '空');label(id,name || artKeys[i]+'＋');
         for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
           const pack=k==='summon'?p.pack:null;
-          const rest=pack?Math.min(...pack.units.map(u=>u.rest)):0;
-          const cooldown=cd || rest?Math.ceil(Math.max(cd||0,rest))+'秒':'';
-          const active=pack?.active?'yes':'';
+
+          const cooldown=cd?Math.ceil(cd)+'秒':'';
+          const active=pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
           if(el.dataset.summoned!==active) el.dataset.summoned=active;
           if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
           const title=k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+ART[k].desc:'配置技能';
           if(el.title!==title) el.title=title;
-          const aria=artKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(cooldown?(rest?' 休養 ':' 冷卻 ')+cooldown:'');
+          const aria=artKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(cooldown?' 冷卻 '+cooldown:'');
           if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
         }
       }

@@ -23,6 +23,6 @@ export function attributeEditor(p,draft=p.attributes) {
     '<div class="statGrid">'+cards+'</div>'+
     '<div class="statEffect"><b>幸運 '+luckOf(preview)+'</b>　暴擊率 '+(chanceFromLuck(preview,'critical')/100).toFixed(2)+'%　暴擊傷害 ×'+criticalFactor+
     '<div>提升高階天賦、稀有掉落、珍稀寶箱、隱藏事件及特殊樓層的機率。</div></div>'+
-    '<div class="statTip">目前只有幸運生效，其餘屬性保留配點。未用點數可留到之後。'+
+    '<div class="statTip">幸運影響通用機率。召喚師的智力增加魔力，精神提升回魔並降低維持消耗，夥伴繼承各項屬性。未用點數可留到之後。'+
     (birth?'抽取後鎖定已分配的點數。天賦為 D ～ SSS，可連鎖追加。':'確認後無法收回已分配的點數。')+'</div></div>';
 }

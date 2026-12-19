@@ -52,7 +52,7 @@ export function routeAction(s,cmd,random=Math.random) {
   const p=s.hero,a=p.career,m=s.floor.mission;
   if(s.dead || s.travel || a.stage!=='play') return '';
   const [task,id,key]=cmd.split('-');
-  if(cmd==='jobDefaults' && defaultJobArts(p)) return '已套用本職五招，原技能與冷卻保留';
+  if(cmd==='jobDefaults' && defaultJobArts(p)) return '已套用本職預設，原技能與冷卻保留';
   if(task==='clearArt' && removeArt(p,Number(id))) return '已卸下技能，冷卻繼續計時';
   if(task==='equip' && equipArt(p,Number(id),key)) return '已裝備 '+ART[key].name+'，替換不重置冷卻';
   if(!inside(p)) return '';

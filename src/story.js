@@ -31,7 +31,7 @@ export function currentStory(s,guide) {
     const name=summonRoster[p.pack.tier].name;
     return {id,index,...scene,lines:[
       '聽見門邊的動靜了嗎？那是你的'+name+'。'+packHint(p)+'出戰後會跟著你，自行攻擊和施放技能。',
-      '預設 L 集火、U 收回、I 療癒、O 鼓舞。按 V 能查看夥伴和各階召喚物。右上「指引」還有其他生存技巧。'
+      '預設 L 集火、I 治療、O 解放。U 留給新招。按 V 進技能樹分配 SP。魔力不足會自動收回夥伴。'
     ]};
   }
   return scene && index<scene.lines.length?{id,index,...scene}:null;

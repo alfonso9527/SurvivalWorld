@@ -13,10 +13,11 @@ export function talentNotice(p,text) {
   if(t.log.length>80) t.log.pop();
   return text;
 }
-export function rankLife(p) {
-  const now=Math.max(1,p.talent.baseLife+talentStat(p,'life')-p.talent.debt);
+export function rankLife(p,fill=true) {
+  const vitality=p.pack?.units[8]?.out?10*(p.pack.sp.symbiosis||0):0;
+  const now=Math.max(1,p.talent.baseLife+talentStat(p,'life')+vitality+10*(p.pack?.sp.well||0)-p.talent.debt);
   // 新增生命時補上差額，失去加成時只截斷上限。
-  p.hp=Math.min(now,p.hp+Math.max(0,now-p.max));
+  p.hp=Math.min(now,p.hp+(fill?Math.max(0,now-p.max):0));
   p.max=now;
 }
 export const openPool=p=>GENES.filter(g=>g.weight>0 && !p.traits.includes(g.id));

@@ -797,3 +797,34 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 .summonGuide small{display:block;margin-top:.45em}
 @media(max-width:550px){.demoStage{grid-template-columns:1fr;gap:0}.demoStage div{padding:.5em .75em}}
 #bar [data-summoned=yes],#pad [data-summoned=yes]{border-color:#82ffda;box-shadow:inset 0 0 0 2px #82ffda75,0 0 .65em #47efc653}
+
+/* 契約名冊與轉職技能樹 */
+#mana{color:#85d9ff;font:bold .78em monospace;white-space:nowrap}
+dialog[open]:is([data-page=contract],[data-page=tree]){width:min(94vw,810px)}
+.pactTop{padding:.75em .9em;background:linear-gradient(115deg,#153d43,#132b44);border:1px solid #43717d;border-radius:.65em}
+.pactTop>div,.pactOptions,.pactCard>div{display:flex;gap:.55em;align-items:center;flex-wrap:wrap}
+.pactTop>div{justify-content:space-between}
+.pactTop strong,.pactCard strong{color:#f6e0aa}
+.pactTop b{color:#99dfed;font-size:.9em}
+.pactTop .pactGauge{height:.33em;background:#0a1823;margin:.45em 0;border-radius:1em;overflow:hidden}
+.pactGauge i{height:100%;background:linear-gradient(90deg,#4297f3,#83f0ff)}
+.pactOptions{margin:.65em 0}
+.pactOptions button{flex:1}
+.pactGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,318px),1fr));gap:.65em;align-items:start}
+.pactCard,.pactTree{background:linear-gradient(125deg,#172d42,#101d2d);padding:.75em;border:1px solid #344c63;border-radius:.65em}
+.pactCard.deployed{background:linear-gradient(105deg,#133940,#112737);border-color:#428c81}
+.pactCard section{flex:1;min-width:8em}
+.pactCard canvas{width:4.2em;height:4.2em;background:radial-gradient(ellipse,#38607e,#0f1a2c 72%);border-radius:50%}
+.pactCard span,.pactCard small{display:block;margin-top:.25em;color:#b2d0df;font-size:.82em}
+.pactCard small,.pactTree .entry small{color:var(--mint)}
+.pactCard summary,.pactTree summary,[data-page=feeding] summary{cursor:pointer;color:#96c2de;padding:.5em 0;font-size:.9em}
+.pactTree{margin:.48em 0}
+.pactTree summary{color:var(--gold);font-weight:bold;font-size:1em}
+.pactTree summary small{float:right;color:#afd2e5;font-size:.84em}
+.pactTree[open]{border-color:#53a99e}
+.pactTree section:last-child{border-bottom:none}
+.pactTree .entry .do{font-size:.82em}
+#bar [data-key] span{white-space:nowrap}
+@media(max-width:880px){#bar [data-key] span{font-size:.85em}.pactCard canvas{width:3.6em;height:3.6em}}
+.pactOptions a.do{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#storage.trialBanner{top:auto;bottom:2%;font-size:.72em;color:#ffe2a1}

@@ -4,7 +4,7 @@ import { inside } from './physics.js';
 import { collapsing } from './world.js';
 
 export const lessons=[
-  {id:'arts',title:'技能配置',hint:'J 是本職普攻，K、L、U、I、O 是五招本職技能。可點「套用本職五招」，或將天賦、套裝技能換入任一格；替換不會重置冷卻。'},
+  {id:'arts',title:'技能配置',hint:'J 是本職普攻，K、L、U、I、O 可自由配置。召喚師按 K 管理契約，升級後在技能樹投入 SP。可點「套用本職預設」，或將天賦、套裝技能換入任一格；替換不會重置冷卻。'},
   {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
   {id:'map',title:'探索與撤離',hint:'地圖顯示世界規則、支線與崩塌邊界。記住回電梯的路；世界崩塌和最低停留是不同的計時器。'},
   {id:'inventory',title:'背包與倉庫',hint:'背包可收納、拆解手中家具或使用信標。回電梯會自動入庫，點「開啟倉庫」可逐件或整批存取物資。'},

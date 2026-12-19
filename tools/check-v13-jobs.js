@@ -41,7 +41,7 @@ for(let i=0;i<256;i++) {
   normalized.hero.career.slots=p.career.slots;
   assert.deepEqual(normalized,s);
   assert.ok(db.write(next));assert.equal(entries.get(key+':backup-v12'),raw);
-  assert.equal(JSON.parse(entries.get(key)).version,13);
+  assert.equal(JSON.parse(entries.get(key)).version,14);
   assert.deepEqual(storage(get,fail).read(),next);
 }
 console.log('256 份 v0.12.1 快照：舊角色、原技能、冷卻與家產不變，補空格、備份及重讀通過。');

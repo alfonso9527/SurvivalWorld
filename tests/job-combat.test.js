@@ -1,3 +1,4 @@
+import { summonAction } from '../src/contract.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step } from '../src/game.js';
@@ -22,20 +23,20 @@ function scenario(job) {
 const target=x=>({...monster(x),hp:100,max:100});
 const run=(s,i)=>step(s,i,STEP,()=>{},rng);
 for(const [job,kit] of jobCombat.entries()) {
-  test('本職五招皆可施放、互不刷新冷卻：'+kit.basic.name,()=>{
+  test('本職預設招式皆可施放、互不刷新冷卻：'+kit.basic.name,()=>{
     const s=scenario(job),p=s.hero;
     assert.deepEqual(p.career.slots,kit.arts);
     assert.match(artsPage(p),new RegExp(kit.basic.name));
     assert.equal(new Set(kit.arts).size,5);
     for(const other of jobCombat.filter(j=>j!==kit)) for(const k of other.arts) assert.ok(!known(p,k));
     for(const [slot,k] of kit.arts.entries()) {
+      if(!k) {assert.equal(slot,2);continue;}
+      if(k==='summon') {run(s,{skill:true});assert.equal(p.pack.active,false);summonAction(p,'allOn');continue;}
       p.hp=20;
       const m=target(650),rear=target(550);
       s.floor.enemies=[m,rear];s.floor.loot=[drop(760,BASE,'gem')];
       const oldPower=attackPower(p),spec=newJobArts[k],hp=p.hp;
       if(k==='mendPack') {
-        for(let n=0;n<185;n++) run(s,{});
-        run(s,{skill:true});
         p.pack.units[0].hp-=5;
       }
       run(s,{[artInputs[slot]]:true});
@@ -98,7 +99,7 @@ test('新角色就職前不能使用本職招式；就職選單顯示所有六�
   jobScreen(s);
   for(const kit of jobCombat) {
     assert.ok(arrivalPage(s).includes(kit.basic.name));
-    for(const k of kit.arts) assert.ok(arrivalPage(s).includes(ART[k].name));
+    for(const k of kit.arts) assert.ok(arrivalPage(s).includes(ART[k]?.name??'空位'));
   }
 });
 test('第 12 版舊角色補空格、原技能和冷卻保留；第 13 版手動卸下不會重填',()=>{

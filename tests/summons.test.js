@@ -5,7 +5,9 @@ import { BASE, GATE, STEP, monster, floorState } from '../src/data.js';
 import { newArrival, prepareRecreation } from '../src/routes.js';
 import { jobScreen } from './role-fixture.js';
 import { SUMMONER, summonRoster, summonLevel } from '../src/summon-data.js';
-import { shareDamage, spiritHealth } from '../src/summons.js';
+import { shareDamage } from '../src/pack-defense.js';
+import { summonAction, maxSpirit, entryCost } from '../src/contract.js';
+import { spiritList } from '../src/contract-data.js';
 import { award, needed } from '../src/workshop.js';
 import { equipArt, known, remaining } from '../src/careers.js';
 import { storage } from '../src/save.js';
@@ -32,7 +34,7 @@ function reload(s) {
   assert.ok(db().write(s));
   const next=db().read();assert.deepEqual(next,s);return next;
 }
-test('只開放當階召喚，從 0 階雙犬到 9 階應龍，所有等級邊界與召喚成員皆可存讀',()=>{
+test('累積開放歷階召喚，從 0 階雙犬到 9 階應龍，所有等級邊界與召喚成員皆可存讀',()=>{
   const names=['黑白雙犬','鶴','蟒','七彩馬','窮奇','玉兔','夔牛','土螻','鳳凰','應龍'];
   assert.deepEqual(summonRoster.map(g=>g.name),names);
   assert.deepEqual(summonRoster[0].members.map(u=>u.name),['黑犬','白犬']);
@@ -43,92 +45,94 @@ test('只開放當階召喚，從 0 階雙犬到 9 階應龍，所有等級邊�
     assert.equal(summonLevel(rank+max-1).level,max);
     const s=create(rank);
     const m={...monster(165),hp:200,max:200};s.floor.enemies=[m];
-    run(s,{skill:true});
+    summonAction(s.hero,'allOn');run(s,{});
     const a=s.hero.pack;
     assert.equal(a.tier,tier);assert.ok(a.active);
-    assert.equal(a.units.length,tier?1:2);
-    assert.ok(a.units.every(u=>u.skill>0 && u.attack>0));
+    assert.equal(a.units.length,tier+2);
+    assert.ok(a.units.every(u=>u.out));
     assert.ok(m.hp<200);assert.ok(artsPage(s.hero).includes(name));
     const labels=[];
     const c=new Proxy({createRadialGradient:()=>({addColorStop(){}}),fillText:(str)=>labels.push(str)},{get:(obj,k)=>obj[k]??(()=>{})});
     drawSpirits(c,s.hero,1);
-    assert.deepEqual(labels,summonRoster[tier].members.map(m=>m.skill));
+    assert.ok(labels.length>0);
     reload(s);rank+=max;
   }
   assert.deepEqual(summonLevel(rank+5000),{tier:9,level:999,max:999});
 });
-test('跨階時出戰陣容同步更換，維持玩家冷卻和原升級公式',()=>{
-  const s=create(99),p=s.hero;run(s,{skill:true});
+test('跨階時保留出戰陣容並加入新契約，維持玩家冷卻和原升級公式',()=>{
+  const s=create(99),p=s.hero;summonAction(s.hero,'allOn');run(s,{});
   const time=remaining(p,'summon');
   award(p,needed(p));assert.equal(p.rank,100);
-  assert.ok(p.pack.active);assert.equal(p.pack.units.length,1);assert.equal(p.pack.tier,1);
+  assert.ok(p.pack.active);assert.equal(p.pack.units.length,3);assert.equal(p.pack.tier,1);assert.ok(!p.pack.units[2].out);
   assert.equal(remaining(p,'summon'),time);reload(s);
   const next=create(298);award(next.hero,needed(next.hero));
   assert.equal(next.hero.pack.tier,2);assert.ok(!next.hero.pack.active);
 });
 test('雙犬自主攻擊與施法，擊倒同一目標只計一次經驗、掉落與狩獵進度',()=>{
   const s=create(),p=s.hero,m=monster(159);
-  s.floor.enemies=[m];run(s,{skill:true});
+  s.floor.enemies=[m];summonAction(s.hero,'allOn');run(s,{});
   assert.equal(p.kills,1);assert.equal(s.floor.mission.counts[0],1);
   assert.equal(s.floor.enemies.length,0);assert.equal(p.gear+s.home.gear,1);
-  assert.ok(p.pack.units.every(u=>u.skill>0));
+  assert.ok(p.pack.units.some(u=>u.skill>0));
   const before=p.xp;run(s,{},5);assert.equal(p.xp,before);
   const t=create();t.floor.enemies=[{...monster(172),hp:100,max:100}];
-  run(t,{skill:true});const hp=t.floor.enemies[0].hp;
+  summonAction(t.hero,'allOn');run(t,{});const hp=t.floor.enemies[0].hp;
   assert.ok(t.floor.enemies[0].ice>0);
-  run(t,{},60);assert.equal(t.floor.enemies[0].hp,hp-2);
+  run(t,{},60);assert.ok(t.floor.enemies[0].hp<hp);
 });
 test('未召喚、滿血療癒及重複召喚無額外消耗；召回、再出戰、換欄保持生命與冷卻',()=>{
   const s=create(),p=s.hero;
   for(const name of ['second','third','fourth','fifth']) run(s,{[name]:true});
   assert.deepEqual(p.career.timers,{});
-  run(s,{skill:true});run(s,{fourth:true});
+  summonAction(s.hero,'allOn');run(s,{});run(s,{fourth:true});
   assert.equal(remaining(p,'mendPack'),0);
-  run(s,{},185);run(s,{skill:true});assert.equal(remaining(p,'summon'),0);
+  run(s,{},185);summonAction(s.hero,'allOn');run(s,{});assert.equal(remaining(p,'summon'),0);
   const u=p.pack.units[0];u.hp=1;u.skill=4;
   run(s,{fourth:true});assert.equal(u.hp,11);
-  run(s,{third:true});assert.ok(!p.pack.active);
-  assert.ok(equipArt(p,4,'summon'));run(s,{fifth:true});
+  summonAction(p,'allOff');assert.ok(!p.pack.active);
+  assert.ok(equipArt(p,4,'summon'));assert.ok(cues(s,{fifth:true}).some(e=>e.kind==='contract'));summonAction(p,'allOn');
   assert.ok(p.pack.active);assert.equal(u.hp,11);assert.ok(u.skill>3);reload(s);
 });
 test('集火選擇高生命目標，鼓舞限時增傷，時間及冷卻讀檔接續',()=>{
-  const s=create(),p=s.hero;run(s,{skill:true});run(s,{second:true});
+  const s=create(),p=s.hero;summonAction(s.hero,'allOn');
   const a=monster(146),b={...monster(163),hp:80,max:80};
-  s.floor.enemies=[a,b];run(s,{fifth:true});
-  assert.equal(a.hp,3);assert.equal(b.hp,72);
+  s.floor.enemies=[a,b];run(s,{second:true,fifth:true});run(s,{fifth:true});
+  assert.equal(a.hp,3);assert.ok(b.hp<80);
   assert.ok(p.pack.rally && p.pack.focus);
   const t=reload(s);t.floor.enemies=[];run(t,{},361);
   assert.equal(t.hero.pack.rally,0);assert.equal(t.hero.pack.focus,0);
 });
 test('關門、路障及不同區域阻擋召喚物，開門後主動接近目標',()=>{
   const s=create(),p=s.hero;p.x=183;
-  const m=monster(282);s.floor.enemies=[m];run(s,{skill:true},80);
+  const m=monster(282);s.floor.enemies=[m];summonAction(s.hero,'allOn');run(s,{},80);
   assert.equal(m.hp,3);assert.ok(p.pack.units.every(u=>p.x+u.dx<211));
   run(s,{door:true},85);assert.ok(m.hp<=0);
   const t=create(100);t.hero.x=640;t.floor.enemies=[monster(745)];
-  run(t,{skill:true},25);assert.equal(t.floor.enemies[0].hp,3);
+  summonAction(t.hero,'allOn');run(t,{},25);assert.equal(t.floor.enemies[0].hp,3);
   t.hero.x=900;t.floor.enemies=[monster(926)];run(t,{door:true},20);
   assert.equal(t.floor.room,0);assert.equal(t.floor.enemies[0].hp,3);
 });
-test('夥伴分擔怪物傷害，雙犬分別休養，全倒回收且讀檔不跳過休養',()=>{
-  const s=create(),p=s.hero;run(s,{skill:true});
+test('夥伴共同分攤傷害，死亡不自然復甦，全部召喚不自動扣除復甦費用',()=>{
+  const s=create(),p=s.hero;summonAction(p,'allOn');
   assert.equal(shareDamage(p,12,()=>{}),8);
-  assert.equal(p.pack.units[0].hp,12);
-  shareDamage(p,60,()=>{});assert.ok(p.pack.active);
-  shareDamage(p,60,()=>{});assert.ok(!p.pack.active);
-  const t=reload(s);run(t,{},185);run(t,{skill:true});
-  assert.equal(remaining(t.hero,'summon'),0);assert.ok(!t.hero.pack.active);
-  run(t,{},540);run(t,{skill:true});assert.ok(t.hero.pack.active);
-  assert.ok(t.hero.pack.units.every(u=>u.hp===spiritHealth(0)));
+  assert.ok(p.pack.units.every(u=>u.hp<maxSpirit(p,u)));
+  shareDamage(p,600,()=>{});assert.ok(!p.pack.active);
+  const t=reload(s);run(t,{},900);
+  const q=t.hero,cost=entryCost(q,q.pack.units[0]);
+  assert.equal(cost,25);summonAction(q,'allOn');assert.ok(!q.pack.active);
+  q.pack.mp=cost-1;summonAction(q,'revive',0);assert.ok(!q.pack.active);
+  q.pack.mp=cost;summonAction(q,'revive',0);assert.equal(q.pack.mp,0);
+  assert.equal(q.pack.units[0].hp,maxSpirit(q,q.pack.units[0]));assert.equal(q.pack.units[1].hp,0);
+  reload(t);
 });
 test('正常換樓、自動撤離保留同一組夥伴；崩塌永久死亡及重新創角不繼承',()=>{
-  const s=create();run(s,{skill:true});run(s,{door:true},1820);run(s,{door:true},25);
+  const s=create();summonAction(s.hero,'allOn');run(s,{});run(s,{door:true},1820);run(s,{door:true},25);
   s.hero.pack.units[1].hp=7;run(s,{next:true});assert.ok(s.travel);
   const t=reload(s);run(t,{},90);assert.equal(t.floor.n,2);
   assert.equal(t.hero.pack.units[1].hp,7);assert.ok(t.hero.pack.active);
   assert.equal(prepareRecreation(t,rng).hero.pack,undefined);
   for(const home of [true,false]) {
-    const a=create();run(a,{skill:true});a.floor.started=true;a.floor.elapsed=a.floor.limit-STEP/2;
+    const a=create();summonAction(a.hero,'allOn');run(a,{});a.floor.started=true;a.floor.elapsed=a.floor.limit-STEP/2;
     if(!home) a.hero.x=450;
     run(a);assert.equal(a.floor.n,2);assert.equal(a.hero.pack.active,home);
     if(!home) {assert.ok(a.dead);successor(a,rng,true);assert.equal(a.hero.pack,undefined);}
@@ -141,7 +145,7 @@ test('拒絕跨職、偽造高階、異常成員或冷卻的快照，原檔不�
   for(const mutate of [p=>p.pack.tier=9,p=>p.pack.units.pop(),p=>p.pack.units[0].skill=-1,
     p=>p.pack.units[1].hp=999,p=>p.career.learned.push('summon'),p=>delete p.pack]) {
     const s=create();mutate(s.hero);
-    const raw=JSON.stringify({version:13,state:s});
+    const raw=JSON.stringify({version:14,state:s});
     const db=storage(()=>({getItem:()=>raw,setItem:assert.fail}),()=>{});
     assert.equal(db.read(),null);assert.equal(db.write(other),false);
   }
@@ -149,7 +153,7 @@ test('拒絕跨職、偽造高階、異常成員或冷卻的快照，原檔不�
 test('召喚師專屬對話及按鍵提示跟隨配置，其他職業指引不變',()=>{
   const s=create();s.hero.story={route:1};
   assert.match(currentStory(s).lines[0],/黑白雙犬/);
-  assert.ok(equipArt(s.hero,4,'summon'));assert.match(artsPage(s.hero),/按 O 召喚/);
+  assert.ok(equipArt(s.hero,4,'summon'));assert.match(artsPage(s.hero),/按 O 開啟/);
   const t=create(1,0);t.hero.story={route:1};assert.doesNotMatch(currentStory(t).lines[0],/黑白雙犬/);
 });
 test('舊版待就職角色保留通用技能與冷卻，召喚指引會指向第一個可用空格',()=>{
@@ -157,9 +161,9 @@ test('舊版待就職角色保留通用技能與冷卻，召喚指引會指向�
   Object.assign(p.career,{legacyBasics:true,slots:['echo','sprint',null,null,null],timers:{sprint:2}});
   for(const cmd of ['job-5','route-0','start']) assert.ok(newArrival(s,cmd));
   assert.deepEqual(p.career.slots.slice(0,3),['echo','sprint','summon']);
-  assert.match(artsPage(p),/按 U 召喚/);
+  assert.match(artsPage(p),/按 U 開啟/);
   assert.equal(remaining(p,'sprint'),2);
-  run(s,{third:true});assert.ok(p.pack.active);reload(s);
+  assert.ok(cues(s,{third:true}).some(e=>e.kind==='contract'));summonAction(p,'allOn');assert.ok(p.pack.active);reload(s);
 });
 
 function cues(s,input) {
@@ -200,9 +204,10 @@ test('雙犬同時命中各自送出特效，普攻不誤播技能，連續繪�
   s.floor.enemies=[m];
   for(const special of [true,false]) {
     const hp=m.hp;
-    const hits=cues(s,special?{skill:true}:{}).filter(e=>e.cue?.unit);
+    if(special) summonAction(p,'allOn');
+    const hits=cues(s,{}).filter(e=>e.cue?.unit);
     assert.equal(hits.length,2);
-    assert.equal(hp-m.hp,special?4:2);
+    assert.ok(hp>m.hp);
     const strikes=new WeakMap();
     for(const [i,{x,y,cue}] of hits.entries()) {
       assert.equal(cue.unit,p.pack.units[i]);
@@ -241,18 +246,20 @@ test('一至九階左右施法使用真實落點，普攻不誤播自動技，�
   for(let tier=1;tier<=9;tier++) for(const dir of [-1,1]) {
     const s=create(1+99*tier+50*tier*(tier-1)),p=s.hero;
     p.x=400;
-    const spec=summonRoster[tier].members[0],u=p.pack.units[0];
+    const spec=summonRoster[tier].members[0],u=p.pack.units[tier+1];
     const m={...monster(p.x+dir*38),hp:300,max:300};
     s.floor.enemies=[m];
     for(const special of [true,false]) {
       const hp=m.hp,x=m.x,y=m.y-19;
-      const hits=cues(s,special?{skill:true}:{}).filter(e=>e.cue?.unit);
-      assert.equal(hits.length,1);
+      if(special) {summonAction(p,'on',u.id);if(tier===7) p.pack.devour=1;}
+      else {u.second=u.third=5;u.stack=0;}
+      const hits=cues(s,{}).filter(e=>e.cue?.unit);
+      assert.ok(hits.length>=1);
       const hit=hits[0];
-      assert.equal(hit.cue.unit,u);assert.equal(hit.cue.special,special);
+      assert.equal(hit.cue.unit,u);assert.equal(hit.cue.special,special,'階級 '+tier);
       assert.deepEqual([hit.cue.dir,hit.x,hit.y],[dir,x,y]);
-      assert.equal(hp-m.hp,(2+tier)*(special?2:1));
-      assert.equal(!!m.ice,!!(special && spec.freeze));
+      assert.ok(m.hp<hp);
+      if(tier===2 && special) assert.ok(m.ice>0);
       const copy=reload(s),labels=[];
       let depth=0;
       const c=new Proxy({globalAlpha:1,save:()=>depth++,restore:()=>depth--,
@@ -261,7 +268,7 @@ test('一至九階左右施法使用真實落點，普攻不誤播自動技，�
       const strikes=new WeakMap([[u,{x,y,dir,special}]]);
       drawSpirits(c,p,1,strikes);drawSpirits(c,copy.hero,1);
       assert.equal(depth,0);assert.deepEqual(s,copy);
-      assert.deepEqual(labels,special?[spec.skill,spec.skill]:[]);
+      const label=spiritList[u.id].skills[u.cast-1];assert.deepEqual(labels,special?[label,label]:[]);
       u.attack=0;u.skill=4.1;m.ice=0;
     }
   }

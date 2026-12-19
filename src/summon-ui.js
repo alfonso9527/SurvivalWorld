@@ -1,42 +1,34 @@
+import { spiritList } from './contract-data.js';
+import { packSummary } from './contract-ui.js';
+import { spLeft } from './contract.js';
 import { summonRoster, summonLevel } from './summon-data.js';
-import { spiritDamage, spiritTiming, spiritHealth } from './summons.js';
+import { spiritDamage, spiritTiming } from './summons.js';
 
 import { artKeys } from './skill-bar.js';
 import { equippedArt } from './careers.js';
 
 export function packHint(p) {
-  const key=p.pack.active?'recallPack':'summon';
-  const slot=artKeys.find((_,i)=>equippedArt(p,i)===key);
-  const action=p.pack.active?'收回':'召喚';
-  if(!slot) return '到技能頁配置「'+action+'」或套用本職五招。';
-  if(!p.pack.units.some(u=>u.hp)) return '休養結束後按 '+slot+' 重新召喚。';
-  return '按 '+slot+' '+action+summonRoster[p.pack.tier].name+'。';
+  const slot=artKeys.find((_,i)=>equippedArt(p,i)==='summon');
+  return slot?'按 '+slot+' 開啟萬靈契約，選擇召喚或收回。':'按 V 配置萬靈契約。';
 }
 export function packPanel(p) {
-  const pack=p.pack;
-  if(!pack) return '';
-  const {tier,level,max}=summonLevel(p.rank),group=summonRoster[tier];
-  const status=group.members.map((m,i)=>{
-    const u=pack.units[i];
-    const state=u.rest?'休養 '+Math.ceil(u.rest)+' 秒':(pack.active?'出戰':'待命')+' · '+u.hp+'/'+spiritHealth(tier);
-    return '<span>'+m.name+'　'+state+'　自動技「'+m.skill+'」'+(u.skill?' · '+Math.ceil(u.skill)+' 秒':'')+'</span>';
-  }).join('');
-  const effects=[['集火',pack.focus],['鼓舞',pack.rally]].filter(([,n])=>n>0)
-    .map(([name,n])=>name+' '+Math.ceil(n)+' 秒').join('　');
-  return '<div class="vocation" style="--glint:#82ffda"><i>契</i><div><strong>'+tier+' 階 '+level+' / '+max+' 級 · '+group.name+
-    '</strong>'+status+'<span>'+packHint(p)+effects+
-    '</span></div></div><details class="summonGuide"><summary>各階召喚物 · 技能試演</summary>'+
+  if(!p.pack) return '';
+  const tier=p.pack.tier;
+  return packSummary(p)+'<div class="pactOptions"><button class="do" data-act="tab-tree">轉職技能樹 · '+spLeft(p)+' SP</button>'+
+    '<button class="do" data-act="tab-contract">萬靈契約</button><a class="do" href=\'?training=summoner\' target="_blank" rel="noopener">九轉試演（不存檔）</a></div><p>'+packHint(p)+'　每轉保留之前所有夥伴。</p>'+
+    '<details class="summonGuide"><summary>各階召喚物 · 技能試演</summary>'+
     '<div class="demoPick"><button type="button" aria-label="上一階">◀</button><select aria-label="選擇試演階級">'+
     summonRoster.map((r,i)=>'<option value="'+i+'"'+(i===tier?' selected':'')+'>'+i+' 階　'+r.name+(i===tier?'（當階）':'')+'</option>').join('')+
     '</select><button type="button" aria-label="下一階">▶</button></div>'+
     '<div class="demoStage"><canvas width="840" height="402" aria-label="召喚物普攻與自動技慢速試演"></canvas>'+
-    '<div aria-live="polite"></div></div><small>僅供試演，實戰只能召喚當階夥伴。數值與升階條件暫定。</small></details>';
+    '<div aria-live="polite"></div></div><small>僅供試演，顯示基礎招式示意，實戰依屬性及技能變化。數值與升階條件暫定。</small></details>';
 }
 
 export function demoStats(tier) {
   const group=summonRoster[tier];
   const skills=group.members.map(s=>'<b>'+s.name+' · '+s.skill+'</b>'+(s.freeze?'　凍結 '+s.freeze+' 秒':'')).join('<br>');
-  return skills+'<br>每隻普攻 '+spiritDamage(tier,false)+'　自動技 '+spiritDamage(tier,true)+
+  const extra=tier?'<br>其他自動技　'+spiritList[tier+1].skills.slice(1).join('、'):'';
+  return skills+extra+'<br>未計屬性與專屬效果　每隻普攻 '+spiritDamage(tier,false)+'　自動技 '+spiritDamage(tier,true)+
     '<br>射程 '+group.members[0].reach+'　技能冷卻 '+spiritTiming.cooldown+' 秒';
 }
 export function setupSpiritDemo(root,drawSpiritDemo) {

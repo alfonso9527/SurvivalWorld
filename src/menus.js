@@ -1,3 +1,4 @@
+import { skillTreePage, contractPage, feedingPage } from './contract-ui.js';
 import { fieldGuidePage } from './field-guide-ui.js';
 import { practiceTarget } from './practice.js';
 import { openingGuide, guideCommand } from './guide.js';
@@ -26,7 +27,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
@@ -179,6 +180,7 @@ export function panel(s,page,message='',plan=null) {
   const recreate=page==='recreate';
   byId('feedback').textContent=message;
   byId('content').innerHTML=gift?talentPage(s,page,escapeText):
+    page==='contract'?contractPage(p,plan||''):page==='tree'?skillTreePage(p):page==='feeding'?feedingPage(p):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
     page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='fashion' || page==='gear'?'':
     death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+

@@ -2,7 +2,8 @@ import { drawSpirits } from './spirits.js';
 import { foe } from './actors.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
 import { summonRoster } from '../src/summon-data.js';
-import { spiritHealth, spiritTiming } from '../src/summons.js';
+import { spiritHealth, maxSpirit } from '../src/contract.js';
+import { spiritTiming } from '../src/summons.js';
 
 // 試演台與戰鬥共用造型與姿勢。外圈星軌、地面與光源只供圖鑑顯示。
 function contractStage(c,time,col) {

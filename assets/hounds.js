@@ -1,5 +1,6 @@
 import { drawSpiritFrame, spiritImpact, spiritTexture } from './spirit-atlas.js';
-import { spiritHealth, spiritTiming } from '../src/summons.js';
+import { spiritHealth, maxSpirit } from '../src/contract.js';
+import { spiritTiming } from '../src/summons.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
 
 const houndInk='#0d1129';
@@ -135,7 +136,7 @@ function fangEffect(c,white,phase,special) {
   }
 }
 
-export function drawHound(c,p,u,i,s,t,hit,demo) {
+export function drawHound(c,p,u,i,s,t,hit,demo,crowded) {
   const white=i===1,v=white?frostCoat:nightCoat;
   // 同階舊檔沒有瞬時事件時，由既有計時還原剩餘動作。
   const attacking=u.flash>0,special=attacking && (hit?.special??(u.skill>=spiritTiming.cooldown-spiritTiming.skill));
@@ -176,6 +177,7 @@ export function drawHound(c,p,u,i,s,t,hit,demo) {
     }
   }
   c.translate(Math.round(lunge),rise);
+  if(crowded) c.scale(.78,.78);
   glow(c,0,-13,28,p.pack.rally?'#ff84d5b0':v.aura+'4d');
   if(!drawSpiritFrame(c,white?'frost':'night',t+i,phase,running,v.aura)) {
     houndBody(c,white,t+i,reach,attacking?Math.max(0,1-phase*1.8):0,running);
@@ -189,11 +191,11 @@ export function drawHound(c,p,u,i,s,t,hit,demo) {
     }
     fangEffect(c,white,phase,special);c.restore();
   }
-  if(demo) return;
+  if(demo||crowded) return;
   const barX=x+(surround?0:white?9+close*8:-6)*direction;
   const barY=Math.min(y-(white?57:58+Math.round(close*15)),Math.round(y+rise-57));
   rect(c,barX-13,barY,26,4,houndInk);
-  rect(c,barX-12,barY+1,24*u.hp/spiritHealth(p.pack.tier),2,p.pack.focus?'#ffc277':v.aura);
+  rect(c,barX-12,barY+1,24*u.hp/maxSpirit(p,u),2,p.pack.focus?'#ffc277':v.aura);
   if(special) {
     rect(c,barX-13,barY-15,26,14,'#0d1129d9');
     textAt(c,s.skill,barX,barY-8,10,v.light);

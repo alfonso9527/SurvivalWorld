@@ -1,4 +1,4 @@
-import { syncPack } from './summons.js';
+import { syncPack } from './contract.js';
 import { cabinUpgrade } from './elevator.js';
 import { gearItems, gearBonus, gearText, toggleGear } from './equipment.js';
 import { fashionStat } from './fashion-power.js';

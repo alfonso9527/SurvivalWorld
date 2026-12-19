@@ -34,7 +34,7 @@ for(let i=0;i<256;i++) {
   const db=storage(get,fail),next=db.read();
   assert.deepEqual(next,s);
   assert.ok(db.write(next));
-  assert.equal(entries.get(key),raw);
+  assert.equal(entries.get(key+':backup-v13'),raw);
   assert.deepEqual(storage(get,fail).read(),next);
 }
 console.log('256 份 v0.12.2 快照通過，舊角色、原技能、冷卻與家產不變，重寫及重讀一致。');

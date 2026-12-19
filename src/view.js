@@ -1,3 +1,4 @@
+import { drawContractField, drawSeal } from '../assets/contract-effects.js';
 import { drawSpirits } from '../assets/spirits.js';
 import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
@@ -112,9 +113,11 @@ export function makeView(canvas) {
       c.restore();
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
+    if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const m of a.enemies) if(visible(m)) {
       shadow(m.x,m.big?33:21);
       foe(c,m,t);
+      drawSeal(c,m,p);
       if(m.practice) {
         rect(c,m.x-23,m.y-63,46,13,'#392818');
         textAt(c,'練習怪',m.x,m.y-57,9,'#ffdf81');
@@ -153,7 +156,7 @@ export function makeView(canvas) {
       c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
     if(!p.swing || s.travel || s.dead) shot=null;
-    hero(c,p,t,s.dead,walk,stride,shot);
+    hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     artEffect(c,p,t);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
