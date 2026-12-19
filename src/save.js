@@ -7,7 +7,7 @@ import { CABIN_FIELDS, migrateElevator } from './elevator.js';
 import { migrateWorld, validWorld } from './world.js';
 import { validAttributes, legacyAttributes } from './attributes.js';
 import { gearFlags, validGear } from './equipment.js';
-import { artKeys, expandSlots } from './skill-bar.js';
+import { artKeys, bindingKeys, expandSlots } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
 import { makeLook, newWardrobe, validFashion } from './fashion.js';
 import { rankLife } from './talents.js';
@@ -81,19 +81,22 @@ function archiveTraining(s,version) {
 }
 function validSlots(p,version) {
   const a=p.career,slots=a.slots;
+  const canBindPrimary=version>=14 && a.stage==='play' && a.job!==null;
+  if(a.primary!==undefined && (!canBindPrimary || typeof a.primary!=='string')) return false;
   if(a.legacyBasics!==undefined && (version<8 || a.legacyBasics!==true)) return false;
   if(!slots.length) return version>=6 && a.job===null && !a.styleSlots && !a.legacyBasics;
   if(version<8) return !a.styleSlots && slots.length===2 && slots[0]!==slots[1] &&
     slots.every(k=>k==='echo' || k==='sprint' || Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k));
   if(a.job===null && (a.stage!=='job' || !a.legacyBasics)) return false;
   const keys=slots.filter(k=>k!==null);
+  if(a.primary!==undefined) keys.push(a.primary);
   if(slots.length!==artKeys.length || new Set(keys).size!==keys.length ||
     !keys.every(k=>Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k))) return false;
   if(a.styleSlots===undefined) return true;
   if(!a.styleSlots || typeof a.styleSlots!=='object' || Array.isArray(a.styleSlots)) return false;
   const styles=Object.entries(a.styleSlots);
   return new Set(Object.values(a.styleSlots)).size===styles.length &&
-    styles.every(([index,k])=>artKeys.some((_,i)=>String(i)===index) && Object.hasOwn(suitArts,k) && known(p,k));
+    styles.every(([index,k])=>(canBindPrimary?bindingKeys:artKeys).some((_,i)=>String(i)===index) && Object.hasOwn(suitArts,k) && known(p,k));
 }
 function validRole(p,c,f,version) {
   const a=p.career,m=f.mission;

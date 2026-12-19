@@ -79,7 +79,7 @@ test('已習得技能可以填滿五格並逐格施放，移動與卸下不清�
   assert.ok(equipArt(p,4,'echo'));assert.equal(equippedArt(p,0),'pull');
   assert.ok(removeArt(p,4));assert.ok(equipArt(p,3,'echo'));
   assert.ok(Math.abs(remaining(p,'echo')-(recharge(p,'echo')-4*STEP))<1e-8);
-  assert.ok(!equipArt(p,5,'echo') && !equipArt(p,-1,'echo'));saveTest(s);
+  assert.ok(!equipArt(p,6,'echo') && !equipArt(p,-1,'echo'));saveTest(s);
 });
 test('原有 18 件時裝均有屬性，343 種搭配只累加已穿的單件，僅三套有額外技能',()=>{
   const ids=['',...outfits.map(o=>o.id)];

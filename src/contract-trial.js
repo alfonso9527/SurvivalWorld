@@ -2,9 +2,10 @@ import { floorState, monster, GATE } from './data.js';
 import { start } from './game.js';
 import { newArrival } from './routes.js';
 import { contractTree, contractArts, spiritList } from './contract-data.js';
-import { SUMMONER, summonRoster, summonTierEnd } from './summon-data.js';
+import { SUMMONER, summonCommands, summonRoster, summonTierEnd } from './summon-data.js';
 import { learnContract, maxMana, maxSpirit, summonAction } from './contract.js';
-import { equipArt, equippedArt, known } from './careers.js';
+import { primarySlot } from './skill-bar.js';
+import { equipArt, removeArt, equippedArt, known } from './careers.js';
 
 // 獨立分頁只使用記憶體，不接觸正式帳號、舊存檔或跨分頁清除通知。
 export function trialStore() {
@@ -16,7 +17,8 @@ export function trialTier(raw) {
   return /^[0-9]$/.test(String(raw)) && Number(raw)<=lastTrialTier?Number(raw):lastTrialTier;
 }
 export function trialSkills(p) {
-  return Object.values(contractArts).filter(d=>known(p,d.key)).sort((a,b)=>b.tier-a.tier);
+  const commands=Object.entries(summonCommands).map(([key,d])=>({...d,key,tier:0}));
+  return [...Object.values(contractArts),...commands].filter(d=>known(p,d.key)).sort((a,b)=>b.tier-a.tier);
 }
 export function contractTrial(tier=lastTrialTier) {
   tier=trialTier(tier);
@@ -47,9 +49,14 @@ export function readyTrial(tier) {
 // 保留畫面及對話持有的狀態物件，清除舊試演的死亡、旅程與戰鬥資料。
 export function replaceTrial(s,tier) {
   const fresh=readyTrial(tier);
-  const key=s.hero.pack?.tier===fresh.hero.pack.tier && equippedArt(s.hero,2);
-  // 同階重試保留剛挑的試演技能，切階則換回該階預設。
-  if(key && Object.hasOwn(contractArts,key)) equipArt(fresh.hero,2,key);
+  // 同階重試保留 J、U（含空格），切階則換回該階預設。
+  if(s.hero.pack?.tier===fresh.hero.pack.tier) {
+    for(const slot of [primarySlot,2]) {
+      const key=equippedArt(s.hero,slot);
+      if(key) equipArt(fresh.hero,slot,key);
+      else removeArt(fresh.hero,slot);
+    }
+  }
   for(const k of Object.keys(s)) if(!Object.hasOwn(fresh,k)) delete s[k];
   Object.assign(s,fresh);
 }

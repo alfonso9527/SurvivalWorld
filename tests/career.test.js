@@ -246,7 +246,7 @@ function menuNodes(t) {
   globalThis.document={getElementById:id=>nodes[id]??={dataset:{}}};
   return nodes;
 }
-test('頭像只提供角色操作，技能頁獨立配置五格並保留讀檔結果',t=>{
+test('頭像只提供角色操作，技能頁獨立配置六鍵並保留讀檔結果',t=>{
   const s=create(),nodes=menuNodes(t);
   panel(s,'character');
   assert.equal(nodes.heading.textContent,'角色資訊');
@@ -258,6 +258,7 @@ test('頭像只提供角色操作，技能頁獨立配置五格並保留讀檔�
   assert.equal(nodes.heading.textContent,'技能配置');
   assert.equal(nodes.tabs,undefined);
   assert.equal(nodes.content.innerHTML.match(/data-act="clearArt-/g).length,5);
+  assert.match(nodes.content.innerHTML,/data-act="equip-5-wave"/);
   assert.match(nodes.content.innerHTML,/data-act="equip-2-wave"/);
   assert.ok(menuCommand(s,'equip-2-wave'));
   const restored=record(s);

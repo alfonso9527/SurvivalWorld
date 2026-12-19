@@ -4,11 +4,11 @@ import { spLeft } from './contract.js';
 import { summonRoster, summonLevel } from './summon-data.js';
 import { spiritDamage, spiritTiming } from './summons.js';
 
-import { artKeys } from './skill-bar.js';
+import { bindingKeys } from './skill-bar.js';
 import { equippedArt } from './careers.js';
 
 export function packHint(p) {
-  const slot=artKeys.find((_,i)=>equippedArt(p,i)==='summon');
+  const slot=bindingKeys.find((_,i)=>equippedArt(p,i)==='summon');
   return slot?'按 '+slot+' 開啟萬靈契約，選擇召喚或收回。':'按 V 配置萬靈契約。';
 }
 export function packPanel(p) {

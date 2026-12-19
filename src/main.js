@@ -3,7 +3,7 @@ import { readyTrial, trialStore, replaceTrial } from './contract-trial.js';
 import { drawContractFaces } from './contract-ui.js';
 import { learnContract, summonAction, feedSpirit, maxMana } from './contract.js';
 import { beginArt, equippedArt } from './careers.js';
-import { artKeys } from './skill-bar.js';
+import { bindingKeys } from './skill-bar.js';
 import { drawSpiritDemo } from '../assets/spirit-demo.js';
 import { setupSpiritDemo } from './summon-ui.js';
 import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
@@ -208,7 +208,7 @@ modal.addEventListener('click',event=>{
     if(page==='feeding'&&op==='feed') message=feedSpirit(p,k);
     if(page==='contract') {
       if(contractRequest) {
-        const slot=artKeys.findIndex((_,n)=>equippedArt(p,n)===contractRequest);
+        const slot=bindingKeys.findIndex((_,n)=>equippedArt(p,n)===contractRequest);
         if(op!=='choose'||slot<0) return;
         success=!!beginArt(p,slot,(_,label)=>message=label,{id});
       } else message=summonAction(p,op,id);
@@ -309,7 +309,7 @@ modal.oncancel=e=>{
 };
 el('hint').onclick=()=>{
   const action=el('hint').dataset.action;
-  if(action==='inventory') toggleMenu(action);
+  if(action==='inventory' || action==='arts') toggleMenu(action);
   else controls.tap(action);
 };
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));

@@ -3,7 +3,7 @@ import { syncPack } from './contract.js';
 import { contractArts, learned, evolved } from './contract-data.js';
 import { castContract, selectionCasts } from './contract-cast.js';
 import { jobCombat, newJobArts, jobOwns, fillJobArts } from './job-combat.js';
-import { validSlot, artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
+import { validSlot, bindingKeys, baseArt, setBaseArt, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts, activeSuit } from './fashion-power.js';
 import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
@@ -79,11 +79,11 @@ export function known(p,k) {
 export function equippedArt(p,slot) {
   if(firstTrip(p)) return slot===0?firstTalentArt(p):null;
   const a=p.career,style=a.styleSlots?.[slot];
-  return style && known(p,style)?style:a.slots[slot];
+  return style && known(p,style)?style:baseArt(a,slot);
 }
 function stopUnequipped(p) {
   if(!p.pack) return;
-  const keys=artKeys.map((_,i)=>equippedArt(p,i));
+  const keys=bindingKeys.map((_,i)=>equippedArt(p,i));
   for(const k of ['infuse','barrier']) if(!keys.includes(k)) p.pack[k]=false;
   if(!keys.includes('ride')) p.pack.riding=false;
 }
@@ -92,7 +92,7 @@ export function equipArt(p,slot,k) {
   const a=p.career;
   if(Object.hasOwn(suitArts,k)) {
     const layer=a.styleSlots??={};
-    const old=artKeys.findIndex((_,i)=>layer[i]===k);
+    const old=bindingKeys.findIndex((_,i)=>layer[i]===k);
     if(old>=0) {
       if(layer[slot]) layer[old]=layer[slot];
       else delete layer[old];
@@ -101,9 +101,9 @@ export function equipArt(p,slot,k) {
     stopUnequipped(p);
     return true;
   }
-  const old=a.slots.indexOf(k);
-  if(old>=0) a.slots[old]=a.slots[slot];
-  a.slots[slot]=k;
+  const old=bindingKeys.findIndex((_,i)=>baseArt(a,i)===k);
+  if(old>=0) setBaseArt(a,old,baseArt(a,slot));
+  setBaseArt(a,slot,k);
   if(a.styleSlots) delete a.styleSlots[slot];
   stopUnequipped(p);
   return true;
@@ -112,6 +112,7 @@ export function equipArt(p,slot,k) {
 export function defaultJobArts(p) {
   if(!inProfession(p)) return false;
   p.career.slots=[...jobCombat[p.career.job].arts];
+  delete p.career.primary;
   delete p.career.styleSlots;
   stopUnequipped(p);
   return true;
@@ -119,7 +120,7 @@ export function defaultJobArts(p) {
 export function removeArt(p,slot) {
   if(!inProfession(p) || !validSlot(slot) || !equippedArt(p,slot)) return false;
   if(p.career.styleSlots?.[slot]) delete p.career.styleSlots[slot];
-  else p.career.slots[slot]=null;
+  else setBaseArt(p.career,slot,null);
   stopUnequipped(p);
   return true;
 }

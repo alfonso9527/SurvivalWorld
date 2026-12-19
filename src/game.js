@@ -9,13 +9,13 @@ import { newElevator, advanceStay, departureReason } from './elevator.js';
 import { advanceWorld, collapsed, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
 import { gearBonus } from './equipment.js';
-import { artInputs } from './skill-bar.js';
+import { artInputs, primarySlot } from './skill-bar.js';
 import { activeSuit, fashionStat, suitArts } from './fashion-power.js';
 import { exploring, arriveForJob } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
 import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCargo, finishDelivery } from './building.js';
-import { beginArt, advanceArts, progressMission } from './careers.js';
+import { beginArt, equippedArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
 import { luckyRoll, criticalFactor } from './luck.js';
@@ -430,7 +430,9 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   const desired=axis*speed*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
-  const slot=artInputs.findIndex(key=>i[key]);
+  // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
+  const customAttack=i.attack && equippedArt(p,primarySlot);
+  const slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
   const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue)=>{
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue);
@@ -441,7 +443,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(ctx) a.enemies=a.enemies.filter(m=>m.hp>0);
   if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
-  if(!p.carry && !p.swing && i.attack) {
+  if(!p.carry && !p.swing && i.attack && !customAttack) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
@@ -450,7 +452,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     }
     strike(s,emit,null,random,ctx);
   }
-  if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
+  if(i.attack && !customAttack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
   if(p.pack) {
     Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage));
     updatePack(ctx,dt,emit,random);

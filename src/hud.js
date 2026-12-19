@@ -7,7 +7,7 @@ import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
 import { departureReason, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
-import { artKeys, artInputs, firstTalentArt } from './skill-bar.js';
+import { bindingKeys, bindingInputs, primarySlot, firstTalentArt } from './skill-bar.js';
 import { firstTrip, inProfession } from './progression.js';
 import { JOBS, BRANCHES, ART, equippedArt, remaining, missionReady } from './careers.js';
 import { area, section } from './regions.js';
@@ -41,7 +41,7 @@ function promptFor(s) {
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
   if(canDoor(s) && !s.elevator.door && !f.repair) return ['E','door','修復電梯門'];
-  if(area(f).enemies.some(m=>near(p,m,Math.max(75,basicAttack(p).range)) && (f.open || inside(p)===inside(m)))) return ['J','attack',basicAttack(p).name];
+  if(area(f).enemies.some(m=>near(p,m,Math.max(75,basicAttack(p).range)) && (f.open || inside(p)===inside(m)))) return ['J','attack',artTitle(p,equippedArt(p,primarySlot)) || basicAttack(p).name];
   if(!departureReason(s,f.room===-1 && inside(p))) return ['R','next','前往下一層'];
   if(collapsing(f) && inside(p)) return f.open && !gateBlocked(s) && s.elevator.door?['E','door','關閉電梯門']:null;
   const item=nearestItem(s);
@@ -50,7 +50,7 @@ function promptFor(s) {
     if(!s.elevator.door || gateBlocked(s)) return null;
     return ['E','door',f.open?'關閉電梯門':'開啟電梯門'];
   }
-  if(area(f).blocks.some(b=>b.hp && near(p,b,86))) return ['J','attack','擊破路障'];
+  if(area(f).blocks.some(b=>b.hp && near(p,b,86))) return equippedArt(p,primarySlot)?['V','arts','換回普攻破障']:['J','attack','擊破路障'];
   return null;
 }
 function goal(s,touch) {
@@ -84,7 +84,7 @@ function goal(s,touch) {
 }
 export function hud() {
   let color=-1,hat='',hair='',face='';
-  const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>artInputs.includes(b.dataset.key));
+  const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>bindingInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
   const departures=controls.filter(b=>b.dataset.key==='next');
   const pad=window.matchMedia('(pointer:coarse),(max-width:760px),(max-height:480px)');
@@ -103,9 +103,10 @@ export function hud() {
     const skilled=inProfession(p);
     const starter=firstTrip(p) && firstTalentArt(p);
     for(const key of skillKeys) {
+      if(key.dataset.key==='attack') continue;
       const visible=skilled || !!starter && key.dataset.key==='skill';
       if(key.hidden===visible) key.hidden=!visible;
-      const empty=visible && !equippedArt(p,artInputs.indexOf(key.dataset.key));
+      const empty=visible && !equippedArt(p,bindingInputs.indexOf(key.dataset.key));
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player',skilled?'Lv.'+p.rank+' · '+job.name:'倖存者 '+p.id);
@@ -203,24 +204,23 @@ export function hud() {
     const door=site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門';
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);
-    put('basicAttackName',basic.name);label('attack',basic.name);
-    if(skilled || starter) {
-      for(const [i,id] of artInputs.entries()) {
-        const k=equippedArt(p,i),cd=k && remaining(p,k);
-        const name=artTitle(p,k);
-        put(id,name || '空');label(id,name || artKeys[i]+'＋');
-        for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
-          const pack=k==='summon'?p.pack:null;
+    for(const [i,id] of bindingInputs.entries()) {
+      if(i!==primarySlot && !skilled && !starter) continue;
+      const k=equippedArt(p,i),cd=k && remaining(p,k);
+      const normal=i===primarySlot && !k;
+      const name=normal?basic.name:artTitle(p,k);
+      put(i===primarySlot?'basicAttackName':id,name || '空');label(id,name || bindingKeys[i]+'＋');
+      for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
+        const pack=k==='summon'?p.pack:null;
 
-          const cooldown=cd?Math.ceil(cd)+'秒':'';
-          const active=pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
-          if(el.dataset.summoned!==active) el.dataset.summoned=active;
-          if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
-          const title=k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+ART[k].desc:'配置技能';
-          if(el.title!==title) el.title=title;
-          const aria=artKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(cooldown?' 冷卻 '+cooldown:'');
-          if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
-        }
+        const cooldown=cd?Math.ceil(cd)+'秒':'';
+        const active=pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
+        if(el.dataset.summoned!==active) el.dataset.summoned=active;
+        if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
+        const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+ART[k].desc:'配置技能';
+        if(el.title!==title) el.title=title;
+        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(cooldown?' 冷卻 '+cooldown:'');
+        if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }
     label('moveItem',p.carry?'放下':'搬起');
