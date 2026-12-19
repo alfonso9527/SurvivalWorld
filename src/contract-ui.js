@@ -1,7 +1,7 @@
 import { contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
 import { activeUnits, maxMana, manaGain, manaDrain, entryCost, unitDrain, spiritStats, spLeft, learnReason, offerings } from './contract.js';
 import { gearItems } from './equipment.js';
-import { summonLevel, summonRoster } from './summon-data.js';
+import { summonLevel, summonRoster, summonTierEnd } from './summon-data.js';
 import { drawSpiritFrame, spiritTexture } from '../assets/spirit-atlas.js';
 
 function pactButton(cmd,label,off=false,style='') {
@@ -25,7 +25,7 @@ export function skillTreePage(p) {
     const locked=t>a.tier;
     const rows=Object.values(contractTree).filter(d=>d.tier===t);
     return '<details class="pactTree" data-tier="'+t+'"'+(t===a.tier?' open':'')+'><summary>'+t+' 轉　'+g.name+'<small>'+
-      (locked?'累計 Lv.'+(1+99*t+50*t*(t-1))+' 開放':rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得')+'</small></summary>'+
+      (locked?'累計 Lv.'+(1+summonTierEnd(t-1))+' 開放':rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得')+'</small></summary>'+
       rows.map(d=>{
         const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
         return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+

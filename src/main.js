@@ -1,6 +1,7 @@
-import { contractTrial, trialStore } from './contract-trial.js';
+import { setupTrialBar } from './trial-ui.js';
+import { readyTrial, trialStore, replaceTrial } from './contract-trial.js';
 import { drawContractFaces } from './contract-ui.js';
-import { learnContract, summonAction, feedSpirit } from './contract.js';
+import { learnContract, summonAction, feedSpirit, maxMana } from './contract.js';
 import { beginArt, equippedArt } from './careers.js';
 import { artKeys } from './skill-bar.js';
 import { drawSpiritDemo } from '../assets/spirit-demo.js';
@@ -35,21 +36,17 @@ import { hud, el } from './hud.js';
 const ui=hud();
 const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
-const trial=new URLSearchParams(location.search).get('training')==='summoner'?trialStore():null;
+const params=new URLSearchParams(location.search);
+const trial=params.get('training')==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=trial?contractTrial():save.read() || start(Math.random,true);
+const state=trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
-if(trial) {
-  el('clearAccount').disabled=true;
-  el('storage').hidden=false;
-  el('storage').classList.add('trialBanner');
-  el('storage').textContent='九轉試演 · 不存檔　K 召喚　E 開門　V 配置　重載可重試';
-  document.title='九轉試演 · '+document.title;
-} else setupAccount(state,save);
+if(trial) el('clearAccount').disabled=true;
+else setupAccount(state,save);
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
   if(page || story.open || state.dead || state.travel) return false;
@@ -73,7 +70,11 @@ let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
-  if(trial) el('clearAccount').hidden=true;
+  if(trial) {
+    if(page==='arts') el('content').querySelector('.pactOptions a')?.remove();
+    el('clearAccount').hidden=true;
+    if(page==='dead') el('confirm').textContent='重新試演';
+  }
   if(page==='contract') drawContractFaces(el('content'));
   spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
   showLessonTip(state,page);
@@ -170,6 +171,7 @@ el('confirm').onclick=()=>{
     }
     return;
   }
+  if(state.dead && trialBar) return trialBar.retry();
   if(state.dead) {successor(state,Math.random,true);persist();ui.note('新角色已繼承電梯');}
   display('');
 };
@@ -326,6 +328,13 @@ function emit(kind,message,x,y,cue) {
   view.effect(kind,x,y,cue);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
+const trialBar=trial?setupTrialBar(state,tier=>{
+  replaceTrial(state,tier);
+  tick=time=0;
+  display('');
+  ui.note(tier+' 轉已就緒 · 開門開始試演');
+  persist();
+},ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -335,6 +344,8 @@ function frame(now) {
     time+=dt;tick+=dt;
     while(tick>=STEP && !state.dead) {
       step(state,guidedInput(openingGuide(state),controls.poll()),STEP,emit);
+      // 試演準備期不讓高耗魔夥伴因等待而被收回。
+      if(trial && !state.floor.started && state.hero.pack) state.hero.pack.mp=maxMana(state.hero);
       view.advance(state);
       tick-=STEP;
       if(contractRequest && !state.dead && !state.travel) {
@@ -350,6 +361,7 @@ function frame(now) {
   const guide=openingGuide(state);
   const point=view.draw(state,time,page || story.open?0:dt,tick/STEP,guide?.target);
   story.render(now);
+  trialBar?.sync();
   ui.update(state,point,guide);
   fitting?.draw(now/1000);
   spiritDemo?.(now);

@@ -827,4 +827,24 @@ dialog[open]:is([data-page=contract],[data-page=tree]){width:min(94vw,810px)}
 #bar [data-key] span{white-space:nowrap}
 @media(max-width:880px){#bar [data-key] span{font-size:.85em}.pactCard canvas{width:3.6em;height:3.6em}}
 .pactOptions a.do{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-#storage.trialBanner{top:auto;bottom:2%;font-size:.72em;color:#ffe2a1}
+/* 試演控制與遊戲畫面分開，避免遮住快捷鍵和角色狀態。 */
+body:has(#trialBar){--trial-height:clamp(40px,6vh,58px)}
+#trialBar{display:flex;height:calc(var(--trial-height) + env(safe-area-inset-top));gap:6px;align-items:center;justify-content:center;padding:env(safe-area-inset-top) max(5px,env(safe-area-inset-right)) 0 max(5px,env(safe-area-inset-left));background:linear-gradient(#182d42,#0a1727);border-bottom:1px solid #537083;font-size:clamp(13px,1vw,17px)}
+#trialBar+#game{top:calc(var(--trial-height) + env(safe-area-inset-top));height:auto}
+#trialBar strong{line-height:1.1;text-align:center;color:var(--gold);padding-right:5px}
+#trialBar small{display:block;color:#aec6d6;font-size:11px}
+#trialBar button,#trialBar select{font:inherit;color:#eafaff;background:#1b354a;border:1px solid #496375;border-radius:6px;height:calc(var(--trial-height) - 8px);padding:0 .65em;touch-action:manipulation;cursor:pointer}
+#trialBar button:disabled{opacity:.4;cursor:default}
+#trialBar button:enabled:hover,#trialBar select:enabled:hover{border-color:var(--mint)}
+#trialBar select{background:#0d2234;color:var(--mint)}
+#trialBar label{display:flex;align-items:center;gap:5px;color:var(--gold);margin-left:8px}
+#trialBar span{margin-left:1em;color:#acc8db;font-size:.9em}
+@media(max-width:920px){#trialBar span{display:none}}
+@media(max-width:540px){
+  #trialBar{gap:3px;font-size:12px}
+  #trialBar label{margin:0;gap:2px;min-width:0}
+  #trialBar strong{padding:0}
+  #trialBar button,#trialBar select{padding:0 4px;white-space:nowrap}
+  #trialBar select{width:30vw;min-width:0}
+  #trialBar label select{width:31vw}
+}

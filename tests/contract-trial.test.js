@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { contractTrial, readyTrial, trialTier, trialSkills, replaceTrial, trialStore } from '../src/contract-trial.js';
+import { contractTree, contractArts, spiritList } from '../src/contract-data.js';
+import { activeUnits, maxMana, spLeft, summonAction } from '../src/contract.js';
+import { validPack } from '../src/contract-save.js';
+import { summonLevel } from '../src/summon-data.js';
+import { equipArt, beginArt } from '../src/careers.js';
+import { STEP } from '../src/data.js';
+import { step } from '../src/game.js';
+import { storage } from '../src/save.js';
+
+test('舊試演連結與無效轉數回到九轉，網址的零轉可正確辨識',()=>{
+  for(const raw of [null,'',undefined,'-1','10','0.1','1e0','abc']) assert.equal(trialTier(raw),9);
+  for(let t=0;t<=9;t++) assert.equal(trialTier(String(t)),t);
+  assert.equal(contractTrial().hero.pack.tier,9);
+});
+const presets=[null,'pullBack','bind','ride','rage','balance','resonate','soulBurst','awaken','awaken'];
+for(let t=0;t<=9;t++) test(t+' 轉試演的等級、契約、選招、出手與記憶體存讀',()=>{
+  const s=readyTrial(String(t)),p=s.hero,a=p.pack,cap=99+100*t;
+  assert.deepEqual(summonLevel(p.rank),{tier:t,level:cap,max:cap});
+  assert.equal(a.tier,t);
+  assert.equal(a.units.length,t+2);
+  assert.deepEqual(activeUnits(p).map(u=>u.id),spiritList.filter(d=>d.tier===t).map(d=>d.id));
+  assert.equal(a.souls,t>=7?100:0);
+  assert.equal(a.mp,maxMana(p));
+  assert.equal(p.career.slots[2],presets[t]);
+  assert.ok(spLeft(p)>=0);
+  for(const d of Object.values(contractTree)) if(d.tier) assert.equal(a.sp[d.key],d.tier<=t?1:undefined);
+  const choices=trialSkills(p).map(d=>d.key);
+  for(const d of Object.values(contractArts)) assert.equal(choices.includes(d.key),d.tier<=t);
+  assert.equal(s.floor.started,false);
+  for(let i=0;i<85;i++) step(s,{door:i===0,axis:i<83?1:0},STEP,()=>{},()=>.31);
+  assert.ok(s.floor.started);
+  assert.ok(s.floor.enemies.some(m=>m.hp<m.max));
+  if(t) assert.equal(beginArt(p,2,()=>{},{id:t+1,foes:s.floor.enemies,hit:()=>{}}),presets[t]);
+  assert.ok(validPack(p));
+  const db=trialStore(),memory=()=>storage(()=>db,assert.fail);
+  assert.ok(memory().write(s));
+  assert.deepEqual(memory().read(),s);
+});
+test('切階重置世界、清除舊技能、死亡及冷卻，同階重試保留試用招式',()=>{
+  const s=readyTrial(9),before=s.hero;
+  assert.ok(equipArt(before,2,'sanctum'));
+  beginArt(before,2,()=>{});
+  assert.ok(before.career.timers.sanctum);
+  summonAction(before,'allOn');
+  s.dead='遭怪物擊倒';s.deathFloor=2;s.floor.started=true;
+  replaceTrial(s,9);
+  assert.equal(s.hero.career.slots[2],'sanctum');assert.deepEqual(s.hero.career.timers,{});
+  assert.ok(!s.dead&&!s.floor.started&&!Object.hasOwn(s,'deathFloor'));
+  assert.equal(activeUnits(s.hero).length,1);
+  replaceTrial(s,0);
+  assert.deepEqual(s,readyTrial(0));assert.equal(equipArt(s.hero,2,'sanctum'),false);
+  replaceTrial(s,3);assert.deepEqual(s,readyTrial(3));
+});
+test('切換試用技能沿用配置冷卻，試演之間不共用狀態',()=>{
+  const s=readyTrial(4),p=s.hero,copy=readyTrial(4);
+  beginArt(p,2,()=>{});const cd=p.career.timers.rage;
+  assert.ok(cd>0 && equipArt(p,2,'ride') && equipArt(p,2,'rage'));
+  assert.equal(p.career.timers.rage,cd);
+  assert.equal(copy.hero.career.timers.rage,undefined);
+  const db=trialStore(),other=trialStore();db.setItem('save','abc');assert.equal(other.getItem('save'),null);
+});

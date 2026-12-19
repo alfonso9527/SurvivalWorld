@@ -1,27 +1,55 @@
 import { floorState, monster, GATE } from './data.js';
 import { start } from './game.js';
 import { newArrival } from './routes.js';
-import { contractTree } from './contract-data.js';
-import { SUMMONER } from './summon-data.js';
-import { learnContract, maxMana, maxSpirit } from './contract.js';
-import { equipArt } from './careers.js';
+import { contractTree, contractArts, spiritList } from './contract-data.js';
+import { SUMMONER, summonRoster, summonTierEnd } from './summon-data.js';
+import { learnContract, maxMana, maxSpirit, summonAction } from './contract.js';
+import { equipArt, equippedArt, known } from './careers.js';
 
 // 獨立分頁只使用記憶體，不接觸正式帳號、舊存檔或跨分頁清除通知。
 export function trialStore() {
   const records=new Map();
   return {getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v)};
 }
-export function contractTrial() {
+export const lastTrialTier=summonRoster.length-1;
+export function trialTier(raw) {
+  return /^[0-9]$/.test(String(raw)) && Number(raw)<=lastTrialTier?Number(raw):lastTrialTier;
+}
+export function trialSkills(p) {
+  return Object.values(contractArts).filter(d=>known(p,d.key)).sort((a,b)=>b.tier-a.tier);
+}
+export function contractTrial(tier=lastTrialTier) {
+  tier=trialTier(tier);
   const rng=()=>.31,s=start(rng),p=s.hero;
   s.floor=floorState(2,rng);
-  p.career.stage='job';p.rank=5490;
+  p.career.stage='job';p.rank=summonTierEnd(tier);
   for(const cmd of ['job-'+SUMMONER,'route-0','start']) newArrival(s,cmd,rng);
-  for(const d of Object.values(contractTree)) if(d.tier) learnContract(p,d.key);
-  equipArt(p,2,'awaken');
-  p.pack.mp=maxMana(p);p.pack.souls=100;
+  for(const d of Object.values(contractTree)) if(d.tier && d.tier<=tier) learnContract(p,d.key);
+  // 保留原九轉的血脈覺醒，其餘轉數預裝當階代表技能。
+  const shortcut=[null,'pullBack','bind','ride','rage','balance','resonate','soulBurst','awaken','awaken'][tier];
+  if(shortcut) equipArt(p,2,shortcut);
+  p.pack.mp=maxMana(p);
+  if(p.pack.sp.reservoir) p.pack.souls=100;
   for(const u of p.pack.units) u.hp=maxSpirit(p,u);
-  p.food=p.wood=p.gear=p.gem=10;
+  for(const k of ['food','wood','gear','gem']) p.keep[k]=p[k]=10;
   s.floor.blocks=s.floor.blocks.filter(w=>w.x>GATE+470);
-  s.floor.enemies=[120,190,230,290].map(dx=>({...monster(GATE+dx),hp:8000,max:8000}));
+  // 低轉試演調低陪練怪的生命，保留原九轉試演與正式世界的數值。
+  const hp=[90,160,240,360,540,800,1250,2200,4800,8000][tier];
+  s.floor.enemies=[120,190,230,290].map(dx=>({...monster(GATE+dx),hp,max:hp}));
   return s;
+}
+export function readyTrial(tier) {
+  const s=contractTrial(tier),p=s.hero;
+  for(const u of p.pack.units) if(spiritList[u.id].tier===p.pack.tier) summonAction(p,'on',u.id);
+  p.pack.mp=maxMana(p);
+  return s;
+}
+// 保留畫面及對話持有的狀態物件，清除舊試演的死亡、旅程與戰鬥資料。
+export function replaceTrial(s,tier) {
+  const fresh=readyTrial(tier);
+  const key=s.hero.pack?.tier===fresh.hero.pack.tier && equippedArt(s.hero,2);
+  // 同階重試保留剛挑的試演技能，切階則換回該階預設。
+  if(key && Object.hasOwn(contractArts,key)) equipArt(fresh.hero,2,key);
+  for(const k of Object.keys(s)) if(!Object.hasOwn(fresh,k)) delete s[k];
+  Object.assign(s,fresh);
 }

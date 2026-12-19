@@ -16,6 +16,7 @@ export const summonRoster=[
   {name:'應龍',members:[{name:'應龍',shape:'dragon',color:'#ffd977',skill:'呼風喚雨',reach:144}]}
 ];
 // 正式升階條件待定。由累計等級換算各階 99、199、299…級的試玩進度，不改原經驗或配點。
+export const summonTierEnd=tier=>(tier+1)*(99+50*tier);
 export function summonLevel(rank) {
   let tier=0,level=rank;
   while(tier<9 && level>tier*100+99) {

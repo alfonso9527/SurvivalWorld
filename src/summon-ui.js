@@ -15,7 +15,7 @@ export function packPanel(p) {
   if(!p.pack) return '';
   const tier=p.pack.tier;
   return packSummary(p)+'<div class="pactOptions"><button class="do" data-act="tab-tree">轉職技能樹 · '+spLeft(p)+' SP</button>'+
-    '<button class="do" data-act="tab-contract">萬靈契約</button><a class="do" href=\'?training=summoner\' target="_blank" rel="noopener">九轉試演（不存檔）</a></div><p>'+packHint(p)+'　每轉保留之前所有夥伴。</p>'+
+    '<button class="do" data-act="tab-contract">萬靈契約</button><a class="do" href=\'?training=summoner\' target="_blank" rel="noopener">0～9 轉實戰試演（不存檔）</a></div><p>'+packHint(p)+'　每轉保留之前所有夥伴。</p>'+
     '<details class="summonGuide"><summary>各階召喚物 · 技能試演</summary>'+
     '<div class="demoPick"><button type="button" aria-label="上一階">◀</button><select aria-label="選擇試演階級">'+
     summonRoster.map((r,i)=>'<option value="'+i+'"'+(i===tier?' selected':'')+'>'+i+' 階　'+r.name+(i===tier?'（當階）':'')+'</option>').join('')+
