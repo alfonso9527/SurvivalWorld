@@ -14,7 +14,10 @@ export function hunterTrial(key) {
   const f=s.floor;
   key=trialHunterKey(key);
   const boss=key==='king',hp=bestiary[key].hp;
-  const m={...monster(GATE+(boss?165:102),boss || key==='ape'),kind:key,hp,max:hp};
+  // 練習場讓遠攻怪也有一段接近距離，開門前保持原位。
+  const type=bestiary[key];
+  const spawn=type.range?s.hero.x+type.range+type.speed*1.25:GATE+(boss?165:102);
+  const m={...monster(spawn,boss || key==='ape'),kind:key,hp,max:hp};
   if(boss) Object.assign(m,{duel:true,cycle:0,phase:1,burst:0,aimX:m.x});
   f.enemies=[hunterType(m)?asHunter(m,key):m];
   f.arena=key;

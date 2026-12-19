@@ -1,12 +1,12 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.16.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.16.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 ## 試玩
 
 [開啟電梯求生](https://alfonso9527.github.io/SurvivalWorld/) · 直接使用瀏覽器遊玩，手機建議橫向。
 
-[怪物練習場](https://alfonso9527.github.io/SurvivalWorld/?training=monsters) · 選一隻怪，按 E 或點「開門」迎戰。戰豬亮橘線時跳過衝鋒，毒囊蟾瞄準時走出綠圈，裂月螳舉鐮時退開或繞背。可換怪或重試，練習場不讀寫正式進度。
+[怪物練習場](https://alfonso9527.github.io/SurvivalWorld/?training=monsters) · 選一隻怪，按 E 或點「開門」迎戰。先站在原地能看清怪物接近時的步伐、跳躍和振翅。戰豬亮橘線時跳過衝鋒，毒囊蟾瞄準時走出綠圈，裂月螳舉鐮時退開或繞背。可換怪或重試，練習場不讀寫正式進度。
 
 [試打晶冠王](https://alfonso9527.github.io/SurvivalWorld/?training=monsters&foe=king) · 首領試作有兩個階段。橘色震波要跳，紫色劍影要繞背，半血後站進金柱間的空隙。詳見[首領研究](docs/BOSS.md)。
 

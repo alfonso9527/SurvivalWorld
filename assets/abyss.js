@@ -1,3 +1,4 @@
+import { drawGait } from './enemy-strides.js';
 import { bestiary, beastKind } from '../src/enemy-types.js';
 import { crownCue, crownZones } from '../src/crown.js';
 import { glow, rect, poly, textAt, line } from './paint.js';
@@ -5,8 +6,8 @@ import { foe } from './actors.js';
 
 // 裁框為原稿座標，最後一欄為身體中心。撲擊、舉劍時不讓中心跟著武器偏移。
 const abyssFrames={
-  lynx:[.186,49,[6,51,322,265,177],[348,96,654,265,496],[674,54,1019,239,836]],
-  bat:[.185,72,[8,336,327,544,178],[408,369,591,574,506],[665,360,986,551,854]],
+  lynx:[.186,56,[6,51,322,265,177],[348,96,654,265,496],[674,54,1019,239,836]],
+  bat:[.185,78,[8,336,327,544,178],[408,369,591,574,506],[665,360,986,551,854]],
   mole:[.186,58,[7,647,311,861,144],[343,673,671,866,501],[677,614,1018,859,839]],
   ape:[.246,78,[3,907,309,1173,152],[354,900,631,1168,484],[654,932,1021,1179,813]],
   king:[.267,107,[4,1214,338,1520,150],[346,1181,620,1520,490],[628,1276,1024,1514,794]]
@@ -75,14 +76,14 @@ function warning(c,m,key,type) {
   }
 }
 
-export function drawAbyss(c,m,t) {
+export function drawAbyss(c,m,t,frame=-1) {
   const key=beastKind(m),type=bestiary[key],img=abyssTexture();
   const [scale,label,...poses]=abyssFrames[key];
   const moving=type.travel && m.wind && m.wind<=type.travel;
   const pose=m.burst || key==='bat' && moving?2:m.wind?1:0;
   const [l,top,r,b,origin]=poses[pose];
-  const bob=m.ice || pose?0:m.vx?Math.abs(Math.sin(t*15))*3:Math.sin(t*4);
-  const air=key==='bat' && !m.burst?(moving?m.wind/type.travel:1)*(20+3*Math.sin(t*12)):0;
+  const bob=m.ice || pose?0:Math.sin(t*4);
+  const air=key==='bat' && !m.burst?(moving?m.wind/type.travel:1)*20:0;
   const under=key==='mole' && moving;
   const color=m.phase===2?'#ff8871':type.color;
   const zoom=scale*(m.duel?1.15:1);
@@ -97,7 +98,7 @@ export function drawAbyss(c,m,t) {
     }
     if(m.hurt) c.filter='brightness(2.2)';
     c.imageSmoothingEnabled=true;
-    c.drawImage(img,l*.625,top*.625,(r-l)*.625,(b-top)*.625,
+    if(!drawGait(c,key,frame,m.duel)) c.drawImage(img,l*.625,top*.625,(r-l)*.625,(b-top)*.625,
       (l-origin)*zoom,under?-13:-(b-top)*zoom-bob-air,(r-l)*zoom,(b-top)*zoom);
     c.restore();
   }

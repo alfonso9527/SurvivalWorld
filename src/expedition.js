@@ -46,6 +46,7 @@ function warp(p,x) {
 export function openFloor(s,random) {
   const f=s.floor;
   if(f.started || !f.open || f.rich!==null) return;
+  if(f.arena) for(const m of f.enemies) m.alert=true;
   f.rich=luckyRoll(s.hero,'floor',random);
   if(f.rich) {
     for(const x of [410,870,1350,...f.zones.map(z=>z.left+500)]) f.loot.push(drop(x,BASE,'gem'));

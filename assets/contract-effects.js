@@ -59,7 +59,7 @@ export function drawContractField(c,p,t,foes) {
 export function drawSeal(c,m,p) {
   const a=p.pack;
   if(!a) return;
-  const x=m.x,y=m.y-(m.kind==='king'?126:hunterType(m)?88:m.big?96:69),marked=m.marked&&a.focus;
+  const x=m.x,y=m.y-(m.kind==='king'?126:m.kind==='bat'?95:hunterType(m)?88:m.big?96:69),marked=m.marked&&a.focus;
   if(marked) poly(c,[[x-6,y-12],[x,y-4],[x+6,y-12],[x,y-10]],'#ffc477');
   if(m.seal&&a.sp.inscribe) {
     rect(c,x-11,y,22,4,'#15112c');

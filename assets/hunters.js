@@ -1,3 +1,4 @@
+import { drawGait } from './enemy-strides.js';
 import { glow, rect, poly, textAt } from './paint.js';
 import { foe } from './actors.js';
 
@@ -68,13 +69,12 @@ function moonCut(c,t) {
     c.strokeStyle='#a7f6ff';c.lineWidth=2;c.stroke();c.restore();
   }
 }
-export function drawHunter(c,m,type,t) {
+export function drawHunter(c,m,type,t,frame=-1) {
   const img=hunterTexture(),loaded=img?.complete && img.naturalWidth;
   const pose=m.dash || m.burst || (m.kind==='toad' && m.wind && m.wind<=type.flight)?2:m.wind?1:0;
   const [scale,...frames]=hunterFrames[m.kind];
   const [l,top,r,b]=frames[pose],w=(r-l)*scale,h=(b-top)*scale;
-  const moving=Math.abs(m.vx)>1;
-  const hop=m.ice || pose?0:moving?Math.abs(Math.sin(t*14))*3:Math.sin(t*4)*.8;
+  const hop=m.ice || pose?0:Math.sin(t*4)*.8;
   if(!loaded) foe(c,m,t);
   c.save();c.translate(Math.round(m.x),Math.round(m.y));c.scale(m.dir,1);
   if(m.wind && m.kind!=='toad') dangerLane(c,m,type,1-m.wind/type.wind);
@@ -88,14 +88,14 @@ export function drawHunter(c,m,type,t) {
     c.save();
     c.imageSmoothingEnabled=true;
     if(m.hurt) c.filter='brightness(2.6)';
-    c.drawImage(img,l/2,top/2,(r-l)/2,(b-top)/2,-w/2,-h-hop,w,h);
+    if(!drawGait(c,m.kind,frame)) c.drawImage(img,l/2,top/2,(r-l)/2,(b-top)/2,-w/2,-h-hop,w,h);
     c.restore();
   }
   if(m.kind==='toad' && (m.wind || m.burst)) acidArc(c,m,type);
   if(m.kind==='mantis' && m.burst) moonCut(c,1-m.burst/.24);
   if(m.wind) glow(c,11,-21,23,type.color+'77');
   c.restore();
-  const y=m.y-(m.kind==='mantis'?72:56);
+  const y=m.y-(m.kind==='mantis'?72:m.kind==='toad'?68:59);
   rect(c,m.x-27,y-7,54,15,'#0d1125ec');
   textAt(c,(m.wind?'! ':'')+type.name,m.x,y,10,type.color);
   rect(c,m.x-23,y+7,46,4,'#21192a');
