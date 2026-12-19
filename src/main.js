@@ -1,3 +1,5 @@
+import { currentStory } from './story.js';
+import { setupStory } from './story-ui.js';
 import { resumePractice } from './practice.js';
 import { adjustAttributes, commitAttributes, pointsLeft } from './attributes.js';
 import { attributeEditor } from './attribute-ui.js';
@@ -34,11 +36,21 @@ const modal=el('modal');
 setupAccount(state,save);
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
-  if(page || state.dead || state.travel) return false;
+  if(page || story.open || state.dead || state.travel) return false;
   const guide=openingGuide(state);
   return !guide || key===guide.control;
 },sound);
 function persist() { save.write(state);dirty=false; }
+const story=setupStory(state,()=>{persist();syncStory();},()=>{
+  controls.clear();tick=0;sound.play('pickup');
+},()=>{controls.clear();tick=0;});
+function syncStory() {
+  if(save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
+  const scene=currentStory(state,openingGuide(state));
+  if(scene) {story.show(scene);return true;}
+  story.close();
+  return false;
+}
 let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 function display(name,message='',review=null) {
   reviewPlan=review;
@@ -65,7 +77,7 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
-  if(save.retired || el('accountDialog').open) return;
+  if(save.retired || story.open || el('accountDialog').open) return;
   const guide=openingGuide(state);
   if(!guideMenu(guide,name)) {
     ui.note('請先完成指引 · '+guide.text);
@@ -194,7 +206,7 @@ document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.d
 function suspend() {
   if(save.retired) return;
   controls.clear();persist();
-  if(!page && state.floor.started) display('pause');
+  if(!page && !story.open && state.floor.started) display('pause');
 }
 window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',persist);
@@ -209,19 +221,22 @@ let lastSave=0;
 function frame(now) {
   if(save.retired) return;
   const dt=Math.min((now-prev)/1000,.1);prev=now;
-  if(!page) {
+  const talking=syncStory();
+  if(!page && !talking) {
     time+=dt;tick+=dt;
     while(tick>=STEP && !state.dead) {
       step(state,guidedInput(openingGuide(state),controls.poll()),STEP,emit);
       view.advance(state);
       tick-=STEP;
+      if(syncStory()) break;
     }
     if(dirty || now-lastSave>=1200) {persist();lastSave=now;}
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
   const guide=openingGuide(state);
-  const point=view.draw(state,time,page?0:dt,tick/STEP,guide?.target);
+  const point=view.draw(state,time,page || story.open?0:dt,tick/STEP,guide?.target);
+  story.render(now);
   ui.update(state,point,guide);
   fitting?.draw(now/1000);
   requestAnimationFrame(frame);
@@ -229,5 +244,5 @@ function frame(now) {
 view.sync(state);
 persist();
 if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
-else if(state.floor.started && !state.dead && !state.travel) display('pause');
+else if(state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
 requestAnimationFrame(frame);

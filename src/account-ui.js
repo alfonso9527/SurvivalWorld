@@ -26,6 +26,7 @@ export function setupAccount(state,save) {
   done.oncancel=e=>e.preventDefault();
   function finish(remote) {
     if(prompt.open) prompt.close();
+    if(el('storyDialog').open) el('storyDialog').close();
     if(el('modal').open) el('modal').close();
     el('game').hidden=true;
     if(remote) {

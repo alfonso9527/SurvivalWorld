@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.11.9</title>
+  <title>SurvivalWorld · 電梯求生 v0.12.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=ac461056f7dc">
+  <link rel="stylesheet" href="style.css?v=d21ef1a7e7e9">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -102,6 +102,20 @@
       <footer><button id="secondary"></button><button id="confirm"></button></footer>
     </dialog>
   </main>
+  <dialog id="storyDialog" aria-labelledby="storySpeaker" aria-describedby="storyText">
+    <div class="storyBody">
+      <div class="storyPortrait" aria-hidden="true"><span class="storyAntenna"></span><div class="storyFace"><i></i><i></i><b></b></div></div>
+      <div class="storyCopy">
+        <div class="storyHeading"><strong id="storySpeaker">電梯輔助系統</strong><span id="storyTitle"></span></div>
+        <p id="storyText"></p>
+      </div>
+    </div>
+    <footer class="storyFooter">
+      <span id="storyCount"></span>
+      <button type="button" id="storyBack">上一句</button>
+      <button type="button" id="storyNext" autofocus>下一句</button>
+    </footer>
+  </dialog>
   <dialog id="accountDialog" aria-labelledby="accountTitle" aria-describedby="accountScope">
     <h2 id="accountTitle">清除本機帳號？</h2>
     <div class="accountBody">
@@ -142,13 +156,13 @@
     "./assets/props.js": "./assets/props.js?v=b8052b381ecb",
     "./assets/stat-icons.js": "./assets/stat-icons.js?v=bffb366bd06c",
     "./assets/world.js": "./assets/world.js?v=31e5648882fe",
-    "./src/account-ui.js": "./src/account-ui.js?v=50312cc32e73",
+    "./src/account-ui.js": "./src/account-ui.js?v=2079e40ddc9f",
     "./src/attribute-ui.js": "./src/attribute-ui.js?v=d283d5c32714",
     "./src/attributes.js": "./src/attributes.js?v=1fe89e103203",
     "./src/building.js": "./src/building.js?v=2f1420ef3b46",
     "./src/careers.js": "./src/careers.js?v=d7b013923810",
     "./src/controls.js": "./src/controls.js?v=6fffa99bafc1",
-    "./src/data.js": "./src/data.js?v=88efd5bfe477",
+    "./src/data.js": "./src/data.js?v=be2fb61e1b24",
     "./src/destinations.js": "./src/destinations.js?v=22ef2b9bbe62",
     "./src/editor.js": "./src/editor.js?v=b31d876f8a18",
     "./src/elevator.js": "./src/elevator.js?v=bb45d587db3b",
@@ -172,8 +186,11 @@
     "./src/regions.js": "./src/regions.js?v=ab7e47cdb43f",
     "./src/role-ui.js": "./src/role-ui.js?v=bae41535b5e0",
     "./src/routes.js": "./src/routes.js?v=de39746125db",
-    "./src/save.js": "./src/save.js?v=d8ca8c64d974",
+    "./src/save.js": "./src/save.js?v=7d23c41bf95b",
     "./src/skill-bar.js": "./src/skill-bar.js?v=7af11467d4d7",
+    "./src/story-data.js": "./src/story-data.js?v=b07788ed46bf",
+    "./src/story-ui.js": "./src/story-ui.js?v=0e080afd22d2",
+    "./src/story.js": "./src/story.js?v=addcb920a6b5",
     "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",
     "./src/talent-data.js": "./src/talent-data.js?v=0bfc5dfc5ecc",
     "./src/talent-events.js": "./src/talent-events.js?v=0b1874c939a7",
@@ -185,6 +202,6 @@
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=1906d7a27ac7"></script>
+  <script type="module" src="src/main.js?v=a96def8695cc"></script>
 </body>
 </html>
