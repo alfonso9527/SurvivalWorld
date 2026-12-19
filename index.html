@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.12.1</title>
+  <title>SurvivalWorld · 電梯求生 v0.12.2</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=89915e0bae43">
+  <link rel="stylesheet" href="style.css?v=30ceac455b63">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -70,7 +70,7 @@
     <div id="bar">
       <span class="pair"><button data-key="left"><kbd>A</kbd></button><button data-key="right"><kbd>D</kbd></button> 移動</span>
       <button data-key="jump"><kbd>Space</kbd>跳躍</button>
-      <button data-key="attack"><kbd>J</kbd>攻擊</button>
+      <button data-key="attack"><kbd>J</kbd><span id="basicAttackName">攻擊</span></button>
       <button data-key="skill" hidden><kbd>K</kbd><span id="skill">共鳴</span></button>
       <button data-key="second" hidden><kbd>L</kbd><span id="second">本職</span></button>
       <button data-key="third" hidden><kbd>U</kbd><span id="third">疾行</span></button>
@@ -149,14 +149,14 @@
   <script type="importmap">{
   "imports": {
     "./assets/accessories.js": "./assets/accessories.js?v=e68f43da7b46",
-    "./assets/actors.js": "./assets/actors.js?v=9e5fdd7755ec",
+    "./assets/actors.js": "./assets/actors.js?v=1c41a1d6f909",
     "./assets/city.js": "./assets/city.js?v=cc633634daab",
     "./assets/doll.js": "./assets/doll.js?v=bdb4413ea510",
     "./assets/fashion.js": "./assets/fashion.js?v=c4be5c03f1ef",
     "./assets/gear-icons.js": "./assets/gear-icons.js?v=49f9fd905fb3",
     "./assets/job-icons.js": "./assets/job-icons.js?v=3106d7094784",
     "./assets/paint.js": "./assets/paint.js?v=c195f7361fc6",
-    "./assets/powers.js": "./assets/powers.js?v=3172cd1734d3",
+    "./assets/powers.js": "./assets/powers.js?v=23eee1fd2c66",
     "./assets/props.js": "./assets/props.js?v=b8052b381ecb",
     "./assets/stat-icons.js": "./assets/stat-icons.js?v=bffb366bd06c",
     "./assets/world.js": "./assets/world.js?v=31e5648882fe",
@@ -164,9 +164,9 @@
     "./src/attribute-ui.js": "./src/attribute-ui.js?v=d283d5c32714",
     "./src/attributes.js": "./src/attributes.js?v=1fe89e103203",
     "./src/building.js": "./src/building.js?v=2f1420ef3b46",
-    "./src/careers.js": "./src/careers.js?v=d7b013923810",
+    "./src/careers.js": "./src/careers.js?v=9f7a12d56eac",
     "./src/controls.js": "./src/controls.js?v=6fffa99bafc1",
-    "./src/data.js": "./src/data.js?v=297e15d63bb4",
+    "./src/data.js": "./src/data.js?v=7766fd5d47c9",
     "./src/destinations.js": "./src/destinations.js?v=22ef2b9bbe62",
     "./src/editor.js": "./src/editor.js?v=b31d876f8a18",
     "./src/elevator.js": "./src/elevator.js?v=bb45d587db3b",
@@ -178,10 +178,11 @@
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=b0a070244192",
     "./src/fashion.js": "./src/fashion.js?v=74b313a81f5b",
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=ca067102cf13",
-    "./src/field-guide.js": "./src/field-guide.js?v=d6b62e057830",
-    "./src/game.js": "./src/game.js?v=ef0a33a10a0d",
+    "./src/field-guide.js": "./src/field-guide.js?v=38a764e003af",
+    "./src/game.js": "./src/game.js?v=6b72fbd5d07b",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
-    "./src/hud.js": "./src/hud.js?v=0fda8d33a8fa",
+    "./src/hud.js": "./src/hud.js?v=002252310297",
+    "./src/job-combat.js": "./src/job-combat.js?v=2172eb662d4e",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
     "./src/menus.js": "./src/menus.js?v=39cb76e59603",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
@@ -190,11 +191,11 @@
     "./src/practice.js": "./src/practice.js?v=c7b6d79bc0af",
     "./src/progression.js": "./src/progression.js?v=bcc1c1855bf8",
     "./src/regions.js": "./src/regions.js?v=ab7e47cdb43f",
-    "./src/role-ui.js": "./src/role-ui.js?v=bae41535b5e0",
-    "./src/routes.js": "./src/routes.js?v=de39746125db",
-    "./src/save.js": "./src/save.js?v=bf39f6fb1911",
+    "./src/role-ui.js": "./src/role-ui.js?v=ef925bd6f25c",
+    "./src/routes.js": "./src/routes.js?v=7493a70453dd",
+    "./src/save.js": "./src/save.js?v=083fd031613e",
     "./src/skill-bar.js": "./src/skill-bar.js?v=7af11467d4d7",
-    "./src/story-data.js": "./src/story-data.js?v=1fa5b8ab9f98",
+    "./src/story-data.js": "./src/story-data.js?v=9b53e6cb44a8",
     "./src/story-ui.js": "./src/story-ui.js?v=0e080afd22d2",
     "./src/story.js": "./src/story.js?v=addcb920a6b5",
     "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",

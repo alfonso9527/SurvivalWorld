@@ -1,3 +1,4 @@
+import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
 import { missionGuide } from './mission-guide.js';
 import { jobIcons } from '../assets/job-icons.js';
 import { attributeEditor } from './attribute-ui.js';
@@ -30,7 +31,8 @@ function jobOptions() {
       '<span class="jobName">'+job.name+'</span><span class="jobSkill">'+
       (art?'<b>'+art.name+'</b> · 冷卻 '+art.seconds+' 秒':'無主動技能')+'</span>'+
       (art?'<span class="jobEffect">'+art.desc+'</span>':'')+
-      '<span class="jobPassive">被動 · '+job.passive+'</span></label>';
+      '<span class="jobPassive">被動 · '+job.passive+'</span>'+
+      '<span class="jobKit"><b>J · '+jobCombat[i].basic.name+'</b> '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+ART[key].name).join('　')+'</span></label>';
   }).join('')+'</div>';
 }
 export function arrivalPage(s) {
@@ -48,7 +50,7 @@ export function arrivalPage(s) {
   const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
     (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+
-    '<p>K 放天賦主動技能，L 放職業主動技能。沒有主動技能就留空。就職後可自由配置五格。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
+    '<p>J 為本職普攻，K、L、U、I、O 預設五招職業技能。天賦、時裝技能可從技能頁替換。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
 }
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];
@@ -63,18 +65,19 @@ export function routesPage(s) {
 }
 export function artsPage(p) {
   const slots=artKeys.map((_,i)=>equippedArt(p,i));
-  return '<div class="loadout">'+slots.map((key,i)=>{
+  const basic=basicAttack(p);
+  return '<div class="entry"><div><b style="color:'+basic.color+'">J · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'；依職業自動變化。</span></div><button class="do" data-act="jobDefaults">套用本職五招</button></div><div class="loadout">'+slots.map((key,i)=>{
     const spec=ART[key];
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
       (spec?'aria-label="卸下 '+artKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+artKeys[i]+'</kbd>'+
       (spec?spec.name+' ×':'空位')+'</button>';
   }).join('')+'</div>'+
-    '<p>點技能旁的按鍵配置，點上方欄位卸下。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>'+
+    '<p>點技能旁的按鍵配置，點上方欄位卸下。「套用本職五招」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>'+
     Object.entries(ART).filter(([key])=>known(p,key)).map(([key,spec])=>{
       const sec=Math.ceil(remaining(p,key));
       const buttons=artKeys.map((c,n)=>'<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+
         (slots[n]===key?' disabled':'')+'>'+c+'</button>').join('');
-      return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':JOBS[p.career.job]?.skill===key?'職業':'已學')+' · '+spec.name+'</b>　'+
+      return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學')+' · '+spec.name+'</b>　'+
         (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+spec.desc+'</span></div>'+
         '<div class="quick">'+buttons+'</div></div>';
     }).join('');

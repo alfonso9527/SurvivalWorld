@@ -30,16 +30,16 @@ function saveTest(s) {
 }
 const keys=p=>artKeys.map((_,i)=>equippedArt(p,i));
 
-test('純被動開局空 K，取得職業只填 L，其他三格保持空白',()=>{
+test('純被動開局不發天賦技能，就職配置五招，可手動卸下',()=>{
   const s=play(),p=s.hero;
   assert.deepEqual(initialArts(p,{name:'無主動技能的測試職業'}),Array(5).fill(null));
-  assert.deepEqual(keys(p),[null,'wave',null,null,null]);
+  assert.deepEqual(keys(p),['cleave','wave','whirl','rushCut','quake']);
   assert.ok(!known(p,'echo') && !known(p,'sprint'));
   assert.ok(!equipArt(p,0,'sprint') && !equipArt(p,1,'echo'));
   step(s,{skill:true},STEP);
   assert.equal(p.skill,0);
   assert.ok(removeArt(p,1));
-  assert.deepEqual(keys(saveTest(s).hero),Array(5).fill(null));
+  assert.deepEqual(keys(saveTest(s).hero),['cleave',null,'whirl','rushCut','quake']);
 });
 test('天賦主動技能首趟就可用，職業未解鎖時不能偷用其他招式',()=>{
   for(const [roll,skill] of [[0,'sprint'],[.89,'echo']]) {
@@ -52,23 +52,23 @@ test('天賦主動技能首趟就可用，職業未解鎖時不能偷用其他�
     assert.ok(cd>0);
     const q=employed(saveTest(s)).hero;
     assert.equal(remaining(q,skill),cd);
-    assert.deepEqual(keys(q),[skill,'wave',null,null,null]);
+    assert.deepEqual(keys(q),['cleave','wave','whirl','rushCut','quake']);
   }
 });
 test('變異失去來源時清除技能，融合保留相同來源的技能，不刷新冷卻',()=>{
-  const s=play(0),p=s.hero;
+  const s=play(0),p=s.hero;assert.ok(equipArt(p,0,'sprint'));
   step(s,{skill:true},STEP);
   assert.ok(changeGene(p,0,true));
   assert.ok(!known(p,'sprint'));assert.equal(p.career.slots[0],null);
   assert.ok(remaining(p,'sprint')>0);saveTest(s);
-  const q=play(0);
+  const q=play(0);assert.ok(equipArt(q.hero,0,'sprint'));
   q.hero.traits.push(1);q.hero.talent.grades[1]=1;
   assert.ok(fuseGenes(q.hero,0,1,16));
   assert.equal(q.hero.career.slots[0],'sprint');saveTest(q);
 });
 test('已習得技能可以填滿五格並逐格施放，移動與卸下不清除冷卻',()=>{
   const s=play(.89),p=s.hero;
-  p.career.learned=['frost','ward','pull'];
+  p.career.learned=['frost','ward','pull'];assert.ok(equipArt(p,0,'echo'));
   const expected=['echo','wave','frost','ward','pull'];
   for(let n=2;n<5;n++) assert.ok(equipArt(p,n,expected[n]));
   assert.deepEqual(keys(p),expected);
@@ -177,7 +177,7 @@ test('第七版原有雙欄及共通技能可保留，拒絕越權、重複和�
   const files=new Map([[key,raw]]);
   const db=storage(()=>({getItem:k=>files.get(k)??null,setItem:(k,v)=>files.set(k,v)}),assert.fail);
   const next=db.read();
-  assert.deepEqual(keys(next.hero),['sprint','wave',null,null,null]);
+  assert.deepEqual(keys(next.hero),['sprint','wave','whirl','rushCut','quake']);
   assert.ok(known(next.hero,'echo'));assert.equal(next.hero.career.timers.sprint,3.8);
   assert.ok(db.write(next));assert.equal(files.get(key+':backup-v7'),raw);
   for(const edit of [a=>a.slots[1]='echo',a=>a.slots[1]='foxfire',a=>a.slots[4]='wave',a=>a.slots.pop(),

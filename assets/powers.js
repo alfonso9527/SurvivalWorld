@@ -1,3 +1,4 @@
+import { newJobArts } from '../src/job-combat.js';
 import { ART } from '../src/careers.js';
 import { DECK, BAY, widths } from '../src/building.js';
 import { BASE, GATE } from '../src/data.js';
@@ -68,6 +69,18 @@ export function artEffect(c,p,t) {
     if(star) for(let i=0;i<14;i++) {
       const x=Math.cos(i*2.4)*r,y=Math.sin(i*2.4)*r*.55;
       rect(c,x-1,y-6,3,13,col);rect(c,x-4,y-1,9,3,'#ffedc9');
+    }
+  } else if(newJobArts[a.fx]) {
+    const spec=newJobArts[a.fx];
+    if(spec.hit && !spec.radial) {
+      const x=spec.range*progress;
+      line(c,0,0,x,0,col,5);
+      for(let i=0;i<3;i++) glow(c,Math.max(0,x-i*15),i*7-7,16,col+'88');
+    } else {
+      const radius=(spec.range??48)*progress;
+      c.beginPath();c.ellipse(0,0,Math.max(1,radius),Math.max(1,radius*.55),0,0,Math.PI*2);
+      c.strokeStyle=col;c.lineWidth=4;c.stroke();
+      for(let i=0;i<8;i++) glow(c,Math.cos(i*Math.PI/4)*radius,Math.sin(i*Math.PI/4)*radius*.55,10,col+'99');
     }
   } else if(a.fx==='wave') {
     for(let i=0;i<4;i++) {

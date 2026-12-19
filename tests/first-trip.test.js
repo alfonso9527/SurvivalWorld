@@ -91,7 +91,7 @@ test('從出生位置實走搬回木箱，交貨才練習攻擊，換樓抵達�
   assert.ok(!newArrival(s,'start'));
   assert.ok(newArrival(s,'route-1'));assert.ok(newArrival(s,'start'));
   run(s,{skill:true});assert.equal(s.hero.skill,0);
-  assert.deepEqual(s.hero.career.slots,[null,'heal',null,null,null]);
+  assert.deepEqual(s.hero.career.slots,['thorn','heal','bloom','purge','renewal']);
   assert.ok(previewTalent(s,'supply'));
   assert.deepEqual(reload(s).hero.traits,traits);
 });
@@ -178,7 +178,7 @@ test('第 5 版保留舊角色職業、技能冷卻與家園，尚未抽天賦�
     } else {s.hero.career.legacyBasics=true;assert.deepEqual(p,s);}
     assert.equal(files.get(key),raw);
     assert.ok(db.write(p));assert.equal(files.get(key+':backup-v5'),raw);
-    assert.equal(JSON.parse(files.get(key)).version,12);
+    assert.equal(JSON.parse(files.get(key)).version,13);
     assert.deepEqual(open().read(),p);assert.deepEqual(warnings,[]);
   }
 });

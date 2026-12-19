@@ -1,3 +1,4 @@
+import { fillJobArts } from './job-combat.js';
 import { validLessons } from './field-guide.js';
 import { validStory } from './story.js';
 import { migrateJourney, validJourney } from './destinations.js';
@@ -18,7 +19,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=12;
+const SAVE_VERSION=13;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -207,6 +208,7 @@ export function storage(getStore,notify) {
             return null;
           }
         }
+        if(data.version<13) fillJobArts(data.state.hero);
         return data.state;
       }
       stop('存檔格式不同，已保留原檔。本次僅暫存。');

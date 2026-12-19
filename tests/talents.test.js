@@ -167,7 +167,7 @@ test('污染密室開箱強制變異，結晶與每個箱子的變異都不重�
   assert.ok(q.hero.traits.includes(26));assert.ok(q.hero.talent.log.some(t=>t.includes('強制變異')));
 });
 test('奇數樓活動報名與實際戰鬥，兩個守衛同一擊倒下只發一次，獎勵可跨樓',()=>{
-  const s=sample([11,2]),p=s.hero;
+  const s=sample([11,2]),p=s.hero;assert.ok(routeAction(s,'equip-0-echo'));
   issue(s,'join');assert.equal(joinTrial(s),'');p.x=900;
   step(s,{door:true},STEP);assert.equal(s.floor.room,0);
   const r=s.floor.rooms[0];assert.equal(r.enemies.filter(m=>m.trial).length,2);
@@ -226,10 +226,10 @@ test('第 4 版封存舊點數，保留已學技能、裝備欄、冷卻、備�
   assert.deepEqual(q.legacyTraining,{paths:p.paths,points:7});
   assert.ok(!('paths' in q) && !('points' in q));
   assert.deepEqual(q.career.learned,['wave','heal','frost','ward','pull']);
-  assert.deepEqual(q.career.slots,[...p.career.slots,null,null,null]);assert.deepEqual(q.career.timers,p.career.timers);
+  assert.deepEqual(q.career.slots,[...p.career.slots,'whirl','rushCut','quake']);assert.deepEqual(q.career.timers,p.career.timers);
   assert.equal(attackPower(q),1);assert.equal(speedOf(q),182);assert.equal(pulsePower(q),3);
   assert.equal(map.get(key),raw);db.write(restored);
-  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,12);
+  assert.equal(map.get(key+':backup-v4'),raw);assert.equal(JSON.parse(map.get(key)).version,13);
   assert.deepEqual(db.read(),restored);assert.deepEqual(warnings,[]);
   assert.ok(routeAction(restored,'equip-0-ward'));assert.ok(routeAction(restored,'equip-0-heal'));
   q.career.timers.heal=0;q.hp=15;

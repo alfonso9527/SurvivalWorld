@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { storage } from '../src/save.js';
+import { fillJobArts } from '../src/job-combat.js';
 import { markLesson } from '../src/field-guide.js';
 import { mapRandom } from '../src/destinations.js';
 
@@ -29,7 +30,7 @@ for(let i=0;i<256;i++) {
   const fail=m=>assert.fail('第 '+i+' 份快照：'+m);
   assert.ok(legacy(get,fail).write(s));const raw=entries.get(key);
   const db=storage(get,fail),next=db.read();
-  assert.deepEqual(next,s);assert.ok(db.write(next));assert.equal(entries.get(key),raw);
+  fillJobArts(s.hero);assert.deepEqual(next,s);assert.ok(db.write(next));assert.equal(entries.get(key+':backup-v12'),raw);
   if(phase===5) {
     assert.ok(markLesson(next,'arts','arts'));assert.ok(db.write(next));assert.deepEqual(storage(get,fail).read(),next);
     delete next.hero.lessons;assert.deepEqual(next,s);

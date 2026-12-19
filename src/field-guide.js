@@ -4,7 +4,7 @@ import { inside } from './physics.js';
 import { collapsing } from './world.js';
 
 export const lessons=[
-  {id:'arts',title:'技能配置',hint:'點技能旁的 K、L、U、I、O 欄位配置，回到場景再按對應按鍵施放。空欄不用硬裝，替換技能不會重置冷卻。'},
+  {id:'arts',title:'技能配置',hint:'J 是本職普攻，K、L、U、I、O 是五招本職技能。可點「套用本職五招」，或將天賦、套裝技能換入任一格；替換不會重置冷卻。'},
   {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
   {id:'map',title:'探索與撤離',hint:'地圖顯示世界規則、支線與崩塌邊界。記住回電梯的路；世界崩塌和最低停留是不同的計時器。'},
   {id:'inventory',title:'背包與倉庫',hint:'回電梯會自動入庫。需要帶到門外時，可手動取出；容量不足請擴建或使用材料。家具收納、拆解及信標也在此處。'},

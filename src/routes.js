@@ -3,7 +3,7 @@ import { levelNotice } from './attributes.js';
 import { exploring } from './progression.js';
 import { drawBirth, drawTalents } from './talents.js';
 import { heldLabel } from './talent-data.js';
-import { BRANCHES, chooseJob, equipArt, removeArt, mission, missionReady, follow, ART } from './careers.js';
+import { BRANCHES, chooseJob, defaultJobArts, equipArt, removeArt, mission, missionReady, follow, ART } from './careers.js';
 import { newHero } from './data.js';
 import { inside } from './physics.js';
 import { craft, award, xpGain } from './workshop.js';
@@ -52,6 +52,7 @@ export function routeAction(s,cmd,random=Math.random) {
   const p=s.hero,a=p.career,m=s.floor.mission;
   if(s.dead || s.travel || a.stage!=='play') return '';
   const [task,id,key]=cmd.split('-');
+  if(cmd==='jobDefaults' && defaultJobArts(p)) return '已套用本職五招，原技能與冷卻保留';
   if(task==='clearArt' && removeArt(p,Number(id))) return '已卸下技能，冷卻繼續計時';
   if(task==='equip' && equipArt(p,Number(id),key)) return '已裝備 '+ART[key].name+'，替換不重置冷卻';
   if(!inside(p)) return '';

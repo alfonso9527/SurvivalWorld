@@ -106,7 +106,7 @@ test('三件套保留原門檻，換五種配飾不清除套裝技能、配置�
     assert.ok(!styleDetails(s.hero.look,true).includes('星砂夜語'));
   }
   s=changeLook(s,tryPiece(s.hero.look,'hat','moon'));
-  assert.equal(activeSuit(s.hero),null);assert.equal(equippedArt(s.hero,4),null);
+  assert.equal(activeSuit(s.hero),null);assert.equal(equippedArt(s.hero,4),'quake');
   assert.equal(s.hero.career.timers.foxfire,5);
 });
 test('第八版只補空欄，保留套裝技能、裝備、冷卻和餘券，先備份再寫入',()=>{
@@ -120,7 +120,7 @@ test('第八版只補空欄，保留套裝技能、裝備、冷卻和餘券，�
   const {key,raw,db,files}=readSnapshot(old,8),next=db.read();
   assert.deepEqual(next,s);assert.equal(equippedArt(next.hero,2),'foxfire');
   assert.ok(db.write(next));assert.equal(files.get(key+':backup-v8'),raw);
-  assert.equal(JSON.parse(files.get(key)).version,12);
+  assert.equal(JSON.parse(files.get(key)).version,13);
   assert.deepEqual(db.read(),s);
 });
 test('重新創角及陣亡清除個人裝備，已入櫃的八部位仍可用',()=>{

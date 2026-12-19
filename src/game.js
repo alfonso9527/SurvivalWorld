@@ -1,3 +1,4 @@
+import { basicAttack, newJobArts } from './job-combat.js';
 import { practiceTarget, approachPlayer, practiceFloor } from './practice.js';
 import { planDestination, mapRandom, stopName } from './destinations.js';
 import { newElevator, advanceStay, departureReason } from './elevator.js';
@@ -170,7 +171,9 @@ export function successor(s,random=Math.random,interactive=false) {
 }
 function strike(s,emit,art,random) {
   const p=s.hero, f=area(s.floor);
+  const spec=art?newJobArts[art]:basicAttack(p);
   const pulse=art==='echo' || art==='frost';
+  const radial=pulse || spec?.radial;
   const fire=art==='foxfire'?suitArts.foxfire:null;
   const elite=activeSuit(p)?.elite||0;
   let hits=0;
@@ -178,9 +181,10 @@ function strike(s,emit,art,random) {
   p.combo=1-p.combo;
   p.swing=.34;
   emit('swing');
-  const inFront=o=>pulse?near(p,o,art==='frost'?150:pulseRange(p)):(o.x-p.x)*p.dir>=(fire?0:-13) && near(p,o,fire?fire.range:art==='wave'?168:64);
+  const range=spec?.range??(pulse?(art==='frost'?150:pulseRange(p)):fire?fire.range:art==='wave'?168:64);
+  const inFront=o=>(radial || (o.x-p.x)*p.dir>=(fire?0:-13)) && near(p,o,range);
   const walls=obstacles(s);
-  const b=walls.find(o=>!o.door && inFront(o));
+  const b=walls.filter(o=>!o.door && inFront(o)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(!art && b && p.y>BASE-b.h) {
     b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash'))-Number(p.career.branch===2));
     emit('hit','',b.x,BASE-48);
@@ -190,19 +194,22 @@ function strike(s,emit,art,random) {
       emit('break',b.secret?'發現密室！在入口按 E':'路障已破壞',b.x,BASE-42);
     }
   }
-  for(const m of f.enemies) {
-    if(!inFront(m) || Math.abs(p.y-m.y)>(pulse?110:m.big?53:39)) continue;
+  const targets=spec?.limit?[...f.enemies].sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)):f.enemies;
+  for(const m of targets) {
+    if(spec?.limit && hits>=spec.limit) break;
+    if(!inFront(m) || Math.abs(p.y-m.y)>(radial?110:m.big?53:39)) continue;
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
-    const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(fire?fire.scale:art==='wave'?3:1);
+    const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
     hits++;
     const critical=luckyRoll(p,'critical',random);
     m.hp-=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1);
     if(art==='frost') m.ice=2;
+    if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
     m.hurt=.16;
     if(m.target!=='shock' || !m.wind) m.wind=0;
     m.rest=.16;
     m.alert=true;
-    m.knock=(pulse?Math.sign(m.x-p.x):p.dir)*(m.big?53:130);
+    m.knock=(radial?(Math.sign(m.x-p.x)||p.dir):p.dir)*(spec?.push?(m.big?spec.push*.4:spec.push):m.big?53:130);
     emit(critical?'critical':'hit','',m.x,m.y-19);
     if(m.hp<=0) {
       if(m.practice) {
@@ -219,6 +226,7 @@ function strike(s,emit,art,random) {
       trialKill(s,m,emit);
     }
   }
+  if(spec?.heal) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
   f.enemies=f.enemies.filter(m=>m.hp>0);
 }
@@ -383,11 +391,11 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   integrate(s,p,dt,obstacles(s),true,i.down);
   const slot=artInputs.findIndex(key=>i[key]);
   const art=slot<0?null:beginArt(p,slot,emit);
-  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire') strike(s,emit,art,random);
+  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
   if(!p.carry && !p.swing && i.attack) {
     if(!axis) {
-      const closest=a.enemies.filter(m=>near(m,p,64) && (!sealed(s) || inside(m)===inside(p)))
+      const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
       if(closest) p.dir=Math.sign(closest.x-p.x) || p.dir;
       else if(i.face===1 || i.face===-1) p.dir=i.face;

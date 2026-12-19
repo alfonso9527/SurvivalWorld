@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { start, step } from '../src/game.js';
+import { STEP, BASE, monster, drop } from '../src/data.js';
+import { newArrival, routeAction } from '../src/routes.js';
+import { jobScreen } from './role-fixture.js';
+import { jobCombat, newJobArts, basicAttack } from '../src/job-combat.js';
+import { ART, known, equipArt, removeArt, remaining, recharge } from '../src/careers.js';
+import { artInputs } from '../src/skill-bar.js';
+import { storage } from '../src/save.js';
+import { attackPower } from '../src/workshop.js';
+import { artsPage, arrivalPage } from '../src/role-ui.js';
+
+const rng=()=>.31,key='survivalworld:prototype:v1';
+function scenario(job) {
+  const s=jobScreen(start(rng));
+  for(const cmd of ['job-'+job,'route-2','start']) assert.ok(newArrival(s,cmd));
+  s.hero.x=600;s.hero.dir=1;s.hero.hp=20;
+  Object.assign(s.floor,{blocks:[],enemies:[],loot:[],ledges:[],objects:[],open:true});
+  return s;
+}
+const target=x=>({...monster(x),hp:100,max:100});
+const run=(s,i)=>step(s,i,STEP,()=>{},rng);
+for(const [job,kit] of jobCombat.entries()) {
+  test('本職五招皆可施放、互不刷新冷卻：'+kit.basic.name,()=>{
+    const s=scenario(job),p=s.hero;
+    assert.deepEqual(p.career.slots,kit.arts);
+    assert.match(artsPage(p),new RegExp(kit.basic.name));
+    assert.equal(new Set(kit.arts).size,5);
+    for(const other of jobCombat.filter(j=>j!==kit)) for(const k of other.arts) assert.ok(!known(p,k));
+    for(const [slot,k] of kit.arts.entries()) {
+      p.hp=20;
+      const m=target(650),rear=target(550);
+      s.floor.enemies=[m,rear];s.floor.loot=[drop(760,BASE,'gem')];
+      const oldPower=attackPower(p),spec=newJobArts[k],hp=p.hp;
+      run(s,{[artInputs[slot]]:true});
+      assert.equal(remaining(p,k),recharge(p,k),k);
+      if(spec?.hit) {
+        assert.equal(m.hp,100-oldPower*spec.scale,k);
+        assert.equal(rear.hp,spec.radial?100-oldPower*spec.scale:100,k);
+        if(spec.freeze) assert.ok(m.ice>=spec.freeze-STEP-.0001,k);
+        if(spec.heal) assert.equal(p.hp,hp+Math.min(spec.cap,(spec.radial?2:1)*spec.heal),k);
+      }
+      if(spec?.restore) assert.equal(p.hp,Math.min(p.max,hp+spec.restore),k);
+      if(spec?.guard) assert.ok(p.career.ward>=spec.guard,k);
+      if(spec?.speed) assert.equal(p.career.sprint,spec.speed,k);
+      run(s,{[artInputs[slot]]:true});
+      assert.ok(remaining(p,k)<recharge(p,k),k);
+    }
+    const timers={...p.career.timers};
+    assert.ok(removeArt(p,4));assert.ok(routeAction(s,'jobDefaults'));
+    assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
+  });
+}
+test('J 五種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
+  for(const [job,kit] of jobCombat.entries()) {
+    const s=scenario(job),p=s.hero,basic=basicAttack(p);
+    const close=target(640),far=target(600+basic.range-1),out=target(600+basic.range+1);
+    s.floor.enemies=[far,out,close];const hp=p.hp,damage=attackPower(p);
+    run(s,{attack:true});
+    assert.equal(close.hp,100-damage,kit.basic.name);
+    assert.equal(far.hp,basic.limit?100:100-damage,kit.basic.name);
+    assert.equal(out.hp,100);
+    assert.equal(p.hp,hp+(basic.heal??0));
+    if(basic.freeze) assert.ok(close.ice>0);
+    if(basic.push) assert.ok(close.knock>130);
+    p.swing=0;
+    const isolated=target(600+basic.range-1);s.floor.enemies=[isolated];
+    p.dir=-1;run(s,{attack:true});
+    assert.ok(isolated.hp<100,'自動面向本職射程內的敵人');
+  }
+});
+test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
+  for(const [job,kit] of jobCombat.entries()) {
+    for(const [slot,key] of kit.arts.entries()) {
+      if(!newJobArts[key]?.hit) continue;
+      const s=scenario(job),p=s.hero,m=target(655);
+      s.floor.enemies=[m];s.floor.blocks=[{x:630,w:10,h:150,hp:4,max:4}];
+      run(s,{[artInputs[slot]]:true});assert.equal(m.hp,100,key);
+      p.career.timers[key]=0;p.carry={type:'box',id:'測試',x:p.x};
+      run(s,{[artInputs[slot]]:true});assert.equal(remaining(p,key),0,key);
+    }
+    const s=scenario(job),p=s.hero,m=target(215);
+    p.x=170;s.floor.open=false;s.floor.enemies=[m];run(s,{attack:true});
+    assert.equal(m.hp,100);
+  }
+});
+test('新角色就職前不能使用本職招式；就職選單顯示所有五職六鍵',()=>{
+  const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
+  for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
+  for(const id of artInputs.slice(1)) run(s,{[id]:true});
+  assert.deepEqual(s.hero.career.timers,{});
+  jobScreen(s);
+  for(const kit of jobCombat) {
+    assert.ok(arrivalPage(s).includes(kit.basic.name));
+    for(const k of kit.arts) assert.ok(arrivalPage(s).includes(ART[k].name));
+  }
+});
+test('第 12 版舊角色補空格、原技能和冷卻保留；第 13 版手動卸下不會重填',()=>{
+  const s=scenario(0),p=s.hero;
+  p.career.slots=[null,'wave',null,null,null];p.career.timers.wave=2.7;
+  const raw=JSON.stringify({version:12,state:s}),files=new Map([[key,raw]]);
+  const db=()=>storage(()=>({getItem:k=>files.get(k)??null,setItem:(k,v)=>files.set(k,v)}),assert.fail);
+  const open=db(),next=open.read();
+  assert.deepEqual(next.hero.career.slots,jobCombat[0].arts);
+  assert.equal(remaining(next.hero,'wave'),2.7);
+  assert.ok(removeArt(next.hero,4));assert.ok(open.write(next));assert.equal(files.get(key+':backup-v12'),raw);
+  assert.deepEqual(db().read(),next);
+});

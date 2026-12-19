@@ -1,3 +1,4 @@
+import { jobCombat } from '../src/job-combat.js';
 import test from 'node:test';
 import { missionGuide } from '../src/mission-guide.js';
 import { arrivalPage, routesPage } from '../src/role-ui.js';
@@ -53,7 +54,7 @@ test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job-1'));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,12);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,13);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.elevator.items,s.elevator.items);assert.deepEqual(widths(after.elevator),[3]);
@@ -61,11 +62,11 @@ test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫�
 test('五種職業只能替換天賦及已學會的技能，換欄保留各自冷卻',()=>{
   for(let i=0;i<JOBS.length;i++) {
     const s=create(i,0,()=>.89),p=s.hero,key=JOBS[i].skill;
-    assert.deepEqual(p.career.slots,['echo',key,null,null,null]);assert.ok(known(p,key));
+    assert.deepEqual(p.career.slots,jobCombat[i].arts);assert.ok(equipArt(p,0,'echo'));assert.ok(known(p,key));
     const other=(i+1)%5,k=JOBS[other].skill;
     assert.ok(!equipArt(p,0,k));assert.ok(!known(p,k));assert.equal(menuCommand(s,'path-'+other),'');
     p.hp=20;run(s,{second:true});assert.equal(remaining(p,key),ART[key].seconds);
-    assert.ok(menuCommand(s,'equip-0-'+key));assert.deepEqual(p.career.slots,[key,'echo',null,null,null]);
+    assert.ok(menuCommand(s,'equip-0-'+key));assert.deepEqual(p.career.slots,[key,'echo',...jobCombat[i].arts.slice(2)]);
     assert.ok(!equipArt(p,0,'sprint'));assert.ok(equipArt(p,0,'echo'));assert.ok(equipArt(p,0,key));
     run(s,{skill:true});assert.ok(remaining(p,key)<ART[key].seconds);record(s);
   }
@@ -80,12 +81,12 @@ test('破空與霜環受牆壁阻擋，回春、守界、疾行及磁引效果�
   }
   const s=create(1);s.hero.hp=10;run(s,{second:true});assert.equal(s.hero.hp,40);
   const w=create(3,0,()=>0);w.floor.enemies=[monster(145)];run(w,{second:true});run(w,{},110);assert.equal(w.hero.hp,w.hero.max);
-  assert.equal(w.hero.career.slots[0],'sprint');run(w,{skill:true});assert.ok(w.hero.career.sprint);
+  assert.ok(equipArt(w.hero,0,'sprint'));run(w,{skill:true});assert.ok(w.hero.career.sprint);
   const m=create(4);m.floor.loot=[drop(340,BASE,'gem')];run(m,{second:true});
   assert.equal(m.home.gem,0);m.hero.x=490;m.hero.career.timers={};run(m,{second:true});assert.equal(m.hero.gem,1);
 });
 test('三條分支各自累計，回到電梯才能切換及領取，首次獎勵不重複',()=>{
-  const s=create(0,0,()=>.89);const p=s.hero;
+  const s=create(0,0,()=>.89);const p=s.hero;assert.ok(equipArt(p,0,'echo'));
   s.floor.enemies=[monster(156),monster(157),monster(158)];run(s,{skill:true});
   assert.ok(missionReady(s));const count=p.traits.length;
   p.x=300;assert.equal(routeAction(s,'reward'),'');assert.equal(routeAction(s,'route-1'),'');

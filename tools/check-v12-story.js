@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { storage } from '../src/save.js';
+import { fillJobArts } from '../src/job-combat.js';
 import { mapRandom } from '../src/destinations.js';
 import { currentStory, turnStory } from '../src/story.js';
 import { openingGuide } from '../src/guide.js';
@@ -35,7 +36,7 @@ for(let i=0;i<256;i++) {
   const notify=m=>assert.fail('第 '+i+' 份快照：'+m);
   assert.ok(legacy(get,notify).write(s));
   const raw=entries.get(key),db=storage(get,notify),next=db.read();
-  assert.deepEqual(next,s);assert.ok(db.write(next));assert.equal(entries.get(key),raw);
+  fillJobArts(s.hero);assert.deepEqual(next,s);assert.ok(db.write(next));assert.equal(entries.get(key+':backup-v12'),raw);
   const scene=currentStory(next,openingGuide(next));
   if(scene) {
     assert.ok(turnStory(next.hero,scene,1));assert.ok(db.write(next));

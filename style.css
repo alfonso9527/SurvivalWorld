@@ -775,3 +775,10 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   .transferActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){#guideBook.learnTarget::after{animation:none}}
+
+/* 本職六鍵預覽與冷卻：保留招式名稱，冷卻另以角標呈現。 */
+.jobKit{grid-column:1/-1;font-size:.78em;color:#c9dbe9;line-height:1.5;border-top:1px solid #56718855;padding-top:.35em}
+.jobKit b{color:var(--glint)}
+#bar [data-cooldown]:not([data-cooldown=""]),#pad [data-cooldown]:not([data-cooldown=""]){position:relative;opacity:.74}
+#pad [data-cooldown]:not([data-cooldown=""]){position:absolute}
+#bar [data-cooldown]:not([data-cooldown=""])::after,#pad [data-cooldown]:not([data-cooldown=""])::after{content:attr(data-cooldown);position:absolute;top:-1em;right:0;background:#102738;color:#ffdc93;border-radius:.4em;padding:.08em .3em;font-size:.78em;pointer-events:none;white-space:nowrap}

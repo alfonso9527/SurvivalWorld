@@ -1,3 +1,4 @@
+import { basicAttack } from './job-combat.js';
 import { lessons, nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
@@ -37,7 +38,7 @@ function promptFor(s) {
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
   if(canDoor(s) && !s.elevator.door && !f.repair) return ['E','door','修復電梯門'];
-  if(area(f).enemies.some(m=>near(p,m,75) && (f.open || inside(p)===inside(m)))) return ['J','attack','攻擊'];
+  if(area(f).enemies.some(m=>near(p,m,Math.max(75,basicAttack(p).range)) && (f.open || inside(p)===inside(m)))) return ['J','attack',basicAttack(p).name];
   if(!departureReason(s,f.room===-1 && inside(p))) return ['R','next','前往下一層'];
   if(collapsing(f) && inside(p)) return f.open && !gateBlocked(s) && s.elevator.door?['E','door','關閉電梯門']:null;
   const item=nearestItem(s);
@@ -193,11 +194,21 @@ export function hud() {
     const site=portal(s);
     const door=site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門';
     label('door',door);put('doorLabel',door);
+    const basic=basicAttack(p);
+    put('basicAttackName',basic.name);label('attack',basic.name);
     if(skilled || starter) {
       for(const [i,id] of artInputs.entries()) {
         const k=equippedArt(p,i),cd=k && remaining(p,k);
-        const name=cd?Math.ceil(cd)+'秒':ART[k]?.name;
+        const name=ART[k]?.name;
         put(id,name || '空');label(id,name || artKeys[i]+'＋');
+        for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
+          const cooldown=cd?Math.ceil(cd)+'秒':'';
+          if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
+          const title=name?name+' · '+ART[k].desc:'配置技能';
+          if(el.title!==title) el.title=title;
+          const aria=artKeys[i]+' '+(name??'配置技能')+(cooldown?' 冷卻 '+cooldown:'');
+          if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
+        }
       }
     }
     label('moveItem',p.carry?'放下':'搬起');

@@ -1,3 +1,4 @@
+import { basicAttack } from '../src/job-combat.js';
 import { ponytail, handWeapon } from './accessories.js';
 import { chinHeight, makeDollHead } from './doll.js';
 import { fabrics, drawAccessory, tailoredCoat } from './fashion.js';
@@ -135,9 +136,18 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
     mitten(c,9,-16,gloves);
     if(phase<.74) {
       c.globalAlpha=1-phase;
-      c.beginPath();c.arc(3,-21,59,-1.08,1.12);c.arc(3,-21,46,1.12,-1.08,true);
-      c.fillStyle='#65ecfd96';c.fill();
-      c.strokeStyle='#d6ffff';c.lineWidth=2;c.stroke();
+      const basic=basicAttack(p);
+      if(p.career?.job===1 || p.career?.job===2 || p.career?.job===4) {
+        const x=basic.range*Math.min(1,phase*2.2);
+        line(c,12,-22,x,-22,basic.color,3);
+        glow(c,x,-22,13,basic.color+'99');
+        poly(c,[[x+8,-22],[x-4,-27],[x-4,-17]],basic.color);
+      } else {
+        const r=basic.range-5;
+        c.beginPath();c.arc(3,-21,r,-1.08,1.12);c.arc(3,-21,r-13,1.12,-1.08,true);
+        c.fillStyle=basic.color+'96';c.fill();
+        c.strokeStyle='#d6ffff';c.lineWidth=2;c.stroke();
+      }
     }
   } else if(p.carry) {
     for(const side of [-1,1]) {

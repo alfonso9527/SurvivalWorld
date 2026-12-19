@@ -112,7 +112,7 @@ test('維修師與星狐只招募一次，永久繼承，角色能力不繼承',
   s.elevator.door=40;open(s);run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);assert.equal(s.elevator.door,65);
 });
 test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',()=>{
-  const s=employed(start(()=>.89)),p=s.hero,h=s.home;
+  const s=employed(start(()=>.89)),p=s.hero,h=s.home;assert.ok(menuCommand(s,'equip-0-echo'));
   Object.assign(h,{wood:5,gear:12,gem:1,herb:1});
   assert.ok(!craft(s,'coat'));place(s,'bench',50);
   for(const k of ['coat','boots','focus']) {assert.ok(craft(s,k));assert.ok(!craft(s,k));}
@@ -128,7 +128,7 @@ test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',
   assert.equal(p.max,hp);assert.equal(p.hp,p.max);
 });
 test('守衛未倒不能開寶庫，擊破後只領一次',()=>{
-  const s=employed(start(()=>.89));s.floor=floorState(1,()=>.89);open(s);
+  const s=employed(start(()=>.89));assert.ok(menuCommand(s,'equip-0-echo'));s.floor=floorState(1,()=>.89);open(s);
   const a=s.floor.sites.at(-1);s.hero.x=a.x;run(s,{door:true});
   assert.ok(!a.done);const boss=s.floor.enemies.find(m=>m.kind==='king');
   s.hero.x=boss.x-40;boss.hp=3;run(s,{skill:true});assert.equal(boss.hp,0);

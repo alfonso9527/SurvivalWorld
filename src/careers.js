@@ -1,4 +1,5 @@
-import { validSlot, artKeys, firstTalentArt, hasTalentArt, initialArts } from './skill-bar.js';
+import { jobCombat, newJobArts, jobOwns, fillJobArts } from './job-combat.js';
+import { validSlot, artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts, activeSuit } from './fashion-power.js';
 import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
@@ -12,6 +13,7 @@ export const JOBS=[
 ];
 export const ART={
   ...suitArts,
+  ...newJobArts,
   echo:{name:'共鳴',desc:'對周圍敵人造成傷害並擊退',seconds:7,color:'#68edff'},
   sprint:{name:'疾行',desc:'4 秒內提高移速，可在搬運時使用',seconds:10,color:'#ffdc75'},
   wave:{name:'破空',desc:'對前方敵人造成三倍普攻傷害',seconds:5,color:'#ff9263'},
@@ -36,8 +38,8 @@ export function chooseJob(p,index) {
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!Number.isInteger(index) || index<0 || index>=JOBS.length) return false;
   a.job=index;
-  if(!a.slots.length) a.slots=initialArts(p,JOBS[a.job]);
-  else a.slots[1]=JOBS[a.job].skill??null;
+  if(!a.slots.length) a.slots=[...jobCombat[index].arts];
+  else {a.slots[1]=JOBS[a.job].skill??null;fillJobArts(p);}
   a.stage='route';
   return true;
 }
@@ -53,6 +55,7 @@ export function known(p,k) {
   if(!p.career.slots.length) return false;
   if(Object.hasOwn(suitArts,k)) return activeSuit(p)?.skill===k;
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
+  if(jobOwns(p,k)) return true;
   const i=JOBS.findIndex(j=>j.skill===k);
   return i>=0 && (i===p.career.job || p.career.learned.includes(k));
 }
@@ -81,6 +84,13 @@ export function equipArt(p,slot,k) {
   if(a.styleSlots) delete a.styleSlots[slot];
   return true;
 }
+// 主動套用本職預設可以找回五招；已學技能、冷卻和時裝仍可重新配置。
+export function defaultJobArts(p) {
+  if(!inProfession(p)) return false;
+  p.career.slots=[...jobCombat[p.career.job].arts];
+  delete p.career.styleSlots;
+  return true;
+}
 export function removeArt(p,slot) {
   if(!inProfession(p) || !validSlot(slot) || !equippedArt(p,slot)) return false;
   if(p.career.styleSlots?.[slot]) delete p.career.styleSlots[slot];
@@ -105,7 +115,10 @@ export function beginArt(p,slot,emit) {
   if(key==='echo') p.skill=recharge(p,key);
   else a.timers[key]=recharge(p,key);
   if(key==='heal') p.hp=Math.min(p.max,p.hp+30);
-  if(key==='ward' || key==='sprint') a[key]=4;
+  if(spec.restore) p.hp=Math.min(p.max,p.hp+spec.restore);
+  if(spec.guard) a.ward=Math.max(a.ward,spec.guard);
+  if(spec.speed) a.sprint=Math.max(a.sprint,spec.speed);
+  if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
   a.fx=key;a.flash=.42;
   emit('place',spec.name);
   return key;
