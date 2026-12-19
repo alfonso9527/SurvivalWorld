@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
-import { STEP, monster, floorState } from '../src/data.js';
+import { BASE, GATE, STEP, monster, floorState } from '../src/data.js';
 import { newArrival, prepareRecreation } from '../src/routes.js';
 import { jobScreen } from './role-fixture.js';
 import { SUMMONER, summonRoster, summonLevel } from '../src/summon-data.js';
@@ -159,4 +159,62 @@ test('舊版待就職角色保留通用技能與冷卻，召喚指引會指向�
   assert.match(artsPage(p),/按 U 召喚/);
   assert.equal(remaining(p,'sprint'),2);
   run(s,{third:true});assert.ok(p.pack.active);reload(s);
+});
+
+function cues(s,input) {
+  const events=[];
+  step(s,input,STEP,(kind,_,x,y,cue)=>events.push({kind,x,y,cue}),rng);
+  return events;
+}
+test('靈彈在出手當幀命中單體，記錄實際落點與方向，畫面資料不寫入存檔',()=>{
+  for(const dir of [-1,1]) {
+    const s=create(),p=s.hero;
+    p.x=400;
+    const near=monster(p.x+dir*80),far=monster(p.x+dir*115);
+    near.y-=16;
+    const x=near.x,y=near.y,hp=near.hp;
+    s.floor.enemies=[far,near];
+    const events=cues(s,{attack:true});
+    const swings=events.filter(e=>e.kind==='swing');
+    assert.deepEqual(swings,[{kind:'swing',x:400,y:BASE,cue:{dir,x,y:y-19,impact:true}}]);
+    assert.ok(near.hp<hp);assert.equal(far.hp,far.max);
+    assert.ok(!('shot' in p));reload(s);
+  }
+  const other=cues(create(1,0),{attack:true});
+  assert.equal(other.find(e=>e.kind==='swing').cue,undefined);
+});
+test('靈彈打空停在射程末端，門與路障擋住彈道，牆後目標不受傷',()=>{
+  const shoot=s=>cues(s,{attack:true}).find(e=>e.kind==='swing').cue;
+  const s=create();
+  assert.deepEqual(shoot(s),{x:GATE-3,y:BASE-24,dir:1,impact:false});
+  const empty=create();empty.hero.x=400;
+  assert.deepEqual(shoot(empty),{x:528,y:BASE-24,dir:1,impact:false});
+  const t=create(),m=monster(505);t.hero.x=400;t.floor.enemies=[m];
+  t.floor.blocks=[{x:470,w:32,h:150,hp:5,max:5}];
+  assert.deepEqual(shoot(t),{x:454,y:BASE-24,dir:1,impact:true});
+  assert.equal(m.hp,m.max);
+});
+test('雙犬同時命中各自送出特效，普攻不誤播技能，連續繪製與讀檔不重算傷害',()=>{
+  const s=create(),p=s.hero,m={...monster(165),hp:200,max:200};
+  s.floor.enemies=[m];
+  for(const special of [true,false]) {
+    const hp=m.hp;
+    const hits=cues(s,special?{skill:true}:{}).filter(e=>e.cue?.unit);
+    assert.equal(hits.length,2);
+    assert.equal(hp-m.hp,special?4:2);
+    const strikes=new WeakMap();
+    for(const [i,{x,y,cue}] of hits.entries()) {
+      assert.equal(cue.unit,p.pack.units[i]);
+      assert.equal(cue.special,special);assert.equal(cue.dir,1);
+      strikes.set(cue.unit,{x,y,dir:cue.dir,special});
+    }
+    const copy=reload(s),labels=[];
+    const c=new Proxy({globalAlpha:1,createRadialGradient:()=>({addColorStop(){}}),fillText:str=>labels.push(str)},
+      {get:(obj,key)=>obj[key]??((...args)=>assert.ok(args.every(Number.isFinite)))});
+    drawSpirits(c,p,1,strikes);
+    drawSpirits(c,copy.hero,2);
+    assert.deepEqual(s,copy);
+    assert.deepEqual(labels,special?['夜襲','霜牙','夜襲','霜牙']:[]);
+    for(const u of p.pack.units) {u.attack=0;u.skill=4.1;}
+  }
 });

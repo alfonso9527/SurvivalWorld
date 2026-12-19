@@ -1,3 +1,5 @@
+import { SUMMONER } from '../src/summon-data.js';
+import { castPose, grimoire, palmSeal, spiritBolt } from './spirit-cast.js';
 import { basicAttack } from '../src/job-combat.js';
 import { ponytail, handWeapon } from './accessories.js';
 import { chinHeight, makeDollHead } from './doll.js';
@@ -54,11 +56,14 @@ function boot(c,x,y,wear,fabric) {
   rect(c,x+1,y,2,1,fabric?.h||'#ffdea2');
   if(wear) rect(c,x-3,y-2,7,2,'#60efcf');
 }
-export function hero(c,p,t,dead,walk=0,stride=0) {
+export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const bob=p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
-  const phase=1-p.swing/.34;
+  const phase=Math.max(0,1-p.swing/.34);
+  const summoner=p.career?.job===SUMMONER;
+  const caster=summoner && !dead && !p.carry;
+  const cast=caster && p.swing?castPose(phase):null;
   const angle=(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
-  c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
+  c.save();c.translate(p.x,p.y);c.scale(cast && shot?shot.dir:p.dir,1);
   if(dead) { c.rotate(Math.PI/2); c.translate(-24,31); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
   const look=p.look||{},fabric=fabrics[look.suit];
@@ -75,7 +80,7 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
   const spread=p.grounded?Math.round(5-3*stride-9*walk):7;
   boot(c,-spread,-5-Math.max(0,walk*5),p.wear.boots && !look.shoes,shoes);
   boot(c,spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4),p.wear.boots && !look.shoes,shoes);
-  c.translate(0,-bob);
+  c.translate(cast?.lean||0,-bob);
   ponytail(c,look.hair,t,stride);
   if(fabric) tailoredCoat(c,look.suit,false);
   else {
@@ -107,7 +112,11 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
   const face=headFrame(p.color,look.hat,dead || (!p.swing && t%3.8>3.68),look.hair,look.face);
   const drawHead=()=>c.drawImage(face,hx-face.width/2,-chinHeight-face.height);
   // 抬劍經過眼睛時，劍身從角色背後揮過。
-  const raised=p.swing && angle<-.4;
+  const raised=!summoner && p.swing && angle<-.4;
+  // 施法時武器移至背側，保留已穿戴的外觀，讓出前手與法印的位置。
+  if(cast && weapon) {
+    c.save();c.translate(-9,-12);c.rotate(-2.38);handWeapon(c,weapon);c.restore();
+  }
   if(!p.swing && !p.carry && weapon && !dead) {
     c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
     c.rotate(-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
@@ -121,7 +130,14 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
       rect(c,left-1,wrist-1,3,3,p.wear.ruby?'#ff4562':'#ffff92');
     }
   }
-  if(p.swing) {
+  if(caster && (cast || !weapon)) grimoire(c,t,cast?phase:0,cast?.reach||0);
+  if(cast) {
+    const x=cast.hand,y=-13-cast.lift;
+    line(c,5,-18,x-2,y-2,palette.k,6);
+    line(c,6,-17,x-2,y-1,fabric?.l||dyes[p.color]?.y||palette.y,4);
+    mitten(c,x,y,gloves);
+    palmSeal(c,x+7,y,phase);
+  } else if(!summoner && p.swing) {
     c.save();c.translate(2,-17);c.rotate(angle);
     if(weapon) {
       c.translate(9,0);c.scale(1.38,1.38);handWeapon(c,weapon);
@@ -159,6 +175,7 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
     mitten(c,10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17,gloves);
   }
   c.restore();
+  if(cast) spiritBolt(c,shot,phase);
 }
 const shade=sprite([
  '....k...............k...',

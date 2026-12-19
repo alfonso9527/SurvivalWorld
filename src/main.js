@@ -274,10 +274,10 @@ function suspend() {
 window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
-function emit(kind,message,x,y) {
+function emit(kind,message,x,y,cue) {
   ui.note(message);
   sound.play(kind==='critical'?'hit':kind);
-  view.effect(kind,x,y);
+  view.effect(kind,x,y,cue);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
 let lastSave=0;

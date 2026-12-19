@@ -1,3 +1,4 @@
+import { SUMMONER } from './summon-data.js';
 import { regroupPack, withdrawPack, shareDamage, updatePack } from './summons.js';
 import { basicAttack, newJobArts } from './job-combat.js';
 import { practiceTarget, approachPlayer, practiceFloor } from './practice.js';
@@ -199,13 +200,28 @@ function strike(s,emit,art,random) {
   if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
   p.swing=.34;
-  emit('swing');
+  const spirit=!art && p.career.job===SUMMONER;
+  if(!spirit) emit('swing');
   const range=spec?.range??(pulse?(art==='frost'?150:pulseRange(p)):fire?fire.range:art==='wave'?168:64);
   const inFront=o=>(radial || (o.x-p.x)*p.dir>=(fire?0:-13)) && near(p,o,range);
   const walls=obstacles(s);
+  // 靈彈沿用瞬間命中。傳給畫面的落點只在這次攻擊有效，空發也要停在關閉的門前。
+  let shot,blocker;
+  if(spirit) {
+    let distance=range;
+    for(const w of walls) {
+      const gap=(w.x-p.x)*p.dir;
+      if(gap>0 && gap-w.w/2<=distance) {
+        distance=Math.max(0,gap-w.w/2);
+        blocker=w;
+      }
+    }
+    shot={dir:p.dir,x:p.x+p.dir*distance,y:p.y-24,impact:false};
+  }
   const b=walls.filter(o=>!o.door && inFront(o)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(!art && b && p.y>BASE-b.h) {
     b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash'))-Number(p.career.branch===2));
+    if(b===blocker) shot.impact=true;
     emit('hit','',b.x,BASE-48);
     if(!b.hp) {
       progressMission(s,2,emit);
@@ -229,9 +245,11 @@ function strike(s,emit,art,random) {
     m.rest=.16;
     m.alert=true;
     m.knock=(radial?(Math.sign(m.x-p.x)||p.dir):p.dir)*(spec?.push?(m.big?spec.push*.4:spec.push):m.big?53:130);
-    emit(critical?'critical':'hit','',m.x,m.y-19);
+    if(shot) {shot.x=m.x;shot.y=m.y-19;shot.impact=true;}
+    emit(critical?'critical':'hit','',m.x,m.y-19,shot);
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
+  if(shot) emit('swing','',p.x,p.y,shot);
   if(spec?.heal) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
   f.enemies=f.enemies.filter(m=>m.hp>0);
@@ -410,10 +428,10 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
   if(p.pack) {
-    updatePack(p,dt,a.enemies,obstacles(s),edges(s),(m,damage)=>{
+    updatePack(p,dt,a.enemies,obstacles(s),edges(s),(m,damage,cue)=>{
       m.hp-=damage;
       m.hurt=.16;m.alert=true;
-      emit('hit','',m.x,m.y-19);
+      emit('hit','',m.x,m.y-19,cue);
       if(m.hp<=0) finishEnemy(s,a,m,emit,random);
     },emit);
     a.enemies=a.enemies.filter(m=>m.hp>0);

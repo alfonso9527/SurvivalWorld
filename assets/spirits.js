@@ -1,3 +1,4 @@
+import { drawHound } from './hounds.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
 import { summonRoster } from '../src/summon-data.js';
 import { spiritHealth } from '../src/summons.js';
@@ -78,12 +79,13 @@ function spiritBody(c,s,t) {
   rect(c,13,-11,6,3,'#fff2ce');eye(12,-15);rect(c,4,-8,11,2,'#fa645c');rect(c,10,-7,3,3,'#ffdb70');
   c.restore();
 }
-export function drawSpirits(c,p,t) {
+export function drawSpirits(c,p,t,strikes) {
   const a=p.pack;
   if(!a?.active) return;
   a.units.forEach((u,i)=>{
     if(!u.hp) return;
     const s=summonRoster[a.tier].members[i];
+    if(s.shape==='hound') return drawHound(c,p,u,i,s,t,strikes?.get(u));
     const flying=['crane','phoenix','dragon'].includes(s.shape);
     const x=Math.round(p.x+u.dx),y=Math.round(p.y-(flying?25+Math.sin(t*4)*4:i*5));
     const dir=u.flash?Math.sign(u.aim-u.dx)||p.dir:p.dir;

@@ -117,7 +117,8 @@ export function updatePack(p,dt,enemies,walls,limits,hit,emit) {
     u.flash=special?.3:.15;u.aim=delta;
     const damage=(a.tier===0?1:2+a.tier)*(special?2:1)*(a.rally?2:1);
     if(special && spec.freeze) target.ice=Math.max(target.ice||0,spec.freeze);
-    hit(target,damage);
+    // 保留本次出手的種類與朝向，避免由下一幀的冷卻或移動反推。
+    hit(target,damage,spec.shape==='hound'?{unit:u,special,dir:Math.sign(delta-u.dx)||direction}:undefined);
     if(p.pack!==a) break;
   }
 }

@@ -22,6 +22,9 @@ export function makeView(canvas) {
   const motion=makeMotion();
   let sky, street, streetWorld, floor, shake=0, particles=[];
   const scenes=new Map();
+  // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
+  let shot;
+  const strikes=new WeakMap();
   const r=seed(432);
   const rain=Array.from({length:290},()=>[r()*1200,r()*320,1+r()*4]);
   function resize() {
@@ -32,13 +35,15 @@ export function makeView(canvas) {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  function effect(kind,x,y) {
+  function effect(kind,x,y,cue) {
+    if(kind==='swing') {shot=cue && {...cue,startX:x,startY:y};return;}
+    if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special});
     if(kind==='critical') {
       particles.push({x,y:y-26,vx:0,vy:-42,life:.58,label:true});
       kind='hit';
     }
     if(['hit','hurt','break'].includes(kind)) shake=kind==='hit'?2:4;
-    if(x===undefined) return;
+    if(x===undefined || cue) return;
     const color=kind==='hurt'?'#ff6443':kind==='pickup'?'#55ffee':'#ffcd67';
     for(let i=0;i<15;i++) {
       particles.push({x,y,vx:(r()-.5)*153,vy:-r()*110-10,life:.15+r()*.32,color:i%3?color:'#fff7dd'});
@@ -54,7 +59,10 @@ export function makeView(canvas) {
       sky=skyline(f.theme);
     }
     const a=area(f);
-    if(a!==floor) {floor=a;particles=[];scenes.clear();shake=0;}
+    if(a!==floor) {
+      if(floor) shot=null;
+      floor=a;particles=[];scenes.clear();shake=0;
+    }
     shake=Math.max(0,shake-24*dt);
     const {cam,lift,x,y,walk,stride}=motion.sample(s,w,alpha,shake*Math.sin(115*t));
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
@@ -119,7 +127,7 @@ export function makeView(canvas) {
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
-    if(!s.dead && !s.travel) drawSpirits(c,p,t);
+    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes);
     if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
@@ -144,7 +152,8 @@ export function makeView(canvas) {
       c.save();c.translate(p.x,p.y-cargo);
       c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
-    hero(c,p,t,s.dead,walk,stride);
+    if(!p.swing || s.travel || s.dead) shot=null;
+    hero(c,p,t,s.dead,walk,stride,shot);
     artEffect(c,p,t);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
