@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.11.9 | 接續 [8d8a4e8](https://github.com/alfonso9527/SurvivalWorld/commit/8d8a4e8ab3d538214f37c0bd1081d64c4c2fd4a0)。右上新增技能、裝備和時裝圖示，頭像聚焦角色資訊與配點，領獎後仍可開啟分支。 | 182 項測試、語法、重複建置、512 份舊檔及 WebKit 十二個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.8 | 接續 [56bd7b3](https://github.com/alfonso9527/SurvivalWorld/commit/56bd7b358687b4989a323d02eee460b7f8cf3c23)。選分支時預覽任務，探索時追蹤進度，達標後引導回電梯領獎。 | 181 項測試、語法、重複建置、512 份舊檔及 WebKit 九個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.7 | 接續 [df3f969](https://github.com/alfonso9527/SurvivalWorld/commit/df3f969f39000cdca235fa3e21f1336c9cc8e4a5)。首趟完成交貨及攻擊教學後關門即可出發，舊存檔同步適用。 | 178 項測試、語法、重複建置、512 份舊檔與 WebKit 九個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.6 | 接續 [4d212f4](https://github.com/alfonso9527/SurvivalWorld/commit/4d212f4ab5825fda87499bfa08062dcc872ece5e)。首趟等待期間顯示換樓鎖定與進度條，解鎖後才提示點按。 | 177 項測試、語法、重複建置及 512 份舊檔遷移通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

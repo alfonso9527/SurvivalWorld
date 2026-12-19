@@ -687,9 +687,17 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   #pad button[data-key=next]:enabled{font-size:max(14px,1.05rem)}
 }
 
-/* 任務入口靠右貼齊選單，保留中央計時器和角色頭頂的操作空間。 */
+/* 配置入口與施放技能的按鈕分開，任務領獎後仍保留分支入口。 */
+#tools,.shortcuts{display:flex;align-items:center;gap:.35rem}
+#tools{position:absolute;right:0;top:3.55rem;--size:max(40px,3.4rem)}
+.shortcuts button{width:var(--size);height:var(--size);display:grid;justify-items:center;align-content:center;gap:.12em;font-size:max(11px,.82rem);line-height:1.1}
+.shortcuts svg{width:1.65em;height:1.65em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;color:var(--mint)}
+.shortcuts [data-menu=gear] svg{color:var(--gold)}
+.shortcuts [data-menu=fashion] svg{color:#f3b3ff}
+#branchButton{min-height:var(--size);padding-inline:.85em}
+#tools button:hover{border-color:var(--mint)}
 #missionButton{
-  position:absolute;right:0;top:3.55rem;min-height:2.35rem;
+  min-height:var(--size);
   display:flex;align-items:center;justify-content:center;gap:.42em;
   padding:.38em .72em;border-radius:.5em;border:1px solid #577693;
   color:#eef6ff;background:#0b1d30f5;box-shadow:0 2px 0 #0409148f;
@@ -704,9 +712,13 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 #missionButton:hover{filter:brightness(1.15)}
 .missionCard{padding:.72em .82em;border:1px solid #437870;background:#132e37;border-radius:.5em}
 .missionCard .do:enabled{background:var(--gold);color:#322211;border-color:#ffe6a5}
-@media(pointer:coarse),(max-width:760px),(max-height:480px){
-  #missionButton{min-height:40px}
+@media(max-width:740px) and (orientation:landscape){
+  #missionButton{padding-inline:.4em}
+  #missionButton svg,#missionButton::after{display:none}
+}
+@media(max-width:620px),(max-aspect-ratio:1/1){
+  #tools{flex-direction:column;align-items:flex-end}
 }
 @media(max-aspect-ratio:1/1){
-  #missionButton{min-height:3.8rem;padding-inline:.52em;top:3.5rem}
+  header:has(#tools:not([hidden])) .floor{left:0;transform:none;top:8.4rem}
 }

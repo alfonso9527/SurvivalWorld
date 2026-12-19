@@ -10,7 +10,7 @@ import { newArrival, routeAction } from '../src/routes.js';
 import { arrange, putAway, widths, reshape, DECK, layouts } from '../src/building.js';
 import { storage } from '../src/save.js';
 import { craft } from '../src/workshop.js';
-import { menuCommand } from '../src/menus.js';
+import { menuCommand, panel } from '../src/menus.js';
 
 const rng=()=>.31;
 function run(s,i={},n=1) {
@@ -236,4 +236,26 @@ test('崩塌時優先顯示撤離資訊，已在電梯內仍可領取完成的�
   assert.match(missionGuide(s).hint,/出口已崩塌/);
   s.floor.room=-1;s.hero.x=140;
   assert.equal(missionGuide(s).phase,'claim');
+});
+
+test('頭像只提供角色操作，技能頁獨立配置五格並保留讀檔結果',t=>{
+  const s=create(),nodes={},previous=globalThis.document;
+  t.after(()=>{if(previous===undefined) delete globalThis.document;else globalThis.document=previous;});
+  globalThis.document={getElementById:id=>nodes[id]??={dataset:{}}};
+  panel(s,'character');
+  assert.equal(nodes.heading.textContent,'角色資訊');
+  assert.equal(nodes.tabs.hidden,true);
+  assert.match(nodes.content.innerHTML,/data-act="tab-attributes"/);
+  assert.match(nodes.content.innerHTML,/data-act="recreate"/);
+  assert.doesNotMatch(nodes.content.innerHTML,/data-act="tab-(arts|gear|fashion|talents|routes)"/);
+  panel(s,'arts');
+  assert.equal(nodes.heading.textContent,'技能配置');
+  assert.equal(nodes.tabs.hidden,true);
+  assert.equal(nodes.content.innerHTML.match(/data-act="clearArt-/g).length,5);
+  assert.match(nodes.content.innerHTML,/data-act="equip-2-wave"/);
+  assert.ok(menuCommand(s,'equip-2-wave'));
+  const restored=record(s);
+  assert.equal(restored.hero.career.slots[2],'wave');
+  assert.ok(menuCommand(restored,'clearArt-2'));
+  assert.equal(record(restored).hero.career.slots[2],null);
 });

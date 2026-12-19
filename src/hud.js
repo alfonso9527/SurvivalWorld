@@ -115,6 +115,10 @@ export function hud() {
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
     const task=missionGuide(s),button=el('missionButton');
+    const showTools=skilled && !guide && !s.dead && !s.travel;
+    if(el('tools').hidden===showTools) el('tools').hidden=!showTools;
+    // 本層領獎後仍能查看及切換分支。
+    if(el('branchButton').hidden!==!!task) el('branchButton').hidden=!!task;
     if(button.hidden===!!task) button.hidden=!task;
     if(task) {
       put('missionLabel',task.label);

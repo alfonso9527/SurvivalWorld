@@ -180,7 +180,7 @@ modal.addEventListener('click',event=>{
   if(guide || cmd==='recall') {display('');ui.note(message);}
   else panel(state,page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
-el('secondary').onclick=()=>display(page==='attributes'||page==='fashion'||page==='gear'?'character':page==='pause'?'inventory':'pause');
+el('secondary').onclick=()=>display(page==='attributes'?'character':page==='pause'?'inventory':'pause');
 modal.oncancel=e=>{
   e.preventDefault();
   if(!state.dead && page!=='arrival') display(page==='recreate' || page==='attributes'?'character':'');
