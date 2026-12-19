@@ -15,7 +15,7 @@ function visit(path) {
     return '';
   }).replace(/^export (?=function |const )/gm,'');
   // 單檔版在離線時也能載入透明圖集。
-  modules.push(source.replace(/'(assets\/spirits\/[a-z]+\.webp)\?v=\d+'/g,(_,file)=>
+  modules.push(source.replace(/'(assets\/(?:spirits|enemies)\/[a-z]+\.webp)\?v=\d+'/g,(_,file)=>
     "'data:image/webp;base64,"+readFileSync(file).toString('base64')+"'"));
 }
 visit(resolve('src/main.js'));
@@ -37,7 +37,7 @@ const online=index.replace(cssTag,'<link rel="stylesheet" href="'+urlFor('style.
   .replace(jsTag,mapTag+'\n  <script type="module" src="'+urlFor('src/main.js')+'"></script>');
 const html=online.replace(cssTag,()=>'<style>\n'+read('style.css')+'</style>')
   .replace(jsTag,()=>'<script>\n'+script+'\n</script>');
-if(/(?:src|href)="(?!data:)/.test(html)) throw Error('仍有外部依賴');
+if(/(?:src|href)="(?!data:|\?training=monsters")/.test(html)) throw Error('仍有外部依賴');
 if(online!==index) {
   writeFileSync('index.html',online);
   console.log('已同步 index.html 的公開站資源網址，請一併提交。');

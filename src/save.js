@@ -1,3 +1,4 @@
+import { validHunter } from './enemy-types.js';
 import { validPack, migratePack } from './contract-save.js';
 import { fillJobArts } from './job-combat.js';
 import { validLessons } from './field-guide.js';
@@ -27,7 +28,7 @@ const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
 const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type);
-const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']);
+const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o);
 function zoneOK(z) {
   return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && RESOURCES.includes(o.type))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))

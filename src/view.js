@@ -1,3 +1,5 @@
+import { hunterType } from './enemy-types.js';
+import { drawHunter } from '../assets/hunters.js';
 import { drawContractField, drawSeal } from '../assets/contract-effects.js';
 import { drawSpirits } from '../assets/spirits.js';
 import { worldById } from './destinations.js';
@@ -114,9 +116,11 @@ export function makeView(canvas) {
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
-    for(const m of a.enemies) if(visible(m)) {
+    for(const m of a.enemies) if(visible(m) || (m.kind==='toad' && (m.wind || m.burst))) {
       shadow(m.x,m.big?33:21);
-      foe(c,m,t);
+      const type=hunterType(m);
+      if(type) drawHunter(c,m,type,t);
+      else foe(c,m,t);
       drawSeal(c,m,p);
       if(m.practice) {
         rect(c,m.x-23,m.y-63,46,13,'#392818');

@@ -1,3 +1,4 @@
+import { hunters } from './enemy-types.js';
 import { lastTrialTier, trialSkills } from './contract-trial.js';
 import { summonRoster } from './summon-data.js';
 import { primarySlot } from './skill-bar.js';
@@ -66,4 +67,36 @@ export function setupTrialBar(state,restart,notify) {
   document.body.prepend(bar);
   sync();
   return {sync,retry:()=>choose(current)};
+}
+
+export function setupHunterBar(current,restart) {
+  const bar=document.createElement('section'),title=document.title;
+  bar.id='trialBar';
+  bar.className='hunterBar';
+  bar.setAttribute('aria-label','怪物練習場');
+  bar.innerHTML='<strong>練習場<small>不存檔</small></strong>'+
+    Object.entries(hunters).map(([k,type])=>'<button data-foe="'+k+'" style="--accent:'+type.color+'">'+type.name+'</button>').join('')+
+    '<button data-retry>重試</button><span></span>';
+  const buttons=bar.querySelectorAll('[data-foe]');
+  function sync() {
+    const type=hunters[current];
+    document.title=type.name+' · '+title;
+    for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.foe===current));
+    bar.querySelector('span').textContent='開門迎戰 · '+type.tip;
+  }
+  function choose(key) {
+    current=key;
+    restart(key);sync();
+    const url=new URL(location.href);
+    url.searchParams.set('foe',key);
+    if(url.protocol==='https:'||url.protocol==='http:') history.replaceState(null,'',url);
+    document.getElementById('screen').focus({preventScroll:true});
+  }
+  for(const button of buttons) button.onclick=()=>choose(button.dataset.foe);
+  const retry=()=>choose(current);
+  bar.querySelector('[data-retry]').onclick=retry;
+  bar.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.prepend(bar);
+  sync();
+  return {retry};
 }

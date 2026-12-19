@@ -1,10 +1,11 @@
+import { populateHunters } from './enemy-types.js';
 import { selectWorld, configureWorld } from './world.js';
 import { rollAttributes } from './attributes.js';
 import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.14.2';
+export const VERSION = '0.15.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -76,6 +77,8 @@ export function floorState(n, random=Math.random, context={}, policy) {
     loot[i].x=ledges[j].x+dx;
     loot[i].y=BASE-ledges[j].h;
   }
-  return configureWorld(trialFloor({ n, theme, ...(context.tutorial?{tutorial:true}:{}), rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
-    started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH),profile);
+  const f=trialFloor({ n, theme, ...(context.tutorial?{tutorial:true}:{}), rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
+    started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH);
+  populateHunters(f,region);
+  return configureWorld(f,profile);
 }

@@ -1,3 +1,4 @@
+import { hunterType } from '../src/enemy-types.js';
 import { glow, line, poly, rect, textAt } from './paint.js';
 
 // 只讀取遊戲的計時與印記。暫停、重繪及換區不會重新造成傷害。
@@ -58,7 +59,7 @@ export function drawContractField(c,p,t,foes) {
 export function drawSeal(c,m,p) {
   const a=p.pack;
   if(!a) return;
-  const x=m.x,y=m.y-(m.big?92:69),marked=m.marked&&a.focus;
+  const x=m.x,y=m.y-(hunterType(m)?88:m.big?92:69),marked=m.marked&&a.focus;
   if(marked) poly(c,[[x-6,y-12],[x,y-4],[x+6,y-12],[x,y-10]],'#ffc477');
   if(m.seal&&a.sp.inscribe) {
     rect(c,x-11,y,22,4,'#15112c');

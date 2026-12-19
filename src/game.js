@@ -1,3 +1,5 @@
+import { hunterType } from './enemy-types.js';
+import { huntSpecial } from './hunter-ai.js';
 import { SUMMONER } from './summon-data.js';
 import { regroupPack, withdrawPack, bonusOf, hasUnit } from './contract.js';
 import { shareDamage } from './pack-defense.js';
@@ -278,6 +280,16 @@ function suitField(s,key) {
     if(spec.push) m.knock=(Math.sign(m.x-p.x)||p.dir)*spec.push;
   }
 }
+// 普通攻擊、特殊攻擊和守衛衝擊共用減傷、靈魂契約、無敵時間及死亡結算。
+function enemyHit(s,m,damage,emit,wave=false) {
+  const p=s.hero;
+  if(p.hurt || p.career.ward) return;
+  const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
+  p.hp=Math.max(0,p.hp-shareDamage(p,Math.max(0,damage-defense),emit,m,wave));
+  p.hurt=.72;
+  emit('hurt','',p.x,p.y-26);
+  if(!p.hp) die(s,emit,'遭怪物擊倒');
+}
 function hunt(s,m,dt,walls,emit,random) {
   const f=s.floor,p=s.hero;
   if(m.ice>0) {m.ice=Math.max(0,m.ice-dt);return;}
@@ -285,6 +297,11 @@ function hunt(s,m,dt,walls,emit,random) {
   m.hurt=Math.max(0,m.hurt-dt);
   m.rest=Math.max(0,m.rest-dt);
   if((f.started && distance<(m.big?350:189)) || inside(m)) m.alert=true;
+  const type=hunterType(m);
+  if(type) {
+    m.vx=0;
+    return huntSpecial(s,m,type,dt,walls,damage=>enemyHit(s,m,damage,emit));
+  }
   const wall=walls.find(b=>(b.x-p.x)*(b.x-m.x)<0);
   const reach=m.big?39:31;
   const close=distance<reach && p.y>BASE-(m.big?48:36);
@@ -317,13 +334,8 @@ function hunt(s,m,dt,walls,emit,random) {
         if(wave) { m.burst=.22;emit('break','',m.x,BASE); }
         const hit=wave?distance<156 && p.y>BASE-25:m.target==='hero' && close;
         m.target='';
-        if(!hit || p.hurt || p.career.ward) return;
-        const damage=wave?30:m.kind==='king'?36:m.big?25:14;
-        const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
-        p.hp=Math.max(0,p.hp-shareDamage(p,Math.max(0,damage-defense),emit,m,wave));
-        p.hurt=.72;
-        emit('hurt','',p.x,p.y-26);
-        if(!p.hp) die(s,emit,'遭怪物擊倒');
+        if(!hit) return;
+        enemyHit(s,m,wave?30:m.kind==='king'?36:m.big?25:14,emit,wave);
       }
     }
   } else if(m.alert && !m.hurt) {

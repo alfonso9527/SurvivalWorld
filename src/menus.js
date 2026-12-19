@@ -161,6 +161,7 @@ function directions(s) {
     row('⑤ 關門　⑥ 換樓','擊倒練習怪後關妥門，立即點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
   return intro(worldById(f.world.id).tip+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
+    '<div class="pactOptions hunterLink"><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 單挑三種新怪（不存檔）</a></div>'+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+

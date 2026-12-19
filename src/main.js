@@ -1,4 +1,5 @@
-import { setupTrialBar } from './trial-ui.js';
+import { hunterTrial, trialHunterKey, resetHunterTrial } from './hunter-trial.js';
+import { setupTrialBar, setupHunterBar } from './trial-ui.js';
 import { readyTrial, trialStore, replaceTrial } from './contract-trial.js';
 import { drawContractFaces } from './contract-ui.js';
 import { learnContract, summonAction, feedSpirit, maxMana } from './contract.js';
@@ -37,12 +38,14 @@ const ui=hud();
 const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
-const trial=params.get('training')==='summoner'?trialStore():null;
+const training=params.get('training');
+const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
+const trial=practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -71,6 +74,7 @@ const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
   if(trial) {
+    if(page==='pause') el('content').querySelector('.hunterLink')?.remove();
     if(page==='arts') el('content').querySelector('.pactOptions a')?.remove();
     el('clearAccount').hidden=true;
     if(page==='dead') el('confirm').textContent='重新試演';
@@ -328,13 +332,15 @@ function emit(kind,message,x,y,cue) {
   view.effect(kind,x,y,cue);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
-const trialBar=trial?setupTrialBar(state,tier=>{
-  replaceTrial(state,tier);
+function restartTrial(choice) {
+  if(practiceKind) resetHunterTrial(state,choice);
+  else replaceTrial(state,choice);
   tick=time=0;
   display('');
-  ui.note(tier+' 轉已就緒 · 開門開始試演');
+  ui.note(practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
-},ui.note):null;
+}
+const trialBar=practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -361,7 +367,7 @@ function frame(now) {
   const guide=openingGuide(state);
   const point=view.draw(state,time,page || story.open?0:dt,tick/STEP,guide?.target);
   story.render(now);
-  trialBar?.sync();
+  trialBar?.sync?.();
   ui.update(state,point,guide);
   fitting?.draw(now/1000);
   spiritDemo?.(now);

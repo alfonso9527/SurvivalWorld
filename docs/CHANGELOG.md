@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.15.0 | 接續 [bd1e479](https://github.com/alfonso9527/SurvivalWorld/commit/bd1e479b05091309d258d31679b3faef593e47f5)。加入赤鐵戰豬、毒囊蟾、裂月螳、攻擊預警和獨立怪物練習場。保留首趟及舊樓層。 | 292 項測試、121 檔語法、重複建置、舊檔與五種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.14.2 | 接續 [419c67e](https://github.com/alfonso9527/SurvivalWorld/commit/419c67eb881e00395bb126a71435828cdbe57d4c)。六職業可替換 J 與還原普攻，手機攻擊鍵同步，召喚師試演可快速配置 J 和 U。 | 277 項測試、116 檔語法、重複建置、舊檔與五種畫面尺寸通過。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.14.1 | 接續 [0532d9d](https://github.com/alfonso9527/SurvivalWorld/commit/0532d9dab9057ec36aadff1ab3e737d2228f97fd)。實戰試演支援選轉、當階自動出戰、U 快速換招及重試。 | 271 項測試、115 檔語法、重複建置與三種畫布尺寸通過。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.14.0 | 接續 [6d6138c](https://github.com/alfonso9527/SurvivalWorld/commit/6d6138ced4f2cca949ef5b225f2051ce26080cf1)。萬靈契約、跨階同場、魔力、靈魂、SP、進化、覺醒、九轉試演與第 14 版存檔。 | 258 項測試、113 檔語法檢查、兩次一致建置、512 份 v0.13.4 舊檔遷移及三種尺寸畫布驗證通過。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
