@@ -662,7 +662,7 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   #objective.waiting::after{animation:guidePulse 1.25s ease-in-out infinite}
 }
 
-/* 首趟關門後，觸控畫面也顯示 R。倒數結束才顯示可操作的閃爍箭頭。 */
+/* 關門後，觸控畫面也顯示 R。倒數結束才顯示可操作的閃爍箭頭。 */
 #hint.departure kbd{display:inline-block}
 #hint.departure:disabled{cursor:default;color:#e0e9f1;border-color:#8295a8;font-variant-numeric:tabular-nums}
 #hint.departure:disabled::after{border-top-color:#8295a8}

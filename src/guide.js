@@ -9,6 +9,12 @@ import { collapsing } from './world.js';
 import { area } from './regions.js';
 import { GOODS, BASE } from './data.js';
 
+// 門關妥後倒數的是最低停留時間，換樓仍由玩家決定。
+export function manualDepartureTip(f,tutorial=false) {
+  if(!stayReady(f)) return '再等 '+Math.ceil(stayRemaining(f))+' 秒可按 R 自行換樓';
+  return tutorial?'按 R 或點頭頂提示自行換樓':'按 R 自行換樓，或按 E 繼續探索';
+}
+
 // 依角色交貨狀態和當下場景推算。讀檔或換人時不需另存步驟。
 export function firstTripGuide(s) {
   const p=s.hero,f=s.floor;
@@ -45,10 +51,10 @@ export function firstTripGuide(s) {
     if(gateBlocked(s)) return guide(5,'門縫有怪物，擊退後再關門',attack);
     if(f.open) return guide(5,loaded?'關閉電梯門，準備換樓':'本層無家具，關門準備換樓',['E','door','關閉電梯門']);
     if(f.aperture>0) return guide(5,'正在關門…');
-    if(!departureReason(s,home)) return guide(6,loaded?'按 R 前往下一層，自選職業':'按 R 換樓，繼續搬運',['R','next','前往下一層']);
+    if(!departureReason(s,home)) return guide(6,loaded?manualDepartureTip(f,true):'按 R 自行換樓，繼續搬運',['R','next','前往下一層']);
     // 先預告換樓鍵，不開放輸入，也不預約到點自動出發。
     const seconds=Math.ceil(stayRemaining(f));
-    return {...guide(6,'再等 '+seconds+' 秒 · 到時按 R 換樓'),
+    return {...guide(6,manualDepartureTip(f,true)),
       preview:['R','next','前往下一層 · '+seconds+' 秒']};
   }
   if(home && !f.open) {

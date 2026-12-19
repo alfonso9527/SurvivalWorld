@@ -1,8 +1,9 @@
+import { employed } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step } from '../src/game.js';
 import { STEP, BASE, monster } from '../src/data.js';
-import { firstTripGuide } from '../src/guide.js';
+import { firstTripGuide, manualDepartureTip } from '../src/guide.js';
 import { prepareRecreation, newArrival } from '../src/routes.js';
 import { storage } from '../src/save.js';
 import { pack, salvage } from '../src/workshop.js';
@@ -105,6 +106,7 @@ test('首趟門完全關妥就預告 R，倒數中拒絕提前輸入，讀檔到
   assert.equal(firstTripGuide(s).preview,undefined);
   run(s,{},20);
   const g=firstTripGuide(s);
+  assert.equal(g.text,'再等 6 秒可按 R 自行換樓');
   assert.deepEqual(g.preview,['R','next','前往下一層 · 6 秒']);
   assert.equal(g.control,null);
   assert.equal(g.action,null);
@@ -115,6 +117,7 @@ test('首趟門完全關妥就預告 R，倒數中拒絕提前輸入，讀檔到
   run(s,{},320);
   const ready=firstTripGuide(s);
   assert.equal(ready.preview,undefined);
+  assert.match(ready.text,/按 R 或點頭頂提示自行換樓/);
   assert.deepEqual(ready.action,['R','next','前往下一層']);
   assert.equal(ready.control,'next');
   assert.equal(s.travel,0);
@@ -133,4 +136,17 @@ test('最低停留已滿才關門，關妥立即開放 R，未交貨的角色仍
     assert.equal(g.preview,undefined);
     assert.equal(g.control,loaded?'next':'door');
   }
+});
+test('一般樓層關門提示說明手動換樓，倒數到點可選擇重開電梯繼續探索',()=>{
+  const s=start(rng);
+  employed(s);
+  Object.assign(s.floor,{started:true,open:false,aperture:0,rich:false,elapsed:29.5});
+  s.floor.stay.elapsed=29.5;
+  assert.equal(manualDepartureTip(s.floor),'再等 1 秒可按 R 自行換樓');
+  run(s,{},60);
+  assert.equal(manualDepartureTip(s.floor),'按 R 自行換樓，或按 E 繼續探索');
+  assert.equal(s.travel,0);
+  run(s,{door:true});
+  assert.ok(s.floor.open);
+  assert.equal(s.floor.n,1);
 });

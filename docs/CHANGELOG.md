@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.11.4 | 接續 [d18c0f3](https://github.com/alfonso9527/SurvivalWorld/commit/d18c0f3fa4cede061fcf3d09c908f98d3058df9f)。關門後說明何時可按 R 自行換樓，一般樓層可按 E 繼續探索。 | 174 項測試、語法、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.3 | 接續 [7f54110](https://github.com/alfonso9527/SurvivalWorld/commit/7f541100c957794a8c34f37cf763e83c848efe21)。教學關門後頭頂立即顯示 R 提示，倒數結束亮起，可按鍵或點擊換樓。 | 173 項測試、語法、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.2 | 接續 [81f4e26](https://github.com/alfonso9527/SurvivalWorld/commit/81f4e2611e0171a77cdfadfe1519b1f8a000397a)。開局不出怪，交貨後進入攻擊教學。練習怪不反擊，擊倒後才關門換樓。保留讀檔進度及崩塌撤離。 | 171 項測試、76 檔語法、建置、512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.11.1 | 接續 [71340fc](https://github.com/alfonso9527/SurvivalWorld/commit/71340fc8eb64218c052319f0f6876e3f5fe019aa)。首趟逐步鎖定，加入金色閃爍圖示與等候時鐘。舊進度接續原步驟，沿用第 12 版存檔。 | 167 項測試、語法檢查、重複建置與 512 份舊檔驗證通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

@@ -1,4 +1,4 @@
-import { guideMenu } from './guide.js';
+import { guideMenu, manualDepartureTip } from './guide.js';
 import { departureReason, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
 import { artKeys, artInputs, firstTalentArt } from './skill-bar.js';
@@ -69,7 +69,7 @@ function goal(s) {
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
   if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
-  if(inside(p) && f.started && !f.open) return departureReason(s,true)||'可重新開門，或換樓離開';
+  if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(f);
   if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);
   if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
   const k=p.career.branch;
@@ -116,8 +116,8 @@ export function hud() {
     put('region',f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'崩塌未起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-    const ready=!departureReason(s,f.room===-1 && inside(p));
-    put('stayClock',s.travel?'電梯運行中':ready?'可主動換樓':stayLabel(f));
+    const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
+    put('stayClock',s.travel?'電梯運行中':ready?'按 R 自行換樓':stayLabel(f));
     put('worldClock',world+' · '+(f.float?'靈潮':profile.rule));
     el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
@@ -137,7 +137,7 @@ export function hud() {
     }
     const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s);
     hint.disabled=!!guide?.preview;
-    hint.classList.toggle('departure',!!guide && action?.[1]==='next');
+    hint.classList.toggle('departure',action?.[1]==='next');
     hint.classList.toggle('guided',!!guide?.action);
     const signature=action?.join('|');
     if(signature!==last) {
