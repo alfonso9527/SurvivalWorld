@@ -107,13 +107,13 @@ test('首趟門完全關妥就預告 R，倒數中拒絕提前輸入，讀檔到
   run(s,{},20);
   const g=firstTripGuide(s);
   assert.equal(g.text,'再等 6 秒可按 R 自行換樓');
-  assert.deepEqual(g.preview,['R','next','前往下一層 · 6 秒']);
+  assert.deepEqual(g.preview,['R','next','換樓鎖定 · 6 秒']);
   assert.equal(g.control,null);
   assert.equal(g.action,null);
   run(s,{next:true},60);
   assert.equal(s.travel,0);
   s=reload(s);
-  assert.equal(firstTripGuide(s).preview[2],'前往下一層 · 5 秒');
+  assert.equal(firstTripGuide(s).preview[2],'換樓鎖定 · 5 秒');
   run(s,{},320);
   const ready=firstTripGuide(s);
   assert.equal(ready.preview,undefined);
@@ -155,7 +155,7 @@ test('觸控引導指向畫面按鈕，首趟不提示重開門，一般樓層�
   const f=start(rng).floor;
   f.started=true;
   f.stay.elapsed=f.stay.required-.2;
-  assert.equal(manualDepartureTip(f,true,true),'再等 1 秒，點「換樓」出發');
+  assert.equal(manualDepartureTip(f,true,true),'再等 1 秒，換樓鍵會亮起');
   f.stay.elapsed=f.stay.required;
   assert.equal(manualDepartureTip(f,true,true),'點右下「換樓」前往下一層');
   assert.equal(manualDepartureTip(f,false,true),'點「換樓」出發，或點「開門」繼續探索');

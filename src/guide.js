@@ -12,7 +12,7 @@ import { GOODS, BASE } from './data.js';
 // 門關妥後倒數的是最低停留時間，換樓仍由玩家決定。
 export function manualDepartureTip(f,tutorial=false,touch=false) {
   if(touch) {
-    if(!stayReady(f)) return '再等 '+Math.ceil(stayRemaining(f))+' 秒，點「換樓」出發';
+    if(!stayReady(f)) return '再等 '+Math.ceil(stayRemaining(f))+' 秒，換樓鍵會亮起';
     return tutorial?'點右下「換樓」前往下一層':'點「換樓」出發，或點「開門」繼續探索';
   }
   if(!stayReady(f)) return '再等 '+Math.ceil(stayRemaining(f))+' 秒可按 R 自行換樓';
@@ -59,7 +59,7 @@ export function firstTripGuide(s) {
     // 先預告換樓鍵，不開放輸入，也不預約到點自動出發。
     const seconds=Math.ceil(stayRemaining(f));
     return {...guide(6,manualDepartureTip(f,true)),
-      preview:['R','next','前往下一層 · '+seconds+' 秒']};
+      preview:['R','next','換樓鎖定 · '+seconds+' 秒']};
   }
   if(home && !f.open) {
     if(f.aperture>0) return guide(1,'尚未交貨，正在關門…');

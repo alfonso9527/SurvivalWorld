@@ -156,3 +156,21 @@ test('觸控換樓不需指標捕捉，倒數期間不預約，點一次只送�
   assert.equal(s.floor.n,2);
   assert.equal(s.hero.career.stage,'job');
 });
+
+test('首趟剩 19 秒只顯示鎖定，最後一刻點按不會讓電梯自動出發',()=>{
+  const s=start(rng);
+  s.hero.career.stage='loaded';
+  const f=s.floor;
+  Object.assign(f,{started:true,open:false,aperture:0,elapsed:11});
+  f.stay.elapsed=11;
+  const guide=openingGuide(s);
+  assert.equal(guide.preview[2],'換樓鎖定 · 19 秒');
+  assert.equal(guide.control,null);
+  tick(s,{next:true},Math.round(19/STEP));
+  assert.equal(s.travel,0);
+  assert.equal(openingGuide(s).action[2],'前往下一層');
+  tick(s,{},60);
+  assert.equal(s.travel,0);
+  tick(s,{next:true});
+  assert.ok(s.travel>0);
+});

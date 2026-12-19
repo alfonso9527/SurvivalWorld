@@ -146,7 +146,10 @@ export function hud() {
       button.classList.toggle('guided',ready && (button.id!=='stayClock' || !!guide));
     }
     const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s);
-    hint.disabled=!!guide?.preview;
+    // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
+    const waiting=!!guide?.preview;
+    if(hint.disabled!==waiting) hint.disabled=waiting;
+    if(waiting) hint.style.setProperty('--stay-progress',String(f.stay.elapsed/f.stay.required));
     hint.classList.toggle('departure',action?.[1]==='next');
     hint.classList.toggle('guided',!!guide?.action);
     const signature=action?.join('|');
