@@ -1,3 +1,4 @@
+import { drawSpirits } from '../assets/spirits.js';
 import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
@@ -118,6 +119,7 @@ export function makeView(canvas) {
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
+    if(!s.dead && !s.travel) drawSpirits(c,p,t);
     if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);

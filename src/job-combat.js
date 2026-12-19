@@ -1,4 +1,5 @@
-// 五職戰鬥試玩資料：保留原 L 技能、被動及既有傷害公式。新名稱、範圍、倍率與冷卻均待試玩校準。
+import { summonKit } from './summon-data.js';
+// 職業戰鬥試玩資料。保留原五職 L 技能、被動及既有傷害公式。新名稱、範圍、倍率與冷卻均待試玩校準。
 export const jobCombat=[
   {basic:{name:'裂刃',desc:'近身扇形斬擊，可命中多個敵人。',range:78,color:'#ff9263'},
     arts:['cleave','wave','whirl','rushCut','quake']},
@@ -9,7 +10,8 @@ export const jobCombat=[
   {basic:{name:'盾擊',desc:'近距離盾擊，可命中多敵並加強擊退。',range:58,push:210,color:'#cc9bff'},
     arts:['shieldBash','ward','bulwark','repulse','sanctuary']},
   {basic:{name:'連發彈',desc:'遠距離單體機械射擊，射程最遠。',range:180,limit:1,color:'#ffce67'},
-    arts:['burstShot','pull','shockMine','overdrive','railgun']}
+    arts:['burstShot','pull','shockMine','overdrive','railgun']},
+  summonKit
 ];
 const hit=(name,desc,seconds,color,range,scale,extra={})=>({name,desc,seconds,color,range,scale,hit:true,...extra});
 const utility=(name,desc,seconds,color,extra)=>({name,desc,seconds,color,...extra});

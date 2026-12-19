@@ -1,3 +1,4 @@
+import { regroupPack } from './summons.js';
 import { collapseDuration, worldFrontier, passageSeconds, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
 import { luckyRoll } from './luck.js';
@@ -35,6 +36,7 @@ export function siteName(f,o) {
   return '搜索補給箱';
 }
 function warp(p,x) {
+  regroupPack(p);
   p.x=x;p.y=BASE;
   p.vx=p.vy=p.swing=p.jumpBuffer=0;
   p.grounded=true;

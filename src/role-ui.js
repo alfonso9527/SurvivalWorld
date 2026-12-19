@@ -1,3 +1,4 @@
+import { packPanel, packHint } from './summon-ui.js';
 import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
 import { missionGuide } from './mission-guide.js';
 import { jobIcons } from '../assets/job-icons.js';
@@ -12,7 +13,7 @@ import { missionReward } from './routes.js';
 function identity(p) {
   const job=JOBS[p.career.job],spec=ART[job.skill] || {name:'無主動技能',desc:'職業技能欄留空',color:'#a7c8da'};
   return '<div class="vocation" style="--glint:'+spec.color+'"><i>'+job.mark+'</i><div><strong>'+job.name+
-    '　·　'+spec.name+'</strong><span>'+spec.desc+'</span><span>被動　'+job.passive+'</span></div></div>';
+    '　·　'+spec.name+'</strong><span>'+(p.pack?packHint(p):'')+spec.desc+'</span><span>被動　'+job.passive+'</span></div></div>';
 }
 function choices(s,draft) {
   const p=s.hero,a=p.career;
@@ -66,7 +67,7 @@ export function routesPage(s) {
 export function artsPage(p) {
   const slots=artKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  return '<div class="entry"><div><b style="color:'+basic.color+'">J · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'；依職業自動變化。</span></div><button class="do" data-act="jobDefaults">套用本職五招</button></div><div class="loadout">'+slots.map((key,i)=>{
+  return packPanel(p)+'<div class="entry"><div><b style="color:'+basic.color+'">J · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'；依職業自動變化。</span></div><button class="do" data-act="jobDefaults">套用本職五招</button></div><div class="loadout">'+slots.map((key,i)=>{
     const spec=ART[key];
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
       (spec?'aria-label="卸下 '+artKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+artKeys[i]+'</kbd>'+

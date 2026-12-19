@@ -1,3 +1,4 @@
+import { validPack } from './summons.js';
 import { fillJobArts } from './job-combat.js';
 import { validLessons } from './field-guide.js';
 import { validStory } from './story.js';
@@ -109,7 +110,7 @@ function validRole(p,c,f,version) {
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
   if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
   if(!widths(c).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
-  return list(a.learned,k=>JOBS.some(j=>j.skill===k)) && new Set(a.learned).size===a.learned.length
+  return validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
     && c.items.every((o,i)=>fitsCabin(c,o,i))
     && validSlots(p,version)
     && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && Number.isFinite(v) && v>=0)

@@ -99,7 +99,7 @@ function recreationPage(s) {
     sectionTitle('保留電梯 Lv.'+(s.elevator.tier+1)+'、永久倉庫、家具、夥伴與時裝衣櫃')+stockSummary(h)+
     intro('新角色從 '+f.n+' 樓的電梯出發，重新配點並抽天賦。搬回一件門外家具並換樓後，自選職業和玩法分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
     '<h2 class="loss">永久放棄目前角色，無法復原</h2>'+
-    intro('等級、屬性點數、天賦、職業、技能、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
+    intro('等級、屬性點數、天賦、職業、技能、召喚物、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
 }
 function character(p) {

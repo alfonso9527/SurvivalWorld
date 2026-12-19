@@ -1,3 +1,4 @@
+import { syncPack } from './summons.js';
 import { cabinUpgrade } from './elevator.js';
 import { gearItems, gearBonus, gearText, toggleGear } from './equipment.js';
 import { fashionStat } from './fashion-power.js';
@@ -27,6 +28,7 @@ export function award(p,amount) {
     p.xp-=needed(p);
     p.rank++;
   }
+  if(old!==p.rank) syncPack(p);
   return old!==p.rank;
 }
 export function deposit(s,onlyMaterials=false) {

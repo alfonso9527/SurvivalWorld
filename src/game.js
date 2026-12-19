@@ -1,3 +1,4 @@
+import { regroupPack, withdrawPack, shareDamage, updatePack } from './summons.js';
 import { basicAttack, newJobArts } from './job-combat.js';
 import { practiceTarget, approachPlayer, practiceFloor } from './practice.js';
 import { planDestination, mapRandom, stopName } from './destinations.js';
@@ -141,6 +142,7 @@ function arrive(s, random, emit) {
   s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
   if(!s.dead) arriveForJob(s.hero);
+  regroupPack(s.hero);
   s.hero.x=140;
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
@@ -155,6 +157,7 @@ function die(s, emit, cause) {
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
   p.hp=p.kits=0;p.keep={};
+  withdrawPack(p);
   s.dead=cause;
   emit('dead');
 }
@@ -168,6 +171,22 @@ export function successor(s,random=Math.random,interactive=false) {
   s.elevator.door=100;
   s.dead=false;
   s.travel=0;
+}
+// 主人與召喚物共用一次擊倒結算，保留分支、試煉、掉落及經驗。
+function finishEnemy(s,f,m,emit,random) {
+  const p=s.hero;
+  if(m.practice) {
+    emit('break','練習完成，關門準備換樓',m.x,m.y-22);
+    return;
+  }
+  p.kills++;progressMission(s,0,emit);
+  p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
+  if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色'+levelNotice(p));
+  if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
+  if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
+  f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
+  emit('break','',m.x,m.y-22);
+  trialKill(s,m,emit);
 }
 function strike(s,emit,art,random) {
   const p=s.hero, f=area(s.floor);
@@ -211,20 +230,7 @@ function strike(s,emit,art,random) {
     m.alert=true;
     m.knock=(radial?(Math.sign(m.x-p.x)||p.dir):p.dir)*(spec?.push?(m.big?spec.push*.4:spec.push):m.big?53:130);
     emit(critical?'critical':'hit','',m.x,m.y-19);
-    if(m.hp<=0) {
-      if(m.practice) {
-        emit('break','練習完成，關門準備換樓',m.x,m.y-22);
-        continue;
-      }
-      p.kills++;progressMission(s,0,emit);
-      p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
-      if(award(p,m.kind==='king'?12:m.big?4:2)) emit('bank','角色'+levelNotice(p));
-      if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
-      if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
-      f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
-      emit('break','',m.x,m.y-22);
-      trialKill(s,m,emit);
-    }
+    if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
   if(spec?.heal) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
@@ -282,7 +288,7 @@ function hunt(s,m,dt,walls,emit,random) {
         if(!hit || p.hurt || p.career.ward) return;
         const damage=wave?30:m.kind==='king'?36:m.big?25:14;
         const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
-        p.hp=Math.max(0,p.hp-Math.max(0,damage-defense));
+        p.hp=Math.max(0,p.hp-shareDamage(p,Math.max(0,damage-defense),emit));
         p.hurt=.72;
         emit('hurt','',p.x,p.y-26);
         if(!p.hp) die(s,emit,'遭怪物擊倒');
@@ -403,6 +409,15 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     strike(s,emit,null,random);
   }
   if(i.attack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
+  if(p.pack) {
+    updatePack(p,dt,a.enemies,obstacles(s),edges(s),(m,damage)=>{
+      m.hp-=damage;
+      m.hurt=.16;m.alert=true;
+      emit('hit','',m.x,m.y-19);
+      if(m.hp<=0) finishEnemy(s,a,m,emit,random);
+    },emit);
+    a.enemies=a.enemies.filter(m=>m.hp>0);
+  }
   const pull=art==='pull' || art==='cyclone';
   const extra=fashionStat(p,'reach')+gearBonus(p,'reach');
   const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(s.home.pet?55:20,p.career.branch===1?70:0)+extra;

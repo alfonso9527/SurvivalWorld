@@ -137,7 +137,7 @@ export function hero(c,p,t,dead,walk=0,stride=0) {
     if(phase<.74) {
       c.globalAlpha=1-phase;
       const basic=basicAttack(p);
-      if(p.career?.job===1 || p.career?.job===2 || p.career?.job===4) {
+      if(basic.limit===1) {
         const x=basic.range*Math.min(1,phase*2.2);
         line(c,12,-22,x,-22,basic.color,3);
         glow(c,x,-22,13,basic.color+'99');

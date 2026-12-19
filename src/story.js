@@ -1,3 +1,5 @@
+import { packHint } from './summon-ui.js';
+import { summonRoster } from './summon-data.js';
 import { storyScenes } from './story-data.js';
 import { collapsing } from './world.js';
 
@@ -25,6 +27,13 @@ export function currentStory(s,guide) {
     if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.pack && index<scene.lines.length) {
+    const name=summonRoster[p.pack.tier].name;
+    return {id,index,...scene,lines:[
+      '聽見門邊的動靜了嗎？那是你的'+name+'。'+packHint(p)+'出戰後會跟著你，自行攻擊和施放技能。',
+      '預設 L 集火、U 收回、I 療癒、O 鼓舞。按 V 能查看夥伴和各階召喚物。右上「指引」還有其他生存技巧。'
+    ]};
+  }
   return scene && index<scene.lines.length?{id,index,...scene}:null;
 }
 export function turnStory(p,scene,direction) {

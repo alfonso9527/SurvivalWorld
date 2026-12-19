@@ -1,3 +1,4 @@
+import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
 import { lessons, nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
@@ -202,11 +203,15 @@ export function hud() {
         const name=ART[k]?.name;
         put(id,name || '空');label(id,name || artKeys[i]+'＋');
         for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
-          const cooldown=cd?Math.ceil(cd)+'秒':'';
+          const pack=k==='summon'?p.pack:null;
+          const rest=pack?Math.min(...pack.units.map(u=>u.rest)):0;
+          const cooldown=cd || rest?Math.ceil(Math.max(cd||0,rest))+'秒':'';
+          const active=pack?.active?'yes':'';
+          if(el.dataset.summoned!==active) el.dataset.summoned=active;
           if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
-          const title=name?name+' · '+ART[k].desc:'配置技能';
+          const title=k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+ART[k].desc:'配置技能';
           if(el.title!==title) el.title=title;
-          const aria=artKeys[i]+' '+(name??'配置技能')+(cooldown?' 冷卻 '+cooldown:'');
+          const aria=artKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(cooldown?(rest?' 休養 ':' 冷卻 ')+cooldown:'');
           if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
         }
       }

@@ -1,3 +1,5 @@
+import { SUMMONER, summonCommands, summonRoster } from './summon-data.js';
+import { syncPack, commandPack } from './summons.js';
 import { jobCombat, newJobArts, jobOwns, fillJobArts } from './job-combat.js';
 import { validSlot, artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts, activeSuit } from './fashion-power.js';
@@ -10,8 +12,10 @@ export const JOBS=[
   {name:'霜術師',skill:'frost',passive:'共鳴傷害 +1',mark:'霜'},
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
+  {name:'召喚師',skill:'summon',passive:'出戰夥伴分擔三分之一怪物傷害，生命歸零後休養 12 秒',mark:'契'},
 ];
 export const ART={
+  ...summonCommands,
   ...suitArts,
   ...newJobArts,
   echo:{name:'共鳴',desc:'對周圍敵人造成傷害並擊退',seconds:7,color:'#68edff'},
@@ -38,7 +42,14 @@ export function chooseJob(p,index) {
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!Number.isInteger(index) || index<0 || index>=JOBS.length) return false;
   a.job=index;
+  syncPack(p);
   if(!a.slots.length) a.slots=[...jobCombat[index].arts];
+  else if(index===SUMMONER) {
+    // 舊版待就職角色可保留原有共鳴、疾行及其位置。
+    const empty=a.slots.indexOf(null);
+    if(empty>=0) a.slots[empty]='summon';
+    fillJobArts(p);
+  }
   else {a.slots[1]=JOBS[a.job].skill??null;fillJobArts(p);}
   a.stage='route';
   return true;
@@ -56,6 +67,7 @@ export function known(p,k) {
   if(Object.hasOwn(suitArts,k)) return activeSuit(p)?.skill===k;
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   if(jobOwns(p,k)) return true;
+  if(Object.hasOwn(summonCommands,k)) return false;
   const i=JOBS.findIndex(j=>j.skill===k);
   return i>=0 && (i===p.career.job || p.career.learned.includes(k));
 }
@@ -112,6 +124,10 @@ export function beginArt(p,slot,emit) {
   if(p.carry && key!=='sprint' && !spec.carry) {emit('note','先放下家具');return;}
   if(remaining(p,key)>0) {emit('note',spec.name+'充能中');return;}
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
+  if(Object.hasOwn(summonCommands,key)) {
+    const reason=commandPack(p,key);
+    if(reason) {emit('note',reason);return;}
+  }
   if(key==='echo') p.skill=recharge(p,key);
   else a.timers[key]=recharge(p,key);
   if(key==='heal') p.hp=Math.min(p.max,p.hp+30);
@@ -120,7 +136,7 @@ export function beginArt(p,slot,emit) {
   if(spec.speed) a.sprint=Math.max(a.sprint,spec.speed);
   if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
   a.fx=key;a.flash=.42;
-  emit('place',spec.name);
+  emit('place',key==='summon'?'召喚 · '+summonRoster[p.pack.tier].name:spec.name);
   return key;
 }
 export function progressMission(s,index,emit) {
