@@ -130,3 +130,29 @@ test('鍵盤、觸控及頭頂提示共用同一限制，舊的長按不能跨�
   key='moveItem';assert.equal(c.poll().axis,0);
   key='right';assert.equal(c.poll().axis,0);
 });
+
+test('觸控換樓不需指標捕捉，倒數期間不預約，點一次只送出一次換樓',t=>{
+  const handlers={};
+  const button={dataset:{key:'next'},disabled:true,addEventListener:(name,fn)=>handlers[name]=fn};
+  globalThis.document={querySelectorAll:()=>[button]};
+  globalThis.window={addEventListener(){}};
+  t.after(()=>{delete globalThis.window;delete globalThis.document;});
+  const s=start(rng);
+  s.hero.career.stage='loaded';
+  Object.assign(s.floor,{started:true,open:false,aperture:0,elapsed:29.5});
+  s.floor.stay.elapsed=29.5;
+  const c=input(assert.fail,k=>openingGuide(s)?.control===k,{unlock(){}});
+  handlers.click();
+  tick(s,{},40);
+  assert.equal(openingGuide(s).control,'next');
+  button.disabled=false;
+  tick(s,c.poll());
+  assert.equal(s.travel,0);
+  handlers.click();
+  tick(s,c.poll());
+  assert.ok(s.travel>0);
+  assert.ok(!c.poll().next);
+  tick(s,{},90);
+  assert.equal(s.floor.n,2);
+  assert.equal(s.hero.career.stage,'job');
+});

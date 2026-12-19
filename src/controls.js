@@ -33,6 +33,13 @@ export function input(menu,active,sound) {
   });
   window.addEventListener('keyup',e=>release(e.code));
   for(const b of document.querySelectorAll('[data-key]')) {
+    // 換樓是單次操作，讓瀏覽器處理點按、滑開取消與輔助操作，不依賴指標捕捉。
+    if(b.dataset.key==='next') {
+      b.addEventListener('click',()=>{
+        if(!b.disabled && active('next')) pressOnce('next');
+      });
+      continue;
+    }
     b.addEventListener('pointerdown',e=>{
       if(!active(b.dataset.key) || e.button!==0) return;
       e.preventDefault();

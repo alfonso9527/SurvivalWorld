@@ -150,3 +150,13 @@ test('一般樓層關門提示說明手動換樓，倒數到點可選擇重開�
   assert.ok(s.floor.open);
   assert.equal(s.floor.n,1);
 });
+
+test('觸控引導指向畫面按鈕，首趟不提示重開門，一般樓層保留探索選項',()=>{
+  const f=start(rng).floor;
+  f.started=true;
+  f.stay.elapsed=f.stay.required-.2;
+  assert.equal(manualDepartureTip(f,true,true),'再等 1 秒，點「換樓」出發');
+  f.stay.elapsed=f.stay.required;
+  assert.equal(manualDepartureTip(f,true,true),'點右下「換樓」前往下一層');
+  assert.equal(manualDepartureTip(f,false,true),'點「換樓」出發，或點「開門」繼續探索');
+});

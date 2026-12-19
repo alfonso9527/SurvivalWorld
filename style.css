@@ -668,3 +668,16 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 #hint.departure:disabled::after{border-top-color:#8295a8}
 #hint.departure:disabled kbd{background:#314458;border-color:#91a6ba;color:#fff;box-shadow:0 2px #162433}
 #hint.departure:enabled{color:#ffe6a0;border-color:var(--gold)}
+
+/* 停留倒數結束後可在原處點按，世界崩塌時間仍只顯示資訊。 */
+#game #stayClock:disabled{opacity:1;color:inherit;pointer-events:none}
+#stayClock:enabled,#pad button[data-key=next]:enabled{
+  background:linear-gradient(#ffe7a4,#ffbf56);color:#302211;border:1px solid #fff2be;
+  text-shadow:none;font-weight:900;box-shadow:0 2px #945918,0 0 12px #ffc35055
+}
+#stayClock:enabled{padding:.18em .65em;border-radius:.45em}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+  #stayClock:enabled{min-height:44px;min-width:96px;font-size:max(14px,1rem)}
+  #hint.departure:enabled{min-height:44px}
+  #pad button[data-key=next]:enabled{font-size:max(14px,1.05rem)}
+}

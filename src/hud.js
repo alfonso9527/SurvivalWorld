@@ -47,7 +47,7 @@ function promptFor(s) {
   if(area(f).blocks.some(b=>b.hp && near(p,b,86))) return ['J','attack','擊破路障'];
   return null;
 }
-function goal(s) {
+function goal(s,touch) {
   const p=s.hero,f=s.floor;
   if(s.dead) return '';
   if(s.travel) return '電梯運行中…';
@@ -69,7 +69,7 @@ function goal(s) {
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
   if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
-  if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(f);
+  if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(f,false,touch);
   if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);
   if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
   const k=p.career.branch;
@@ -80,6 +80,8 @@ export function hud() {
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>artInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
+  const departures=controls.filter(b=>b.dataset.key==='next');
+  const pad=window.matchMedia('(pointer:coarse),(max-width:760px),(max-height:480px)');
   let last='', until=0, highlighted=null;
   function note(text) {
     if(!text) return;
@@ -117,7 +119,8 @@ export function hud() {
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'崩塌未起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
-    put('stayClock',s.travel?'電梯運行中':ready?'按 R 自行換樓':stayLabel(f));
+    const touch=pad.matches;
+    put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):stayLabel(f));
     put('worldClock',world+' · '+(f.float?'靈潮':profile.rule));
     el('clock').classList.toggle('danger',collapsing(f));
     if(performance.now()>until) put('notice','');
@@ -125,15 +128,22 @@ export function hud() {
     const badge=guide?(guide.step?'首趟 '+guide.step+'/6':'撤回'):'';
     objective.classList.toggle('waiting',!!guide?.preview);
     if(objective.dataset.step!==badge) objective.dataset.step=badge;
-    put('objective',guide?.text??goal(s));
+    const tip=touch && guide?.step===6?manualDepartureTip(f,true,true):guide?.text;
+    put('objective',tip??goal(s,touch));
     if(highlighted!==guide?.control) {
       highlighted=guide?.control;
       for(const button of controls) {
         const {key,menu}=button.dataset;
+        if(key==='next') continue;
         const active=!!highlighted && (key || menu)===highlighted;
         button.disabled=key?!!guide && !active:!guideMenu(guide,menu);
         button.classList.toggle('guided',active);
       }
+    }
+    // 一般樓層沒有教學步驟可供切換，換樓鍵仍須跟著門和計時器更新。
+    for(const button of departures) {
+      if(button.disabled===ready) button.disabled=!ready;
+      button.classList.toggle('guided',ready && (button.id!=='stayClock' || !!guide));
     }
     const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s);
     hint.disabled=!!guide?.preview;

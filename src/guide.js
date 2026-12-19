@@ -10,7 +10,11 @@ import { area } from './regions.js';
 import { GOODS, BASE } from './data.js';
 
 // 門關妥後倒數的是最低停留時間，換樓仍由玩家決定。
-export function manualDepartureTip(f,tutorial=false) {
+export function manualDepartureTip(f,tutorial=false,touch=false) {
+  if(touch) {
+    if(!stayReady(f)) return '再等 '+Math.ceil(stayRemaining(f))+' 秒，點「換樓」出發';
+    return tutorial?'點右下「換樓」前往下一層':'點「換樓」出發，或點「開門」繼續探索';
+  }
   if(!stayReady(f)) return '再等 '+Math.ceil(stayRemaining(f))+' 秒可按 R 自行換樓';
   return tutorial?'按 R 或點頭頂提示自行換樓':'按 R 自行換樓，或按 E 繼續探索';
 }
