@@ -240,19 +240,23 @@ test('崩塌時優先顯示撤離資訊，已在電梯內仍可領取完成的�
   assert.equal(missionGuide(s).phase,'claim');
 });
 
-test('頭像只提供角色操作，技能頁獨立配置五格並保留讀檔結果',t=>{
-  const s=create(),nodes={},previous=globalThis.document;
+function menuNodes(t) {
+  const nodes={},previous=globalThis.document;
   t.after(()=>{if(previous===undefined) delete globalThis.document;else globalThis.document=previous;});
   globalThis.document={getElementById:id=>nodes[id]??={dataset:{}}};
+  return nodes;
+}
+test('頭像只提供角色操作，技能頁獨立配置五格並保留讀檔結果',t=>{
+  const s=create(),nodes=menuNodes(t);
   panel(s,'character');
   assert.equal(nodes.heading.textContent,'角色資訊');
-  assert.equal(nodes.tabs.hidden,true);
+  assert.equal(nodes.tabs,undefined);
   assert.match(nodes.content.innerHTML,/data-act="tab-attributes"/);
   assert.match(nodes.content.innerHTML,/data-act="recreate"/);
   assert.doesNotMatch(nodes.content.innerHTML,/data-act="tab-(arts|gear|fashion|talents|routes)"/);
   panel(s,'arts');
   assert.equal(nodes.heading.textContent,'技能配置');
-  assert.equal(nodes.tabs.hidden,true);
+  assert.equal(nodes.tabs,undefined);
   assert.equal(nodes.content.innerHTML.match(/data-act="clearArt-/g).length,5);
   assert.match(nodes.content.innerHTML,/data-act="equip-2-wave"/);
   assert.ok(menuCommand(s,'equip-2-wave'));
@@ -260,4 +264,32 @@ test('頭像只提供角色操作，技能頁獨立配置五格並保留讀檔�
   assert.equal(restored.hero.career.slots[2],'wave');
   assert.ok(menuCommand(restored,'clearArt-2'));
   assert.equal(record(restored).hero.career.slots[2],null);
+});
+
+test('功能頁沒有共用分頁，背包、倉庫、電梯和工坊各有獨立內容',t=>{
+  const s=create(),nodes=menuNodes(t);
+  const show=page=>{
+    panel(s,page);
+    assert.equal(nodes.tabs,undefined);
+    assert.ok(nodes.heading.textContent);
+    return nodes.content.innerHTML;
+  };
+  const inventory=show('inventory');
+  assert.match(inventory,/隨身物資/);
+  assert.match(inventory,/data-act="tab-warehouse"/);
+  assert.doesNotMatch(inventory,/out-gear|in-gear|門板耐久/);
+  const warehouse=show('warehouse');
+  assert.match(warehouse,/data-act="out-gear-all"/);
+  assert.match(warehouse,/data-act="in-gear-all"/);
+  assert.doesNotMatch(warehouse,/回程信標/);
+  assert.match(show('home'),/data-act="tab-craft"/);
+  assert.match(show('craft'),/data-act="make-bench"/);
+  for(const page of ['routes','map','help','gear','fashion','build']) show(page);
+  const talents=show('talents');
+  for(const page of ['fusion','trials','journal']) {
+    assert.match(talents,new RegExp('data-act="tab-'+page+'"'));
+    assert.doesNotMatch(show(page),/giftNav|data-act="tab-(fusion|trials|journal)"/);
+  }
+  s.hero.x=600;
+  assert.doesNotMatch(show('warehouse'),/data-act="(in|out)-/);
 });

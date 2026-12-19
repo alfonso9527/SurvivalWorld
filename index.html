@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.13.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.13.1</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=9b33e01ff2db">
+  <link rel="stylesheet" href="style.css?v=587007ec5e0f">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -39,7 +39,7 @@
       <nav>
         <button class="panel cabin" data-menu="home" title="電梯管理 (T)" aria-label="電梯管理">電梯 <b id="tier"></b></button>
         <button class="panel" data-menu="map" title="地圖 (G)" aria-label="樓層地圖"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button>
-        <button data-menu="inventory" class="panel" title="背包與倉庫 (B)" aria-label="背包與倉庫"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg></button>
+        <button data-menu="inventory" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg></button>
         <button id="sound" class="panel" title="音效 (M)" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
         <button data-menu="pause" class="panel" title="暫停與操作說明 (Esc)" aria-label="暫停與操作說明"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></svg></button>
       </nav>
@@ -93,13 +93,12 @@
         <button data-key="moveItem">搬起</button><button data-key="jump">跳躍</button><button data-key="attack">攻擊</button>
       </div>
     </div>
-    <dialog id="modal">
+    <dialog id="modal" aria-labelledby="heading">
       <small id="edition"></small>
       <div class="menuHeading">
         <h1 id="heading"></h1>
         <button type="button" id="clearAccount" aria-haspopup="dialog" hidden>清除帳號</button>
       </div>
-      <div id="tabs"></div>
       <div id="feedback" role="status"></div>
       <aside id="featureTip" hidden></aside>
       <div id="content"></div>
@@ -167,7 +166,7 @@
     "./src/building.js": "./src/building.js?v=2f1420ef3b46",
     "./src/careers.js": "./src/careers.js?v=ced26b74ce75",
     "./src/controls.js": "./src/controls.js?v=6fffa99bafc1",
-    "./src/data.js": "./src/data.js?v=44f1ee3d4c04",
+    "./src/data.js": "./src/data.js?v=b6b507a7c5a7",
     "./src/destinations.js": "./src/destinations.js?v=22ef2b9bbe62",
     "./src/editor.js": "./src/editor.js?v=b31d876f8a18",
     "./src/elevator.js": "./src/elevator.js?v=bb45d587db3b",
@@ -179,13 +178,13 @@
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=b0a070244192",
     "./src/fashion.js": "./src/fashion.js?v=74b313a81f5b",
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=ca067102cf13",
-    "./src/field-guide.js": "./src/field-guide.js?v=38a764e003af",
+    "./src/field-guide.js": "./src/field-guide.js?v=0d43051dfb6e",
     "./src/game.js": "./src/game.js?v=20c077ede1e4",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
     "./src/hud.js": "./src/hud.js?v=8f04399cd6f0",
     "./src/job-combat.js": "./src/job-combat.js?v=3417f345b009",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
-    "./src/menus.js": "./src/menus.js?v=053afd4f0835",
+    "./src/menus.js": "./src/menus.js?v=041254f0ba5d",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
     "./src/physics.js": "./src/physics.js?v=d89967acc8b7",
@@ -206,13 +205,13 @@
     "./src/talent-data.js": "./src/talent-data.js?v=0bfc5dfc5ecc",
     "./src/talent-events.js": "./src/talent-events.js?v=0b1874c939a7",
     "./src/talent-state.js": "./src/talent-state.js?v=42b43fa2c7e2",
-    "./src/talent-ui.js": "./src/talent-ui.js?v=475c72ae8510",
+    "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=da1ba357d568",
     "./src/view.js": "./src/view.js?v=19a13e7fea88",
     "./src/workshop.js": "./src/workshop.js?v=bf2ec23e0575",
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=d633e0f80520"></script>
+  <script type="module" src="src/main.js?v=e8a011257297"></script>
 </body>
 </html>

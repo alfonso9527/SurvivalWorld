@@ -26,8 +26,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-const tabs={inventory:'背包',home:'電梯',craft:'工坊',character:'角色',fashion:'時裝',talents:'天賦',arts:'技能',routes:'分支',map:'地圖'};
-const titles={help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包與永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
@@ -37,12 +36,20 @@ const action=(cmd,label,disabled=false,extra='')=>'<button type="button" data-ac
 const entry=(title,desc,button)=>'<div class="entry"><div><b>'+title+'</b><span>'+desc+'</span></div>'+button+'</div>';
 const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/max)+'%"></i></div>';
 const stockSummary=h=>'<div class="stock">'+RESOURCES.map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
-function supplies(p,h) {
-  const handling=inside(p)?sectionTitle('手動移動　·　取出後可帶到門外')+RESOURCES.map(k=>
-    row(MATERIALS[k],'<span class="quick transferActions">'+action('out-'+k,'取 1',!h[k])+action('out-'+k+'-all','全取',!h[k])+action('in-'+k,'存 1',!p[k] || (k!=='gear' && k!=='food' && stored(h)>=capacity(h)))+action('in-'+k+'-all','全存',!p[k] || (k!=='gear' && k!=='food' && stored(h)>=capacity(h)))+'</span>')).join(''):'';
-  return sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+
-    sectionTitle('永久倉庫　·　材料 '+stored(h)+' / '+capacity(h))+stockSummary(h)+meter(stored(h),capacity(h))+
-    intro(stored(h)>=capacity(h)?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，罐頭與零件不限量。')+handling;
+function inventory(s) {
+  const {hero:p,home:h}=s;
+  return carrying(s)+sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+
+    entry('永久倉庫','材料 '+stored(h)+' / '+capacity(h)+'　·　'+(inside(p)?'可存入或取出':'回到電梯才能存取'),action('tab-warehouse','開啟倉庫'))+
+    meter(stored(h),capacity(h))+transport(s);
+}
+function warehouse(p,h) {
+  const aboard=inside(p),full=stored(h)>=capacity(h);
+  return sectionTitle('材料容量　'+stored(h)+' / '+capacity(h))+meter(stored(h),capacity(h))+
+    intro(full?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，罐頭與零件不限量。')+
+    (aboard?'':intro('回到電梯後才能存入或取出物資。'))+
+    RESOURCES.map(k=>entry(MATERIALS[k],'倉庫 '+h[k]+'　·　隨身 '+p[k],aboard?
+      '<div class="quick transferActions">'+action('out-'+k,'取 1',!h[k])+action('out-'+k+'-all','全取',!h[k])+
+      action('in-'+k,'存 1',!p[k] || (k!=='gear' && k!=='food' && full))+action('in-'+k+'-all','全存',!p[k] || (k!=='gear' && k!=='food' && full))+'</div>':'')).join('');
 }
 function recipe(s,k) {
   const {name,desc,cap,cost,reason}=quote(s,k);
@@ -67,7 +74,7 @@ function elevator(s) {
     carrying(s)+intro('搬回的家具可以直接放下，也可以先收納。要指定擺放位置，請在電梯內使用自由建造。')+
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
-  return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+widths(c).length+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
+  return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+widths(c).length+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上加蓋和向左擴建消耗相同。跳躍上樓，按住下方向穿過樓板。':'向上、向左首次擴建都需要 2 木材、2 零件。可在第一道路障前湊齊。')+
     transport(s)+carrying(s)+sectionTitle('已安置')+
@@ -156,7 +163,7 @@ function directions(s) {
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('普攻、五格技能','按住 J　K L U I O')+row('技能配置、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
-    row('關門後自行換樓','點「換樓」、點頭頂提示或按 R')+row('背包、電梯、地圖','B　T　G')+
+    row('關門後自行換樓','點「換樓」、點頭頂提示或按 R')+row('背包、電梯、地圖','B　T　G')+row('永久倉庫、製作工坊','從背包開倉庫，從電梯進工坊')+
     row('角色、天賦、音效、暫停','C　P　M　Esc')+row('技能、裝備、時裝','點右上方對應圖示')+
     intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回電梯自動入庫。電梯和倉庫永久保留，陣亡會失去角色與隨身物資。');
 }
@@ -166,13 +173,10 @@ export function panel(s,page,message='',plan=null) {
   byId('edition').textContent='SURVIVALWORLD   /   V'+VERSION+'  試玩版';
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
   const guide=openingGuide(s),command=guideCommand(s,guide);
-  const visibleTabs=firstTrip(p)?['inventory','home','character','talents','map']:Object.keys(tabs);
   byId('modal').dataset.page=page;
   byId('clearAccount').hidden=!['pause','character','arrival','dead'].includes(page);
   byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
   const recreate=page==='recreate';
-  byId('tabs').hidden=!!guide || draft || death || recreate || ['character','arts','gear','fashion','attributes','pause','review','help'].includes(page);
-  byId('tabs').innerHTML=byId('tabs').hidden?'':visibleTabs.map(k=>action('tab-'+k,tabs[k],false,k===(gift?'talents':page)?'selected':'')).join('');
   byId('feedback').textContent=message;
   byId('content').innerHTML=gift?talentPage(s,page,escapeText):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
@@ -181,11 +185,10 @@ export function panel(s,page,message='',plan=null) {
     sectionTitle('保留倉庫　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
-    page==='inventory'?carrying(s)+supplies(p,h)+row('電梯家具',s.elevator.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
-      entry('門板耐久 '+s.elevator.door+'%',firstTrip(p)?'安置或收納家具':'更換設備或擴建空間',action('tab-home','管理電梯'))+transport(s):
+    page==='inventory'?inventory(s):page==='warehouse'?warehouse(p,h):
     page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;
-  byId('secondary').textContent=page==='attributes'?'返回角色':page==='pause'?'背包與倉庫':'操作說明';
+  byId('secondary').textContent=page==='attributes'?'返回角色':page==='pause'?'背包':'操作說明';
   byId('confirm').disabled=page==='attributes' || draft && (stage==='job' || stage==='route' && p.career.branch===null);
   byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'請先選擇職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
   if(!message || gift) byId('content').scrollTop=0;

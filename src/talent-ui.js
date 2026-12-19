@@ -38,12 +38,11 @@ function giftCard(p,id,manage) {
 export function talentCards(p,manage=false) {
   return '<div class="talents">'+p.traits.map(i=>giftCard(p,i,manage)).join('')+'</div>';
 }
-function giftList(p,options) {
+function giftList(p) {
   const t=p.talent,reason=drawReason(p,'crystal');
   return (!t.started?block('試玩補給','每名角色一次 · 2 枚結晶、1 張進化卡',review('supply','領取補給',false,'prize')):'')+
     block('天賦結晶 × '+t.crystals,'可抽 '+openPool(p).length+' 種 · 本層首個補給箱可取得結晶',
       review('crystal',reason||'抽取天賦',!!reason,'prize'))+
-    (options.length?block('發現 '+options.length+' 組融合','查看組合與結果，再決定是否消耗。',jump('fusion','查看融合')):'')+
     (t.choice?block('診所變異機會','選擇下方任一天賦預覽，確認後永久生效。',review('decline','拒絕變異')):'')+
     cap('全部生效 · '+p.traits.length+' 項　進化卡 '+t.cards+'　試煉進化 '+t.passes)+
     talentCards(p,true)+'<p>守衛寶庫可取得進化卡。每張必升一階，最高 SSS。所有天賦與道具跟隨本角色，陣亡後消失。</p>';
@@ -75,17 +74,17 @@ export function talentPage(s,page,escape) {
   const short=firstTrip(p);
   const pages=short?['talents','journal']:Object.keys(talentPages);
   if(!pages.includes(page)) page='talents';
-  const nav=pages.map(key=>button('tab-'+key,
-    talentPages[key]+(key==='fusion'&&options.length?' '+options.length:''),false,key===page?'current':'')).join('');
-  const bar='<div class="giftNav">'+nav+'</div>'+
-    (page==='talents'?cap('幸運 '+luckOf(p)+'　·　提升抽取高階天賦的機率'):'');
+  const bar=page==='talents'?
+    block('幸運 '+luckOf(p),'提升抽取高階天賦的機率',jump('journal','查看通知'))+
+    (short?'':block('天賦融合',options.length?'發現 '+options.length+' 組融合':'查看融合條件與結果',jump('fusion','查看融合'))+
+      block('天賦活動','地下診所 · 進化試煉',jump('trials','查看活動'))):'';
   if(short && page==='talents') return bar+cap('已生效的天賦')+talentCards(p,true)+
     (t.crystals?block('天賦結晶 × '+t.crystals,'消耗 1 枚結晶',review('crystal','抽取天賦',!!drawReason(p,'crystal'))):'')+
     (t.choice?block('診所變異機會','可在天賦旁預覽，也能拒絕。',review('decline','拒絕變異')):'');
   return bar+
     (page==='fusion'?recipeList(p,options):page==='trials'?trialsPage(s):page==='journal'?
       cap('系統通知 · 最近 80 則')+t.log.map((line,i)=>'<div class="geneLog"><b>'+String(t.seq-i).padStart(2,'0')+'</b>'+escape(line)+'</div>').join(''):
-      giftList(p,options))+'<p>試玩設定 · 抽取權重、效果與活動內容可調整。</p>';
+      giftList(p))+'<p>試玩設定 · 抽取權重、效果與活動內容可調整。</p>';
 }
 export function talentPreview(plan) {
   const r=plan.result;

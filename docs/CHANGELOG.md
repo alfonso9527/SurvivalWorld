@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.13.1 | 接續 [e7ca2eb](https://github.com/alfonso9527/SurvivalWorld/commit/e7ca2eb821ee70086bfe931312d7240118cab5ee)。移除九個共用分頁，分開背包與永久倉庫、調整工坊和天賦入口、逐層返回並修正窄螢幕換樓鍵遮擋。 | 215 項測試、語法、重複建置、512 份舊檔及 WebKit 十三個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.13.0 | 接續 [dabe6bd](https://github.com/alfonso9527/SurvivalWorld/commit/dabe6bd8dfec9887e11642d6225636fdb2579ab1)。新增基礎召喚師、十階限定召喚、雙犬自主作戰、靈彈與五個指令、專屬對話及狀態面板。沿用第 13 版快照。升階換算及戰鬥數值暫定。 | 214 項測試、95 檔語法、256 份舊快照、三種畫布尺寸與單檔建置通過。未測實體手機及長期平衡。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.12.2 | 接續 [3555827](https://github.com/alfonso9527/SurvivalWorld/commit/3555827874396b15ba72e73e32523469c843be38)。五職各自 J 普攻及 K、L、U、I、O 五招主動技能，新增 20 招、保留原 L 效果與技能替換功能。第 13 版快照補舊空欄，保留已配技能及冷卻。 | 202 項測試、89 檔語法、256 份舊快照及單檔建置通過。未測實體手機及完整實戰平衡。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.12.1 | 接續 [c4af316](https://github.com/alfonso9527/SurvivalWorld/commit/c4af316028ced14fc87696880fc58584d67c3f59)。新增就職後 14 項功能指南、直接前往下一項、頁內操作說明、子頁返回及背包批量取存。 | 193 項測試、86 檔語法、重複建置、256 份 v0.12.0 舊檔相容通過；實體手機未測。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

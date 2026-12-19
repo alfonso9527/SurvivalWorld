@@ -123,16 +123,13 @@ dialog::backdrop{background:#010712b0;backdrop-filter:blur(3px)}
 dialog h1{font-size:1.5em;margin:.22em 0 .5em}
 dialog small{font-size:.78em}
 #content{overflow:auto;overscroll-behavior:contain;padding-right:.4em;scrollbar-color:#3b6074 transparent;scrollbar-width:thin;font-size:1em;min-height:0}
-#tabs,.quick,.stock{display:flex;gap:.42em;align-items:stretch}
-#tabs{margin:.1em 0 .65em;border-bottom:1px solid #3a5063}
-#tabs button,.quick button{flex:1}
+.quick,.stock{display:flex;gap:.42em;align-items:stretch}
+.quick button{flex:1}
 .do{font-size:.94em;padding:.6em .85em;border:1px solid #53a99e;background:#143a40;color:var(--mint);border-radius:.34em;min-width:4.2em;white-space:nowrap}
-#tabs button{color:#97b4cb;padding:.6em 0;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent}
-#tabs .selected{color:var(--gold);border-color:var(--gold);background:linear-gradient(transparent,#ffd07110)}
 .do:disabled{cursor:default;background:#172736;border-color:#314455;color:#9caec0}
 .do.chosen{background:#214746;color:var(--mint)}
 .do.warn{color:#ffa196;border-color:#a46764;background:#402730}
-.do:enabled:hover,#tabs button:hover{filter:brightness(1.28);color:white}
+.do:enabled:hover{filter:brightness(1.28);color:white}
 #feedback:not(:empty){font-size:.94em;color:#8ff8cc;padding:.44em .55em;background:#14353a;border-radius:.25em;margin-bottom:.4em}
 #content h2{font-size:.96em;color:var(--gold);margin:1em 0 .6em}
 #content h2:first-child{margin-top:.25em}
@@ -156,7 +153,6 @@ footer{margin-top:.85em}
   dialog[open]{max-height:96dvh;padding:.6em 1.15em}
   dialog small{display:none}
   dialog h1{font-size:1.2em;margin:.1em 0}
-  #tabs{margin-bottom:.2em}
   footer{margin-top:.5em}
   #notice{top:25%}
   #objective{bottom:18%;max-width:44%;white-space:normal}
@@ -175,7 +171,7 @@ footer{margin-top:.85em}
   nav button{width:3rem;height:3.1rem}
   #notice{top:26%}
   dialog[open]{padding:1em}
-  #tabs button,.quick button{min-width:0;padding:.65em .35em}
+  .quick button{min-width:0;padding:.65em .35em}
   .station{gap:.4em;font-size:.87em}
   .entry .do{min-width:4em;max-width:8em;white-space:normal}
 }
@@ -192,7 +188,6 @@ footer{margin-top:.85em}
 #bar{gap:clamp(8px,1.3vw,32px)}
 #bar [data-key=second],#bar [data-key=second] kbd{color:var(--mint)}
 #pad .special[data-key=second]{bottom:calc(var(--rad) + .6rem);border-color:#c8afff;color:#e3c9ff;background:#322755de}
-#tabs button{min-width:0}
 #confirm:disabled{background:#2a3a4d;color:#abbacc;cursor:default}
 dialog[data-page=arrival]{border-color:#648898;background:linear-gradient(160deg,#172f41,#0b1828 50%);max-width:550px}
 dialog[data-page=arrival] #content{padding:0}
@@ -253,7 +248,6 @@ dialog[open]:has(.jobOptions){width:min(95vw,610px);max-width:610px}
 @media(max-height:480px){
   .routes button{padding:.5em}
   .steps span{padding:.2em}
-  #tabs .do{padding:.36em 0}
 }
 @media(max-aspect-ratio:1/1){
   #pad .special[data-key=second]{bottom:calc(var(--rad)*2 + 1.2rem);right:0}
@@ -263,8 +257,6 @@ dialog[open]:has(.jobOptions){width:min(95vw,610px);max-width:610px}
   .art .do{min-width:3em}
 }
 @media(max-width:550px){
-  #tabs .do{font-size:.87em;letter-spacing:0;min-width:0;padding:.5em 0}
-  #tabs{gap:.1em}
   .steps span{font-size:.8em}
   .quick .do{min-width:0}
 }
@@ -275,9 +267,7 @@ dialog[open]:has(.jobOptions){width:min(95vw,610px);max-width:610px}
 #giftButton.unread{color:#ffe5a0;border-color:#efb951;background:#43301c}
 #trait{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #feedback:not(:empty){max-height:14dvh;overflow:auto;flex:none;overflow-wrap:anywhere}
-.giftNav,.giftTools{display:flex;gap:.45em;flex-wrap:wrap}
-.giftNav{margin:.18em 0 .8em}
-.giftNav button{flex:1;min-width:0}
+.giftTools{display:flex;gap:.45em;flex-wrap:wrap}
 .giftBlock,.giftCard,.recipe,.giftPreview,.trialBanner{border:1px solid #30485e;border-radius:.48em;background:#0d1e2f}
 .giftBlock{display:flex;align-items:center;justify-content:space-between;gap:.65em;padding:.8em;margin:.45em 0}
 .giftBlock strong,.giftPreview h2,.trialBanner b{color:#ffe1a2}
@@ -306,9 +296,7 @@ dialog[open]:has(.jobOptions){width:min(95vw,610px);max-width:610px}
   .giftCard{padding:.7em .55em;gap:.5em;grid-template-columns:2.65em 1fr}
   .gradeMark{font-size:1em}
   .giftBlock{flex-wrap:wrap}
-  .giftNav button{padding:.6em .3em}
   .giftBlock .do{flex:1}
-  #tabs .do{font-size:.86em}
   #hint{white-space:normal}
   .giftCard .giftTools{gap:.3em}
   .giftTools .do{min-height:2.6em}
@@ -318,7 +306,6 @@ dialog[open]:has(.jobOptions){width:min(95vw,610px);max-width:610px}
 }
 
 /* 時裝商店與衣櫃共用同一座試衣台。 */
-#tabs .do{min-width:0}
 dialog[open][data-page=fashion]{width:min(95vw,55em);max-height:95dvh}
 [data-page=fashion] #content{padding:.12em .3em .12em .12em}
 .styleBar,.styleFilters,.styleActions,.styleName div{display:flex;align-items:center;gap:.45em}
@@ -716,7 +703,7 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   #missionButton{padding-inline:.4em}
   #missionButton svg,#missionButton::after{display:none}
 }
-@media(max-width:620px),(max-aspect-ratio:1/1){
+@media(max-width:800px),(max-aspect-ratio:1/1){
   #tools{flex-direction:column;align-items:flex-end}
 }
 @media(max-aspect-ratio:1/1){
@@ -756,6 +743,17 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 /* 就職後指引採輕量提示，不遮住遊戲或強制玩家購買、製作。 */
 #guideBook{position:relative;width:calc(var(--size)*1.35)}
 #guideBook svg{color:var(--gold)}
+/* 讓任務、指引避開換樓鍵和右下方的技能。 */
+@media(max-width:800px) and (max-height:300px) and (orientation:landscape){
+  #tools{gap:2px}
+  #missionButton,#branchButton{min-height:30px}
+}
+@media(max-width:350px) and (orientation:portrait){
+  #guideBook{width:var(--size)}
+  #guideLabel{display:none}
+  #guideBook::before{content:"指引";order:1}
+  .shortcuts{gap:.2rem}
+}
 #guideBook.learnTarget{border-color:var(--gold);box-shadow:0 0 10px #ffce7055}
 #guideBook.learnTarget::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--gold);top:2px;right:3px;animation:guidePulse 1.25s ease-in-out infinite}
 .fieldIntro{background:#152f3b;border:1px solid #537d83;padding:.75em;border-radius:.5em}
@@ -768,6 +766,9 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 #featureTip button{flex:none;font-size:.82em;min-height:36px}
 .transferActions{flex-wrap:wrap;justify-content:flex-end}
 .transferActions button{min-width:3.25em;padding:.5em .62em}
+[data-page=warehouse] .entry span{white-space:nowrap}
+[data-page=warehouse] .entry{flex-wrap:wrap}
+[data-page=warehouse] .entry .do{min-height:40px}
 @media(max-width:480px),(max-height:430px){
   #featureTip{max-height:25dvh;overflow:auto;align-items:flex-start;padding:.4em .55em}
   #featureTip p{font-size:.79em}

@@ -21,7 +21,7 @@ import { makeView } from './view.js';
 import { storage } from './save.js';
 import { setupAccount } from './account-ui.js';
 import { input, audio } from './controls.js';
-import { panel, menuCommand } from './menus.js';
+import { panel, menuCommand, titles } from './menus.js';
 import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
 import { hud, el } from './hud.js';
 
@@ -53,16 +53,40 @@ function syncStory() {
   story.close();
   return false;
 }
-let allocation=null,reviewPlan=null,fitting=null,gearPanel=null,backPage='';
+let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
+// 只記本次選單的來源與捲動位置，不寫進角色存檔。
+const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
   showLessonTip(state,page);
-  if(backPage && !['arrival','dead','review','recreate'].includes(page)) {
+  if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
-    el('secondary').textContent='返回上一頁';
+    const parent=parents.at(-1).page;
+    el('secondary').textContent=parent==='pause'?'返回暫停選單':'返回'+titles[parent];
   }
 }
-function openSubpage(name) { if(page!==name) backPage=page;display(name); }
+function openSubpage(name) {
+  if(name===page || !guideMenu(openingGuide(state),name)) return;
+  const index=parents.findIndex(item=>item.page===name);
+  // 裝備和工坊可以互相前往，回到已開過的上層時避免循環。
+  if(index>=0) {
+    parents.length=index+1;
+    return returnToParent();
+  }
+  parents.push({page,scroll:el('content').scrollTop});
+  display(name);
+}
+function returnToParent(message='') {
+  const previous=parents.pop();
+  display(previous?.page??(page==='attributes'?'character':''),message);
+  if(previous) el('content').scrollTop=previous.scroll;
+}
+function dismissPage() {
+  if(state.dead || page==='arrival') return;
+  if(page==='review') return display(reviewPlan.from);
+  if(page==='recreate') return display('character');
+  returnToParent();
+}
 
 function display(name,message='',review=null) {
   reviewPlan=review;
@@ -71,7 +95,7 @@ function display(name,message='',review=null) {
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   page=name; controls.clear();
-  if(!page) backPage='';
+  if(!page || page==='arrival' || page==='dead') parents.length=0;
   allocation=page==='attributes'?state.hero.attributes:null;
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
@@ -96,8 +120,11 @@ function toggleMenu(name) {
     ui.note('請先完成指引 · '+guide.text);
     return;
   }
-  if((page==='recreate' || page==='attributes') && name==='pause') {const target=page==='attributes'&&backPage?backPage:'character';backPage='';return display(target);}
-  if(!state.dead && !state.travel && page!=='arrival') {backPage='';display(page===name || (name==='pause' && page)?'':name);}
+  if(name==='pause' && page) return dismissPage();
+  if(!state.dead && !state.travel && page!=='arrival') {
+    parents.length=0;
+    display(page===name?'':name);
+  }
 }
 // 單選僅更新確認按鈕。就職前不寫入角色、技能或存檔。
 modal.addEventListener('change',event=>{
@@ -110,9 +137,8 @@ modal.addEventListener('change',event=>{
 });
 el('confirm').onclick=()=>{
   if(page==='attributes') {
-    const destination=backPage||'character';backPage='';
-    if(commitAttributes(state,allocation,save.write)) return display(destination,'已分配屬性點數');
-    return display(destination,'配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
+    if(commitAttributes(state,allocation,save.write)) return returnToParent('已分配屬性點數');
+    return returnToParent('配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
   }
   if(page==='recreate') return display('character');
   if(page==='arrival') {
@@ -148,7 +174,8 @@ modal.addEventListener('click',event=>{
   }
   if(cmd==='lesson-continue') {
     const next=nextLesson(state);
-    backPage=next?'help':'';
+    parents.length=0;
+    if(next) parents.push({page:'help',scroll:0});
     display(next?.id??'help');
     return;
   }
@@ -208,6 +235,7 @@ modal.addEventListener('click',event=>{
     if(result) sound.play('bank');
     const last=state.hero.talent.log[0]||'';
     const note=state.hero.talent.seq>prior && last.startsWith('發現融合')?' · 有新融合可查看':'';
+    if(from==='fusion' && parents.at(-1)?.page==='talents') parents.pop();
     return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
   }
   if(cmd.startsWith('tab-')) return openSubpage(cmd.slice(4));
@@ -225,14 +253,12 @@ modal.addEventListener('click',event=>{
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 el('secondary').onclick=()=>{
-  if(backPage && !['arrival','dead','review','recreate'].includes(page)) {
-    const destination=backPage;backPage='';return display(destination);
-  }
-  display(page==='attributes'?'character':page==='pause'?'inventory':'pause');
+  if(parents.length || page==='attributes') return returnToParent();
+  openSubpage(page==='pause'?'inventory':'pause');
 };
 modal.oncancel=e=>{
   e.preventDefault();
-  if(!state.dead && page!=='arrival') {const target=page==='attributes'&&backPage?backPage:page==='recreate'||page==='attributes'?'character':'';backPage='';display(target);}
+  dismissPage();
 };
 el('hint').onclick=()=>{
   const action=el('hint').dataset.action;
