@@ -1,9 +1,10 @@
+import { missionGuide } from './mission-guide.js';
 import { jobIcons } from '../assets/job-icons.js';
 import { attributeEditor } from './attribute-ui.js';
 import { talentCards } from './talent-ui.js';
 import { artKeys, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
-import { JOBS, BRANCHES, ART, known, equippedArt, remaining, recharge, missionReady } from './careers.js';
+import { JOBS, BRANCHES, ART, known, equippedArt, remaining, recharge } from './careers.js';
 import { inside } from './physics.js';
 import { missionReward } from './routes.js';
 
@@ -44,17 +45,19 @@ export function arrivalPage(s) {
   if(stage==='job') return banner+
     '<p class="jobIntro">選擇一個職業。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
     jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
+  const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
+    (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+
     '<p>K 放天賦主動技能，L 放職業主動技能。沒有主動技能就留空。就職後可自由配置五格。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
 }
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];
-  const first=!a.earned.includes(a.branch),ready=missionReady(s);
-  const label=m.claimed?'本層已領取':!ready?'進行中':!inside(p)?'回電梯領取':first?'抽取成長天賦':'領取經驗';
-  return identity(p)+'<h2>玩法分支　·　'+(inside(p)?'可更換':'回電梯可更換')+'</h2>'+choices(s,false)+
-    '<div class="entry"><div><b>'+b.goal+'　'+m.counts[a.branch]+' / '+b.quota+'</b><span>本層獎勵　'+missionReward(p)+
-    (first?'、成長天賦 × 1':'')+'</span></div><button class="do" data-act="reward"'+
-    (ready && inside(p)?'':' disabled')+'>'+label+'</button></div>'+
+  const first=!a.earned.includes(a.branch),task=missionGuide(s);
+  const label=!task?'本層已領取':task.phase==='active'?'進行中':task.phase!=='claim'?task.label:first?'抽取成長天賦':'領取經驗';
+  return '<div class="entry missionCard"><div><b>'+b.name+' · '+b.goal+'　'+m.counts[a.branch]+' / '+b.quota+'</b>'+
+    (task?'<span>'+task.hint+'</span><em>本層獎勵　'+missionReward(p)+(first?'、成長天賦 × 1':'')+'</em>':'<span>下一層會有新任務。</span>')+
+    '</div><button class="do" data-act="reward"'+(task?.phase==='claim'?'':' disabled')+'>'+label+'</button></div>'+
+    identity(p)+'<h2>玩法分支　·　'+(inside(p)?'可更換':'回電梯可更換')+'</h2>'+choices(s,false)+
     '<p>只累計目前分支的目標。每層可領一次，首次完成各分支可額外抽天賦。換樓前記得領取。</p>'+
     '<h2>天賦抽獎結果　·　'+p.traits.length+' 項</h2>'+talentCards(p);
 }

@@ -1,5 +1,6 @@
 import test from 'node:test';
-import { arrivalPage } from '../src/role-ui.js';
+import { missionGuide } from '../src/mission-guide.js';
+import { arrivalPage, routesPage } from '../src/role-ui.js';
 import { jobScreen } from './role-fixture.js';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
@@ -186,4 +187,53 @@ test('未指定、越界、舊抽獎指令與不完整的職業編號均不會�
     assert.equal(newArrival(s,cmd),false);
     assert.deepEqual(s,before);
   }
+});
+
+test('任務指引跟著選定分支和存檔更新，首趟、選職業、運行及死亡時不顯示',()=>{
+  const s=start(rng);
+  assert.equal(missionGuide(s),null);
+  jobScreen(s);assert.equal(missionGuide(s),null);
+  assert.ok(newArrival(s,'job-1'));
+  assert.ok(newArrival(s,'route-1'));
+  assert.match(arrivalPage(s),/本層任務 · 進入 2 個不同的室內區域/);
+  assert.equal(missionGuide(s),null);
+  assert.ok(newArrival(s,'start'));
+  assert.match(missionGuide(s).hint,/開啟電梯門/);
+  s.floor.mission.counts[1]=1;
+  assert.equal(missionGuide(record(s)).label,'探勘任務 1/2');
+  assert.ok(routeAction(s,'route-0'));assert.equal(missionGuide(s).label,'狩獵任務 0/3');
+  assert.ok(routeAction(s,'route-2'));assert.equal(missionGuide(s).label,'營造任務 0/2');
+  assert.ok(routeAction(s,'route-1'));assert.equal(missionGuide(s).label,'探勘任務 1/2');
+  assert.equal(missionGuide({...s,travel:1}),null);
+  assert.equal(missionGuide({...s,dead:'陣亡'}),null);
+});
+
+test('任務達標先離開支線再回電梯，查看不會自動領獎，領取後同層不再顯示',()=>{
+  const s=create(0,1);
+  s.floor.room=0;s.hero.x=s.floor.rooms[0].center;s.floor.mission.counts[1]=2;
+  assert.equal(missionGuide(s).label,'返回主街');
+  s.floor.room=-1;s.hero.x=360;
+  assert.equal(missionGuide(s).label,'回電梯領獎');
+  assert.match(routesPage(s),/data-act="reward" disabled/);
+  assert.equal(routeAction(s,'reward',rng),'');
+  s.hero.x=140;
+  const before=structuredClone(s);
+  assert.equal(missionGuide(s).phase,'claim');
+  assert.match(routesPage(s),/data-act="reward">抽取成長天賦/);
+  assert.deepEqual(s,before);
+  assert.ok(routeAction(s,'reward',rng));
+  assert.equal(missionGuide(record(s)),null);
+  assert.ok(routeAction(s,'route-0'));assert.equal(missionGuide(s),null);
+  assert.equal(routeAction(s,'reward',rng),'');
+});
+
+test('崩塌時優先顯示撤離資訊，已在電梯內仍可領取完成的任務',()=>{
+  const s=create(1,0);
+  s.floor.started=true;s.floor.elapsed=s.floor.limit-1;
+  s.floor.mission.counts[0]=3;
+  s.floor.room=0;s.hero.x=s.floor.rooms[0].center;
+  assert.equal(missionGuide(s).phase,'evacuate');
+  assert.match(missionGuide(s).hint,/出口已崩塌/);
+  s.floor.room=-1;s.hero.x=140;
+  assert.equal(missionGuide(s).phase,'claim');
 });

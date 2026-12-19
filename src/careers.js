@@ -21,9 +21,9 @@ export const ART={
   pull:{name:'磁引',desc:'收取周圍未被牆壁阻隔的物資',seconds:6,color:'#ffce67'},
 };
 export const BRANCHES=[
-  {name:'狩獵',goal:'擊倒 3 隻怪物',perk:'對巨獸與守衛的每次攻擊 +2',quota:3},
-  {name:'探勘',goal:'進入 2 個不同的室內區域',perk:'擴大撿拾範圍，移動速度 +20',quota:2},
-  {name:'營造',goal:'拆除 2 道路障',perk:'拆路障傷害 +1，搬運不再減速',quota:2},
+  {name:'狩獵',goal:'擊倒 3 隻怪物',hint:'靠近怪物，按住攻擊或使用傷害技能。',perk:'對巨獸與守衛的每次攻擊 +2',quota:3},
+  {name:'探勘',goal:'進入 2 個不同的室內區域',hint:'到發光的入口點互動，回主街後再找另一個入口。',perk:'擴大撿拾範圍，移動速度 +20',quota:2},
+  {name:'營造',goal:'拆除 2 道路障',hint:'走到路障旁，面向路障按住攻擊，直到路障碎裂。',perk:'拆路障傷害 +1，搬運不再減速',quota:2},
 ];
 export function career(stage='job') {
   return {stage,job:null,branch:null,slots:[],learned:[],timers:{},ward:0,sprint:0,

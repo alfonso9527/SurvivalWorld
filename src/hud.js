@@ -1,3 +1,4 @@
+import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
 import { departureReason, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
@@ -63,7 +64,7 @@ function goal(s,touch) {
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
   if(f.gifts.trial==='active') return (p.x>900?'←':'→')+' 地下診所 · 約 69 m 進入試煉';
-  if(missionReady(s)) return inside(p)?'分支達成 · 點頭像進入分支領獎':'目標已達成 · 回電梯領取分支獎勵';
+  if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
   if(f.enemies.some(inside)) return '有怪物闖入電梯！';
@@ -113,6 +114,12 @@ export function hud() {
     put('life',p.hp+' / '+p.max);
     el('health').style.width=100*p.hp/p.max+'%';
     put('food',p.food);put('gear',p.gear);
+    const task=missionGuide(s),button=el('missionButton');
+    if(button.hidden===!!task) button.hidden=!task;
+    if(task) {
+      put('missionLabel',task.label);
+      if(button.dataset.phase!==task.phase) button.dataset.phase=task.phase;
+    }
     const profile=worldById(f.world.id);
     put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
     put('region',f.world.region+' 區');

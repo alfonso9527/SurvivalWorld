@@ -686,3 +686,27 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
   #hint.departure:enabled{min-height:44px;background:#ffce70;color:#292231;text-shadow:none}
   #pad button[data-key=next]:enabled{font-size:max(14px,1.05rem)}
 }
+
+/* 任務入口靠右貼齊選單，保留中央計時器和角色頭頂的操作空間。 */
+#missionButton{
+  position:absolute;right:0;top:3.55rem;min-height:2.35rem;
+  display:flex;align-items:center;justify-content:center;gap:.42em;
+  padding:.38em .72em;border-radius:.5em;border:1px solid #577693;
+  color:#eef6ff;background:#0b1d30f5;box-shadow:0 2px 0 #0409148f;
+  font-size:max(12px,.94rem);white-space:nowrap;font-variant-numeric:tabular-nums
+}
+#missionButton svg{width:1.23em;height:1.23em;fill:none;stroke:var(--mint);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#missionButton::after{content:"";width:.36em;height:.36em;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
+#missionButton[data-phase=evacuate]{border-color:#ff8b73;color:#ffb3a3;background:#341f2a}
+#missionButton[data-phase=return]{border-color:var(--gold);color:var(--gold)}
+#missionButton[data-phase=claim]{background:#ffda88;color:#33210b;border-color:#fff1c5;box-shadow:0 0 .8em #ffcb5847}
+#missionButton:not([data-phase=active]) svg{stroke:currentColor}
+#missionButton:hover{filter:brightness(1.15)}
+.missionCard{padding:.72em .82em;border:1px solid #437870;background:#132e37;border-radius:.5em}
+.missionCard .do:enabled{background:var(--gold);color:#322211;border-color:#ffe6a5}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+  #missionButton{min-height:40px}
+}
+@media(max-aspect-ratio:1/1){
+  #missionButton{min-height:3.8rem;padding-inline:.52em;top:3.5rem}
+}
