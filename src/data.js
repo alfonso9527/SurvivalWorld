@@ -4,7 +4,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.13.3';
+export const VERSION = '0.13.4';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;

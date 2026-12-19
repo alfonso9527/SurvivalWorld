@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-19 | v0.13.4 | 接續 [c5aeec7](https://github.com/alfonso9527/SurvivalWorld/commit/c5aeec7f73c4679dc95a2e46995cc27b3050a80d)。重畫雙犬與其他九階的姿勢、護甲和特效。更新試演台，單檔版內嵌五張圖集。 | 223 項測試、語法、重複建置、512 份舊檔、WebKit 30 組交戰及三種尺寸試演通過。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.13.3 | 接續 [8cfcf7b](https://github.com/alfonso9527/SurvivalWorld/commit/8cfcf7bb47d2c6850cff5c9aae4a1e1f2547fde1)。鶴至應龍各有專屬普攻與自動技演出，技能頁可慢速試演全部十階。戰鬥數值與存檔不變。 | 220 項測試、語法、重複建置、512 份舊檔、WebKit 27 組交戰及三種尺寸試演通過。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.13.2 | 接續 [108f18d](https://github.com/alfonso9527/SurvivalWorld/commit/108f18dfdd305f16c0dfb03a6f5bdc55bfe16c74)。召喚師普攻改用契書與法印，重繪黑白雙犬，分開普通撲咬、夜襲爪痕與霜牙冰晶。保留戰鬥數值與存檔格式。 | 218 項測試、語法、重複建置、512 份舊檔與 WebKit 三種尺寸通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.13.1 | 接續 [e7ca2eb](https://github.com/alfonso9527/SurvivalWorld/commit/e7ca2eb821ee70086bfe931312d7240118cab5ee)。移除九個共用分頁，分開背包與永久倉庫、調整工坊和天賦入口、逐層返回並修正窄螢幕換樓鍵遮擋。 | 215 項測試、語法、重複建置、512 份舊檔及 WebKit 十三個情境通過。部署見[發布紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

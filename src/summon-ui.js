@@ -29,7 +29,7 @@ export function packPanel(p) {
     '<div class="demoPick"><button type="button" aria-label="上一階">◀</button><select aria-label="選擇試演階級">'+
     summonRoster.map((r,i)=>'<option value="'+i+'"'+(i===tier?' selected':'')+'>'+i+' 階　'+r.name+(i===tier?'（當階）':'')+'</option>').join('')+
     '</select><button type="button" aria-label="下一階">▶</button></div>'+
-    '<div class="demoStage"><canvas width="256" height="112" aria-label="召喚物普攻與自動技慢速試演"></canvas>'+
+    '<div class="demoStage"><canvas width="840" height="402" aria-label="召喚物普攻與自動技慢速試演"></canvas>'+
     '<div aria-live="polite"></div></div><small>僅供試演，實戰只能召喚當階夥伴。數值與升階條件暫定。</small></details>';
 }
 

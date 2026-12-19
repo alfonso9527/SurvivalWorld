@@ -14,7 +14,9 @@ function visit(path) {
     visit(resolve(dirname(path),url));
     return '';
   }).replace(/^export (?=function |const )/gm,'');
-  modules.push(source);
+  // 單檔版在離線時也能載入透明圖集。
+  modules.push(source.replace(/'(assets\/spirits\/[a-z]+\.webp)\?v=\d+'/g,(_,file)=>
+    "'data:image/webp;base64,"+readFileSync(file).toString('base64')+"'"));
 }
 visit(resolve('src/main.js'));
 const script='(()=>{\n"use strict";\n'+modules.join('\n')+'\n})();';

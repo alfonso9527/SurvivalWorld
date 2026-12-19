@@ -1,3 +1,4 @@
+import { drawSpiritFrame, spiritImpact, spiritTexture } from './spirit-atlas.js';
 import { spiritHealth, spiritTiming } from '../src/summons.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
 
@@ -103,13 +104,14 @@ function fangEffect(c,white,phase,special) {
   const open=Math.abs(phase-.32),r=special?25:12;
   c.globalAlpha*=Math.min(1,(1-phase)*1.7);
   glow(c,0,0,r*1.45,v.aura+'bc');
+  const rendered=spiritImpact(c,special?(white?'frost':'night'):'spark',phase);
   if(!special) {
     for(const sign of [-1,1]) {
       const y=sign*(3+open*15);
       poly(c,[[-11,y],[4,0],[10,y*.7],[3,sign*4]],v.aura);
       line(c,-6,y,4,0,v.light,2);
     }
-  } else if(!white) {
+  } else if(!rendered && !white) {
     // 夜襲的三道月牙自左下向右上掃過，爪尖先亮，尾端逐漸收細。
     for(let i=-1;i<=1;i++) {
       c.save();c.translate(i*6-4+phase*9,i*4-7);c.rotate(phase*.52);
@@ -118,7 +120,7 @@ function fangEffect(c,white,phase,special) {
       poly(c,[[-20,13],[-1,1],[12,-14],[3,0]],v.light);
       c.restore();
     }
-  } else {
+  } else if(!rendered) {
     // 霜牙上下咬合後碎成冰屑。
     for(const sign of [-1,1]) for(let i=-1;i<=1;i++) {
       const x=i*11,y=sign*(14+open*18-Math.abs(i)*3),tip=sign*(open*22-3+Math.abs(i)*4);
@@ -133,14 +135,14 @@ function fangEffect(c,white,phase,special) {
   }
 }
 
-export function drawHound(c,p,u,i,s,t,hit) {
+export function drawHound(c,p,u,i,s,t,hit,demo) {
   const white=i===1,v=white?frostCoat:nightCoat;
   // 同階舊檔沒有瞬時事件時，由既有計時還原剩餘動作。
   const attacking=u.flash>0,special=attacking && (hit?.special??(u.skill>=spiritTiming.cooldown-spiritTiming.skill));
   const phase=attacking?Math.max(0,1-u.flash/(special?spiritTiming.skill:spiritTiming.basic)):1;
   const reach=attacking?Math.sin(phase*Math.PI)**.65:0;
-  const direction=attacking?(hit?.dir??(Math.sign(u.aim-u.dx)||p.dir)):p.dir;
-  const running=Math.abs(p.vx)>12 || (!u.attack && Math.abs(u.dx-(white?-32:32)*p.dir)>4);
+  const direction=demo?(white?-1:1):attacking?(hit?.dir??(Math.sign(u.aim-u.dx)||p.dir)):p.dir;
+  const running=!demo && (Math.abs(p.vx)>12 || (!u.attack && Math.abs(u.dx-(white?-32:32)*p.dir)>4));
   // 近身集火時讓黑犬躍過白犬，兩招各占命中點的一側。
   const other=p.pack.units[1-i];
   const close=other.hp>0?Math.max(0,1-Math.max(0,Math.abs(other.dx-u.dx)-16)/26):0;
@@ -151,16 +153,23 @@ export function drawHound(c,p,u,i,s,t,hit) {
   const side=Math.sign(targetX-p.x)||direction;
   const offset=u.dx-(white?4:15)*close*direction;
   const flankX=side*(white?Math.max(43,Math.abs(targetX-p.x)+25):-46);
-  const x=Math.round(p.x+offset*(1-flank)+flankX*flank);
-  const y=Math.round(p.y)-(white?0:Math.round(3+7*close));
-  const facing=flank>0?Math.sign(targetX-x)||direction:direction;
-  const leap=reach*((special?(white?4:12):3)+(white?0:close*14));
-  const lunge=attacking?Math.max(2,Math.min(10,(targetX-x)*facing-22))*reach:0;
+  const spread=demo?0:Math.max(0,1-Math.abs(Math.abs(u.dx)-32)/20)*13;
+  let x=p.x+(demo?u.dx:offset*(1-flank)+flankX*flank+Math.sign(u.dx)*spread*(1-flank));
+  // 白犬繞到敵人背面。門牆後沒有空間時，退回同側上下交錯撲擊。
+  const flankTarget=targetX+side*46;
+  const surround=white && hit && (u.flash || u.aim) && u.attack && other.hp && Math.abs(u.aim-other.aim)<26 &&
+    flankTarget>=hit.left && flankTarget<=hit.right;
+  if(surround) x+=Math.min(1,u.attack/.2,(spiritTiming.interval-u.attack)/.1)*(flankTarget-x);
+  x=Math.round(x);
+  const y=Math.round(p.y)-(white||demo?0:Math.round(2+7*close));
+  const facing=surround || flank>0?Math.sign(targetX-x)||direction:direction;
+  const leap=reach*((special?(white?3:9):3)+(white?0:close*10));
+  const lunge=!demo && attacking?Math.max(2,Math.min(10,(targetX-x)*facing-22))*reach:0;
   const rise=attacking?Math.round((targetY-y+18)*reach-leap):0;
   c.save();c.translate(x,y);
   glow(c,0,-2,20,'#070e2fb0',.24);
   c.scale(facing,1);
-  if(special) {
+  if(special && !demo && !spiritTexture(white?'frost':'night')?.naturalWidth) {
     for(let j=1;j<=3;j++) {
       const high=rise-7-j*5;
       poly(c,[[-9,high-3],[-24-reach*12,high-1],[-33-reach*12-j*3,high+3],[-10,high]],v.aura+'aa');
@@ -168,18 +177,21 @@ export function drawHound(c,p,u,i,s,t,hit) {
   }
   c.translate(Math.round(lunge),rise);
   glow(c,0,-13,28,p.pack.rally?'#ff84d5b0':v.aura+'4d');
-  houndBody(c,white,t+i,reach,attacking?Math.max(0,1-phase*1.8):0,running);
+  if(!drawSpiritFrame(c,white?'frost':'night',t+i,phase,running,v.aura)) {
+    houndBody(c,white,t+i,reach,attacking?Math.max(0,1-phase*1.8):0,running);
+  }
   c.restore();
   if(attacking) {
     c.save();c.translate(targetX,targetY);c.scale(facing,1);
     if(paired) {
-      c.translate(white?6:-3,white?6:-10);
+      c.translate((white?10:-8)*facing*side,white?4:-9);
       c.scale(.8,.8);
     }
     fangEffect(c,white,phase,special);c.restore();
   }
-  const barX=x+(white?9+close*8:-6)*direction;
-  const barY=Math.min(y-(white?41:48+Math.round(close*15)),Math.round(y+rise-43));
+  if(demo) return;
+  const barX=x+(surround?0:white?9+close*8:-6)*direction;
+  const barY=Math.min(y-(white?57:58+Math.round(close*15)),Math.round(y+rise-57));
   rect(c,barX-13,barY,26,4,houndInk);
   rect(c,barX-12,barY+1,24*u.hp/spiritHealth(p.pack.tier),2,p.pack.focus?'#ffc277':v.aura);
   if(special) {

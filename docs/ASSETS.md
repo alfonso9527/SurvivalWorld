@@ -1,5 +1,21 @@
 # 美術資源與串接規範
 
+## v0.13.4 召喚物透明圖集
+
+本版使用 OpenAI 圖像生成工具為 SurvivalWorld 製作的原創試玩素材，未引用第三方遊戲圖檔。完整 PNG 原圖另存於交付包 `SurvivalWorld-v0.13.4-art.zip`，不覆蓋舊版美術。遊戲用 WebP 的寬高各為原圖一半。
+
+| 檔案 | 原圖尺寸 | 內容 |
+|---|---|---|
+| [hounds.webp](../assets/spirits/hounds.webp) | 1536×1024 | 黑犬、白犬 |
+| [sky.webp](../assets/spirits/sky.webp) | 1254×1254 | 鶴、鳳凰、應龍 |
+| [wild.webp](../assets/spirits/wild.webp) | 1254×1254 | 七彩馬、窮奇、玉兔 |
+| [earth.webp](../assets/spirits/earth.webp) | 1254×1254 | 蟒、夔牛、土螻 |
+| [magic.webp](../assets/spirits/magic.webp) | 1086×1448 | 十一招自動技與普攻星芒 |
+
+- [圖集繪製](../assets/spirit-atlas.js)逐隻記錄三格姿勢的原圖邊界。原圖向右，朝左時鏡像。地面以足底為錨，飛行以軀幹中心換翼。冰牙分上下兩層，落雷和岩柱以地面為錨。各格只讀取姿勢與出手時間。
+- 每張圖集按需載入一次。原繪製流程保留作為備援。更新圖檔時一併調整網址版本，執行建置同步入口快取與離線內嵌資源。
+- [星夜試演台](../assets/spirit-demo.js)使用 280×134 邏輯座標，以三倍解析度繪製。
+
 ## v0.13.3 九階召喚物
 
 - [造型](../assets/spirit-forms.js)以腳底或飛行基線為原點。鶴和鳳凰有各自的翅尖、尾羽與冠羽，蟒和應龍以分節軀幹帶動頭頸，七彩馬揚蹄、窮奇振翼、玉兔躍起、夔牛踏地、土螻俯角。

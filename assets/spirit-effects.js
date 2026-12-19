@@ -1,3 +1,4 @@
+import { spiritImpact } from './spirit-atlas.js';
 import { rect, line, poly, glow } from './paint.js';
 import { maneColors } from './spirit-forms.js';
 
@@ -158,9 +159,17 @@ export function spiritAttackEffect(c,s,x,y,sourceX,sourceY,dir,phase,special) {
   c.globalAlpha*=Math.min(1,(1-phase)*2.8);
   glow(c,0,0,special?33:16,col+'ca');
   if(ranged) spiritMissile(c,shape,phase,special,(sourceX-x)*dir,sourceY-y,col);
-  if(special) spiritSpecial(c,shape,phase,col);
+  if(special) {
+    if(!spiritImpact(c,shape,phase)) spiritSpecial(c,shape,phase,col);
+    else if(shape==='dragon' && phase>.16) {
+      c.save();c.globalAlpha*=.58;
+      arcThunder(c,1,-92,-2,41,col,phase);
+      c.restore();
+    }
+  }
   else if(!ranged) beastImpact(c,shape,phase,col);
-  shardStar(c,0,0,(special?12:8)*(1-phase*.55),flashWhite);
+  if(!special) spiritImpact(c,'spark',phase);
+  shardStar(c,0,0,(special?8:6)*(1-phase*.55),flashWhite);
   for(let j=0;j<(special?9:4);j++) {
     const a=j*2.4,r=(special?15:6)+phase*(12+j%3*6);
     shardStar(c,Math.cos(a)*r,Math.sin(a)*r*.8,2+j%3,j%2?col:flashWhite);
