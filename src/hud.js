@@ -1,3 +1,4 @@
+import { crownCue } from './crown.js';
 import { manaLine } from './contract-ui.js';
 import { artTitle } from './careers.js';
 import { summonRoster } from './summon-data.js';
@@ -64,6 +65,14 @@ function goal(s,touch) {
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
   const boss=f.enemies.find(m=>m.kind==='king');
+  if(f.arena && !f.started) return '怪物練習場 · 開門迎戰';
+  if(f.arena && !f.enemies.length) return '挑戰成功！可重試或換一隻對手';
+  if(f.arena && !boss) return '擊倒對手 · 可隨時重試';
+  if(boss?.duel) {
+    const move=crownCue(boss);
+    return '晶冠王 · 第'+boss.phase+'階段　'+Math.ceil(boss.hp)+' / '+boss.max+'　'+
+      (boss.wind?move.name+'！'+move.hint:boss.rest?'趁隙反擊':'觀察起手');
+  }
   if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+Math.ceil(boss.hp)+' / '+Math.ceil(boss.max)+'　·　擊倒後可開啟寶庫';
   if(f.room<0 && f.zones.length && !boss && !f.sites.at(-1).done && p.x>f.end-650) return '守衛已倒下　·　往右開啟寶庫';
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';

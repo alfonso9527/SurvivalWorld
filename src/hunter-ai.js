@@ -19,19 +19,22 @@ export function huntSpecial(s,m,type,dt,walls,hit) {
     return;
   }
   if(m.wind>0) {
-    if(m.kind==='toad' && blocked(m.aimX)) {
+    if(type.radius && blocked(m.aimX)) {
       m.wind=0;
       m.rest=type.rest;
     } else {
+      // 俯衝與鑽地沿著鎖定點移動，途中仍可被擊退或冰凍，硬牆照常阻擋。
+      if(type.travel && m.wind<=type.travel) {
+        m.vx=(m.aimX-m.x)/Math.max(dt,m.wind);
+      }
       m.wind=Math.max(0,m.wind-dt);
     }
     if(!m.wind && !m.rest) {
       if(m.kind==='boar') m.dash=type.dash;
       else {
         m.rest=type.rest;
-        const acid=m.kind==='toad';
         m.burst=.24;
-        const aligned=acid?Math.abs(p.x-m.aimX)<=type.radius:dx*m.dir>=0 && dx*m.dir<=type.reach;
+        const aligned=type.radius?Math.abs(p.x-m.aimX)<=type.radius:dx*m.dir>=0 && dx*m.dir<=type.reach;
         if(aligned && low && !blocked(p.x)) hit(type.damage);
       }
     }

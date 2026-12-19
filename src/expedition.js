@@ -1,3 +1,4 @@
+import { asHunter } from './enemy-types.js';
 import { regroupPack } from './contract.js';
 import { collapseDuration, worldFrontier, passageSeconds, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
@@ -119,7 +120,7 @@ export function expeditionTick(s,dt,emit,random=Math.random) {
       const m=monster(x+dx);
       if(obstacles(s).some(b=>near(m,b,b.w/2+10))) m.x-=58;
       m.alert=true;
-      a.enemies.push(m);
+      a.enemies.push(dx?asHunter(m,'bat'):{...m,kind:'lynx'});
     }
   }
   if(id===2) f.float=22;

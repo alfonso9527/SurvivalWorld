@@ -1,4 +1,5 @@
 import { hunterType } from './enemy-types.js';
+import { drawAbyss } from '../assets/abyss.js';
 import { drawHunter } from '../assets/hunters.js';
 import { drawContractField, drawSeal } from '../assets/contract-effects.js';
 import { drawSpirits } from '../assets/spirits.js';
@@ -16,7 +17,7 @@ import { furniture, bound } from './physics.js';
 import { makeMotion } from './motion.js';
 import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
-import { hero, foe } from '../assets/actors.js';
+import { hero } from '../assets/actors.js';
 import { gate, platform, wall, prop, prize } from '../assets/props.js';
 import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
@@ -116,11 +117,11 @@ export function makeView(canvas) {
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
-    for(const m of a.enemies) if(visible(m) || (m.kind==='toad' && (m.wind || m.burst))) {
+    for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
       shadow(m.x,m.big?33:21);
       const type=hunterType(m);
-      if(type) drawHunter(c,m,type,t);
-      else foe(c,m,t);
+      if(type && !type.travel) drawHunter(c,m,type,t);
+      else drawAbyss(c,m,t);
       drawSeal(c,m,p);
       if(m.practice) {
         rect(c,m.x-23,m.y-63,46,13,'#392818');

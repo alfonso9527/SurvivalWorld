@@ -12,7 +12,7 @@ const random=()=>.31;
 function advance(s,n=1,input={}) {
   for(let i=0;i<n;i++) step(s,i?{}:input,STEP,()=>{},random);
 }
-function fight(kind,x=450,dist={boar:110,toad:150,mantis:65}[kind]) {
+function fight(kind,x=450,dist={boar:110,toad:150,mantis:65,bat:112,mole:100}[kind]) {
   const s=hunterTrial(kind),m=s.floor.enemies[0],p=s.hero;
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   p.x=x;m.x=x+dist;
@@ -37,8 +37,8 @@ test('首趟不出怪，三種世界各區保留入口、總數與守衛，街�
       assert.equal(all(f).length,39);
       assert.equal(hunterType(f.enemies[0]),null);
       assert.equal(f.enemies.at(-1).kind,'king');
-      assert.equal(f.enemies.filter(hunterType).length,6);
-      assert.equal(f.rooms.flatMap(r=>r.enemies).filter(hunterType).length,4);
+      assert.equal(f.enemies.filter(hunterType).length,10);
+      assert.equal(f.rooms.flatMap(r=>r.enemies).filter(hunterType).length,8);
       assert.deepEqual(new Set(all(f).filter(hunterType).map(m=>m.kind)),new Set(Object.keys(hunters)));
       first.add(f.enemies[1].kind);
     }

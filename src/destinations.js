@@ -2,7 +2,7 @@
 export const worldProfiles=[
   {id:'market',theme:0,name:'廢棄超市',rule:'追獵',tip:'首次開門後起算最低停留，怪物會跟進電梯。',
     regions:['入口大廳','生鮮專區','卸貨後巷'],limit:300,outer:100,inner:45},
-  {id:'warehouse',theme:1,name:'冷鏈倉庫',rule:'破門',tip:'紅晶巨獸能撞壞關閉的門。擊退牠，再修門。',
+  {id:'warehouse',theme:1,name:'冷鏈倉庫',rule:'破門',tip:'紅晶巨猿能撞壞關閉的門。擊退牠，再修門。',
     regions:['集貨站台','低溫貨架','冷凍庫房'],limit:360,outer:120,inner:60},
   {id:'twilight',theme:2,name:'暮光賣場',rule:'低重力',tip:'跳躍高度提升，巨獸仍可破門。',
     regions:['霓虹廣場','空中走廊','星光天台'],limit:null,outer:0,inner:0},

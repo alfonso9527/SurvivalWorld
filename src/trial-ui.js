@@ -1,4 +1,4 @@
-import { hunters } from './enemy-types.js';
+import { bestiary } from './enemy-types.js';
 import { lastTrialTier, trialSkills } from './contract-trial.js';
 import { summonRoster } from './summon-data.js';
 import { primarySlot } from './skill-bar.js';
@@ -75,13 +75,18 @@ export function setupHunterBar(current,restart) {
   bar.className='hunterBar';
   bar.setAttribute('aria-label','怪物練習場');
   bar.innerHTML='<strong>練習場<small>不存檔</small></strong>'+
-    Object.entries(hunters).map(([k,type])=>'<button data-foe="'+k+'" style="--accent:'+type.color+'">'+type.name+'</button>').join('')+
+    '<button data-prev aria-label="上一隻怪物">◀</button><select aria-label="練習對手"></select>'+
+    '<button data-next aria-label="下一隻怪物">▶</button><button data-boss>首領</button>'+
     '<button data-retry>重試</button><span></span>';
-  const buttons=bar.querySelectorAll('[data-foe]');
+  const select=bar.querySelector('select'),boss=bar.querySelector('[data-boss]');
+  const keys=Object.keys(bestiary);
+  for(const key of keys) select.add(new Option(bestiary[key].name,key));
   function sync() {
-    const type=hunters[current];
+    const type=bestiary[current];
     document.title=type.name+' · '+title;
-    for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.foe===current));
+    select.value=current;
+    select.style.color=type.color;
+    boss.setAttribute('aria-pressed',String(current==='king'));
     bar.querySelector('span').textContent='開門迎戰 · '+type.tip;
   }
   function choose(key) {
@@ -92,7 +97,10 @@ export function setupHunterBar(current,restart) {
     if(url.protocol==='https:'||url.protocol==='http:') history.replaceState(null,'',url);
     document.getElementById('screen').focus({preventScroll:true});
   }
-  for(const button of buttons) button.onclick=()=>choose(button.dataset.foe);
+  select.onchange=()=>choose(select.value);
+  bar.querySelector('[data-prev]').onclick=()=>choose(keys[(select.selectedIndex+keys.length-1)%keys.length]);
+  bar.querySelector('[data-next]').onclick=()=>choose(keys[(select.selectedIndex+1)%keys.length]);
+  boss.onclick=()=>choose('king');
   const retry=()=>choose(current);
   bar.querySelector('[data-retry]').onclick=retry;
   bar.addEventListener('keydown',e=>e.stopPropagation());

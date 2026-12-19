@@ -1,3 +1,4 @@
+import { crownAction } from './crown.js';
 import { hunterType } from './enemy-types.js';
 import { huntSpecial } from './hunter-ai.js';
 import { SUMMONER } from './summon-data.js';
@@ -250,15 +251,17 @@ function strike(s,emit,art,random,ctx) {
     if(spirit) {
       shot.x=m.x;shot.y=m.y-19;shot.impact=true;
       boltHit(ctx,m,dealt,shot);
-      m.wind=m.target==='shock'?m.wind:0;m.rest=.16;m.knock=m.big?53*p.dir:130*p.dir;
+      if(!m.duel) {m.wind=m.target==='shock'?m.wind:0;m.rest=.16;m.knock=m.big?53*p.dir:130*p.dir;}
       continue;
     }
     m.hp-=dealt;
     if(art==='frost') m.ice=2;
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
     m.hurt=.16;
-    if(m.target!=='shock' || !m.wind) m.wind=0;
-    m.rest=.16;
+    if(!m.duel) {
+      if(m.target!=='shock' || !m.wind) m.wind=0;
+      m.rest=.16;
+    }
     m.alert=true;
     m.knock=(radial?(Math.sign(m.x-p.x)||p.dir):p.dir)*(spec?.push?(m.big?spec.push*.4:spec.push):m.big?53:130);
     if(shot) {shot.x=m.x;shot.y=m.y-19;shot.impact=true;}
@@ -297,6 +300,12 @@ function hunt(s,m,dt,walls,emit,random) {
   m.hurt=Math.max(0,m.hurt-dt);
   m.rest=Math.max(0,m.rest-dt);
   if((f.started && distance<(m.big?350:189)) || inside(m)) m.alert=true;
+  if(m.kind==='king' && m.duel) {
+    crownAction(m,p,dt,walls,(damage,wave)=>enemyHit(s,m,damage,emit,wave));
+    m.knock=0;
+    integrate(s,m,dt,walls);
+    return;
+  }
   const type=hunterType(m);
   if(type) {
     m.vx=0;
@@ -307,8 +316,8 @@ function hunt(s,m,dt,walls,emit,random) {
   const close=distance<reach && p.y>BASE-(m.big?48:36);
   const atGate=m.big && wall?.door && near(m,wall,28);
   m.vx=0;
+  if(m.burst) m.burst=Math.max(0,m.burst-dt);
   if(m.kind==='king') {
-    m.burst=Math.max(0,(m.burst||0)-dt);
     m.delay=Math.max(0,(m.delay||0)-dt);
     if(m.alert && !m.delay && !m.wind && !wall && distance<160) {
       m.wind=.92;
@@ -320,6 +329,8 @@ function hunt(s,m,dt,walls,emit,random) {
     m.wind=Math.max(0,m.wind-dt);
     if(!m.wind) {
       m.rest=m.big?.9:.72;
+      m.burst=.19;
+      if(m.kind==='king') m.shockFlash=false;
       if(m.target==='door' && atGate) {
         s.elevator.door=Math.max(0,s.elevator.door-(25-s.elevator.armor*ARMOR.reduction));
         emit('hurt','門板耐久 '+s.elevator.door+'%',GATE,BASE-44);
@@ -331,6 +342,7 @@ function hunt(s,m,dt,walls,emit,random) {
         }
       } else if(!wall) {
         const wave=m.target==='shock';
+        if(m.kind==='king') m.shockFlash=wave;
         if(wave) { m.burst=.22;emit('break','',m.x,BASE); }
         const hit=wave?distance<156 && p.y>BASE-25:m.target==='hero' && close;
         m.target='';
@@ -346,7 +358,7 @@ function hunt(s,m,dt,walls,emit,random) {
         m.target=atGate?'door':'hero';
       }
     } else if(distance>8 && m.rest<.48) {
-      m.vx=m.dir*(m.kind==='runner'?131:m.kind==='king'?80:m.big?58:86);
+      m.vx=m.dir*((m.kind==='runner'||m.kind==='lynx')?131:m.kind==='king'?80:m.big?58:86);
     }
   }
   m.vx+=m.knock;

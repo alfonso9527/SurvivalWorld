@@ -18,7 +18,7 @@ export function joinTrial(s) {
   if(!canJoin(s)) return '';
   const f=s.floor,r=f.rooms[0];
   for(const dx of [-125,125]) {
-    r.enemies.push({...monster(r.center+dx,dx>0),trial:true,kind:dx>0?'brute':'runner'});
+    r.enemies.push({...monster(r.center+dx,dx>0),trial:true,kind:dx>0?'ape':'lynx'});
   }
   f.gifts.trial='active';
   return talentNotice(s.hero,'進化試煉開始 · 前往約 69 m 的地下診所，擊倒兩名試煉守衛');

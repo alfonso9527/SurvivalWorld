@@ -13,7 +13,7 @@ export const DISTRICTS=[
 ];
 export const EVENTS=[
   {name:'補給空投',description:'在你附近投下藥草和零件'},
-  {name:'獸群追擊',description:'兩隻追獵者從附近出現'},
+  {name:'獸群追擊',description:'霜牙豹與緋翼蝠從附近出現'},
   {name:'靈潮',description:'短時間內跳得更高'},
   {name:'磁暴',description:'電梯門受到衝擊，至少保留 1 點耐久'},
 ];
@@ -49,9 +49,9 @@ export function trialFloor(f,rand,monster,base,entry) {
   f.recalled=false;
   f.loot.push(loot(312,'wood'),loot(598,'gear'),loot(642,'wood'),loot(760,'herb'),loot(972,'gem'));
   const mob=(x,kind)=>{
-    const m=monster(x,kind==='king'||kind==='brute');
+    const m=monster(x,kind==='king'||kind==='ape');
     if(kind==='king') m.max=m.hp=24;
-    if(kind==='runner') m.max=m.hp=4;
+    if(kind==='lynx') m.max=m.hp=4;
     m.kind=kind;
     return m;
   };
@@ -65,7 +65,7 @@ export function trialFloor(f,rand,monster,base,entry) {
     r.loot.push(loot(x+225+near,'herb',72),loot(x+380+near,'gem',133),
       loot(x+840-near,'gear',62),loot(x+990-near,'gem',126),loot(x+670,'wood'),loot(x+545,'food'));
     r.objects.push({x:x+495,type:i%2?'box':'shelf',id:f.n+'-室-'+i});
-    if(!f.tutorial) r.enemies.push(mob(x+230,'runner'),mob(x+920,i%2?'brute':'runner'));
+    if(!f.tutorial) r.enemies.push(mob(x+230,'lynx'),mob(x+920,i%2?'ape':'lynx'));
     r.sites.push({type:'exit',x:center},{type:'cache',x:x+1090},
       {type:i===0?'crew':i===1?'pet':'cache',x:x+100});
     f.sites.push({type:'enter',x:center,to:i});
@@ -97,8 +97,8 @@ export function trialFloor(f,rand,monster,base,entry) {
     f.objects.push({x:x+260,type:['shelf','box','fridge'][pick(3)],id:f.n+'-街-'+i});
     f.loot.push(loot(x+80,'gear'),loot(x+430,'herb'),loot(x+690,district.bonus),loot(x+982,'wood'));
     // 即使首趟不出怪，仍維持地圖生成使用的亂數順序。
-    const kind2=i===7?'king':pick(2)?'brute':'runner';
-    if(!f.tutorial) f.enemies.push(mob(x+270+jig,'runner'),mob(x+785,kind2));
+    const kind2=i===7?'king':pick(2)?'ape':'lynx';
+    if(!f.tutorial) f.enemies.push(mob(x+270+jig,'lynx'),mob(x+785,kind2));
     if(i%2===0) f.blocks.push({x:x+1050,w:32,h:150,hp:4,max:4});
     f.sites.push({x:x+1130,type:i===7?'vault':'cache'});
   }

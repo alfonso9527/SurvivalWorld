@@ -861,11 +861,14 @@ body:has(#trialBar){--trial-height:clamp(40px,6vh,58px)}
   #trialBar label select{width:100%;min-width:0}
 }
 
+#trialBar.hunterBar select{width:8em;min-width:0;font-weight:700}
+#trialBar.hunterBar [data-boss]{--accent:#ffd66b;color:var(--accent);border-color:#ad8849}
 #trialBar.hunterBar button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:#0c1828;box-shadow:inset 0 -2px var(--accent)}
 #trialBar.hunterBar span{display:block;color:#dae9f7}
 @media(max-width:780px){
   body:has(#trialBar.hunterBar){--trial-height:69px}
   #trialBar.hunterBar{display:flex;flex-wrap:wrap;gap:3px 5px;align-content:center}
+  #trialBar.hunterBar select{height:34px}
   #trialBar.hunterBar button{height:34px;padding:0 .48em}
   #trialBar.hunterBar span{width:100%;margin:0;text-align:center;font-size:12px}
 }
