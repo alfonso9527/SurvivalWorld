@@ -332,6 +332,30 @@ modal.addEventListener('click',event=>{
     if(from==='fusion' && parents.at(-1)?.page==='talents') parents.pop();
     return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
   }
+  if(cmd.startsWith('farm-')) {
+    if(page!=='farm' || event.detail>1) return;
+    const selector=el('farmBay'),index=Number(selector?.dataset.index??1);
+    if(selector && cmd.startsWith('farm-build-') && selector.valueAsNumber!==index) {
+      el('feedback').textContent='請先按「定位」確認要施工的艙房。';
+      return;
+    }
+    if(cmd==='farm-prev' || cmd==='farm-next' || cmd==='farm-go') {
+      const target=cmd==='farm-go'?selector?.valueAsNumber:index+(cmd==='farm-prev'?-1:1);
+      if(!Number.isSafeInteger(target) || target<1 || target>state.elevator.tier) {
+        el('feedback').textContent='請輸入有效的擴建艙編號。';
+        return;
+      }
+      return refreshPanel(page,'',target);
+    }
+    // 建造、投餵與收成一併存入家園，寫入失敗時沿用原庫存與進度。
+    const next={...state,home:structuredClone(state.home)};
+    const message=menuCommand(next,cmd);
+    if(!message) return;
+    if(!save.write(next)) return refreshPanel(page,'儲存失敗，已保留原有場地、物資與進度。',index);
+    state.home=next.home;
+    sound.play('bank');
+    return refreshPanel(page,message,index);
+  }
   if(cmd.startsWith('tab-')) return openSubpage(cmd.slice(4));
   if(cmd.startsWith('review-') && Object.hasOwn(talentPages,page)) {
     const plan=previewTalent(state,cmd.slice(7));

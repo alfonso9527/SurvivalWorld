@@ -1,3 +1,4 @@
+import { drawFarmBay } from './farm.js';
 import { baseWidth, BAY } from '../src/building.js';
 import { cityDoor, cityInterior } from './outbreak.js';
 import { rect, line, poly, glow, fade, textAt, seed, surface } from './paint.js';
@@ -165,7 +166,7 @@ export function landscape(zone,indoor) {
   return c.canvas;
 }
 
-export function extension(c,h,cam,width) {
+export function extension(c,h,cam,width,sites) {
   const last=Math.min(baseWidth(h)-1,Math.floor((192-cam)/BAY));
   for(let n=Math.max(1,Math.ceil(-(cam+width)/BAY));n<=last;n++) {
     const x=-BAY*n;
@@ -178,7 +179,8 @@ export function extension(c,h,cam,width) {
     rect(c,x+8,203,176,7,'#211c24');rect(c,x+8,202,176,2,'#c68b50');
     rect(c,x+48,122,96,3,'#fff3bd');glow(c,x+96,125,85,'#ffbd5659');
     rect(c,x+60,139,72,24,'#201922');
-    textAt(c,'艙房  '+String(n).padStart(2,'0'),x+96,152,12,'#ffd786');
+    drawFarmBay(c,sites,0,n,x+96,166);
+    textAt(c,'艙房  '+String(n+1).padStart(2,'0'),x+96,152,12,'#ffd786');
     stripe(c,x+6,91,182,6);
     rect(c,x,264,192,15,'#574435');rect(c,x,264,192,2,'#f8c678');
     stripe(c,x,279,192,6);

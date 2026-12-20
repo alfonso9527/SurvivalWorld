@@ -82,7 +82,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+(c.decks.length+1)+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
-    entry('電梯農牧場',farmSummary(h),action('tab-farm','種植與養殖'))+
+    entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
     entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'向上、向左首次擴建都需要 2 木材、2 零件。可在第一道路障前湊齊。')+
@@ -198,7 +198,7 @@ export function panel(s,page,message='',plan=null) {
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s):page==='warehouse'?warehouse(p,h):
-    page==='farm'?farmPanel(s,{sectionTitle,action,intro}):
+    page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'?'返回角色':page==='pause'?'背包':'操作說明';

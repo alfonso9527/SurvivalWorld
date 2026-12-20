@@ -1,4 +1,6 @@
-import { farmKinds } from './farm-data.js';
+import { widths } from './building.js';
+import { validFarmBay } from './farm-bays.js';
+import { farmKinds, farmSites } from './farm-data.js';
 import { inProfession } from './progression.js';
 import { inside } from './physics.js';
 import { capacity, stored, MATERIALS } from './workshop.js';
@@ -11,14 +13,30 @@ export function farmSpace(home,group) {
   }
   return used;
 }
+export function farmLocked(s) {
+  return !!(s.dead || s.travel || !inProfession(s.hero) || !inside(s.hero) || s.floor.room!==-1);
+}
+export function farmCapacity(h,group) {
+  return Object.values(h.farmSites??{}).filter(site=>site[group]).length;
+}
 export function validFarm(h,c) {
+  const sites=h.farmSites;
+  if(sites!==undefined) {
+    if(!sites || typeof sites!=='object' || Array.isArray(sites)) return false;
+    const plan=widths(c);
+    for(const [key,site] of Object.entries(sites)) {
+      if(!validFarmBay(plan,key) || !site || typeof site!=='object' || Array.isArray(site) ||
+        !Object.keys(site).length || !Object.entries(site).every(([k,v])=>Object.hasOwn(farmSites,k) && v===true)) return false;
+    }
+  }
+  // v0.20.2 以前主艙也能生產。容許原有批次成熟和收成，不補發場地。
   if(h.farm===undefined) return true;
   if(!h.farm || typeof h.farm!=='object' || Array.isArray(h.farm)) return false;
   for(const [id,batch] of Object.entries(h.farm)) {
     if(!Object.hasOwn(farmKinds,id) || !Array.isArray(batch) || batch.length!==farmKinds[id].trips+1 ||
        !batch.every(n=>Number.isSafeInteger(n) && n>=0)) return false;
   }
-  return ['plot','pen'].every(group=>farmSpace(h,group)<=c.tier+1);
+  return Object.keys(farmSites).every(group=>farmSpace(h,group)<=c.tier+1);
 }
 export function advanceFarm(h) {
   for(const batch of Object.values(h.farm??{})) {
@@ -27,16 +45,25 @@ export function advanceFarm(h) {
   }
 }
 export function farmOrder(s,id) {
-  const {home:h,elevator:c,hero:p}=s,spec=farmKinds[id];
-  const free=c.tier+1-farmSpace(h,spec.group);
+  const h=s.home,spec=farmKinds[id];
+  const locked=farmLocked(s);
+  const free=Math.max(0,farmCapacity(h,spec.group)-farmSpace(h,spec.group));
   const amount=spec.feed?Math.min(free,Math.floor(h.food/spec.feed)):free;
   const ready=h.farm?.[id]?.[0]??0;
   const room=spec.item==='herb'?capacity(h)-stored(h):Number.MAX_SAFE_INTEGER-h.food;
   const harvest=Math.min(ready,Math.floor(room/spec.yield));
-  const locked=s.dead || s.travel || !inProfession(p) || !inside(p) || s.floor.room!==-1;
   return {amount,ready,harvest,free,locked};
 }
 export function farmCommand(s,cmd) {
+  const build=/^farm-build-([a-z]+)-(\d+:\d+)$/.exec(cmd);
+  if(build) {
+    const [,group,key]=build,h=s.home;
+    if(farmLocked(s) || !Object.hasOwn(farmSites,group) || !validFarmBay(widths(s.elevator),key) ||
+       h.farmSites?.[key]?.[group]) return '';
+    const site=(h.farmSites??={})[key]??={};
+    site[group]=true;
+    return '已建造'+farmSites[group].name+' · '+farmSites[group].activity+'空間 +1 格';
+  }
   const match=/^farm-(start|collect)-([a-z]+)(-all)?$/.exec(cmd);
   if(!match || !Object.hasOwn(farmKinds,match[2])) return '';
   const [,op,id,all]=match,h=s.home,spec=farmKinds[id];

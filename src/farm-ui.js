@@ -1,30 +1,58 @@
-import { farmKinds } from './farm-data.js';
-import { farmOrder, farmSpace } from './farm.js';
+import { farmKinds, farmSites } from './farm-data.js';
+import { farmOrder, farmSpace, farmCapacity, farmLocked } from './farm.js';
+import { addedBay } from './farm-bays.js';
+import { widths } from './building.js';
 import { MATERIALS, capacity, stored } from './workshop.js';
 import { farmIcon } from '../assets/farm.js';
 
-export function farmSummary(h) {
+export function farmSummary(h,c) {
   const ready=Object.values(h.farm??{}).reduce((n,a)=>n+a[0],0);
-  return '種植 '+farmSpace(h,'plot')+' 格　養殖 '+farmSpace(h,'pen')+' 格'+(ready?'　可收成 '+ready+' 格':'');
+  const summary=!c.tier?'先向左或向上擴建電梯':!h.farmSites?'可在擴建艙內建造土地與養殖場':
+    '土地 '+farmCapacity(h,'plot')+' 格　養殖場 '+farmCapacity(h,'pen')+' 格';
+  return summary+(ready?'　可收成 '+ready+' 格':'');
 }
-export function farmPanel(s,{sectionTitle,action,intro}) {
-  const h=s.home,total=s.elevator.tier+1;
-  const groupPanel=(group,title)=>sectionTitle(title+'　'+farmSpace(h,group)+' / '+total+' 格')+
-    Object.entries(farmKinds).filter(([,spec])=>spec.group===group).map(([id,spec])=>{
-      const {locked,amount,free,ready,harvest}=farmOrder(s,id);
-      const wait=h.farm?.[id]?.slice(1).map((n,i)=>n?n+' 格再 '+(i+1)+' 趟':'').filter(Boolean).join('、');
-      const cost=spec.feed?'罐頭 −'+spec.feed:'免費播種';
-      const label=!free?'已滿':!amount?'缺罐頭':spec.feed?'投餵':'播種';
-      return '<div class="farmRow">'+farmIcon(id)+'<div class="farmInfo"><b>'+spec.name+'</b><span>'+cost+
-        ' · '+spec.trips+' 趟後 '+MATERIALS[spec.item]+' +'+spec.yield+'</span>'+
-        (wait?'<span>'+wait+'</span>':'')+(ready?'<em>成熟 '+ready+' 格'+(harvest<ready?' · 倉位不足的留在原處':'')+'</em>':'')+
-        '</div><div class="farmTools">'+(ready?action('farm-collect-'+id,harvest?'收成 × '+harvest:'倉庫已滿',locked || !harvest,'ripe'):'')+
-        (free || !ready?action('farm-start-'+id,label,locked || !amount):'')+
-        (amount>1?action('farm-start-'+id+'-all','全部 × '+amount,locked):'')+'</div></div>';
-    }).join('');
-  return '<div class="farmStock">倉庫　罐頭 '+h.food+'　藥草 '+h.herb+'　材料 '+stored(h)+' / '+capacity(h)+'</div>'+
-    intro('每間艙房各有一格種植和養殖空間。在艙內播種或投餵，主動換樓抵達後成長一次。成熟會保留到收成。')+
-    (farmOrder(s,'carrot').locked?intro('就職後回電梯內操作。'):'')+
-    groupPanel('plot','種植')+groupPanel('pen','養殖')+
-    intro('每次收成後釋出該格。蔬菜、雞蛋和魚加工成罐頭。投餵消耗倉庫罐頭。週期與產量為暫定試玩值。');
+function bayPanel(s,action,index) {
+  const total=s.elevator.tier;
+  if(!total) return '<div class="farmBay"><b>起始艙無法建造農牧設施</b><span>請先在電梯管理向左或向上擴建一間電梯。</span>'+
+    action('tab-home','前往電梯管理')+'</div>';
+  const key=addedBay(widths(s.elevator),index),[level,bay]=key.split(':').map(Number);
+  const current=s.home.farmSites?.[key];
+  const controls=total>1?action('farm-prev','上一間',index===1)+
+    '<label>擴建艙 <input type="number" id="farmBay" min="1" max="'+total+'" data-index="'+index+'" value="'+index+'"> / '+total+'</label>'+
+    action('farm-go','定位')+action('farm-next','下一間',index===total):'';
+  return '<div class="farmBay">'+(controls?'<div class="bayNav">'+controls+'</div>':'')+
+    '<b>第 '+(level+1)+' 層 · '+(bay+1)+' 號艙'+(!current?'　尚無農牧設施':'')+'</b>'+
+    '<div class="bayChoices">'+Object.entries(farmSites).map(([group,site])=>{
+      const done=current?.[group];
+      return action('farm-build-'+group+'-'+key,farmIcon(group)+(done?site.name+'已建造':'建造'+site.name),
+        done || farmLocked(s),done?'installed':'');
+    }).join('')+'</div><span>土地和養殖場各限一格，可單建、兩種都建或留空。暫不另收材料。</span></div>';
+}
+export function farmPanel(s,{sectionTitle,action,intro},index) {
+  const h=s.home;
+  const groupPanel=([group,site])=>{
+    const built=farmCapacity(h,group),used=farmSpace(h,group);
+    const summary=used>built?'原有 '+used+' 格 · 已建 '+built+' 格':'使用 '+used+' / '+built+' 格';
+    return sectionTitle(site.activity+'　'+summary)+
+      Object.entries(farmKinds).filter(([,spec])=>spec.group===group).map(([id,spec])=>{
+        const {locked,amount,free,ready,harvest}=farmOrder(s,id);
+        const wait=h.farm?.[id]?.slice(1).map((n,i)=>n?n+' 格再 '+(i+1)+' 趟':'').filter(Boolean).join('、');
+        const cost=spec.feed?'罐頭 −'+spec.feed:'免費播種';
+        const label=!built?'需建'+site.name:!free?'已滿':!amount?'缺罐頭':spec.feed?'投餵':'播種';
+        return '<div class="farmRow">'+farmIcon(id)+'<div class="farmInfo"><b>'+spec.name+'</b><span>'+cost+
+          ' · '+spec.trips+' 趟後 '+MATERIALS[spec.item]+' +'+spec.yield+'</span>'+
+          (wait?'<span>'+wait+'</span>':'')+(ready?'<em>成熟 '+ready+' 格'+(harvest<ready?' · 倉位不足的留在原處':'')+'</em>':'')+
+          '</div><div class="farmTools">'+(ready?action('farm-collect-'+id,harvest?'收成 × '+harvest:'倉庫已滿',locked || !harvest,'ripe'):'')+
+          (free || !ready?action('farm-start-'+id,label,locked || !amount):'')+
+          (amount>1?action('farm-start-'+id+'-all','全部 × '+amount,locked):'')+'</div></div>';
+      }).join('');
+  };
+  const legacy=Object.keys(farmSites).some(group=>farmSpace(h,group)>farmCapacity(h,group));
+  const header=bayPanel(s,action,index??1)+
+    (farmLocked(s)?intro('就職後回電梯內操作。'):'')+
+    (legacy?intro('原有批次可繼續成長與收成。使用格數低於已建格數後才能開始下一批。'):'');
+  if(!s.elevator.tier && !legacy) return header;
+  return header+'<div class="farmStock">倉庫　罐頭 '+h.food+'　藥草 '+h.herb+'　材料 '+stored(h)+' / '+capacity(h)+'</div>'+
+    Object.entries(farmSites).map(groupPanel).join('')+
+    intro('主動換樓抵達後成長一次，收成後空出場地。投餵消耗罐頭，週期與產量為暫定試玩值。');
 }

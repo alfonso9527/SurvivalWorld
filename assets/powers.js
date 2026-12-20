@@ -1,3 +1,4 @@
+import { drawFarmBay } from './farm.js';
 import { pactColor } from './pact-cast.js';
 import { drawJobCast } from './job-cast.js';
 import { ART } from '../src/careers.js';
@@ -6,7 +7,7 @@ import { BASE, GATE } from '../src/data.js';
 import { rect, glow, fade, textAt, line } from './paint.js';
 import { stripe } from './city.js';
 
-export function upstairs(c,h,cam,width,lift) {
+export function upstairs(c,h,cam,width,lift,sites) {
   // 只畫進入鏡頭的樓層和艙房。
   const first=Math.max(0,Math.floor((BASE+lift-530)/DECK));
   const last=Math.min(h.decks.length,Math.ceil((BASE+lift)/DECK)+1);
@@ -25,6 +26,7 @@ export function upstairs(c,h,cam,width,lift) {
       rect(c,x+6,y-49,174,6,'#081524');rect(c,x+6,y-48,174,1,'#5688a2');
       rect(c,x+28,y-142,119,3,'#a1f8ff');glow(c,x+86,y-140,80,'#64e2ff52');
       rect(c,x+49,y-124,78,20,'#0c1725');
+      drawFarmBay(c,sites,j,i,x+88,y-100);
       textAt(c,(j+1)+' 層　'+(i+1)+' 號',x+88,y-114,10,'#b4effd');
       rect(c,x,y,192,6,'#233749');stripe(c,x,y,192,4,'#78b3be');
     }

@@ -86,10 +86,10 @@ export function makeView(canvas) {
     if(a===f && cam<LENGTH) {
       c.drawImage(sky,Math.round(cam*.62),0);
       c.drawImage(street,0,0);
-      extension(c,s.elevator,cam,w);
+      extension(c,s.elevator,cam,w,s.home.farmSites);
       gate(c,f,s.elevator,t);
       drawFarm(c,s.home,t);
-      upstairs(c,s.elevator,cam,w,lift);
+      upstairs(c,s.elevator,cam,w,lift,s.home.farmSites);
     }
     for(const z of a===f?f.zones:[a]) {
       if(z.left>cam+w || z.right<cam) continue;

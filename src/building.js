@@ -1,3 +1,4 @@
+import { rearrangeFarm } from './farm-bays.js';
 import { startPractice } from './practice.js';
 import { BASE, GATE, GOODS } from './data.js';
 
@@ -63,6 +64,7 @@ export function reshape(s,plan) {
   const hand=s.hero.carry;
   if(hand && hand.x<GATE && !hand.packed && !fitsCabin(temp,hand)) return false;
   if(s.floor.enemies.some(m=>m.x<deckLeft(temp)+22)) return false;
+  if(s.home.farmSites) s.home.farmSites=rearrangeFarm(s.home.farmSites,widths(s.elevator),plan);
   s.elevator.decks=temp.decks;
   Object.assign(s.hero,{x:140,y:BASE,vx:0,vy:0,grounded:true});
   return true;

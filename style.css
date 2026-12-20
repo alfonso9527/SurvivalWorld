@@ -929,6 +929,15 @@ button.fieldFocus:enabled{outline:2px solid var(--mint);outline-offset:1px}
 .editrow input{font:inherit;color:#e5f7ff;border:1px solid #52748b;border-radius:.35em;background:#091725;padding:.5em;width:6em;max-width:100%}
 .editrow input#customPlan{width:15em}
 .editrow label{max-width:100%;overflow-wrap:anywhere}
+.farmBay{display:grid;gap:.55em;padding:.75em;border:1px solid #43647a;background:#102637;border-radius:.45em;margin-bottom:.7em}
+.farmBay>b{color:var(--gold)}
+.farmBay>span{font-size:.87em;color:#bed2df}
+.bayNav,.bayChoices,.bayChoices .do{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.55em}
+.bayNav input{font:inherit;color:var(--mint);background:#091924;border:1px solid #537387;width:5em;text-align:center;padding:.35em}
+.farmBay .do{min-height:44px}
+.bayChoices .do{flex:1 1 10em;padding:.4em}
+.bayChoices svg{width:2.1em}
+.bayChoices .do.installed{border-color:#417875;color:#9bdbbc}
 .farmStock{color:var(--mint);background:#0a1b29;padding:.65em .75em;border-radius:.4em;font-weight:700}
 .farmRow,.farmTools{display:flex;align-items:center;flex-wrap:wrap;gap:.6em}
 .farmRow{padding:.7em 0;border-bottom:1px solid #294155}
