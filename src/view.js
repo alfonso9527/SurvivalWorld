@@ -1,3 +1,5 @@
+import { farmPainter } from '../assets/farm-scene.js';
+import { makeFarmScene } from './farm-scene.js';
 import { drawFarm } from '../assets/farm.js';
 import { disasterScene, fieldFixtures, fieldMarkers, drawInfected } from '../assets/disaster.js';
 import { makeCombatFeedback } from './combat-feedback.js';
@@ -15,7 +17,8 @@ import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
-import { bottom } from './building.js';
+import { bottom, footDeck, BAY } from './building.js';
+import { bayKey } from './farm-bays.js';
 import { landscape, extension, landmark } from '../assets/world.js';
 import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
@@ -31,6 +34,7 @@ import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
+  const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
   let sky, street, streetWorld, floor, shake=0, particles=[];
@@ -86,10 +90,11 @@ export function makeView(canvas) {
     if(a===f && cam<LENGTH) {
       c.drawImage(sky,Math.round(cam*.62),0);
       c.drawImage(street,0,0);
-      extension(c,s.elevator,cam,w,s.home.farmSites);
+      const farm=s.home.farmSites?{layout:farmLayout(s.home),paint,time:t}:null;
+      extension(c,s.elevator,cam,w,farm);
       gate(c,f,s.elevator,t);
       drawFarm(c,s.home,t);
-      upstairs(c,s.elevator,cam,w,lift,s.home.farmSites);
+      upstairs(c,s.elevator,cam,w,lift,farm);
     }
     for(const z of a===f?f.zones:[a]) {
       if(z.left>cam+w || z.right<cam) continue;
@@ -212,7 +217,11 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    return {x:(p.x-cam)/w*100,y:((p.y+lift-hint)/360)*100};
+    // 農牧架位在角色頭頂，讓互動提示避開生長畫面，跳躍時保留原有提示位置。
+    const farmBelow=a===f && s.home.farmSites && p.grounded &&
+      s.home.farmSites[bayKey(footDeck(p),Math.max(0,Math.round((96-p.x)/BAY)))];
+    const gap=farmBelow?Math.max(hint,126):hint;
+    return {x:(p.x-cam)/w*100,y:((p.y+lift-gap)/360)*100};
   }
-  return { sync,advance,draw,effect };
+  return { sync,advance,draw,effect,farmLayout };
 }

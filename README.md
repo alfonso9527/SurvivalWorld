@@ -1,10 +1,12 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.20.3 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.20.4 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+[農牧生長試演](https://alfonso9527.github.io/SurvivalWorld/?training=farm) · 兩間擴建艙已種好胡蘿蔔、薄荷，並飼養蛋雞、鯉魚。按兩次「模擬一趟」逐步觀察成長，按「放大查看」切換艙房。「重播」從幼苗和幼體重新開始。試演只使用記憶體，不會讀寫正式進度。
 
 [開啟電梯求生](https://alfonso9527.github.io/SurvivalWorld/) · 直接使用瀏覽器遊玩，手機建議橫向。
 
@@ -148,6 +150,8 @@
 | 蛋雞 | 罐頭 × 1 | 2 | 罐頭 × 4 |
 | 鯉魚 | 罐頭 × 1 | 1 | 罐頭 × 2 |
 
+艙內架上會出現土畦、雞欄或水池。胡蘿蔔從土中冒出橘色根部，薄荷長出新葉並開花。雛雞會走動、啄食，長大後出現雞蛋。鯉魚會擺尾轉向，成熟後體型變大。亮起綠燈與金色星光時即可收成。在「種植與養殖」可查看對應艙房的動畫和剩餘趟數。多艙共用生產批次，讀檔後品種的展示位置可能改變。
+
 成熟後回同一頁收成，空出的格子可以再用。材料倉放不下的薄荷會留在原處。維修師與星狐暫停出場和加成，舊檔保留取得紀錄。召喚師的黑白雙犬照常出戰。
 
 | 動作 | 桌機試玩鍵位 |
@@ -213,6 +217,7 @@ npm run build
 | src/coins.js | 家園電梯幣餘額、擊倒獎勵與扣款檢查 |
 | src/shop-data.js、src/shop.js、src/shop-ui.js、assets/shop.js | 商店分類、試玩價格、交易與商品圖示 |
 | src/farm-data.js、src/farm-bays.js、src/farm.js、src/farm-ui.js、assets/farm.js | 農牧品種、進度與收成、操作面板及圖示 |
+| src/farm-scene.js、assets/farm-scene.js、src/farm-trial.js | 批次顯示、像素動畫與獨立試演 |
 | src/workshop.js、src/expedition.js | 材料、配方、成長、互動、崩塌和世界事件 |
 | src/progression.js、src/skill-bar.js、src/careers.js、src/routes.js、src/role-ui.js | 職業、技能、分支任務、領獎、創角畫面與主動換人 |
 | src/talent-data.js、src/talents.js | 天賦定義、階級權重、抽取、進化、融合和變異 |

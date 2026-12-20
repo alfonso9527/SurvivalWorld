@@ -1,4 +1,3 @@
-import { bayKey } from '../src/farm-bays.js';
 import { farmKinds } from '../src/farm-data.js';
 import { rect } from './paint.js';
 
@@ -19,19 +18,6 @@ export function farmIcon(id) {
   let svg='<svg aria-hidden="true" viewBox="0 0 10 10" shape-rendering="crispEdges">';
   farmDots(id,(x,y,color)=>{svg+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+color+'"/>';});
   return svg+'</svg>';
-}
-// 各艙的設施掛在內牆，主艙另顯示全電梯正在生產的品種。
-export function drawFarmBay(c,sites,level,bay,x,y) {
-  const site=sites?.[bayKey(level,bay)];
-  if(!site) return;
-  for(const group of ['plot','pen']) {
-    if(!site[group]) continue;
-    const left=x+(group==='plot'?-52:8);
-    rect(c,left,y,44,31,'#081824');
-    rect(c,left+2,y+2,40,27,group==='plot'?'#28473b':'#224558');
-    rect(c,left+2,y+26,40,3,group==='plot'?'#92cb83':'#70cde5');
-    farmDots(group,(i,j,color)=>rect(c,left+12+i*2,y+4+j*2,2,2,color));
-  }
 }
 export function drawFarm(c,h,t) {
   if(!h.farm) return;

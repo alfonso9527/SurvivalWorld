@@ -937,7 +937,9 @@ button.fieldFocus:enabled{outline:2px solid var(--mint);outline-offset:1px}
 .farmBay .do{min-height:44px}
 .bayChoices .do{flex:1 1 10em;padding:.4em}
 .bayChoices svg{width:2.1em}
-.bayChoices .do.installed{border-color:#417875;color:#9bdbbc}
+.bayChoices .do.installed{flex-direction:column;gap:.25em;border-color:#417875;color:#b8f6d9;background:linear-gradient(#0d1d2c,#183843);white-space:normal}
+.bayChoices canvas{display:block;width:min(100%,clamp(86px,20vh,164px));height:auto;image-rendering:pixelated}
+.bayChoices .installed span{font-size:.94em}
 .farmStock{color:var(--mint);background:#0a1b29;padding:.65em .75em;border-radius:.4em;font-weight:700}
 .farmRow,.farmTools{display:flex;align-items:center;flex-wrap:wrap;gap:.6em}
 .farmRow{padding:.7em 0;border-bottom:1px solid #294155}
@@ -1014,4 +1016,14 @@ dialog[open]:is([data-page=shop],[data-page=materials]){width:min(95vw,48em);max
   .pockets span{gap:.24rem;padding:.22rem .32rem}
   .coinPocket b{max-width:4ch}
   .styleActions .stylePrimary{padding:.58em .65em}
+}
+
+@media(max-width:650px){
+  body:has(#trialBar.farmTrial){--trial-height:46px}
+  #trialBar.farmTrial{display:flex;gap:6px}
+  #trialBar.farmTrial strong{position:static;clip-path:none;width:auto}
+  #trialBar.farmTrial button{height:36px;padding:0 .65em}
+}
+@media(max-aspect-ratio:1/1){
+  #trialBar.farmTrial+#game #scene{height:min(98vw,100% - 185px)}
 }

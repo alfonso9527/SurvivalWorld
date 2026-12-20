@@ -1,3 +1,5 @@
+import { setupFarmPreview } from './farm-ui.js';
+import { farmTrial, setupFarmBar } from './farm-trial.js';
 import { avatar } from '../assets/actors.js';
 import { fieldTrial, resetFieldTrial } from './disaster-trial.js';
 import { setupFieldBar } from './disaster-ui.js';
@@ -47,13 +49,13 @@ const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
-const worldDemo=training==='worlds';
-const trial=worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const worldDemo=training==='worlds',farmDemo=training==='farm';
+const trial=farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -75,12 +77,13 @@ function syncStory() {
   story.close();
   return false;
 }
-let spiritDemo=null,contractRequest='';
+let farmPreview=null,spiritDemo=null,contractRequest='';
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
+  farmPreview=page==='farm'?setupFarmPreview(el('content'),state.home,view.farmLayout):null;
   const tabs=el('shopTabs');
   tabs.hidden=!Object.hasOwn(shopSections,page);
   tabs.innerHTML=tabs.hidden?'':shopTabs(page);
@@ -128,7 +131,7 @@ function display(name,message='',review=null) {
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
-  page=name; controls.clear();
+  page=name; controls.clear();farmPreview=null;
   if(page!=='contract') contractRequest='';
   if(!page || page==='arrival' || page==='dead') parents.length=0;
   allocation=page==='attributes'?state.hero.attributes:null;
@@ -353,6 +356,7 @@ modal.addEventListener('click',event=>{
     if(!message) return;
     if(!save.write(next)) return refreshPanel(page,'儲存失敗，已保留原有場地、物資與進度。',index);
     state.home=next.home;
+    if(cmd.startsWith('farm-start-')) view.farmLayout(state.home,el('content').querySelector('.bayChoices')?.dataset.bay);
     sound.play('bank');
     return refreshPanel(page,message,index);
   }
@@ -400,15 +404,20 @@ function emit(kind,message,x,y,cue,number) {
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
 function restartTrial(choice) {
-  if(worldDemo) resetFieldTrial(state,choice);
+  if(farmDemo) {
+    const fresh=farmTrial();
+    for(const key of Object.keys(state)) if(!Object.hasOwn(fresh,key)) delete state[key];
+    Object.assign(state,fresh);
+    view.farmLayout({});
+  } else if(worldDemo) resetFieldTrial(state,choice);
   else if(practiceKind) resetHunterTrial(state,choice);
   else replaceTrial(state,choice);
   tick=time=0;
   display('');
-  ui.note(worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
+  ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -437,6 +446,7 @@ function frame(now) {
   story.render(now);
   trialBar?.sync?.();
   ui.update(state,point,guide);
+  farmPreview?.(now/1000);
   fitting?.draw(now/1000);
   spiritDemo?.(now);
   requestAnimationFrame(frame);

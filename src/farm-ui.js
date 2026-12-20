@@ -1,3 +1,4 @@
+import { farmPainter } from '../assets/farm-scene.js';
 import { farmKinds, farmSites } from './farm-data.js';
 import { farmOrder, farmSpace, farmCapacity, farmLocked } from './farm.js';
 import { addedBay } from './farm-bays.js';
@@ -22,10 +23,11 @@ function bayPanel(s,action,index) {
     action('farm-go','定位')+action('farm-next','下一間',index===total):'';
   return '<div class="farmBay">'+(controls?'<div class="bayNav">'+controls+'</div>':'')+
     '<b>第 '+(level+1)+' 層 · '+(bay+1)+' 號艙'+(!current?'　尚無農牧設施':'')+'</b>'+
-    '<div class="bayChoices">'+Object.entries(farmSites).map(([group,site])=>{
+    '<div class="bayChoices" data-bay="'+key+'">'+Object.entries(farmSites).map(([group,site])=>{
       const done=current?.[group];
-      return action('farm-build-'+group+'-'+key,farmIcon(group)+(done?site.name+'已建造':'建造'+site.name),
-        done || farmLocked(s),done?'installed':'');
+      const content=done?'<canvas width="76" height="56" data-farm-tile="'+group+'" aria-hidden="true"></canvas><span>'+site.name+'已建造</span>':
+        farmIcon(group)+'建造'+site.name;
+      return action('farm-build-'+group+'-'+key,content,done || farmLocked(s),done?'installed':'');
     }).join('')+'</div><span>土地和養殖場各限一格，可單建、兩種都建或留空。暫不另收材料。</span></div>';
 }
 export function farmPanel(s,{sectionTitle,action,intro},index) {
@@ -55,4 +57,27 @@ export function farmPanel(s,{sectionTitle,action,intro},index) {
   return header+'<div class="farmStock">倉庫　罐頭 '+h.food+'　藥草 '+h.herb+'　材料 '+stored(h)+' / '+capacity(h)+'</div>'+
     Object.entries(farmSites).map(groupPanel).join('')+
     intro('主動換樓抵達後成長一次，收成後空出場地。投餵消耗罐頭，週期與產量為暫定試玩值。');
+}
+
+// 選單只推進預覽動畫，不改變實際生產進度。
+export function setupFarmPreview(root,h,layout) {
+  const key=root.querySelector('.bayChoices')?.dataset.bay;
+  if(!key) return null;
+  const tiles=layout(h)[key];
+  const paint=farmPainter();
+  const panes=Array.from(root.querySelectorAll('[data-farm-tile]'),canvas=>{
+    const group=canvas.dataset.farmTile,tile=tiles[group],kind=farmKinds[tile.id];
+    const text=kind?kind.name+' · '+(tile.left?'再 '+tile.left+' 趟':'可收成'):farmSites[group].name+' · 空閒';
+    canvas.nextElementSibling.textContent=text;
+    return {c:canvas.getContext('2d'),group,tile};
+  });
+  let last=-Infinity;
+  return t=>{
+    if(t-last<1/24) return;
+    last=t;
+    for(const {c,group,tile} of panes) {
+      c.clearRect(0,0,76,56);
+      paint(c,group,tile,t);
+    }
+  };
 }
