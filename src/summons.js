@@ -1,10 +1,11 @@
-import { learned, spiritList } from './contract-data.js';
+import { barrierTargets } from './barriers.js';
+import { soulCapacity, learned, spiritList } from './contract-data.js';
 import { sustain, maxSpirit, activeUnits, hasUnit, bonusOf, maxMana, spiritStats } from './contract.js';
-import { visibleEnemies, spiritTurn, pulsePack, elementHit } from './spirit-ai.js';
+import { encounterRange, visibleEnemies, spiritTurn, pulsePack, elementHit } from './spirit-ai.js';
 
 export const spiritTiming={interval:.9,cooldown:5,basic:.15,skill:.3};
 export const spiritDamage=(tier,special,rally=false)=>(tier===0?1:2+tier)*(special?2:1)*(rally?2:1);
-export function packEncounter(p,enemies,walls,limits,damage) {
+export function packEncounter(p,enemies,walls,limits,damage,hitBarrier) {
   const a=p.pack,{left,right,foes}=visibleEnemies(p,enemies,walls,limits);
   // 所有連鎖、持續傷害與指令均經同一擊倒出口。先扣血再追擊，避免重入重複結算。
   function hit(m,amount,cue) {
@@ -14,7 +15,7 @@ export function packEncounter(p,enemies,walls,limits,damage) {
     if(learned(p,'inscribe')&&cue) m.seal=Math.min(4+learned(p,'inscribe')*2,(m.seal||0)+1);
     damage(m,Math.max(1,Math.round(amount*scale)),cue);
     if(m.hp>0) return;
-    if(learned(p,'reservoir')) a.souls=Math.min(100,a.souls+(m.big?5:1)*(1+learned(p,'harvest')));
+    if(learned(p,'reservoir')) a.souls=Math.min(soulCapacity,a.souls+(m.big?5:1)*(1+learned(p,'harvest')));
     if(learned(p,'feast')) {a.feast=Math.min(learned(p,'feast')*3,a.feast+1);a.buff.feast=7;}
     const blast=focused&&learned(p,'deathMark');
     if(focused) {
@@ -27,7 +28,8 @@ export function packEncounter(p,enemies,walls,limits,damage) {
       hit(v,(m.fire?5:0)+(blast?7:0));
     }
   }
-  return {p,left,right,foes,hit,damage};
+  const barriers=hitBarrier?barrierTargets(p,walls,encounterRange,true):[];
+  return {p,left,right,foes,hit,damage,barriers,hitBarrier};
 }
 export function boltHit(ctx,m,amount,shot) {
   const {p,foes,hit}=ctx,a=p.pack;

@@ -3,8 +3,9 @@ import { hasUnit, maxSpirit, maxMana, bonusOf, spiritStats, activeUnits } from '
 import { contractHeal } from './contract-cast.js';
 import { summonRoster } from './summon-data.js';
 
+export const encounterRange=240;
 export function visibleEnemies(p,enemies,walls,limits) {
-  let left=Math.max(-240,limits[0]+10-p.x),right=Math.min(240,limits[1]-10-p.x);
+  let left=Math.max(-encounterRange,limits[0]+10-p.x),right=Math.min(encounterRange,limits[1]-10-p.x);
   for(const w of walls) {
     const dx=w.x-p.x;
     if(dx>0) right=Math.min(right,dx-w.w/2-7);
@@ -113,12 +114,19 @@ function rabbitMedicine(p,u,emit) {
 export function spiritTurn(ctx,u) {
   const {p,foes,hit,emit,dt,left,right,random}=ctx,a=p.pack,b=a.buff,id=u.id;
   const d=spiritList[id],spec=summonRoster[d.tier].members[id===1?1:0],stat=spiritStats(p,u);
-  const m=chooseEnemy(p,u,foes),delta=m?m.x-p.x:0,dir=Math.sign(delta)||p.dir;
+  const m=chooseEnemy(p,u,foes);
+  // 優先對付怪物。沒敵人時才接近最近柱面，保留夥伴技能給戰鬥使用。
+  const barrier=!m && ctx.barriers?.reduce((best,target)=>{
+    if(!target.block.hp) return best;
+    const gap=Math.abs(target.x-p.x),prior=best?Math.abs(best.x-p.x):Infinity;
+    return gap<prior || gap===prior && target.dir===p.dir?target:best;
+  },null);
+  const delta=m?m.x-p.x:barrier?barrier.x-p.x:0,dir=Math.sign(delta)||p.dir;
   const clamp=n=>Math.max(Math.min(0,left),Math.min(Math.max(0,right),n));
   const slot=(id%2?-1:1)*(36+Math.floor(id/2)*32)*p.dir;
-  let goal=m?delta-dir*(spec.reach*.62+(id%3-1)*6):slot;
+  let goal=m||barrier?delta-dir*(spec.reach*.62+(id%3-1)*6):slot;
   if(id===1&&m&&hasUnit(p,0)) goal=delta+dir*17;
-  if(id===6) goal=m?-dir*21:slot;
+  if(id===6&&m) goal=-dir*21;
   if(a.riding&&id===4) goal=0;
   if(m&&[5,8].includes(id)&&!u.second&&m.hp<m.max*.65) u.dx=clamp(goal);
   const pace=stat.speed*dt*(a.infuse&&learned(p,'infuse1')?1.5:1)*(u.slow?.55:1);
@@ -130,14 +138,19 @@ export function spiritTurn(ctx,u) {
     a.mp=Math.min(maxMana(p),a.mp+learned(p,'loop')*2);
     return;
   }
-  if(!m) return;
+  if(!m && !barrier) return;
   const reach=id===10&&u.form?240:spec.reach;
   if(Math.abs(delta-u.dx)>reach) return;
-  const move=chooseMove(p,u,m,foes),special=move>0;
+  const move=m?chooseMove(p,u,m,foes):0,special=move>0;
   const low=1-u.hp/stat.max,awake=u.awake>0;
   const speed=stat.rate*(1+(a.infuse?.12*learned(p,'infuse'):0)+(a.rally?.3:0)+(b.rage?.12*learned(p,'rage'):0)+
     low*(.1*learned(p,'wild')+(id===5?.8:0))+(id===9&&u.lives>=2?.25:0)+(id===2?u.stack*.05:0)+(id===5&&u.form?.7:0));
   u.attack=.9/speed;u.aim=delta;u.cast=move;u.flash=special?.3:.15;
+  const cue={unit:u,special,dir:Math.sign(delta-u.dx)||dir,left:p.x+left,right:p.x+right};
+  if(barrier) {
+    ctx.hitBarrier(barrier,cue);
+    return;
+  }
   if(move) {
     u[['','skill','second','third'][move]]=[0,5,8,14][move];
     a.mp=Math.min(maxMana(p),a.mp+learned(p,'loop')*2);
@@ -155,7 +168,6 @@ export function spiritTurn(ctx,u) {
   if(id===9) power*=1+u.lives*.2;
   if(id===10&&u.form) power*=1.8;
   if(id===6&&a.phase>=8) power*=1.4;
-  const cue={unit:u,special,dir:Math.sign(delta-u.dx)||dir,left:p.x+left,right:p.x+right};
   const strike=(target,factor=1)=>hit(target,Math.max(1,Math.round(power*factor)),target===m?cue:null);
   const each=(range,fn)=>foes.filter(v=>v.hp>0&&Math.abs(v.x-m.x)<=range).forEach(fn);
   const freeze=(v,seconds)=>v.ice=Math.max(v.ice||0,seconds*(1+.1*learned(p,'control')));

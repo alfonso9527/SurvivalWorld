@@ -25,7 +25,13 @@ export function castContract(p,key,spec,ctx={}) {
   if(key==='ride' && !hasUnit(p,4)) return '請先召喚七彩馬';
   if(key==='imbue' && (!Number.isInteger(id)||id<0||id>=7)) return '請指定元素';
   const foes=ctx.foes||[];
-  if(['bind','focusPack','soulBurst','unite','resonate'].includes(key)&&!foes.length) return '附近沒有目標';
+  // 範圍傷害可拆柱。共振必須有夥伴在範圍內，引爆必須有鄰近的怪物印記。
+  const barriers=(ctx.barriers||[]).filter(target=>{
+    if(key==='resonate') return list.some(v=>Math.abs(p.x+v.dx-target.x)<115);
+    if(key==='explode') return foes.some(m=>m.seal && Math.abs(m.x-target.x)<92);
+    return key==='unite'||key==='soulBurst';
+  });
+  if(['bind','focusPack','soulBurst','unite','resonate'].includes(key)&&!foes.length&&!barriers.length) return '附近沒有目標';
   if(key==='explode'&&!foes.some(m=>m.seal)) return '沒有靈魂印記';
   if(key==='blink'&&(!ctx.destination||Math.abs(ctx.destination-p.x)<5)) return '前方被阻擋';
   if(key==='sacrifice') {
@@ -82,6 +88,7 @@ export function castContract(p,key,spec,ctx={}) {
   if(key==='convert') a.mp=Math.min(maxMana(p),a.mp+maxMana(p)*(.2+lvl*.1));
   if(['rage','purify','overload','immortal','sanctum'].includes(key)) b[key]=(key==='immortal'?2:7)+lvl;
   if(['soulBurst','resonate','unite','explode','bind'].includes(key)) {
+    for(const target of barriers) ctx.hitBarrier(target);
     const soul=a.souls;
     if(key==='soulBurst') a.souls=0;
     const marks=foes.filter(m=>m.seal).map(m=>({x:m.x,n:m.seal}));

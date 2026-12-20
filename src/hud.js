@@ -1,5 +1,5 @@
 import { crownCue } from './crown.js';
-import { manaLine } from './contract-ui.js';
+import { updateVitals } from './vitals.js';
 import { artTitle } from './careers.js';
 import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
@@ -126,13 +126,7 @@ export function hud() {
     const unread=p.talent.seq>p.talent.read;
     put('giftButton',unread?'天賦 •':'天賦');
     el('giftButton').classList.toggle('unread',unread);
-    const mana=el('mana');
-    if(mana) {
-      mana.hidden=!p.pack;
-      if(p.pack) put('mana',manaLine(p)+(p.pack.sp.reservoir?' · 魂 '+p.pack.souls:''));
-    }
-    put('life',Math.ceil(p.hp)+' / '+p.max);
-    el('health').style.width=100*p.hp/p.max+'%';
+    updateVitals(p,el,put);
     put('food',p.food);put('gear',p.gear);
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;

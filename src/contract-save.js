@@ -1,5 +1,5 @@
 import { SUMMONER, summonLevel } from './summon-data.js';
-import { contractTree, learned } from './contract-data.js';
+import { soulCapacity, contractTree, learned } from './contract-data.js';
 import { syncPack, maxMana, maxSpirit, spiritHealth, spLeft, refreshPack } from './contract.js';
 
 const buffKeys=new Set(('sacrifice free regen avatar rage purify overload immortal sanctum wind poison moon rainbow drug thunder fog vortex eclipse flame storm defense haste power absorb refuge rabbit feast divine').split(' '));
@@ -27,7 +27,7 @@ export function validPack(p) {
   return spLeft(p)>=0 && range(a.mp,maxMana(p)) && range(a.focus,5) && range(a.rally,6) &&
     ['active','riding','double','infuse','barrier'].every(k=>typeof a[k]==='boolean') &&
     (!a.infuse || learned(p,'infuse')) && (!a.barrier || learned(p,'barrier')) &&
-    natural(a.souls) && a.souls<=100 && (!a.souls || learned(p,'reservoir')) &&
+    natural(a.souls) && a.souls<=soulCapacity && (!a.souls || learned(p,'reservoir')) &&
     natural(a.devour) && natural(a.feast) && range(a.shield,1000000) &&
     Number.isInteger(a.element) && a.element>=-1 && a.element<7 &&
     (a.element===-1 || learned(p,'imbue')) && range(a.clock,1) && range(a.phase,24) && range(a.cycle,35) &&

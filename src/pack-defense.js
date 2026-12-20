@@ -1,5 +1,5 @@
 import { activeUnits, hasUnit, refreshPack, maxSpirit, spiritStats, bonusOf } from './contract.js';
-import { spiritList, learned } from './contract-data.js';
+import { soulCapacity, spiritList, learned } from './contract-data.js';
 import { contractHeal } from './contract-cast.js';
 
 function downSpirit(p,u,emit) {
@@ -7,7 +7,7 @@ function downSpirit(p,u,emit) {
   if(a.buff.immortal) {u.hp=1;return;}
   u.out=false;u.hp=u.shield=u.flash=0;
   if(u.id===9 && u.lives<5) u.egg=7;
-  a.souls=Math.min(100,a.souls+learned(p,'recycle'));
+  a.souls=Math.min(soulCapacity,a.souls+learned(p,'recycle'));
   refreshPack(p);
   emit('note',spiritList[u.id].name+(u.egg?' 化為鳳凰蛋':' 陣亡，可在契約頁復甦'));
 }

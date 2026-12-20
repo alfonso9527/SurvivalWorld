@@ -1,7 +1,7 @@
 import { floorState, monster, GATE } from './data.js';
 import { start } from './game.js';
 import { newArrival } from './routes.js';
-import { contractTree, contractArts, spiritList } from './contract-data.js';
+import { soulCapacity, contractTree, contractArts, spiritList } from './contract-data.js';
 import { SUMMONER, summonCommands, summonRoster, summonTierEnd } from './summon-data.js';
 import { learnContract, maxMana, maxSpirit, summonAction } from './contract.js';
 import { primarySlot } from './skill-bar.js';
@@ -31,7 +31,7 @@ export function contractTrial(tier=lastTrialTier) {
   const shortcut=[null,'pullBack','bind','ride','rage','balance','resonate','soulBurst','awaken','awaken'][tier];
   if(shortcut) equipArt(p,2,shortcut);
   p.pack.mp=maxMana(p);
-  if(p.pack.sp.reservoir) p.pack.souls=100;
+  if(p.pack.sp.reservoir) p.pack.souls=soulCapacity;
   for(const u of p.pack.units) u.hp=maxSpirit(p,u);
   for(const k of ['food','wood','gear','gem']) p.keep[k]=p[k]=10;
   s.floor.blocks=s.floor.blocks.filter(w=>w.x>GATE+470);

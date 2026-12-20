@@ -1,3 +1,4 @@
+import { barrierTargets, damageBarrier } from './barriers.js';
 import { crownAction } from './crown.js';
 import { hunterType } from './enemy-types.js';
 import { huntSpecial } from './hunter-ai.js';
@@ -228,16 +229,9 @@ function strike(s,emit,art,random,ctx) {
     }
     shot={dir:p.dir,x:p.x+p.dir*distance,y:p.y-24,impact:false};
   }
-  const b=walls.filter(o=>!o.door && inFront(o)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-  if(!art && b && p.y>BASE-b.h) {
-    b.hp=Math.max(0,b.hp-(1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash'))-Number(p.career.branch===2));
-    if(b===blocker) shot.impact=true;
-    emit('hit','',b.x,BASE-48);
-    if(!b.hp) {
-      progressMission(s,2,emit);
-      f.loot.push(drop(b.x,BASE,'gear'));
-      emit('break',b.secret?'發現密室！在入口按 E':'路障已破壞',b.x,BASE-42);
-    }
+  for(const target of barrierTargets(p,walls,range,radial)) {
+    damageBarrier(s,target,emit);
+    if(target.block===blocker) shot.impact=true;
   }
   const targets=spec?.limit?[...f.enemies].sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)):f.enemies;
   for(const m of targets) {
@@ -461,7 +455,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue);
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);
-  }):null;
+  },(target,cue)=>damageBarrier(s,target,emit,cue)):null;
   if(ctx) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
   const art=slot<0?null:beginArt(p,slot,emit,ctx);
   if(ctx) a.enemies=a.enemies.filter(m=>m.hp>0);
@@ -478,7 +472,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(i.attack && !customAttack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
   if(p.pack) {
-    Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage));
+    Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage,ctx.hitBarrier));
     updatePack(ctx,dt,emit,random);
     a.enemies=a.enemies.filter(m=>m.hp>0);
   }

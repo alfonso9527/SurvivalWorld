@@ -1,5 +1,6 @@
-import { contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
-import { activeUnits, maxMana, manaGain, manaDrain, entryCost, unitDrain, spiritStats, spLeft, learnReason, offerings } from './contract.js';
+import { manaRateText } from './vitals.js';
+import { soulCapacity, contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
+import { activeUnits, maxMana, entryCost, unitDrain, spiritStats, spLeft, learnReason, offerings } from './contract.js';
 import { gearItems } from './equipment.js';
 import { summonLevel, summonRoster, summonTierEnd } from './summon-data.js';
 import { drawSpiritFrame, spiritTexture } from '../assets/spirit-atlas.js';
@@ -8,14 +9,13 @@ function pactButton(cmd,label,off=false,style='') {
   return '<button class="do '+style+'" data-act="'+cmd+'"'+(off?' disabled':'')+'>'+label+'</button>';
 }
 export function manaLine(p) {
-  const a=p.pack,net=manaGain(p)-manaDrain(p);
-  return 'MP '+Math.floor(a.mp)+' / '+maxMana(p)+'　'+(net>=0?'+':'')+net.toFixed(1)+'/秒';
+  return 'MP '+Math.floor(p.pack.mp)+' / '+maxMana(p)+'　'+manaRateText(p);
 }
 export function packSummary(p) {
   const a=p.pack,{tier,level,max}=summonLevel(p.rank);
   return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+spLeft(p)+' SP</b></div>'+
     '<div class="pactGauge"><i style="width:'+100*a.mp/maxMana(p)+'%"></i></div><div><b>'+manaLine(p)+'</b>'+
-    (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / 100</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
+    (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
     (a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
 export function skillTreePage(p) {

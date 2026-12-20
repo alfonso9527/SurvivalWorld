@@ -14,15 +14,24 @@ header button{pointer-events:auto}
 button.panel:hover,footer button:hover{border-color:#a7dbc8;background:#1d3345}
 .status{display:flex;gap:.72rem;align-items:center;padding:.55rem .92rem .55rem .55rem;text-align:left}
 #face{width:3.6rem;height:3.6rem;border:2px solid #a37b4a;background:linear-gradient(#714335,#c68232);border-radius:4px}
-.stats{width:11.25rem;display:grid;gap:.22rem}
-.identity{font-size:.97rem;display:flex;align-items:baseline;gap:.55rem;justify-content:space-between}
+.stats{container-type:inline-size;width:12.4rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.22rem}
+.identity{white-space:nowrap;font-size:.97rem;display:flex;align-items:baseline;gap:.55rem;justify-content:space-between}
 #trait{font-size:.76rem;color:var(--gold)}
-.hp{display:flex;align-items:center;gap:.46rem;font:bold .87rem monospace}
-.heart{color:#ff5c61;width:1rem}
-.track{display:block;height:.55rem;background:#512a3c;position:relative;overflow:hidden}
-#health,.track:after{display:block;height:100%}
-#health{background:linear-gradient(#ff9793 20%,#ff5c5c 21%,#e34257);transition:width 120ms}
-.track:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),#172131 calc(10% - 2px) 10%)}
+/* 數字疊在連續的血槽與魔力槽上，職業資源在下方另用細槽。 */
+.vital,.resource{display:flex;align-items:center;gap:.38em;white-space:nowrap;font:800 max(10px,.79rem)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.vital{position:relative;isolation:isolate;overflow:hidden;border-radius:.46em;height:1.52em;color:white;padding:0 .58em;background:#101622;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #53637b;text-shadow:0 1px 2px #100c20,0 0 3px #100c20}
+.vital.hp{--light:#ff9890;--mid:#ff555f;--dark:#bf203f}
+.vital.mp{--light:#86e3ff;--mid:#369dfb;--dark:#265dcd}
+.vital i,.resource i{display:block;height:100%;border-radius:inherit;transition:width .12s linear}
+.vital i{position:absolute;left:0;top:0;z-index:-1;background:linear-gradient(var(--light),var(--mid) 27%,var(--dark) 74%,var(--mid));box-shadow:inset 0 1px #ffffff70,inset 0 -1px #0003}
+.vital b{font-size:.92em;letter-spacing:.04em}
+#life{margin-inline:auto;padding-right:1.8em}
+#manaValue{margin-inline:auto}
+#manaRate{font-size:.9em}
+.resource{color:#e9d7ff;font-size:max(9px,.7rem)}
+.resource>span:first-of-type{flex:1;height:.6em;border-radius:1em;background:#241939;box-shadow:inset 0 0 0 1px #584271}
+.resource i{background:linear-gradient(#f6c6ff,#b269ff 55%,#8443de)}
+@media(prefers-reduced-motion:reduce){.vital i,.resource i{transition:none}}
 .pockets,nav,.pockets span,.location{display:flex;align-items:center;gap:.55rem}
 .pockets{margin-top:.52rem;gap:.4rem}
 .pockets span{padding:.23rem .68rem .23rem .48rem;color:#e0eaf4;background:#091626df;border:1px solid #334856;border-radius:4px;font:bold .92rem monospace;gap:.48rem}
@@ -161,7 +170,7 @@ footer{margin-top:.85em}
 @media(max-width:850px){
   nav,.status{gap:.34rem}
   .cabin{flex-direction:column;justify-content:center;gap:0;padding:0 .6rem}
-  .stats{width:10.3rem}
+  .stats{width:11.3rem}
 }
 @media(max-aspect-ratio:1/1){
   #objective{bottom:calc(var(--rad)*2 + 6%);max-width:92%;white-space:normal}
@@ -176,7 +185,7 @@ footer{margin-top:.85em}
   .entry .do{min-width:4em;max-width:8em;white-space:normal}
 }
 @media(max-width:380px){
-  .stats{width:9.65rem}
+  .stats{width:10.35rem}
   nav button{width:2.68rem}
   .cabin{padding:0 .35rem}
   .status{padding:.48rem}
@@ -709,6 +718,7 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 }
 @media(max-aspect-ratio:1/1){
   header:has(#tools:not([hidden])) .floor{left:0;transform:none;top:8.4rem}
+  header:has(#mana:not([hidden])) .floor{top:calc(100% + .45rem)}
 }
 
 /* 原創電梯系統對話：保留場景背景，對話比操作提示優先。 */
@@ -800,7 +810,6 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 #bar [data-summoned=yes],#pad [data-summoned=yes]{border-color:#82ffda;box-shadow:inset 0 0 0 2px #82ffda75,0 0 .65em #47efc653}
 
 /* 契約名冊與轉職技能樹 */
-#mana{color:#85d9ff;font:bold .78em monospace;white-space:nowrap}
 dialog[open]:is([data-page=contract],[data-page=tree]){width:min(94vw,810px)}
 .pactTop{padding:.75em .9em;background:linear-gradient(115deg,#153d43,#132b44);border:1px solid #43717d;border-radius:.65em}
 .pactTop>div,.pactOptions,.pactCard>div{display:flex;gap:.55em;align-items:center;flex-wrap:wrap}
@@ -871,4 +880,17 @@ body:has(#trialBar){--trial-height:clamp(40px,6vh,58px)}
   #trialBar.hunterBar select{height:34px}
   #trialBar.hunterBar button{height:34px;padding:0 .48em}
   #trialBar.hunterBar span{width:100%;margin:0;text-align:center;font-size:12px}
+}
+
+/* 窄螢幕優先保留完整數字，每秒淨回魔仍在契約面板顯示。 */
+@container (max-width:150px){
+  #manaRate{display:none}
+  #manaValue{padding-right:1.8em}
+  .vital{gap:.24em;padding-inline:.4em}
+}
+@container (max-width:115px){
+  #life,#manaValue{padding-right:0}
+}
+@media(max-width:350px) and (orientation:portrait){
+  #tools .shortcuts button{width:36px}
 }
