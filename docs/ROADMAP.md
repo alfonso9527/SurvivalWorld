@@ -2,6 +2,34 @@
 
 以下為建議開發順序，並非所有細節均已核准。每步可獨立測試，正式規則依 RULES.md。
 
+## v0.18.0 後續派工
+
+[派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18)收錄 17 張工作單。點選下表的工作單，在 GitHub 的 Assignees 指定負責人。進度、驗收證據與完成狀態以各張議題為準。下方歷史版本的 P0～P3 保留當時的分類。
+
+**建議先並行處理 #1、#2、#3。** 操作與介面負責互動判定，引導負責提示時機，世界生成負責站點配置。三者共用站點資料，避免在引導文字中寫死距離。
+
+| 編號 | 工作單 | 交付類型 | 建議分工 | 建議先參考 |
+|---|---|---|---|---|
+| P0-1 | [#1 修正補給站提示亮起卻無法互動](https://github.com/alfonso9527/SurvivalWorld/issues/1) | 修正 | 操作與介面 | — |
+| P0-2 | [#2 補齊就職後的情境教學與手機操作檢查](https://github.com/alfonso9527/SurvivalWorld/issues/2) | 改善 | 介面與引導 | — |
+| P1-1 | [#3 以殭屍都市驗證隨機建築、探索路線與回程](https://github.com/alfonso9527/SurvivalWorld/issues/3) | 原型 | 世界生成 | — |
+| P1-2 | [#4 設計殭屍都市的敵群反應與專屬首領](https://github.com/alfonso9527/SurvivalWorld/issues/4) | 提案 | 世界與敵人 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |
+| P1-3 | [#5 規劃核污染、極寒、洪水與沙漠的專屬探索](https://github.com/alfonso9527/SurvivalWorld/issues/5) | 提案 | 世界設計 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |
+| P2-1 | [#6 評估求生壓力、負重與物資製作](https://github.com/alfonso9527/SurvivalWorld/issues/6) | 提案 | 核心求生與工坊 | — |
+| P2-2 | [#7 規劃裝備品質、詞條、強化與特殊掉落](https://github.com/alfonso9527/SurvivalWorld/issues/7) | 提案 | 裝備與掉落 | — |
+| P3-1 | [#8 設計可進入的永久家園與自由建造](https://github.com/alfonso9527/SurvivalWorld/issues/8) | 提案 | 家園與建造 | — |
+| P3-2 | [#9 規劃居民入住、工作與家園生產](https://github.com/alfonso9527/SurvivalWorld/issues/9) | 提案 | 居民與家園經營 | [#8](https://github.com/alfonso9527/SurvivalWorld/issues/8) |
+| P4-1 | [#10 延伸開場劇情，串接訪客、分歧任務與家園教學](https://github.com/alfonso9527/SurvivalWorld/issues/10) | 提案 | 劇情與任務 | — |
+| P4-2 | [#11 設計世界圖鑑、收藏與歷代倖存者紀錄](https://github.com/alfonso9527/SurvivalWorld/issues/11) | 提案 | 長期目標與介面 | — |
+| P5-1 | [#12 規劃其餘五職的 0～9 階技能與專屬資源](https://github.com/alfonso9527/SurvivalWorld/issues/12) | 提案 | 角色與技能 | — |
+| P5-2 | [#13 改善多召喚物近戰站位與戰鬥辨識](https://github.com/alfonso9527/SurvivalWorld/issues/13) | 改善 | 召喚師與戰鬥演出 | — |
+| P6-1 | [#14 整理世界難度四項決策、特殊穿越與天賦干涉](https://github.com/alfonso9527/SurvivalWorld/issues/14) | 待決 | 世界規則與天賦 | — |
+| P6-2 | [#15 保留職業變質與隱藏職業的設計討論](https://github.com/alfonso9527/SurvivalWorld/issues/15) | 待決 | 職業設計 | [#12](https://github.com/alfonso9527/SurvivalWorld/issues/12) |
+| P7-1 | [#16 規劃五世界的場景美術、環境音與戰鬥演出](https://github.com/alfonso9527/SurvivalWorld/issues/16) | 提案 | 美術與音效 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |
+| P8-1 | [#17 規劃單機轉多人連線的權責與同步](https://github.com/alfonso9527/SurvivalWorld/issues/17) | 後續 | 多人連線 | — |
+
+修正與改善須附回歸結果。原型以殭屍都市驗證重訪差異與安全回程。提案交付設計與待決清單，世界難度四題、職業變質及多人化維持待議。優先順序是派工建議，正式規則見 [RULES.md](RULES.md)。
+
 ## v0.18.0 末日求生
 
 - [x] 五個末日世界、補給站、三種訪客、危害與動態規則、晶冠王自選挑戰、回艙結算、永久設施與重訪。

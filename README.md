@@ -2,6 +2,8 @@
 
 **v0.18.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
+[派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
+
 ## 試玩
 
 [開啟電梯求生](https://alfonso9527.github.io/SurvivalWorld/) · 直接使用瀏覽器遊玩，手機建議橫向。
