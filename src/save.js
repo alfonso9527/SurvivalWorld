@@ -19,7 +19,8 @@ import { rankLife } from './talents.js';
 import { GENES } from './talent-data.js';
 import { upgradeTalents, validTalents } from './talent-state.js';
 import { career, mission, JOBS, ART, known, BRANCHES } from './careers.js';
-import { fitsCabin, widths } from './building.js';
+import { validFarm } from './farm.js';
+import { fitsCabin, widths, validLayout } from './building.js';
 import { GOODS, LENGTH, BASE, ARMOR, monster } from './data.js';
 import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './regions.js';
 import { RESOURCES, DYES } from './workshop.js';
@@ -117,7 +118,7 @@ function validRole(p,c,f,version) {
       (a.slots.length || a.learned?.length || a.earned?.length)) return false;
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
   if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
-  if(!widths(c).every((w,i,all)=>w>=1 && (!i || w<=all[i-1]))) return false;
+  if(!validLayout(widths(c),c.tier+1)) return false;
   return validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
     && c.items.every((o,i)=>fitsCabin(c,o,i))
     && validSlots(p,version)
@@ -141,7 +142,7 @@ function valid(s,version=SAVE_VERSION) {
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && c.tier<=5 && h.store<=6 && p.color<DYES.length && p.rank>0
+    && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && validStory(p) && validLessons(p) && validGear(p)

@@ -1,3 +1,4 @@
+import { drawFarm } from '../assets/farm.js';
 import { disasterScene, fieldFixtures, fieldMarkers, drawInfected } from '../assets/disaster.js';
 import { makeCombatFeedback } from './combat-feedback.js';
 import { drawDamage } from '../assets/damage.js';
@@ -15,7 +16,7 @@ import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
 import { bottom } from './building.js';
-import { landscape, extension, landmark, companion } from '../assets/world.js';
+import { landscape, extension, landmark } from '../assets/world.js';
 import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
 import { pulseRange } from './workshop.js';
@@ -85,10 +86,10 @@ export function makeView(canvas) {
     if(a===f && cam<LENGTH) {
       c.drawImage(sky,Math.round(cam*.62),0);
       c.drawImage(street,0,0);
-      extension(c,s.elevator);
+      extension(c,s.elevator,cam,w);
       gate(c,f,s.elevator,t);
-      upstairs(c,s.elevator);
-      if(s.home.crew) companion(c,79,BASE,t,true);
+      drawFarm(c,s.home,t);
+      upstairs(c,s.elevator,cam,w,lift);
     }
     for(const z of a===f?f.zones:[a]) {
       if(z.left>cam+w || z.right<cam) continue;
@@ -148,7 +149,6 @@ export function makeView(canvas) {
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
     if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits);
-    if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
       c.save(); c.translate(p.x,p.y-20);c.scale(1,.68);

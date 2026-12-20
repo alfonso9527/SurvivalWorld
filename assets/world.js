@@ -1,3 +1,4 @@
+import { baseWidth, BAY } from '../src/building.js';
 import { cityDoor, cityInterior } from './outbreak.js';
 import { rect, line, poly, glow, fade, textAt, seed, surface } from './paint.js';
 import { BASE } from '../src/data.js';
@@ -164,9 +165,10 @@ export function landscape(zone,indoor) {
   return c.canvas;
 }
 
-export function extension(c,h) {
-  for(let n=1;n<=h.tier-h.decks.reduce((v,k)=>v+k,0);n++) {
-    const x=-170*n;
+export function extension(c,h,cam,width) {
+  const last=Math.min(baseWidth(h)-1,Math.floor((192-cam)/BAY));
+  for(let n=Math.max(1,Math.ceil(-(cam+width)/BAY));n<=last;n++) {
+    const x=-BAY*n;
     rect(c,x,0,189,360,'#081221');
     rect(c,x+4,92,182,173,'#211e2a');
     fade(c,x+12,104,166,157,'#674537','#372b2c');
@@ -176,7 +178,7 @@ export function extension(c,h) {
     rect(c,x+8,203,176,7,'#211c24');rect(c,x+8,202,176,2,'#c68b50');
     rect(c,x+48,122,96,3,'#fff3bd');glow(c,x+96,125,85,'#ffbd5659');
     rect(c,x+60,139,72,24,'#201922');
-    textAt(c,'艙房  0'+n,x+96,152,12,'#ffd786');
+    textAt(c,'艙房  '+String(n).padStart(2,'0'),x+96,152,12,'#ffd786');
     stripe(c,x+6,91,182,6);
     rect(c,x,264,192,15,'#574435');rect(c,x,264,192,2,'#f8c678');
     stripe(c,x,279,192,6);
@@ -201,7 +203,7 @@ export function companion(c,x,y,t,person=false) {
   }
 }
 export function landmark(c,f,h,o,t) {
-  if(o.done || o.type==='crew' && h.crew || o.type==='pet' && h.pet) return;
+  if(o.done || o.type==='crew' || o.type==='pet') return;
   const x=o.x,y=BASE;
   if(o.type==='exit' || o.type==='enter') {
     const r=o.type==='enter'?f.rooms[o.to]:null;
@@ -215,13 +217,12 @@ export function landmark(c,f,h,o,t) {
     rect(c,x-39,y-103,78,18,'#0a1220');
     textAt(c,r?r.name:'主街',x,y-94,11,light);
     textAt(c,r?.stair==='下樓'?'▼':r?'▲':'↩',x,y-54+Math.sin(t*4)*2,16,light);
-  } else if(o.type==='crew'||o.type==='pet') companion(c,x,y,t,o.type==='crew');
-  else {
+  } else {
     const col=o.type==='vault'?'#d289ff':'#ffd66f';
     rect(c,x-19,y-25,38,25,'#231d29');rect(c,x-17,y-23,34,20,'#8b432c');
     rect(c,x-17,y-17,34,3,col);
     for(const i of [-15,12]) rect(c,x+i,y-24,3,23,col);
     rect(c,x-4,y-17,8,7,'#ffe9aa');glow(c,x,y-14,28,col+'61');
   }
-  if(o.type!=='enter' && o.type!=='exit') textAt(c,'◆',x,y-(o.type==='crew'?58:38)+Math.sin(t*3)*2,10,'#ffdd77');
+  if(o.type!=='enter' && o.type!=='exit') textAt(c,'◆',x,y-38+Math.sin(t*3)*2,10,'#ffdd77');
 }

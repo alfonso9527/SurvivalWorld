@@ -49,7 +49,7 @@ export function generateCity(f,random,drop,monster,base) {
     loot:[drop(center+145*side,base,profile.stock),drop(center-160*side,base-70,profile.stock)],
     enemies:[{...monster(center+265*side),kind:'cub',undead:true}],
     sites:[{type:'exit',x:center},{type:'cache',x:center+235*side}]});
-  // 寶庫保持為主街末站。地下診所、維修師和星狐仍使用原本的房間編號。
+  // 寶庫保持為主街末站。保留原本的房間編號。
   f.sites.unshift({type:'enter',x:center,to:annex});
   for(const [i,z] of f.zones.entries()) {
     const room=f.rooms[i+1];

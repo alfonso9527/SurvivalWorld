@@ -31,14 +31,13 @@ export function portal(s) {
   const target=fieldInteraction(s);
   if(target && !target.reason) return target.site;
   return area(f).sites.find(o=>!o.done && !hiddenEntrance(f,o) && near(o,p,42) &&
-    !(o.type==='crew'&&s.home.crew || o.type==='pet'&&s.home.pet));
+    o.type!=='crew' && o.type!=='pet');
 }
 export function siteName(f,o) {
   if(o.type==='field') return o.action;
   if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
   if(o.type==='exit') return '返回主街';
-  if(o.type==='crew') return '招募維修師';
-  if(o.type==='pet') return '餵食收服星狐';
+  if(o.type==='crew' || o.type==='pet') return '';
   if(o.type==='vault') return '開啟守衛寶庫';
   return '搜索補給箱';
 }
@@ -59,7 +58,7 @@ export function openFloor(s,random) {
   }
 }
 export function interact(s,o,emit,random=Math.random) {
-  const p=s.hero,f=s.floor,h=s.home;
+  const p=s.hero,f=s.floor;
   if(!o || s.dead || s.travel) return;
   if(o.type==='field') return fieldAction(s,o,emit);
   if(o!==portal(s)) return;
@@ -80,21 +79,10 @@ export function interact(s,o,emit,random=Math.random) {
     return;
   }
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
-  let rare=false;
-  if(o.type==='crew') {
-    h.crew=true;
-    emit('bank','維修師加入，每次換樓修復 25 點耐久');
-  } else if(o.type==='pet') {
-    if(!p.food) return emit('note','需要 1 份隨身罐頭');
-    p.food--;h.pet=true;
-    emit('bank','星狐加入，擴大拾取範圍');
-  } else {
-    const vault=o.type==='vault';
-    rare=luckyRoll(p,'chest',random);
-    const gems=(vault?4:1)+(rare?2:0),gear=vault?6:2;
-    p.gear+=gear;p.gem+=gems;p.wood+=2;
-    emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +2');
-  }
+  const vault=o.type==='vault',rare=luckyRoll(p,'chest',random);
+  const gems=(vault?4:1)+(rare?2:0),gear=vault?6:2;
+  p.gear+=gear;p.gem+=gems;p.wood+=2;
+  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +2');
   o.done=true;
   const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +2　'+text):emit;
   if(award(p,2)) report('bank','角色'+levelNotice(p));

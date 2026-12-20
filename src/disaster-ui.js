@@ -88,6 +88,7 @@ export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
       entry('導航電力 '+c.power+' / 3','指定穿越扣 1 格，2 零件補 1 格',action('charge','充電',!aboard || c.power>=3 || h.gear<2))+
       entry('下次主動換樓 · '+course,'完全崩塌時自動改道，不耗電',action('course-random','隨機',!aboard || !c.target))+
       '<div class="quick courseList">'+travelWorlds.filter(w=>c.logbook?.includes(w.id)).map(w=>action('course-'+w.id,w.name,!aboard || !canNavigate(c,f.world,w.id),w.id===c.target?'chosen':'')).join('')+'</div>')+
+    entry('電梯農牧場','每間艙房各加一格種植和養殖空間',action('tab-farm','種植與養殖'))+
     sectionTitle('永久家園 · 居民 '+(h.residents??0)+' 人')+
     intro('每座設施需要對應樣本 1 份。就職後主動換樓才生產，有居民時另得 1 零件。')+
     disasterProfiles.map(w=>{

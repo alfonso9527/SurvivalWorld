@@ -81,6 +81,7 @@ function goal(s,touch) {
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
   if(f.gifts.trial==='active') return (p.x>900?'←':'→')+' 地下診所 · 約 69 m 進入試煉';
+  if(!f.started && inside(p) && p.career.stage==='play' && s.home.farm && Object.values(s.home.farm).some(batch=>batch[0])) return '農牧場可收成 · 電梯 → 種植與養殖';
   const guidance=fieldGuideText(s);
   if(guidance) return guidance;
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';

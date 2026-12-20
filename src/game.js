@@ -162,7 +162,7 @@ function arrive(s, random, emit) {
   for(const m of intruders) delete m.patrol;
   s.floor.enemies.push(...intruders);
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
-  s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
+  s.elevator.door=Math.min(100,s.elevator.door+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
   if(!s.dead) arriveForJob(s.hero);
   regroupPack(s.hero);
@@ -508,8 +508,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const pull=art==='pull' || art==='cyclone';
   const extra=fashionStat(p,'reach')+gearBonus(p,'reach');
-  const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(s.home.pet?55:20,p.career.branch===1?70:0)+extra;
-  const height=pull?180:Math.max(s.home.pet?48:30,p.career.branch===1?60:0)+extra;
+  const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(20,p.career.branch===1?70:0)+extra;
+  const height=pull?180:Math.max(30,p.career.branch===1?60:0)+extra;
   a.loot=a.loot.filter(o=>{
     if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
     if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h))) return true;

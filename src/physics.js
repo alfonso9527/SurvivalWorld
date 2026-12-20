@@ -40,7 +40,7 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
   const y=actor.y+actor.vy*dt;
   let floor=BASE;
   if(player && !through && actor.vy>=0) {
-    for(let i=1;i<=decks;i++) {
+    for(let i=Math.min(decks,footDeck(actor));i>0 && BASE-i*DECK<=y;i--) {
       const top=BASE-i*DECK;
       if(actor.y<=top && y>=top && x>=deckLeft(s.elevator,i)+22 && x<=GATE-12) floor=Math.min(floor,top);
     }
@@ -58,8 +58,12 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
   // 上層較窄時，以腳下這一列的屋頂為界，避免從高家具跳起被拉進隔壁艙房。
   let ceiling=60;
   if(decks && x<=GATE-12) {
-    let top=decks;
-    while(top && x<deckLeft(s.elevator,top)+22) top--;
+    let top=0,high=decks;
+    while(top<high) {
+      const mid=Math.ceil((top+high)/2);
+      if(x>=deckLeft(s.elevator,mid)+22) top=mid;
+      else high=mid-1;
+    }
     ceiling=BASE-(top+1)*DECK+6;
   }
   actor.y=bound(y,ceiling,floor);

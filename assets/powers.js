@@ -1,16 +1,18 @@
 import { pactColor } from './pact-cast.js';
 import { drawJobCast } from './job-cast.js';
 import { ART } from '../src/careers.js';
-import { DECK, BAY, widths } from '../src/building.js';
+import { DECK, BAY } from '../src/building.js';
 import { BASE, GATE } from '../src/data.js';
 import { rect, glow, fade, textAt, line } from './paint.js';
 import { stripe } from './city.js';
 
-export function upstairs(c,h) {
-  const rows=widths(h);
-  for(let j=1;j<rows.length;j++) {
+export function upstairs(c,h,cam,width,lift) {
+  // 只畫進入鏡頭的樓層和艙房。
+  const first=Math.max(0,Math.floor((BASE+lift-530)/DECK));
+  const last=Math.min(h.decks.length,Math.ceil((BASE+lift)/DECK)+1);
+  for(let j=Math.max(first,1);j<=last;j++) {
     const y=BASE-DECK*j;
-    for(let i=0;i<rows[j];i++) {
+    for(let i=Math.max(0,Math.ceil((10-cam-width)/BAY));i<h.decks[j-1] && i*BAY<=211-cam;i++) {
       const x=16-i*BAY;
       rect(c,x-6,y-167,201,170,'#0a1524');
       fade(c,x,y-150,187,150,'#295469','#132533');
@@ -29,7 +31,7 @@ export function upstairs(c,h) {
     rect(c,GATE-7,y-162,7,167,'#243c51');
   }
   if(h.decks.length) {
-    for(let j=0;j<h.decks.length;j++) {
+    for(let j=first;j<=last && j<h.decks.length;j++) {
       const y=BASE-DECK*j-18;
       for(let k=0;k<3;k++) {
         line(c,158,y-k*5,162,y-k*5-4,'#8efaff',2);

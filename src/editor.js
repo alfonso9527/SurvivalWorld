@@ -2,39 +2,53 @@ import { GOODS, GATE } from './data.js';
 import { prop } from '../assets/props.js';
 import { rect, fade, textAt } from '../assets/paint.js';
 import {
-  BAY, DECK, CLEAR, widths, deckLeft, deckOf, layouts, reshape, sourceItem, fitsCabin, arrange, putAway, footDeck,
+  BAY, DECK, CLEAR, widths, deckLeft, deckOf, layouts, validLayout, reshape, sourceItem, fitsCabin, arrange, putAway, footDeck,
 } from './building.js';
 
 // 拖曳只改預覽。套用時重新檢查同一件物品、艙房界線與兩軸碰撞。
 export function setupEditor(s,persist) {
   const h=s.elevator,host=document.getElementById('content');
+  let offset=0;
   let level=Math.min(h.decks.length,footDeck(s.hero)),pick=null,zoom=false;
   const control=(key,text,on=false)=>'<button class="do'+(on?' current':'')+'" data-edit="'+key+'">'+text+'</button>';
   function choose(kind,index) {
     const src=sourceItem(s,kind,index);
     if(!src) return;
-    if(kind==='room') level=deckOf(src);
-    pick={src,kind,index,x:kind==='room'?src.x:105,alt:kind==='room'?(src.rise||0)%DECK:0};
+    if(kind==='room') {
+      level=deckOf(src);
+      offset=Math.max(0,Math.floor((GATE-src.x)/BAY)-2);
+    }
+    pick={src,kind,index,x:kind==='room'?src.x:105-offset*BAY,alt:kind==='room'?(src.rise||0)%DECK:0};
   }
   if(s.hero.carry) choose('hand',0);
   else if(h.items.length) choose('room',0);
   else if(s.home.packed.length) choose('packed',0);
   function render(notice='') {
-    const plans=layouts(h.tier+1),plan=widths(h),left=deckLeft(h,level);
+    const plans=layouts(h.tier+1),plan=widths(h);
+    // 固定畫布大小，長艙以重疊視窗分段編輯，座標仍是原本的世界座標。
+    const span=Math.min(plan[level],6),maxOffset=plan[level]-span;
+    offset=Math.min(offset,maxOffset);
+    const edge=deckLeft(h,level),left=-(offset+span-1)*BAY,right=GATE-offset*BAY;
+    const levels=plan.length<=10?plan.map((n,i)=>control('level-'+i,(i+1)+' 層',level===i)).join(''):
+      '<label>樓層 <input id="deckNumber" type="number" min="1" max="'+plan.length+'" value="'+(level+1)+'"> / '+plan.length+'</label>'+control('goLevel','前往');
+    const pages=maxOffset?'<div class="editrow">'+control('far','最左')+control('prev','往左')+
+      '<label>艙號 <input type="number" id="bayNumber" min="1" max="'+plan[level]+'" value="'+(offset+1)+'"> / '+plan[level]+'</label>'+
+      control('goBay','前往')+control('next','往右')+control('near','門邊')+'</div>':'';
     const bank=(list,k)=>list.map((o,i)=>control(k+'-'+i,GOODS[o.type].name+(k==='room'?' · '+(deckOf(o)+1)+' 層':''),pick?.src===o)).join('');
     const message=document.getElementById('feedback');
     message.textContent=notice;
-    host.innerHTML='<div id="atelier"><div class="editrow">'+plan.map((n,i)=>control('level-'+i,(i+1)+' 層',level===i)).join('')+
-      (plan[level]>1?control('zoom',zoom?'顯示整層':'放大檢視')+(zoom?control('west','左移視野')+control('east','右移視野'):''):'')+
-      '</div><div class="draftWindow"><canvas id="board" tabindex="0" aria-label="家具擺放預覽，可拖曳或用方向鍵移動"></canvas></div>'+
+    host.innerHTML='<div id="atelier"><div class="editrow">'+levels+
+      (plan[level]>1?control('zoom',zoom?'縮小檢視':'放大檢視')+(zoom?control('west','左移視野')+control('east','右移視野'):''):'')+
+      '</div>'+pages+'<div class="draftWindow"><canvas id="board" tabindex="0" aria-label="家具擺放預覽，可拖曳或用方向鍵移動"></canvas></div>'+
       '<div class="editrow" id="editTools">'+control('left','←')+control('right','→')+control('up','↑')+control('down','↓')+
       control('floor','落地')+control('place','套用位置')+control('store','收納')+'</div>'+
       '<p id="editNote"></p><div class="editrow">'+(s.hero.carry?control('hand-0','手中 · '+GOODS[s.hero.carry.type].name,pick?.kind==='hand'):'')+
       bank(h.items,'room')+'</div>'+(s.home.packed.length?'<h2>收納家具</h2><div class="editrow">'+bank(s.home.packed,'packed')+'</div>':'')+
       '<h2>重排艙房　·　數字由底層往上排列</h2><div class="editrow">'+plans.map((q,i)=>control('shape-'+i,q.join(' + '),q.join()===plan.join())).join('')+'</div>'+
+      (h.tier>=10?'<div class="editrow"><label>共 '+(h.tier+1)+' 間 <input id="customPlan" aria-label="由底往上每層間數，以加號分隔" value="'+plan.join('+')+'"></label>'+control('custom','套用排列')+'</div><p>由底往上填入各層間數，用 + 分隔。上層不能比下層寬，總間數須相同。</p>':'')+
       '<p>從電梯頁向左或向上擴建後，可免費重排空間。改動前先移走超出新範圍的家具。編輯時遊戲暫停。</p></div>';
     const root=document.getElementById('atelier'),board=document.getElementById('board');
-    const field=GATE-left+4,ground=146;
+    const field=right-left+4,ground=146;
     board.width=field;board.height=ground+10;
     const scaled=Math.round(field*1.65)+'px';
     board.style.width=zoom && plan[level]>1?'max(100%, '+scaled+')':'min(100%, '+scaled+')';
@@ -45,12 +59,12 @@ export function setupEditor(s,persist) {
       fade(c,0,0,field,board.height,'#0c1b2a','#1b3242');
       for(let x=20;x<field;x+=10) rect(c,x,20,1,CLEAR,'#8dcbda24');
       for(let y=ground;y>=20;y-=10) rect(c,20,y,field-38,1,'#8dcbda24');
-      for(let i=0;i<plan[level];i++) {
+      for(let i=0;i<span;i++) {
         rect(c,i*BAY+18,18,2,CLEAR+2,'#e0ad5850');
-        textAt(c,(level+1)+' 層 · 艙 '+(plan[level]-i),i*BAY+60,10,9,'#eed9a3');
+        textAt(c,(level+1)+' 層 · 艙 '+(offset+span-i),i*BAY+60,10,9,'#eed9a3');
       }
       rect(c,20,ground,field-38,5,'#e1ad5d');
-      rect(c,field-17,20,15,CLEAR,'#c34d4960');
+      if(!offset) rect(c,field-17,20,15,CLEAR,'#c34d4960');
       for(const o of h.items) if(deckOf(o)===level && o!==pick?.src) prop(c,o.type,o.x-left,ground-(o.rise||0)%DECK);
       const valid=ok();
       if(pick) {
@@ -62,13 +76,13 @@ export function setupEditor(s,persist) {
       root.querySelector('[data-edit="place"]').disabled=!valid;
       root.querySelector('[data-edit="store"]').disabled=pick?.kind!=='room';
       document.getElementById('editNote').textContent=pick?
-        GOODS[pick.src.type].name+'　橫向 '+(pick.x-left)+'　高度 '+pick.alt+'　'+(valid?'拖曳或按方向鍵，按套用位置保存。':'位置重疊或越界，請移開。'):
+        GOODS[pick.src.type].name+'　橫向 '+(pick.x-edge)+'　高度 '+pick.alt+'　'+(valid?'拖曳或按方向鍵，按套用位置保存。':'位置重疊或越界，請移開。'):
         '在工坊製作家具，或搬進電梯。選好家具可拖曳、上下移動或換層。';
     }
     function move(x,y) {
       if(!pick) return;
       const d=GOODS[pick.src.type];
-      pick.x=Math.max(left+20+d.w/2,Math.min(GATE-14-d.w/2,Math.round(x)));
+      pick.x=Math.max(edge+20+d.w/2,Math.min(GATE-14-d.w/2,Math.round(x)));
       pick.alt=Math.max(0,Math.min(CLEAR-d.h,Math.round(y)));
       paint();
     }
@@ -110,10 +124,19 @@ export function setupEditor(s,persist) {
       if(op==='west'||op==='east') {box.scrollLeft+=box.clientWidth*(op==='west'?-.65:.65);return;}
       if(shifts[op]) return nudge(op,2);
       if(op==='floor' && pick) return move(pick.x,0);
-      if(op==='shape') {
-        if(plans[i].join()===plan.join()) return;
-        if(!reshape(s,plans[i])) {message.textContent='有家具或怪物超出新範圍，請先移開。';return;}
-        level=0;pick=null;persist();return render('艙房已重排，角色回到底層');
+      if(['prev','next','near','far','goBay'].includes(op)) {
+        const next=op==='prev'?offset+span-1:op==='next'?offset-span+1:op==='near'?0:op==='far'?maxOffset:document.getElementById('bayNumber').valueAsNumber-1;
+        if(!Number.isSafeInteger(next)) return;
+        offset=Math.min(maxOffset,Math.max(0,next));
+        if(pick) pick.x=105-offset*BAY;
+        return render();
+      }
+      if(op==='shape' || op==='custom') {
+        const selected=op==='shape'?plans[i]:document.getElementById('customPlan').value.split(/[+＋]/).map(n=>Number(n.trim()));
+        if(selected.join()===plan.join()) return;
+        if(!validLayout(selected,h.tier+1)) {message.textContent='請核對總間數，並由大到小填寫各層正整數。';return;}
+        if(!reshape(s,selected)) {message.textContent='有家具或怪物超出新範圍，請先移開。';return;}
+        level=0;offset=0;pick=null;persist();return render('艙房已重排，角色回到底層');
       }
       if(op==='place' || op==='store') {
         if(!pick || pick.src!==sourceItem(s,pick.kind,pick.index)) return;
@@ -122,9 +145,16 @@ export function setupEditor(s,persist) {
         if(!placed) return;
         persist();pick=null;return render(op==='place'?'位置已保存':'已收納');
       }
-      if(op==='level') {level=i;if(pick) pick.x=105;}
+      if(op==='level' || op==='goLevel') {
+        const target=op==='level'?i:document.getElementById('deckNumber').valueAsNumber-1;
+        if(!Number.isInteger(target) || target<0 || target>=plan.length) return;
+        level=target;offset=0;if(pick) pick.x=105;
+      }
       else choose(op,i);
       render();
+    };
+    for(const input of root.querySelectorAll('input')) input.onkeydown=e=>{
+      if(e.key==='Enter') {e.preventDefault();input.parentElement.nextElementSibling.click();}
     };
     paint();
     const box=board.parentElement;

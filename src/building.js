@@ -5,13 +5,26 @@ import { BASE, GATE, GOODS } from './data.js';
 export const BAY=170;
 export const DECK=170;
 export const CLEAR=126;
-export const widths=h=>[1+h.tier-h.decks.reduce((sum,n)=>sum+n,0),...h.decks];
-export const deckLeft=(h,i=0)=>-(widths(h)[i]-1)*BAY;
+export const baseWidth=h=>1+h.tier-h.decks.reduce((sum,n)=>sum+n,0);
+export const widths=h=>[baseWidth(h),...h.decks];
+export const deckLeft=(h,i=0)=>-((i?h.decks[i-1]:baseWidth(h))-1)*BAY;
+// 直接核對間數與樓板支撐，避免為驗證一個排列而窮舉所有可能。
+export function validLayout(plan,total) {
+  if(!Array.isArray(plan) || !plan.length || !Number.isSafeInteger(total*BAY)) return false;
+  let remaining=total,below=total;
+  for(const n of plan) {
+    if(!Number.isSafeInteger(n) || n<1 || n>below || n>remaining) return false;
+    remaining-=n;below=n;
+  }
+  return remaining===0;
+}
 export const bottom=o=>BASE-(o.rise||0);
 export const deckOf=o=>Math.floor((o.rise||0)/DECK);
 export const footDeck=p=>Math.max(0,Math.floor((BASE-p.y+.01)/DECK));
 export function layouts(total,max=total) {
   if(!total) return [[]];
+  // 小型電梯沿用原來的完整清單，大型改用常見範本搭配手動輸入。
+  if(total>10) return [[total],[total-1,1],[Math.ceil(total/2),Math.floor(total/2)]];
   const plans=[];
   for(let n=Math.min(total,max);n>0;n--) for(const tail of layouts(total-n,n)) plans.push([n,...tail]);
   return plans;
@@ -44,7 +57,7 @@ export function buildAllowed(s) {
   return !s.dead && !s.travel && s.floor.room===-1 && s.hero.x<=GATE-12;
 }
 export function reshape(s,plan) {
-  if(!buildAllowed(s) || !Array.isArray(plan) || !layouts(s.elevator.tier+1).some(q=>q.join()===plan.join() && plan.every(Number.isInteger))) return false;
+  if(!buildAllowed(s) || !validLayout(plan,s.elevator.tier+1)) return false;
   const temp={...s.elevator,decks:plan.slice(1)};
   if(s.elevator.items.some((o,i)=>!fitsCabin(temp,o,i))) return false;
   const hand=s.hero.carry;

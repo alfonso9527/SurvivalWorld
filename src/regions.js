@@ -66,8 +66,8 @@ export function trialFloor(f,rand,monster,base,entry) {
       loot(x+840-near,'gear',62),loot(x+990-near,'gem',126),loot(x+670,'wood'),loot(x+545,'food'));
     r.objects.push({x:x+495,type:i%2?'box':'shelf',id:f.n+'-室-'+i});
     if(!f.tutorial) r.enemies.push(mob(x+230,'lynx'),mob(x+920,i%2?'ape':'lynx'));
-    r.sites.push({type:'exit',x:center},{type:'cache',x:x+1090},
-      {type:i===0?'crew':i===1?'pet':'cache',x:x+100});
+    r.sites.push({type:'exit',x:center},{type:'cache',x:x+1090});
+    if(i>=2) r.sites.push({type:'cache',x:x+100});
     f.sites.push({type:'enter',x:center,to:i});
     f.rooms.push(r);
   }

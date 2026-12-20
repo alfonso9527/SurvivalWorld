@@ -100,16 +100,20 @@ test('支線有獨立碰撞、物資與敵人，進出、存讀不會再生補�
   run(restored,{door:true});assert.equal(area(restored.floor).enemies.length,0);
   assert.equal(area(restored.floor).sites[1].done,true);
 });
-test('維修師與星狐只招募一次，永久繼承，角色能力不繼承',()=>{
+test('停用維修師與星狐，舊招募紀錄保留但不再修門、扣食物或提供互動',()=>{
   const s=fresh();open(s);s.floor.room=0;
-  s.hero.x=400;run(s,{door:true});assert.ok(s.home.crew);
+  assert.ok(s.floor.rooms.every(r=>r.sites.every(o=>o.type!=='crew' && o.type!=='pet')));
+  area(s.floor).sites.push({type:'crew',x:400});
+  s.hero.x=400;assert.equal(portal(s),undefined);run(s,{door:true});assert.ok(!s.home.crew);
   s.floor.room=1;s.hero.x=area(s.floor).left+100;
+  area(s.floor).sites.push({type:'pet',x:s.hero.x});
   run(s,{door:true});assert.ok(!s.home.pet);s.hero.food=2;
-  run(s,{door:true},2);assert.ok(s.home.pet);assert.equal(s.hero.food,1);
+  run(s,{door:true},2);assert.ok(!s.home.pet);assert.equal(s.hero.food,2);
+  s.home.crew=s.home.pet=true;
   s.hero.career.learned=['frost'];s.hero.kits=3;s.floor.elapsed=299;run(s);
   assert.ok(s.dead);successor(s,rng);assert.ok(s.home.crew && s.home.pet);
   assert.deepEqual(s.hero.career.learned,[]);assert.equal(s.hero.kits,0);
-  s.elevator.door=40;open(s);run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);assert.equal(s.elevator.door,65);
+  s.elevator.door=40;open(s);run(s,{door:true});run(s,{},20);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);assert.equal(s.elevator.door,40);
 });
 test('共鳴受牆壁與充能限制，角色可升級、製作與穿脫裝備',()=>{
   const s=employed(start(()=>.89)),p=s.hero,h=s.home;assert.ok(menuCommand(s,'equip-0-echo'));
