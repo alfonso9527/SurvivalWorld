@@ -23,12 +23,14 @@ export function exitWarning(s) {
   const seconds=Math.ceil(passageSeconds(f,LENGTH,exit.x));
   return (s.hero.x>exit.x?'← ':'→ ')+'中央出口約 '+seconds+' 秒後封閉';
 }
+export const hiddenEntrance=(f,o)=>o.type==='enter' &&
+  f.blocks.some(b=>b.secret && (b.entryX??b.x)===o.x && b.hp>0);
 export function portal(s) {
   const f=s.floor,p=s.hero;
   if(!p.grounded || p.y!==BASE) return null;
   const target=fieldInteraction(s);
   if(target && !target.reason) return target.site;
-  return area(f).sites.find(o=>!o.done && !(o.type==='enter' && f.blocks.some(b=>b.secret && b.x===o.x && b.hp)) && near(o,p,42) &&
+  return area(f).sites.find(o=>!o.done && !hiddenEntrance(f,o) && near(o,p,42) &&
     !(o.type==='crew'&&s.home.crew || o.type==='pet'&&s.home.pet));
 }
 export function siteName(f,o) {

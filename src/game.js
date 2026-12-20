@@ -144,7 +144,9 @@ function depart(s,emit,random) {
 }
 function nextFloor(s,random,tutorial) {
   const destination=s.destination??planDestination(s,random,true);
-  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination,tutorial});
+  // 舊檔可能已在前往殭屍都市的途中，這趟維持原生成順序。
+  const legacyCity=destination.id==='outbreak' && destination.cityVersion===undefined;
+  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination,tutorial,legacyCity});
   delete s.destination;
   return next;
 }

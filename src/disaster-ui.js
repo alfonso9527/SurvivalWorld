@@ -1,9 +1,12 @@
 import { disasterProfiles, disasterOf, signals, encounters, fieldRule } from './disaster-data.js';
 import { fieldDone } from './field-progress.js';
-import { fieldSites, fieldInteraction } from './disaster.js';
+import { streetSignals, fieldInteraction } from './disaster.js';
 import { travelWorlds, canNavigate, worldById } from './destinations.js';
-import { inside } from './physics.js';
-import { GATE } from './data.js';
+import { inside, CABIN_RIGHT } from './physics.js';
+import { cityBuildings, cityAnnex } from './outbreak.js';
+import { MATERIALS } from './workshop.js';
+import { bearing, streetMark, walkDistance } from './street-distance.js';
+import { collapsing } from './world.js';
 
 export function hazardLabel(f) {
   const d=f.disaster,w=disasterOf(f.world.id);
@@ -26,17 +29,35 @@ export function fieldGuideText(s) {
     if(p.fieldTraining?.muted || fieldDone(s,'sample')) return site.name+' · '+w.material;
     return '啟動補給站，取得防護、樣本和研究資料';
   }
-  if(site) return (site.x<p.x?'← ':'→ ')+site.name+' '+Math.ceil(Math.abs(p.x-site.x)/10)+' m　'+target.reason+
+  if(d.city && d.linked && !collapsing(f)) {
+    const branch=cityAnnex(f);
+    if(!branch.visited && !inside(p) && p.x<branch.center)
+      return '← 回艙 '+walkDistance(p.x,CABIN_RIGHT)+'　或　→ '+branch.name+' '+walkDistance(p.x,branch.center);
+  }
+  if(site) return (site.x<p.x?'← ':'→ ')+site.name+' '+walkDistance(p.x,site.x)+'　'+target.reason+
     (p.salvage?'　或回艙入庫':'');
-  if(p.salvage) return '← 回電梯保住收穫　'+Math.ceil((p.x-GATE)/10)+' m';
+  if(p.salvage) return '← 回電梯保住收穫　'+walkDistance(p.x,CABIN_RIGHT);
   return '';
 }
+function cityRoute(s,{row,sectionTitle,intro}) {
+  const {floor:f,hero:p}=s,room=cityAnnex(f);
+  if(collapsing(f)) return intro(f.room>=0?'崩塌中，先確認出口是否封閉。':'崩塌中，優先回電梯。');
+  const building=cityBuildings[room.building];
+  const back=f.room>=0?f.rooms[f.room].center:p.x;
+  const mark=f.room>=0?'先回中央出口，再向左 '+walkDistance(back,CABIN_RIGHT):
+    inside(p)?'取樣後向左折返':'← '+walkDistance(back,CABIN_RIGHT)+' 回艙';
+  return sectionTitle('殭屍都市 · 路線選擇')+
+    row('快速撤回',mark)+
+    row('繞路搜索',building.name+' · 主街 '+streetMark(room.center)+' · '+(room.visited?'已進入':MATERIALS[building.stock]))+
+    intro('第一道路障前可進樓。兩側找物資，從中央出口回原街口。室內仍會崩塌。');
+}
+
 export function surveyPanel(s,{row,sectionTitle,intro,action}) {
   const {floor:f,elevator:c,hero:p}=s,d=f.disaster,w=worldById(f.world.id);
   const radar=c.radar??0,read=radar || d?.linked || f.elapsed>=30;
   const live=f.enemies.length+f.rooms.reduce((n,r)=>n+r.enemies.length,0);
   const stock=f.loot.length+f.rooms.reduce((n,r)=>n+r.loot.length,0);
-  const site=fieldSites(f)[0];
+  const site=streetSignals(f)[0];
   const info=sectionTitle('電梯偵測 Lv.'+radar+' · 試玩')+
     row('生命訊號',radar?live+' 個敵對訊號':live?'發現敵對訊號':'未偵測到')+
     row('資源反應',radar?stock+' 份散落物資':stock?'有物資':'未偵測到')+
@@ -44,13 +65,14 @@ export function surveyPanel(s,{row,sectionTitle,intro,action}) {
       (w.overload?' 安全期足夠時，挑戰晶冠王會讓崩塌提前 '+w.overload+' 秒。':''));
   if(!d || f.tutorial) return info;
   const second=signals[(d.signal+1)%signals.length];
-  return info+row('已解析規則',read?'2 / 2':'1 / 2 · 一項隱藏')+
+  const signal=collapsing(f)?'':site?row('下一個訊號',site.name+' · 主街 '+streetMark(site.x)+(f.room<0?' · '+bearing(p.x,site.x):' · 回主街後 '+bearing(f.rooms[f.room].center,site.x))):
+    row('挑戰',d.boss==='won'?'晶冠王已倒下':d.boss==='awake'?'晶冠王已甦醒':'訊號消失');
+  return info+signal+(d.city?cityRoute(s,{row,sectionTitle,intro}):'')+row('已解析規則',read?'2 / 2':'1 / 2 · 一項隱藏')+
     row('環境危害',hazardLabel(f))+
     intro('累積至 100% 會'+(w.id==='outbreak'?'招來活屍。':'損失 12 點生命。')+'回到電梯即可恢復安全。')+
     (read?row('30 秒',signals[d.signal].name+' · '+signals[d.signal].desc)+row('75 秒替換',second.name+' · '+second.desc)+row('120 秒','額外規則消失'):
       intro('啟動補給站或升級偵測器，可預先解析第 30 秒的變化。'))+
     row('訪客訊號',d.met?'已互動':radar || d.linked?encounters[d.visitor].name:'身分不明')+
-    (site?row('下一個訊號',site.name+' · 主街 '+Math.round((site.x-GATE)/10)+' m'):row('挑戰',d.boss==='won'?'晶冠王已倒下':d.boss==='awake'?'晶冠王已甦醒':'訊號消失'))+
     row('隨身收穫',p.salvage?w.material+' × '+p.salvage.samples+' · 研究 +'+p.salvage.research+(p.salvage.resident?' · 居民同行':''):'無')+
     intro('返艙自動入庫，途中死亡會失去隨身收穫。')+action('tab-shelter','家園與導航');
 }
@@ -81,7 +103,7 @@ export function setupFieldBar(s,restart) {
   bar.className='hunterBar';bar.id='trialBar';
   bar.setAttribute('aria-label','末日世界試玩');
   bar.innerHTML='<strong>末日試玩<small>不存檔</small></strong><select aria-label="切換世界"></select>'+
-    '<button>換奇遇</button><button>重試</button><span>試玩不存檔 · 點指引可回看操作</span>';
+    '<button>換奇遇</button><button>重試</button><span>換奇遇可重抽都市 · 重試保留布局</span>';
   const select=bar.querySelector('select'),[shuffle,reset]=bar.querySelectorAll('button');
   for(const w of disasterProfiles) select.add(new Option(w.name,w.id));
   let id=s.floor.world.id,seed=17;

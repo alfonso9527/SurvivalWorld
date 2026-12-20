@@ -6,7 +6,7 @@ import { start,step,successor,interactionEnabled } from '../src/game.js';
 import { STEP,BASE,LENGTH } from '../src/data.js';
 import { storage } from '../src/save.js';
 import { fieldTrial,resetFieldTrial } from '../src/disaster-trial.js';
-import { disasterProfiles,fieldRule,fieldPoints } from '../src/disaster-data.js';
+import { disasterProfiles,fieldRule,signalPositions } from '../src/disaster-data.js';
 import { fieldSites,fieldTick,hazardRate } from '../src/disaster.js';
 import { trialStore } from '../src/contract-trial.js';
 import { menuCommand } from '../src/menus.js';
@@ -31,7 +31,7 @@ function stop(id='outbreak',seed=17) {
   frame(s,{door:true});frames(s,24);
   return s;
 }
-const visit=(s,index)=>{s.hero.x=fieldPoints[index];frame(s,{door:true});};
+const visit=(s,index)=>{s.hero.x=signalPositions(s.floor)[index];frame(s,{door:true});};
 const back=s=>{s.hero.x=140;frame(s);};
 function ready(s) {
   Object.assign(s.floor,{started:true,elapsed:31,open:false,aperture:0});
@@ -99,7 +99,7 @@ test('補給站、居民僅結算一次，回艙入庫後可研究、建造，�
 });
 test('流浪商人先驗證隨身罐頭，舊互動與重複輸入不重複付款',()=>{
   const s=stop('dunes',18);
-  visit(s,0);s.hero.x=1060;
+  visit(s,0);s.hero.x=signalPositions(s.floor)[1];
   const o=portal(s);interact(s,o,quiet);assert.equal(s.floor.disaster.met,false);
   s.hero.food=s.hero.keep.food=1;
   interact(s,o,quiet);interact(s,o,quiet);
@@ -191,7 +191,7 @@ test('五世界補給站兩側相距 42 可啟動，超過邊界只顯示方向'
   for(const w of disasterProfiles) for(const side of [-1,1]) {
     const s=stop(w.id);
     for(const dx of [48,47,43,42.01,42,41]) {
-      s.hero.x=fieldPoints[0]+side*dx;
+      s.hero.x=signalPositions(s.floor)[0]+side*dx;
       const allowed=dx<=42;
       assert.equal(fieldGuideText(s).includes('啟動補給站'),allowed,w.id+' 距離 '+dx);
       assert.equal(portal(s)?.type==='field',allowed);
@@ -203,13 +203,13 @@ test('五世界補給站兩側相距 42 可啟動，超過邊界只顯示方向'
         assert.equal(s.hero.salvage,undefined);assert.ok(s.floor.open);
       }
     }
-    s.hero.x=fieldPoints[0]+42*side;
+    s.hero.x=signalPositions(s.floor)[0]+42*side;
     frame(s,{door:true});
     assert.equal(s.hero.salvage.samples,1);
   }
 });
 test('近站時空中、站在平台或搬運都不能啟動，落地放下後恢復',()=>{
-  const s=stop();s.hero.x=fieldPoints[0];
+  const s=stop();s.hero.x=signalPositions(s.floor)[0];
   const stale=portal(s);
   for(const [grounded,y,carry] of [[false,BASE,null],[false,BASE-1,null],[true,BASE-81,null],[true,BASE,s.floor.objects[0]]]) {
     Object.assign(s.hero,{grounded,y,carry});
@@ -226,11 +226,11 @@ test('近站時空中、站在平台或搬運都不能啟動，落地放下後�
 });
 test('已用或被紅線吞沒的補給站不可重觸，舊提示也不能啟動下一個事件',()=>{
   for(const lost of [false,true]) {
-    let s=stop();s.hero.x=fieldPoints[0]-10;
+    let s=stop();s.hero.x=signalPositions(s.floor)[0]-10;
     const old=portal(s);
     if(lost) {
       const f=s.floor;
-      f.elapsed=f.limit-f.world.collapse.inner*(fieldPoints[0]-4)/LENGTH;
+      f.elapsed=f.limit-f.world.collapse.inner*(signalPositions(s.floor)[0]-4)/LENGTH;
     } else {
       frame(s,{door:true});s=reload(s);
     }
@@ -242,7 +242,7 @@ test('已用或被紅線吞沒的補給站不可重觸，舊提示也不能啟�
     assert.equal(s.hero.salvage?.research,lost?undefined:1);
     assert.ok(s.floor.open && !s.dead && s.floor.room===-1);
     if(!lost) {
-      s.hero.x=fieldPoints[1];
+      s.hero.x=signalPositions(s.floor)[1];
       interact(s,old,quiet);
       assert.equal(s.floor.disaster.met,false);
     }
@@ -267,8 +267,8 @@ test('鍵盤、頭頂與觸控在同一邊界啟動，連按不重領也不開�
       frame(s,i);
       handlers.keyup({code:'KeyE'});handlers.pointerup({pointerId:1});
     };
-    s.hero.x=fieldPoints[0]+43*side;send();assert.ok(!s.hero.salvage);
-    s.hero.x=fieldPoints[0]+42*side;
+    s.hero.x=signalPositions(s.floor)[0]+43*side;send();assert.ok(!s.hero.salvage);
+    s.hero.x=signalPositions(s.floor)[0]+42*side;
     assert.deepEqual(promptFor(s),['E','door','啟動防疫站']);
     send();send();
     assert.equal(s.hero.salvage.samples,1);assert.equal(s.hero.salvage.research,1);

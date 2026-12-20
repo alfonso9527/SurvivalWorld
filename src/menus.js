@@ -1,3 +1,5 @@
+import { cityBuildings } from './outbreak.js';
+import { streetMark } from './street-distance.js';
 import { fieldCommand } from './disaster.js';
 import { shelterPanel, surveyPanel } from './disaster-ui.js';
 import { skillTreePage, contractPage, feedingPage } from './contract-ui.js';
@@ -23,7 +25,7 @@ import { worldById, worldName, regionName, stopName } from './destinations.js';
 import { VERSION, GOODS, GATE } from './data.js';
 import { inside } from './physics.js';
 import { EVENTS, DISTRICTS } from './regions.js';
-import { frontier, recall, recallReason, exitWarning } from './expedition.js';
+import { hiddenEntrance, frontier, recall, recallReason, exitWarning } from './expedition.js';
 import {
   MATERIALS, RESOURCES, RECIPES, DYES, EQUIP, needed, transferAmount, craft, quote, pack, unpack, salvage, workshopMade,
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
@@ -31,7 +33,6 @@ import {
 
 export const titles={shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
 const sectionTitle=msg=>'<h2>'+msg+'</h2>';
@@ -134,23 +135,25 @@ function chart(s) {
   const f=s.floor,p=s.hero;
   const pos=f.room>=0?f.rooms[f.room].center:p.x;
   const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
-  const time=collapseRemaining(f),away=Math.round(Math.max(0,p.x-GATE)/10);
+  const time=collapseRemaining(f);
   const next=f.events[f.ev],warning=exitWarning(s);
   return row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
     row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
-    row('目前位置　·　'+label,'距電梯 '+away+' m')+
+    row('目前位置　·　'+label,(f.room>=0?'出口里程 ':'主街里程 ')+streetMark(pos))+
     (warning?row('撤離',warning):'')+
-    meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',firstTrip(p)?'完成教學免等':stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
+    meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',firstTrip(p)?'完成教學免等':stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',streetMark(frontier(f))):'')+
     (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
     (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
     (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king' && !m.duel)?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
     transport(s)+sectionTitle('主街與支線　·　已進入 '+f.rooms.filter(r=>r.visited).length+' / '+f.rooms.length)+
-    (f.rooms.map((r,i)=>{
+    (f.rooms.map((r,i)=>({r,i})).sort((a,b)=>a.r.center-b.r.center).map(({r,i})=>{
       const closed=frontier(f)<r.center;
-      const name=i===0?worldName(f.world):escapeText(f.zones[i-1]?.name??DISTRICTS[r.kind].name);
-      const hidden=r.secret && f.blocks.some(b=>b.x===r.center && b.hp);
+      const hidden=r.secret && hiddenEntrance(f,{type:'enter',x:r.center});
+      const building=f.disaster?.city && cityBuildings[r.building];
+      const name=building && !hidden?'搜索 · '+MATERIALS[building.stock]:
+        i===0?worldName(f.world):escapeText(f.zones[i-1]?.name??DISTRICTS[r.kind].name);
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
-      return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+DISTRICTS[r.kind].color+'"></i><span>'+unit(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
+      return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+(building && !hidden?building.color:DISTRICTS[r.kind].color)+'"></i><span>'+streetMark(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
     }).join('') || intro('保留舊進度中，下一層啟用擴大地圖。'))+
     intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。');
 }

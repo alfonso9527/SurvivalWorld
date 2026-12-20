@@ -1,7 +1,7 @@
 import { fieldSteps, fieldDone } from './field-progress.js';
 import { fieldCoach } from './field-coach.js';
 import { fieldSites } from './disaster.js';
-import { GATE } from './data.js';
+import { streetMark } from './street-distance.js';
 import { lessons, lessonFor, lessonDone, nextLesson, lessonAvailable } from './field-guide.js';
 
 function fieldReview(s) {
@@ -17,7 +17,7 @@ function panelStep(s,page) {
   const step=fieldCoach(s)?.id;
   if(page==='map' && step==='sample') {
     const site=fieldSites(s.floor)[0];
-    return {text:'返回主街，在電梯右方 '+Math.ceil((site.x-GATE)/10)+' m 的'+site.name+'站穩後啟動取樣。'};
+    return {text:'返回主街，在電梯右方 '+streetMark(site.x)+' 的'+site.name+'站穩後啟動取樣。'};
   }
   if(step!=='research') return null;
   if(page==='home') return {text:'研究資料已入庫。點「家園與導航」旁的「管理」。',action:'tab-shelter'};

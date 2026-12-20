@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.19.0 | 接續 [936338b](https://github.com/alfonso9527/SurvivalWorld/commit/936338b388d3235b48c1f623ac3f5eda6a44b15b)。交付 [#3 殭屍都市原型](OUTBREAK.md)、[#4 都市戰鬥提案](OUTBREAK-COMBAT.md)及 [#5 四世界探索提案](WORLD-EXPLORATION.md)。 | 375 項測試、152 檔語法與兩次建置通過，1,088 份舊檔比對或遷移通過。桌機與手機橫向模擬通過，未測實體手機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.18.2 | 接續 [4b5263d](https://github.com/alfonso9527/SurvivalWorld/commit/4b5263d2980ca9d23dd6d469bf1105a696876ef0)。完成 [#2](https://github.com/alfonso9527/SurvivalWorld/issues/2) 就職後四步實地提示、略過、回看、接續與撤離優先。 | 369 項測試、148 檔語法、兩次建置一致、共 1,024 份舊檔通過。[桌機及手機橫向模擬](PROGRESS.md#操作驗收)通過，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.18.1 | 接續 [a924bd1](https://github.com/alfonso9527/SurvivalWorld/commit/a924bd1cd5417980f388bd1dea782ac482585de8)。修正 [#1](https://github.com/alfonso9527/SurvivalWorld/issues/1) 補給站提示與實際互動不一致，保留原互動距離與獎勵。 | 364 項測試、145 檔語法、兩次建置一致、512 份舊檔比對通過。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | 派工文件 | 依 [9e4caef](https://github.com/alfonso9527/SurvivalWorld/commit/9e4caef8a4d9d66a14b26300c42edee2aae215e1) 盤點 P0～P8，建立[派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18)與 17 張工作單，補上驗收條件及相依關係。 | 純文件更新，未更動遊戲或存檔。 |

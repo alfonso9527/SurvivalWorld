@@ -16,7 +16,7 @@ import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
 import { bottom } from './building.js';
 import { landscape, extension, landmark, companion } from '../assets/world.js';
-import { passageClosed } from './expedition.js';
+import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
 import { pulseRange } from './workshop.js';
 import { BASE, GATE, LENGTH, GOODS } from './data.js';
@@ -99,7 +99,7 @@ export function makeView(canvas) {
       c.drawImage(scenes.get(z),z.left,0);
     }
     if(a===f) disasterScene(c,f,cam,w,t);
-    for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !a.blocks.some(b=>b.secret && b.x===o.x && b.hp)) landmark(c,f,s.home,o,t);
+    for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
     function shadow(x,w) {

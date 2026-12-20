@@ -1,6 +1,6 @@
 import { finishFieldStep } from './field-progress.js';
 import { bestiary } from './enemy-types.js';
-import { disasterOf, encounters, fieldPoints, fieldRule } from './disaster-data.js';
+import { disasterOf, encounters, signalPositions, fieldRule } from './disaster-data.js';
 import { canNavigate, worldById } from './destinations.js';
 import { BASE, GATE, monster, LENGTH } from './data.js';
 import { inside, near, obstacles } from './physics.js';
@@ -60,15 +60,17 @@ function overloadCost(f) {
   const loss=disasterOf(f.world.id)?.overload??0,c=f.world.collapse;
   return f.limit-f.elapsed>c.outer+c.inner+loss?loss:0;
 }
-export function fieldSites(f) {
+export function streetSignals(f) {
   const d=f.disaster;
-  if(!d || f.tutorial || f.room>=0) return [];
+  if(!d || f.tutorial) return [];
   const w=disasterOf(f.world.id),v=encounters[d.visitor];
+  const points=signalPositions(f);
   const names=[!d.linked && w.station,d.linked && !d.met && v.name,d.met && d.boss==='sealed' && '危險訊號'];
   const verbs=['啟動'+w.station,v.action,'挑戰晶冠王'+(overloadCost(f)?' · 時限 −'+w.overload+'秒':'')];
-  return names.flatMap((name,i)=>name && fieldPoints[i]<=worldFrontier(f,LENGTH)?
-    [{type:'field',x:fieldPoints[i],name,action:verbs[i],index:i}]:[]);
+  return names.flatMap((name,i)=>name && points[i]<=worldFrontier(f,LENGTH)?
+    [{type:'field',x:points[i],name,action:verbs[i],index:i}]:[]);
 }
+export const fieldSites=f=>f.room>=0?[]:streetSignals(f);
 // 導引與操作共用同一個現場判定。執行時重新查詢，避免舊提示重領或觸發下一站。
 export function fieldInteraction(s) {
   const {hero:p,floor:f}=s;

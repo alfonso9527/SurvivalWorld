@@ -1,3 +1,4 @@
+import { cityDoor, cityInterior } from './outbreak.js';
 import { rect, line, poly, glow, fade, textAt, seed, surface } from './paint.js';
 import { BASE } from '../src/data.js';
 import { WIDTH, DISTRICTS } from '../src/regions.js';
@@ -137,7 +138,10 @@ export function landscape(zone,indoor) {
       }
     }
   }
-  if(indoor) interior(c,r,kind,lit);
+  if(indoor) {
+    interior(c,r,kind,lit);
+    if(zone.building) cityInterior(c,zone);
+  }
   else {
     for(const x of [0,WIDTH-24]) {
       rect(c,x,0,24,264,'#0b1828');rect(c,x+5,0,14,264,mist);
@@ -156,6 +160,7 @@ export function landscape(zone,indoor) {
     rect(c,x+20,290,52,2,lit);glow(c,x+46,290,30,lit+'55',.45);
   }
   fade(c,0,286,WIDTH,74,'#02091800','#030914');
+  if(indoor && zone.building) rect(c,zone.right-zone.left,0,WIDTH,360,'#091b30');
   return c.canvas;
 }
 
@@ -200,6 +205,7 @@ export function landmark(c,f,h,o,t) {
   const x=o.x,y=BASE;
   if(o.type==='exit' || o.type==='enter') {
     const r=o.type==='enter'?f.rooms[o.to]:null;
+    if(f.disaster?.city && r?.building) return cityDoor(c,r,x,y,t);
     const light=r?DISTRICTS[r.kind].color:'#ffe894';
     rect(c,x-31,y-84,62,84,'#0a1120');
     for(let j=0;j<7;j++) rect(c,x-23,y-7-j*6,46,3,light+'54');

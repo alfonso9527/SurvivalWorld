@@ -27,7 +27,9 @@ export const encounters=[
   {name:'流浪商人',line:'「一份隨身罐頭換兩份樣本，成交嗎？」',action:'交易 · 罐頭 −1'},
   {name:'研究員',line:'「把這份紀錄送到安全的地方。」',action:'接收研究紀錄'}
 ];
+// 其他末日世界與舊版已生成的都市沿用固定站點。
 export const fieldPoints=[378,1060,1730];
+export const signalPositions=f=>f.disaster?.city?.points??fieldPoints;
 export const fieldRule=f=>!f.disaster || f.tutorial || f.elapsed<30 || f.elapsed>=120?null:signals[(f.disaster.signal+(f.elapsed>=75?1:0))%signals.length];
 
 // 事件在地圖生成時決定，讀檔與開關門不重抽。既有入口與教學不額外消耗亂數。
