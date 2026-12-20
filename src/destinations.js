@@ -1,3 +1,4 @@
+import { disasterProfiles } from './disaster-data.js';
 // 區域名稱、數量及等機率抽選均為試玩設定。入口美術與碰撞仍使用原主題編號。
 export const worldProfiles=[
   {id:'market',theme:0,name:'廢棄超市',rule:'追獵',tip:'首次開門後起算最低停留，怪物會跟進電梯。',
@@ -7,7 +8,8 @@ export const worldProfiles=[
   {id:'twilight',theme:2,name:'暮光賣場',rule:'低重力',tip:'跳躍高度提升，巨獸仍可破門。',
     regions:['霓虹廣場','空中走廊','星光天台'],limit:null,outer:0,inner:0},
 ];
-export const worldById=id=>worldProfiles.find(profile=>profile.id===id);
+export const travelWorlds=[...worldProfiles,...disasterProfiles];
+export const worldById=id=>travelWorlds.find(profile=>profile.id===id);
 export const worldName=world=>worldById(world.id).name;
 export const regionName=world=>worldById(world.id).regions[world.region-1];
 export const stopName=world=>worldName(world)+' · '+regionName(world);
@@ -20,9 +22,14 @@ export function validStop(stop) {
 
 // 目的地策略只決定去哪裡，地圖、幸運事件與天賦抽取各自處理。
 // 同世界尚有下一區才可續行；完全崩塌及陣亡接替改往其他世界。
-export function drawDestination({previousWorld,forceChange=false,random=Math.random}) {
-  const choices=worldProfiles.filter(w=>w.id!==previousWorld?.id ||
+export function drawDestination({previousWorld,forceChange=false,random=Math.random,hero,elevator}) {
+  // 尚未完成首趟搬運的角色只抽取原有入口。
+  const ready=hero && ['loaded','play'].includes(hero.career.stage);
+  const choices=(ready?travelWorlds:worldProfiles).filter(w=>w.id!==previousWorld?.id ||
     (!forceChange && previousWorld.region<w.regions.length));
+  if(ready && !forceChange && canNavigate(elevator,previousWorld,elevator?.target)) {
+    return worldById(elevator.target);
+  }
   return choices[Math.floor(random()*choices.length)];
 }
 export function nextStop(previous,profile) {
@@ -64,4 +71,10 @@ export function migrateJourney(s) {
     const seed=Math.imul(f.n,2654435761)^Math.imul(s.hero.id,2246822519);
     s.destination={...legacyStop(f.n+1),seed:seed>>>0};
   }
+}
+
+export function canNavigate(c,previous,id) {
+  const profile=worldById(id);
+  return !!profile && c?.radar===2 && c.power>0 && c.logbook?.includes(id) &&
+    (previous.id!==id || previous.region<profile.regions.length);
 }

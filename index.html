@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.17.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.18.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=26ef3ae4286d">
+  <link rel="stylesheet" href="style.css?v=70db384ff0bb">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
     <div id="scene">
       <canvas id="screen" tabindex="-1" aria-label="橫向卷軸電梯求生遊戲"></canvas>
+      <button id="survey" data-menu="map" hidden><b id="surveyName"></b><span id="surveyStatus"></span></button>
       <button id="hint" hidden></button>
       <output id="notice" aria-live="polite"></output>
     </div>
@@ -154,6 +155,7 @@
     "./assets/city.js": "./assets/city.js?v=cc633634daab",
     "./assets/contract-effects.js": "./assets/contract-effects.js?v=f1dd3704b73a",
     "./assets/damage.js": "./assets/damage.js?v=8523801ba866",
+    "./assets/disaster.js": "./assets/disaster.js?v=b042f60a727d",
     "./assets/doll.js": "./assets/doll.js?v=bdb4413ea510",
     "./assets/enemy-strides.js": "./assets/enemy-strides.js?v=99bd591494fb",
     "./assets/fashion.js": "./assets/fashion.js?v=c4be5c03f1ef",
@@ -188,30 +190,35 @@
     "./src/contract-ui.js": "./src/contract-ui.js?v=4409331d4817",
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=6fffa99bafc1",
-    "./src/crown.js": "./src/crown.js?v=4108214a29a4",
-    "./src/data.js": "./src/data.js?v=b9b776084ae6",
-    "./src/destinations.js": "./src/destinations.js?v=6d6788078221",
+    "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
+    "./src/data.js": "./src/data.js?v=ac7b5c1c6889",
+    "./src/destinations.js": "./src/destinations.js?v=38bb1ca22b4b",
+    "./src/disaster-data.js": "./src/disaster-data.js?v=a4d88726d500",
+    "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
+    "./src/disaster-trial.js": "./src/disaster-trial.js?v=685401e97c54",
+    "./src/disaster-ui.js": "./src/disaster-ui.js?v=66dafe5d7b08",
+    "./src/disaster.js": "./src/disaster.js?v=9fa8e8cfa500",
     "./src/editor.js": "./src/editor.js?v=b31d876f8a18",
     "./src/elevator.js": "./src/elevator.js?v=bb45d587db3b",
     "./src/enemy-motion.js": "./src/enemy-motion.js?v=3496f04ecf93",
     "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
     "./src/equipment-ui.js": "./src/equipment-ui.js?v=60fff565d738",
     "./src/equipment.js": "./src/equipment.js?v=34b3fa68055b",
-    "./src/expedition.js": "./src/expedition.js?v=1073c464bb28",
+    "./src/expedition.js": "./src/expedition.js?v=b32660bfc042",
     "./src/fashion-info.js": "./src/fashion-info.js?v=c320d72ab6a0",
     "./src/fashion-power.js": "./src/fashion-power.js?v=317736ef6fa7",
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=b0a070244192",
     "./src/fashion.js": "./src/fashion.js?v=74b313a81f5b",
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=ca067102cf13",
-    "./src/field-guide.js": "./src/field-guide.js?v=e7283ad66604",
-    "./src/game.js": "./src/game.js?v=a04c7f34f50c",
+    "./src/field-guide.js": "./src/field-guide.js?v=0f102db3ed7c",
+    "./src/game.js": "./src/game.js?v=16a315f3aadf",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
-    "./src/hud.js": "./src/hud.js?v=7f08d7fcf260",
+    "./src/hud.js": "./src/hud.js?v=1b603f422a6b",
     "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=9edbce9d90cd",
     "./src/job-combat.js": "./src/job-combat.js?v=bc0930414d09",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
-    "./src/menus.js": "./src/menus.js?v=5904c712225e",
+    "./src/menus.js": "./src/menus.js?v=df94282a524b",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
     "./src/pack-defense.js": "./src/pack-defense.js?v=b36ddd386be2",
@@ -221,7 +228,7 @@
     "./src/regions.js": "./src/regions.js?v=ceaabe62b7da",
     "./src/role-ui.js": "./src/role-ui.js?v=fa9f3d25bd92",
     "./src/routes.js": "./src/routes.js?v=7206938f63fe",
-    "./src/save.js": "./src/save.js?v=5b907050a803",
+    "./src/save.js": "./src/save.js?v=364aba820942",
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
@@ -238,12 +245,12 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=407a269f9259",
     "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=840ade02a3eb",
+    "./src/view.js": "./src/view.js?v=ed930540d841",
     "./src/vitals.js": "./src/vitals.js?v=be1c0b50f22b",
-    "./src/workshop.js": "./src/workshop.js?v=feda86d86cb1",
+    "./src/workshop.js": "./src/workshop.js?v=136909e6b647",
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=c077792eb900"></script>
+  <script type="module" src="src/main.js?v=c4c18d83ce79"></script>
 </body>
 </html>

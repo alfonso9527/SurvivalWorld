@@ -1,3 +1,4 @@
+import { secureSamples } from './disaster.js';
 import { syncPack } from './contract.js';
 import { cabinUpgrade } from './elevator.js';
 import { gearItems, gearBonus, gearText, toggleGear } from './equipment.js';
@@ -38,6 +39,7 @@ export function deposit(s,onlyMaterials=false) {
     if(p.x>GATE+12 && Object.keys(p.keep).length) p.keep={};
     return 0;
   }
+  if(!onlyMaterials) total+=secureSamples(s);
   for(const k of RESOURCES) {
     if(onlyMaterials && (k==='food'||k==='gear')) continue;
     const available=p[k]-(p.keep[k] || 0);

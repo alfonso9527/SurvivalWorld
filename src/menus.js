@@ -1,3 +1,5 @@
+import { fieldCommand } from './disaster.js';
+import { shelterPanel, surveyPanel } from './disaster-ui.js';
 import { skillTreePage, contractPage, feedingPage } from './contract-ui.js';
 import { fieldGuidePage } from './field-guide-ui.js';
 import { practiceTarget } from './practice.js';
@@ -27,7 +29,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存指南',attributes:'屬性配點',gear:'我的裝備',fashion:'時裝商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const unit=x=>Math.max(0,Math.round((x-GATE)/10))+' m';
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
@@ -76,6 +78,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+widths(c).length+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
+    entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上加蓋和向左擴建消耗相同。跳躍上樓，按住下方向穿過樓板。':'向上、向左首次擴建都需要 2 木材、2 零件。可在第一道路障前湊齊。')+
     transport(s)+carrying(s)+sectionTitle('已安置')+
@@ -134,17 +137,17 @@ function chart(s) {
   const time=collapseRemaining(f),away=Math.round(Math.max(0,p.x-GATE)/10);
   const next=f.events[f.ev],warning=exitWarning(s);
   return row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
-    row('世界規則',worldById(f.world.id).rule)+
+    row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
     row('目前位置　·　'+label,'距電梯 '+away+' m')+
     (warning?row('撤離',warning):'')+
     meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',firstTrip(p)?'完成教學免等':stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',unit(frontier(f))):'')+
     (f.rich?row('特殊樓層','晶礦層 · 主街散落額外晶石'):'')+
     (next===undefined?'':row('下一事件',EVENTS[next].name+' · '+Math.ceil((f.ev+1)*45-f.elapsed)+' 秒後'))+
-    (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king')?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
+    (f.zones.length?row('最深處寶庫',f.enemies.some(m=>m.kind==='king' && !m.duel)?'需擊倒晶冠守衛':f.sites.at(-1).done?'已取得獎勵':'可以開啟'):'')+
     transport(s)+sectionTitle('主街與支線　·　已進入 '+f.rooms.filter(r=>r.visited).length+' / '+f.rooms.length)+
     (f.rooms.map((r,i)=>{
       const closed=frontier(f)<r.center;
-      const name=i===0?worldName(f.world):DISTRICTS[r.kind].name;
+      const name=i===0?worldName(f.world):escapeText(f.zones[i-1]?.name??DISTRICTS[r.kind].name);
       const hidden=r.secret && f.blocks.some(b=>b.x===r.center && b.hp);
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+DISTRICTS[r.kind].color+'"></i><span>'+unit(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
@@ -161,7 +164,7 @@ function directions(s) {
     row('⑤ 關門　⑥ 換樓','擊倒練習怪後關妥門，立即點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
   return intro(worldById(f.world.id).tip+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
-    '<div class="pactOptions hunterLink"><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
+    '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
@@ -189,7 +192,7 @@ export function panel(s,page,message='',plan=null) {
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、夥伴與時裝衣櫃。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s):page==='warehouse'?warehouse(p,h):
-    page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
+    page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'?'返回角色':page==='pause'?'背包':'操作說明';
   byId('confirm').disabled=page==='attributes' || draft && (stage==='job' || stage==='route' && p.career.branch===null);
@@ -200,7 +203,7 @@ export function menuCommand(s,cmd) {
   if(s.dead || s.travel || !exploring(s.hero)) return '';
   const guide=openingGuide(s);
   if(guide && cmd!==guideCommand(s,guide)) return '';
-  const result=routeAction(s,cmd);
+  const result=fieldCommand(s,cmd) || routeAction(s,cmd);
   if(result) return result;
   const [task,k]=cmd.split('-'),p=s.hero;
   if(task==='make' && craft(s,k)) return RECIPES[k][0]+(GOODS[k]?'已完成，回遊戲按 F 放下':EQUIP[k]?'已穿戴':'完成');

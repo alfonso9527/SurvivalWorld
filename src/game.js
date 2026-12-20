@@ -1,3 +1,5 @@
+import { travelBenefits, bossPrize, fieldTick, recordVisit } from './disaster.js';
+import { fieldRule } from './disaster-data.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
 import { crownAction } from './crown.js';
 import { hunterType } from './enemy-types.js';
@@ -130,6 +132,8 @@ function depart(s,emit,random) {
   if(reason) return emit('note',reason);
   bank(s,emit);
   s.destination=planDestination(s,random);
+  if(s.elevator.target && s.destination.id===s.elevator.target) s.elevator.power--;
+  delete s.elevator.target;
   s.travel=1.25;
   emit('leave',s.hero.career.stage==='haul'?'尚未交貨 · 下一層繼續首趟搬運':'');
 }
@@ -144,6 +148,7 @@ function arrive(s, random, emit) {
   const tutorial=s.hero.career.stage==='haul' || !!s.dead;
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   s.floor=nextFloor(s,random,tutorial);
+  travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
   if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
   s.floor.enemies.push(...intruders);
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
@@ -164,6 +169,7 @@ function die(s, emit, cause) {
   if(dest) (dest==='items'?s.elevator:s.home)[dest].push(p.carry);
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
+  delete p.salvage;
   p.hp=p.kits=0;p.keep={};
   withdrawPack(p);
   s.dead=cause;
@@ -172,7 +178,12 @@ function die(s, emit, cause) {
 export function successor(s,random=Math.random,interactive=false) {
   if(!s.dead) return;
   s.hero=newHero(s.hero.id+1,random,interactive);
-  if(!s.deathFloor) s.floor=nextFloor(s,random,true);
+  if(!s.deathFloor) {
+    recordVisit(s.elevator,s.floor.world.id);
+    s.floor=nextFloor(s,random,true);
+    recordVisit(s.elevator,s.floor.world.id);
+    delete s.elevator.target;
+  }
   else if(!s.floor.tutorial) s.floor=practiceFloor(s.floor);
   delete s.deathWorld;
   delete s.deathFloor;
@@ -199,6 +210,7 @@ function finishEnemy(s,f,m,emit,random) {
   f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
   emit('break','',m.x,m.y-22);
   trialKill(s,m,emit);
+  bossPrize(s,m,emit);
 }
 // 飄字只傳結算結果和目標外形，避免改動靈魂印記及夥伴瞄準用的命中資料。
 function enemyNumber(m,amount,source,critical) {
@@ -449,7 +461,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
   const speed=speedOf(p)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
-  const desired=axis*speed*(p.swing>.15?.57:1);
+  const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
+  const desired=axis*speed*wind*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
   // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
@@ -497,6 +510,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     die(s,emit,'被崩塌的樓層吞沒');
     return;
   }
+  if(fieldTick(s,dt,emit)) return die(s,emit,'未能避開環境危害');
   const walls=obstacles(s);
   for(const m of a.enemies) {
     if(m.practice) {

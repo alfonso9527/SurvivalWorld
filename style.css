@@ -894,3 +894,10 @@ body:has(#trialBar){--trial-height:clamp(40px,6vh,58px)}
 @media(max-width:350px) and (orientation:portrait){
   #tools .shortcuts button{width:36px}
 }
+.quick.courseList{flex-wrap:wrap}.quick.courseList button{flex:1 1 7em}
+#survey{position:absolute;right:12%;top:32%;display:grid;gap:.25em;min-width:13em;text-align:left;background:linear-gradient(115deg,#07131df5,#0b2031e6);border:1px solid #638096;border-left:4px solid var(--signal);padding:.62em 1em;border-radius:.38em;box-shadow:0 4px 0 #05101c66}
+#survey b{color:var(--signal);letter-spacing:.05em}
+#survey span{font-size:.84em;color:#e1edf7}
+#survey:hover{border-color:var(--signal)}
+@media(max-width:600px),(max-height:400px){#survey{right:3%;top:35%;font-size:11px;padding:.45em .6em}}
+@media(max-aspect-ratio:3/4){#survey{top:26%;right:6%}}

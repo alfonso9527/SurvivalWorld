@@ -1,3 +1,4 @@
+import { fieldSites, fieldAction } from './disaster.js';
 import { asHunter } from './enemy-types.js';
 import { regroupPack } from './contract.js';
 import { collapseDuration, worldFrontier, passageSeconds, collapsing } from './world.js';
@@ -25,10 +26,13 @@ export function exitWarning(s) {
 export function portal(s) {
   const f=s.floor,p=s.hero;
   if(!p.grounded || p.y!==BASE) return null;
+  const point=fieldSites(f).find(o=>near(o,p,42));
+  if(point) return point;
   return area(f).sites.find(o=>!o.done && !(o.type==='enter' && f.blocks.some(b=>b.secret && b.x===o.x && b.hp)) && near(o,p,42) &&
     !(o.type==='crew'&&s.home.crew || o.type==='pet'&&s.home.pet));
 }
 export function siteName(f,o) {
+  if(o.type==='field') return o.action;
   if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
   if(o.type==='exit') return '返回主街';
   if(o.type==='crew') return '招募維修師';
@@ -54,7 +58,10 @@ export function openFloor(s,random) {
 }
 export function interact(s,o,emit,random=Math.random) {
   const p=s.hero,f=s.floor,h=s.home;
-  if(!o || o!==portal(s) || s.dead || s.travel) return;
+  if(!o || s.dead || s.travel) return;
+  const current=portal(s);
+  if(o.type==='field' && current?.type==='field' && current.index===o.index) return fieldAction(s,current,emit);
+  if(o!==current) return;
   if(o.type==='enter' || o.type==='exit') {
     if(passageClosed(f,o)) return emit('note','通道已崩塌');
     f.room=o.type==='enter'?o.to:-1;
@@ -71,7 +78,7 @@ export function interact(s,o,emit,random=Math.random) {
     if(f.room>=0) visitTalentRoom(s,emit);
     return;
   }
-  if(o.type==='vault' && f.enemies.some(m=>m.kind==='king')) return emit('note','先擊倒沿途的晶冠守衛');
+  if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
   let rare=false;
   if(o.type==='crew') {
     h.crew=true;

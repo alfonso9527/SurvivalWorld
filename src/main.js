@@ -1,3 +1,5 @@
+import { fieldTrial, resetFieldTrial } from './disaster-trial.js';
+import { setupFieldBar } from './disaster-ui.js';
 import { hunterTrial, trialHunterKey, resetHunterTrial } from './hunter-trial.js';
 import { setupTrialBar, setupHunterBar } from './trial-ui.js';
 import { readyTrial, trialStore, replaceTrial } from './contract-trial.js';
@@ -40,12 +42,13 @@ const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
-const trial=practiceKind || training==='summoner'?trialStore():null;
+const worldDemo=training==='worlds';
+const trial=worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -339,14 +342,15 @@ function emit(kind,message,x,y,cue,number) {
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
 function restartTrial(choice) {
-  if(practiceKind) resetHunterTrial(state,choice);
+  if(worldDemo) resetFieldTrial(state,choice);
+  else if(practiceKind) resetHunterTrial(state,choice);
   else replaceTrial(state,choice);
   tick=time=0;
   display('');
-  ui.note(practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
+  ui.note(worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;

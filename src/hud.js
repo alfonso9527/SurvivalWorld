@@ -1,3 +1,4 @@
+import { hazardLabel, fieldGuideText } from './disaster-ui.js';
 import { crownCue } from './crown.js';
 import { updateVitals } from './vitals.js';
 import { artTitle } from './careers.js';
@@ -64,11 +65,11 @@ function goal(s,touch) {
     if(inside(p)) return '留在艙內，完全崩塌時自動撤離';
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
-  const boss=f.enemies.find(m=>m.kind==='king');
+  const boss=f.enemies.find(m=>m.duel && (f.arena || near(m,p,350))) || f.enemies.find(m=>m.kind==='king' && !m.duel);
   if(f.arena && !f.started) return '怪物練習場 · 開門迎戰';
   if(f.arena && !f.enemies.length) return '挑戰成功！可重試或換一隻對手';
   if(f.arena && !boss) return '擊倒對手 · 可隨時重試';
-  if(boss?.duel) {
+  if(boss?.duel && f.room<0) {
     const move=crownCue(boss);
     return '晶冠王 · 第'+boss.phase+'階段　'+Math.ceil(boss.hp)+' / '+boss.max+'　'+
       (boss.wind?move.name+'！'+move.hint:boss.rest?'趁隙反擊':'觀察起手');
@@ -78,6 +79,8 @@ function goal(s,touch) {
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
   if(f.gifts.trial==='active') return (p.x>900?'←':'→')+' 地下診所 · 約 69 m 進入試煉';
+  const guidance=fieldGuideText(s);
+  if(guidance && !f.enemies.some(inside)) return guidance;
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
@@ -110,6 +113,14 @@ export function hud() {
     }
     const job=JOBS[p.career.job];
     const skilled=inProfession(p);
+    const survey=el('survey');
+    survey.hidden=!skilled || !f.disaster || !!f.started || !!s.dead || !!s.travel;
+    if(!survey.hidden) {
+      const w=worldById(f.world.id);
+      survey.style.setProperty('--signal',w.color);
+      put('surveyName',w.rule+' · '+w.regions[f.world.region-1]+'　›');
+      put('surveyStatus','崩塌 '+f.limit+' 秒　'+(s.elevator.radar?'規則 2/2':'隱藏規則 1 項'));
+    }
     const starter=firstTrip(p) && firstTalentArt(p);
     for(const key of skillKeys) {
       if(key.dataset.key==='attack') continue;
@@ -153,8 +164,8 @@ export function hud() {
     const touch=pad.matches;
     const status=guide?.step && !guide.preview?'完成教學免等':stayLabel(f);
     put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):status);
-    put('worldClock',world+' · '+(f.float?'靈潮':profile.rule));
-    el('clock').classList.toggle('danger',collapsing(f));
+    put('worldClock',world+' · '+(hazardLabel(f) || (f.float?'靈潮':profile.rule)));
+    el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
     const objective=el('objective');
     const badge=guide?(guide.step?'首趟 '+guide.step+'/6':'撤回'):'';

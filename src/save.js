@@ -1,3 +1,4 @@
+import { validDisaster } from './disaster-save.js';
 import { validDuel } from './crown.js';
 import { validHunter } from './enemy-types.js';
 import { validPack, migratePack } from './contract-save.js';
@@ -132,7 +133,7 @@ function valid(s,version=SAVE_VERSION) {
   if(f.tutorial!==undefined && typeof f.tutorial!=='boolean') return false;
   if(targets.length && (!f.tutorial || targets.length!==1 || targets[0].hp<=0 ||
       p.career?.stage!=='loaded' || !f.open || f.room!==-1 || s.travel)) return false;
-  return (version<12 || validJourney(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
+  return (version<12 || validJourney(s) && validDisaster(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
       (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && s.deathFloor+1===f.n) &&
       s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))

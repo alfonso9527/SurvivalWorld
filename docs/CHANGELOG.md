@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.18.0 | 接續 [9c4be94](https://github.com/alfonso9527/SurvivalWorld/commit/9c4be94ddeac8294e2073391ec52f66fb10d2c75)。五個末日世界、可變規則、訪客、晶冠王挑戰、家園設施、電梯偵測與重訪、獨立試玩。 | 360 項測試、145 檔語法、兩次建置一致，512 份前版存檔比對通過。部署見本次提交的 Pages 工作紀錄。 |
 | 2026-12-20 | v0.17.0 | 接續 [6509d2e](https://github.com/alfonso9527/SurvivalWorld/commit/6509d2ef8e7dde7ee6feb14e41aa553191fdda01)。新增傷害、暴擊、受傷與連擊飄字。補齊契約施法及其他五職的招式演出。 | 347 項測試、138 檔語法、兩次建置、舊檔、戰鬥比對及八種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-20 | v0.16.3 | 接續 [2123d98](https://github.com/alfonso9527/SurvivalWorld/commit/2123d982cfa8e0d422f76d75e4fcba4bc3e22ae7)。HP 和 MP 改用連續長條，魂力獨立顯示。傷害技能與召喚物可拆路障柱。 | 337 項測試、133 檔語法、兩次建置、舊檔及八種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-20 | v0.16.2 | 接續 [7413983](https://github.com/alfonso9527/SurvivalWorld/commit/741398381f77c749e0ca0d649990b74b71336a4f)。召喚師契書與 11 隻夥伴改用統一像素造型，共 65 格，依個體位移播放。 | 324 項測試、129 檔語法、兩次建置、舊檔及五種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

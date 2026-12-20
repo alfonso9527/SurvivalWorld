@@ -1,3 +1,4 @@
+import { disasterScene, fieldMarkers, drawInfected } from '../assets/disaster.js';
 import { makeCombatFeedback } from './combat-feedback.js';
 import { drawDamage } from '../assets/damage.js';
 import { drawPactCast } from '../assets/pact-cast.js';
@@ -97,6 +98,7 @@ export function makeView(canvas) {
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
+    if(a===f) disasterScene(c,f,cam,w,t);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !a.blocks.some(b=>b.secret && b.x===o.x && b.hp)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
@@ -128,7 +130,8 @@ export function makeView(canvas) {
     for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
       shadow(m.x,m.big?33:21);
       const type=hunterType(m);
-      if(type && !type.travel) drawHunter(c,m,type,t,enemies.frame(m));
+      if(m.undead) drawInfected(c,m,t);
+      else if(type && !type.travel) drawHunter(c,m,type,t,enemies.frame(m));
       else drawAbyss(c,m,t,enemies.frame(m));
       drawSeal(c,m,p);
       if(m.practice) {
@@ -178,7 +181,8 @@ export function makeView(canvas) {
       rect(c,v.x,v.y,2,2,v.color);
     }
     particles=particles.filter(a=>a.life>0);
-    if(a===f) for(const [x,y,d] of rain) {
+    if(a===f) fieldMarkers(c,f,cam,w,t);
+    if(a===f && (!f.disaster || f.world.id==="flood")) for(const [x,y,d] of rain) {
       const a=(x-t*27-cam*.3+1e6)%1200;
       const b=(y+t*(75+25*d))%305;
       if(a+cam<225 || b>276 || a>w) continue;

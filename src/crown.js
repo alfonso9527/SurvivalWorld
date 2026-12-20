@@ -1,4 +1,4 @@
-// 晶冠王只在獨立練習場出現。招式與數值皆為試玩提案。
+// 晶冠王出現在獨立練習場與末日世界自選挑戰。招式與數值皆為試玩提案。
 export const crownMoves={
   quake:{name:'裂地',hint:'跳過震波',color:'#ff9062',wind:1.02,reach:186,height:28,damage:22},
   blade:{name:'斬月',hint:'繞背或退開',color:'#cca1ff',wind:.81,reach:123,height:89,damage:19},

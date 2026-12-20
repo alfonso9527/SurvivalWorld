@@ -1,0 +1,104 @@
+import { disasterProfiles, disasterOf, signals, encounters, fieldRule } from './disaster-data.js';
+import { fieldSites } from './disaster.js';
+import { travelWorlds, canNavigate, worldById } from './destinations.js';
+import { inside } from './physics.js';
+import { BASE, GATE } from './data.js';
+
+export function hazardLabel(f) {
+  const d=f.disaster,w=disasterOf(f.world.id);
+  if(!d || f.tutorial) return '';
+  const effect=fieldRule(f)?.name;
+  return (d.shield>0?'防護 '+Math.ceil(d.shield)+'秒':w.meter+' '+Math.floor(d.dose)+'%')+(effect?' · '+effect:'');
+}
+export function fieldGuideText(s) {
+  const {floor:f,hero:p}=s,d=f.disaster,w=disasterOf(f.world.id);
+  if(!d || f.tutorial || f.room>=0) return '';
+  if(!f.started) return w.tip+' 點地圖看偵測結果';
+  if(inside(p) && !f.open || p.carry) return '';
+  if(d.dose>=65) return w.tip;
+  if(inside(p) && d.linked) return '已返艙 · 點電梯查看家園研究與樣本';
+  const site=fieldSites(f)[0];
+  if(site && Math.abs(p.x-site.x)<48) {
+    if(p.y<BASE-5) return '落到地面後互動';
+    if(site.index===1) return encounters[d.visitor].line;
+    if(site.index===2) return '自選挑戰 · 先把收穫帶回電梯更安全';
+    return '啟動補給站，取得防護、樣本和研究資料';
+  }
+  if(site) return (site.x<p.x?'← ':'→ ')+site.name+' '+Math.ceil(Math.abs(p.x-site.x)/10)+' m'+
+    (p.salvage?'　或回艙入庫':'　靠近後互動');
+  if(p.salvage) return '← 回電梯保住收穫　'+Math.ceil((p.x-GATE)/10)+' m';
+  return '';
+}
+export function surveyPanel(s,{row,sectionTitle,intro,action}) {
+  const {floor:f,elevator:c,hero:p}=s,d=f.disaster,w=worldById(f.world.id);
+  const radar=c.radar??0,read=radar || d?.linked || f.elapsed>=30;
+  const live=f.enemies.length+f.rooms.reduce((n,r)=>n+r.enemies.length,0);
+  const stock=f.loot.length+f.rooms.reduce((n,r)=>n+r.loot.length,0);
+  const site=fieldSites(f)[0];
+  const info=sectionTitle('電梯偵測 Lv.'+radar+' · 試玩')+
+    row('生命訊號',radar?live+' 個敵對訊號':live?'發現敵對訊號':'未偵測到')+
+    row('資源反應',radar?stock+' 份散落物資':stock?'有物資':'未偵測到')+
+    row('完全崩塌',f.limit===null?'永不崩塌':'首次開門後 '+f.limit+' 秒')+intro(w.tip+
+      (w.overload?' 安全期足夠時，挑戰晶冠王會讓崩塌提前 '+w.overload+' 秒。':''));
+  if(!d || f.tutorial) return info;
+  const second=signals[(d.signal+1)%signals.length];
+  return info+row('已解析規則',read?'2 / 2':'1 / 2 · 一項隱藏')+
+    row('環境危害',hazardLabel(f))+
+    intro('累積至 100% 會'+(w.id==='outbreak'?'招來活屍。':'損失 12 點生命。')+'回到電梯即可恢復安全。')+
+    (read?row('30 秒',signals[d.signal].name+' · '+signals[d.signal].desc)+row('75 秒替換',second.name+' · '+second.desc)+row('120 秒','額外規則消失'):
+      intro('啟動補給站或升級偵測器，可預先解析第 30 秒的變化。'))+
+    row('訪客訊號',d.met?'已互動':radar || d.linked?encounters[d.visitor].name:'身分不明')+
+    (site?row('下一個訊號',site.name+' · 主街 '+Math.round((site.x-GATE)/10)+' m'):row('挑戰',d.boss==='won'?'晶冠王已倒下':d.boss==='awake'?'晶冠王已甦醒':'訊號消失'))+
+    row('隨身收穫',p.salvage?w.material+' × '+p.salvage.samples+' · 研究 +'+p.salvage.research+(p.salvage.resident?' · 居民同行':''):'無')+
+    intro('返艙自動入庫，途中死亡會失去隨身收穫。')+action('tab-shelter','家園與導航');
+}
+export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
+  const {home:h,elevator:c,floor:f,hero:p}=s,aboard=inside(p)&&f.room<0;
+  const cost=c.radar?3:1;
+  const title=c.radar?'導航模組 · 指定重訪':'偵測模組 · 解析隱藏規則';
+  const course=c.target?worldById(c.target).name:'隨機';
+  return sectionTitle('電梯研究 · 偵測 Lv.'+(c.radar??0))+
+    row('研究資料',h.research??0)+intro('末日世界出門約 17 m 有補給站，互動後帶回電梯。所有消耗與產量均為試玩值。')+
+    (!aboard?intro('回到電梯內即可操作。'):'')+
+    (c.radar!==2?entry(title,'消耗 '+cost+' 份研究資料',action('research','研發',!aboard || !(h.research>=cost))):
+      entry('導航電力 '+c.power+' / 3','指定穿越扣 1 格，2 零件補 1 格',action('charge','充電',!aboard || c.power>=3 || h.gear<2))+
+      entry('下次主動換樓 · '+course,'完全崩塌時自動改道，不耗電',action('course-random','隨機',!aboard || !c.target))+
+      '<div class="quick courseList">'+travelWorlds.filter(w=>c.logbook?.includes(w.id)).map(w=>action('course-'+w.id,w.name,!aboard || !canNavigate(c,f.world,w.id),w.id===c.target?'chosen':'')).join('')+'</div>')+
+    sectionTitle('永久家園 · 居民 '+(h.residents??0)+' 人')+
+    intro('每座設施需要對應樣本 1 份。就職後主動換樓才生產，有居民時另得 1 零件。')+
+    disasterProfiles.map(w=>{
+      const built=h.projects?.includes(w.id),amount=h.samples?.[w.id]??0;
+      return entry(w.project+' · '+w.material+' × '+amount,w.value,
+        built && w.id==='flood' && f.disaster?action('filter',f.disaster.used?'已取用':'取淨水',!aboard || f.disaster.used):
+        action('project-'+w.id,built?'已建造':'建造',!aboard || !amount || built));
+    }).join('')+
+    row('角色秘技',p.survivalArt?'荒野求生 · 危害累積 −25%':'尋找末日世界的危險訊號');
+}
+export function setupFieldBar(s,restart) {
+  const bar=document.createElement('section');
+  bar.className='hunterBar';bar.id='trialBar';
+  bar.setAttribute('aria-label','末日世界試玩');
+  bar.innerHTML='<strong>末日試玩<small>不存檔</small></strong><select aria-label="切換世界"></select>'+
+    '<button>換奇遇</button><button>重試</button><span>開門前看地圖 · 往右 17 m 找補給站</span>';
+  const select=bar.querySelector('select'),[shuffle,reset]=bar.querySelectorAll('button');
+  for(const w of disasterProfiles) select.add(new Option(w.name,w.id));
+  let id=s.floor.world.id,seed=17;
+  function choose(key,next) {
+    id=key;seed=next;select.value=key;
+    restart({id,seed});
+    const url=new URL(location.href);
+    url.searchParams.set('world',key);
+    if(/^https?:$/.test(url.protocol)) history.replaceState(null,'',url);
+    document.getElementById('screen').focus({preventScroll:true});
+  }
+  select.value=id;
+  select.onchange=()=>choose(select.value,17);
+  shuffle.onclick=()=>{
+    choose(id,seed+1);
+  };
+  const retry=()=>choose(id,seed);
+  reset.onclick=retry;
+  bar.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.prepend(bar);
+  return {retry};
+}
