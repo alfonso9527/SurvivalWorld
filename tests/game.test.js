@@ -33,7 +33,7 @@ test('跳上木箱，再向下穿過平台，角色落回地面',()=>{
 test('實走超市、擊倒怪物、搬回冰箱、入庫與換樓',()=>{
   const s=fresh();s.floor=floorState(1,rng);open(s);
   move(s,1,338);run(s,{attack:true},110);
-  assert.equal(s.hero.kills,1);assert.equal(s.floor.enemies.filter(m=>m.x<1610).length,4);
+  assert.equal(s.hero.kills,1);assert.equal(s.floor.enemies.filter(m=>m.x<1610).length,7);
   move(s,1,542);assert.equal(s.hero.gear,1);assert.equal(s.hero.food,1);
   run(s,{moveItem:true});assert.equal(s.hero.carry.type,'fridge');
   move(s,-1,128);run(s,{moveItem:true});

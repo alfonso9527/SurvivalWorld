@@ -1,3 +1,4 @@
+import { validPatrol } from './patrol.js';
 import { validDisaster } from './disaster-save.js';
 import { validDuel } from './crown.js';
 import { validHunter } from './enemy-types.js';
@@ -31,7 +32,7 @@ const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
 const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type);
-const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o) && (o.duel===undefined || validDuel(o));
+const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
   return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && RESOURCES.includes(o.type))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))

@@ -90,7 +90,7 @@ test('支線有獨立碰撞、物資與敵人，進出、存讀不會再生補�
   const s=fresh();open(s);s.hero.x=900;
   const main=s.floor.enemies.length;run(s,{door:true});assert.equal(s.floor.room,0);
   const a=area(s.floor);
-  assert.equal(a.enemies.length,2);a.enemies=[];
+  assert.equal(a.enemies.length,4);a.enemies=[];
   walk(s,a.left+1090);run(s,{door:true});const n=s.hero.gear;
   run(s,{door:true});assert.equal(s.hero.gear,n);
   const {db,alerts}=io();db().write(s);const restored=db().read();

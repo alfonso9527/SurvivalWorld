@@ -1,3 +1,4 @@
+import { populatePacks } from './monster-packs.js';
 import { generateCity } from './outbreak.js';
 import { seedDisaster } from './disaster-data.js';
 import { populateHunters } from './enemy-types.js';
@@ -7,7 +8,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.19.0';
+export const VERSION = '0.19.1';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -84,5 +85,6 @@ export function floorState(n, random=Math.random, context={}, policy) {
   populateHunters(f,region);
   seedDisaster(configureWorld(f,profile),random,drop,BASE);
   if(f.disaster && f.world.id==='outbreak' && !context.legacyCity) generateCity(f,random,drop,monster,BASE);
+  if(!f.tutorial && !context.legacyPacks) populatePacks(f,monster,GATE);
   return f;
 }

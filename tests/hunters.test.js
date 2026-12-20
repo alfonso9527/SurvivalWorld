@@ -26,18 +26,18 @@ function reload(s) {
   return copy;
 }
 
-test('首趟不出怪，三種世界各區保留入口、總數與守衛，街道和側室混編',()=>{
+test('首趟不出怪，三種世界各區增加巡邏怪群並保留入口與守衛，街道和側室混編',()=>{
   const all=f=>[...f.enemies,...f.rooms.flatMap(r=>r.enemies)];
   assert.equal(all(floorState(1,random,{tutorial:true})).length,0);
   for(const {id} of worldProfiles) {
     const first=new Set();
     for(let region=1;region<=3;region++) {
       const f=floorState(2,random,{destination:{id,region,visit:1}});
-      assert.equal(f.enemies.length,21);
-      assert.equal(all(f).length,39);
+      assert.equal(f.enemies.length,48);
+      assert.equal(all(f).length,84);
       assert.equal(hunterType(f.enemies[0]),null);
       assert.equal(f.enemies.at(-1).kind,'king');
-      assert.equal(f.enemies.filter(hunterType).length,10);
+      assert.equal(f.enemies.filter(hunterType).length,18);
       assert.equal(f.rooms.flatMap(r=>r.enemies).filter(hunterType).length,8);
       assert.deepEqual(new Set(all(f).filter(hunterType).map(m=>m.kind)),new Set(Object.keys(hunters)));
       first.add(f.enemies[1].kind);

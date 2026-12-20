@@ -1,3 +1,4 @@
+import { packVersion } from './monster-packs.js';
 import { cityLayoutVersion } from './outbreak.js';
 import { disasterProfiles } from './disaster-data.js';
 // 區域名稱、數量及等機率抽選均為試玩設定。入口美術與碰撞仍使用原主題編號。
@@ -41,7 +42,7 @@ export function nextStop(previous,profile) {
 export function planDestination(s,random,forceChange=false,policy=drawDestination) {
   const previousWorld=s.floor.world;
   const profile=policy({previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
-  const stop={...nextStop(previousWorld,profile),seed:Math.floor(random()*4294967296)};
+  const stop={...nextStop(previousWorld,profile),packVersion,seed:Math.floor(random()*4294967296)};
   if(stop.id==='outbreak') stop.cityVersion=cityLayoutVersion;
   return stop;
 }
@@ -51,6 +52,7 @@ export function validJourney(s) {
   if(deathFloor===undefined ? deathWorld!==undefined : !validStop(deathWorld)) return false;
   if(!s.travel) return d===undefined;
   if(s.dead || !validStop(d) || !Number.isInteger(d.seed) || d.seed<0 || d.seed>=4294967296) return false;
+  if(d.packVersion!==undefined && d.packVersion!==packVersion) return false;
   if(d.cityVersion!==undefined && (d.id!=='outbreak' || d.cityVersion!==cityLayoutVersion)) return false;
   const expected=nextStop(f.world,worldById(d.id));
   return d.visit===expected.visit && d.region===expected.region;

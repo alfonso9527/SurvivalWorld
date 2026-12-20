@@ -1,3 +1,4 @@
+import { patrolStep } from './patrol.js';
 import { travelBenefits, bossPrize, fieldTick, recordVisit, fieldInteraction } from './disaster.js';
 import { fieldRule } from './disaster-data.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
@@ -146,7 +147,8 @@ function nextFloor(s,random,tutorial) {
   const destination=s.destination??planDestination(s,random,true);
   // 舊檔可能已在前往殭屍都市的途中，這趟維持原生成順序。
   const legacyCity=destination.id==='outbreak' && destination.cityVersion===undefined;
-  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination,tutorial,legacyCity});
+  const legacyPacks=destination.packVersion===undefined;
+  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination,tutorial,legacyCity,legacyPacks});
   delete s.destination;
   return next;
 }
@@ -157,6 +159,7 @@ function arrive(s, random, emit) {
   s.floor=nextFloor(s,random,tutorial);
   travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
   if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
+  for(const m of intruders) delete m.patrol;
   s.floor.enemies.push(...intruders);
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
   s.elevator.door=Math.min(100,s.elevator.door+(s.home.crew?25:0)+(hasDevice(s.elevator,'generator')?20:0));
@@ -316,7 +319,9 @@ function hunt(s,m,dt,walls,emit,random) {
   const distance=Math.abs(p.x-m.x);
   m.hurt=Math.max(0,m.hurt-dt);
   m.rest=Math.max(0,m.rest-dt);
-  if((f.started && distance<(m.big?350:189)) || inside(m)) m.alert=true;
+  const spotted=f.started && distance<(m.big?350:189);
+  if(m.patrol && patrolStep(s,m,dt,walls,distance,spotted)) return;
+  if(spotted || inside(m)) m.alert=true;
   if(m.kind==='king' && m.duel) {
     crownAction(m,p,dt,walls,(damage,wave)=>enemyHit(s,m,damage,emit,wave));
     m.knock=0;
@@ -525,7 +530,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
       approachPlayer(m,p,dt);
       continue;
     }
-    if(!m.alert && !inside(m) && !near(p,m,430)) continue;
+    if(!m.patrol && !m.alert && !inside(m) && !near(p,m,430)) continue;
     hunt(s,m,dt,walls,emit,random);
     if(s.dead) break;
   }
