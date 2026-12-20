@@ -14,9 +14,11 @@ function visit(path) {
     visit(resolve(dirname(path),url));
     return '';
   }).replace(/^export (?=function |const )/gm,'');
-  // 單檔版在離線時也能載入透明圖集。
-  modules.push(source.replace(/'(assets\/(?:spirits|enemies)\/[a-z]+\.webp)\?v=\d+'/g,(_,file)=>
-    "'data:image/webp;base64,"+readFileSync(file).toString('base64')+"'"));
+  // 單檔版內嵌透明圖集與座標，離線讀取不會對網站發出請求。
+  modules.push(source.replace(/'(assets\/(?:spirits|enemies|outbreak)\/[a-z]+\.(webp|png|json))\?v=\d+'/g,(_,file,ext)=>{
+    const mime=ext==='json'?'application/json':'image/'+ext;
+    return "'data:"+mime+";base64,"+readFileSync(file).toString('base64')+"'";
+  }));
 }
 visit(resolve('src/main.js'));
 const script='(()=>{\n"use strict";\n'+modules.join('\n')+'\n})();';

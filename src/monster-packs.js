@@ -1,5 +1,5 @@
 import { asHunter, hunters } from './enemy-types.js';
-import { signalPositions } from './disaster-data.js';
+import { signalPositions, infectedLooks } from './disaster-data.js';
 
 // 暫定試玩配置。出發時固定版本，舊檔途中抵達不追加敵人。
 export const packVersion=1;
@@ -20,10 +20,12 @@ function freeSpot(f,left,right,points) {
   return best>=0?spot:null;
 }
 
-function routes(a,left,right) {
+function routes(a,left,right,look=0) {
   const sorted=[...a.enemies].sort((m,n)=>m.x-n.x);
   for(const [i,m] of sorted.entries()) {
     if(m.kind==='king') continue;
+    // 只在生成時依站位分配造型。死亡、讀檔及跟進電梯都不重新編號。
+    if(m.undead) m.infectedLook=infectedLooks[look++%infectedLooks.length];
     let lo=Math.max(left,m.x-105),hi=Math.min(right,m.x+105);
     if(i) lo=Math.max(lo,(sorted[i-1].x+m.x)/2+15);
     if(i+1<sorted.length) hi=Math.min(hi,(sorted[i+1].x+m.x)/2-15);
@@ -63,6 +65,6 @@ export function populatePacks(f,monster,gate) {
   for(const [i,r] of f.rooms.entries()) {
     if(i===f.disaster?.city?.annex) r.enemies.push(cub(2*r.center-r.enemies[0].x));
     else r.enemies.push(cub(r.center-230),cub(r.center+230));
-    routes(r,r.left+22,r.right-10);
+    routes(r,r.left+22,r.right-10,i);
   }
 }

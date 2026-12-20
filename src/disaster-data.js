@@ -22,10 +22,11 @@ export const signals=[
   {name:'逆風',wind:.8,desc:'向右移動減速兩成',factor:1},
   {name:'避難廣播',desc:'危害累積減半',factor:.5}
 ];
+export const infectedLooks=['ordinary','frenzied','heavy','guard'];
 export const encounters=[
-  {name:'倖存者',line:'「我能修好舊機器，帶我一起走！」',action:'護送居民'},
-  {name:'流浪商人',line:'「一份隨身罐頭換兩份樣本，成交嗎？」',action:'交易 · 罐頭 −1'},
-  {name:'研究員',line:'「把這份紀錄送到安全的地方。」',action:'接收研究紀錄'}
+  {name:'倖存者',art:'survivor',line:'「我能修好舊機器，帶我一起走！」',action:'護送居民'},
+  {name:'流浪商人',art:'merchant',line:'「一份隨身罐頭換兩份樣本，成交嗎？」',action:'交易 · 罐頭 −1'},
+  {name:'研究員',art:'researcher',line:'「把這份紀錄送到安全的地方。」',action:'接收研究紀錄'}
 ];
 // 其他末日世界與舊版已生成的都市沿用固定站點。
 export const fieldPoints=[378,1060,1730];

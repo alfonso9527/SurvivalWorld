@@ -158,7 +158,7 @@ export function fieldTick(s,dt,emit) {
     d.dose=0;
     for(const x of [p.x-145,p.x+145]) {
       if(x<GATE+50 || x>f.end-25 || obstacles(s).some(b=>Math.abs(b.x-x)<45)) continue;
-      f.enemies.push({...monster(x),kind:'cub',undead:true,alert:true});
+      f.enemies.push({...monster(x),kind:'cub',undead:true,infectedLook:'frenzied',alert:true});
     }
     emit('gate','聲響引來活屍！');
   } else {

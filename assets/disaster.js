@@ -1,5 +1,6 @@
 import { rect, line, glow, poly, textAt, fade } from './paint.js';
-import { disasterOf } from '../src/disaster-data.js';
+import { disasterOf, encounters } from '../src/disaster-data.js';
+import { infectedSprite, visitorSprite } from './outbreak-cast.js';
 import { fieldSites } from '../src/disaster.js';
 import { GATE, BASE } from '../src/data.js';
 
@@ -55,7 +56,36 @@ export function disasterScene(c,f,cam,width,t) {
   }
   c.restore();
 }
-export function fieldMarkers(c,f,cam,width,t) {
+function drawFieldVisitor(c,d,x,t,playerX) {
+  glow(c,x,BASE+1,26,'#07101ede',.17);
+  if(visitorSprite(c,encounters[d.visitor].art,x,BASE,t,playerX)) return;
+  rect(c,x-10,222,21,20,'#282a40');rect(c,x-7,227,14,13,'#d58a59');
+  rect(c,x-6,232,12,3,'#352d3c');rect(c,x-11,224,21,5,'#ffd660');
+  rect(c,x-9,241,18,20,'#202637');rect(c,x-6,241,12,13,'#815945');
+  rect(c,x-7,240,14,3,'#ffd660');
+}
+// 訪客和機台放在玩家與敵人後方。名稱和箭頭在前景共用同一組可見站點。
+export function fieldFixtures(c,f,cam,width,t,playerX) {
+  if(!f.disaster || f.room!==-1) return [];
+  const sites=fieldSites(f).filter(o=>o.x>=cam-60 && o.x<=cam+width+60);
+  for(const {x,index} of sites) {
+    const col=signalColor(index);
+    glow(c,x,BASE-26,44,col+'70');
+    if(index===1) drawFieldVisitor(c,f.disaster,x,t,playerX);
+    else {
+      rect(c,x-14,216,28,48,'#0c1622');rect(c,x-12,218,24,41,'#395468');
+      rect(c,x-10,220,20,18,'#102332');rect(c,x-8,222,16,1,col);
+      for(let i=0;i<5;i++) rect(c,x-7+i*3,235-Math.sin(t*3+i)*3,2,2,col);
+      for(let i=0;i<3;i++) rect(c,x-8,245+i*4,16,2,'#1b2636');
+      rect(c,x-16,260,32,4,col);
+    }
+  }
+  return sites;
+}
+function signalColor(index) {
+  return index===2?'#ff6e64':index===1?'#ffd660':'#70ffda';
+}
+export function fieldMarkers(c,f,cam,width,t,sites) {
   if(!f.disaster || f.room!==-1) return;
   const w=disasterOf(f.world.id);
   if(w.id==='flood') {
@@ -66,31 +96,16 @@ export function fieldMarkers(c,f,cam,width,t) {
       if((x*23)%31<4) rect(c,x,y+7,11,1,'#92e8ffbb');
     }
   }
-  for(const point of fieldSites(f)) {
-    const {x,index,name}=point;
-    if(x<cam-60 || x>cam+width+60) continue;
-    const col=index===2?'#ff6e64':index===1?'#ffd660':'#70ffda';
+  for(const {x,index,name} of sites) {
+    const col=signalColor(index);
     const bob=Math.sin(t*4)*3;
-    glow(c,x,BASE-26,44,col+'70');
-    if(index===1) {
-      rect(c,x-10,222,21,20,'#282a40');rect(c,x-7,227,14,13,'#d58a59');
-      rect(c,x-6,232,12,3,'#352d3c');rect(c,x-11,224,21,5,col);
-      rect(c,x-9,241,18,20,'#202637');rect(c,x-6,241,12,13,'#815945');
-      rect(c,x-7,240,14,3,col);
-    } else {
-      rect(c,x-14,216,28,48,'#0c1622');rect(c,x-12,218,24,41,'#395468');
-      rect(c,x-10,220,20,18,'#102332');rect(c,x-8,222,16,1,col);
-      for(let i=0;i<5;i++) rect(c,x-7+i*3,235-Math.sin(t*3+i)*3,2,2,col);
-      for(let i=0;i<3;i++) rect(c,x-8,245+i*4,16,2,'#1b2636');
-      rect(c,x-16,260,32,4,col);
-    }
-    const y=183+bob;
+    const y=(index===1?173:175)+bob;
     rect(c,x-31,y,62,16,'#09131ef2');rect(c,x-31,y,2,16,col);
     textAt(c,name,x,y+8,10,col);
     poly(c,[[x-5,y+20],[x+5,y+20],[x,y+25]],col);
   }
 }
-export function drawInfected(c,m,t) {
+function fallbackInfected(c,m,t) {
   const walk=Math.abs(m.vx)>5?Math.sin(t*10)*4:0;
   c.save();c.translate(Math.round(m.x),Math.round(m.y));c.scale(m.dir,1);
   for(const dir of [-1,1]) {
@@ -108,6 +123,11 @@ export function drawInfected(c,m,t) {
   rect(c,-4,-25,19+dx,6,'#4d2a37');rect(c,11+dx,-25,9,5,'#95b783');
   rect(c,17+dx,-26,5,2,'#b5c89a');
   c.restore();
-  if(m.wind) {glow(c,m.x,m.y-37,29,'#ff452ab3');textAt(c,'！',m.x,m.y-56,14,'#ffe774');}
-  rect(c,m.x-12,m.y-51,24,3,'#161926');rect(c,m.x-12,m.y-51,24*m.hp/m.max,2,'#ff6653');
+}
+export function drawInfected(c,m,t,step=-1) {
+  const height=infectedSprite(c,m,step);
+  if(!height) fallbackInfected(c,m,t);
+  const y=m.y-(height || 46)-6;
+  if(m.wind) {glow(c,m.x,m.y-37,29,'#ff452ab3');textAt(c,'！',m.x,y-9,14,'#ffe774');}
+  rect(c,m.x-12,y,24,3,'#161926');rect(c,m.x-12,y,24*m.hp/m.max,2,'#ff6653');
 }

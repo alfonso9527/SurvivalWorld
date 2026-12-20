@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.19.2 | 接續 [9e7545a](https://github.com/alfonso9527/SurvivalWorld/commit/9e7545af725ea47a9dd45d995af378a69ec8bfce)。[四種感染者與三名訪客](OUTBREAK-CAST.md)上場，新增 16 格步行，保留舊存檔和缺圖備援。 | 384 項測試、157 檔語法與兩次建置通過。Canvas 驗證三種尺寸及離線繪圖，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | 美術提案第一版 | 以 [1e45b79](https://github.com/alfonso9527/SurvivalWorld/commit/1e45b795247ffa22098b8f43120b3bf91cf71c38) 為基準，新增[殭屍都市七名角色](OUTBREAK-CAST.md)的兩張透明圖集和取圖座標。 | 21 格邊界及腳底檢查、381 項測試和建置通過。尚未接入試玩版或驗證遊戲內播放，部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.19.1 | 接續 [21b3026](https://github.com/alfonso9527/SurvivalWorld/commit/21b30262aacbb32ffc1ddf618f3634523e3cb2e0)。主街 21 → 48 隻，一般側室 2 → 4 隻，都市近路 1 → 2 隻。加入巡邏與失去目標後折返，舊行程維持原配置。 | 381 項測試、155 檔語法、兩次建置及 1,088 份舊檔驗證通過。桌機與手機橫向模擬通過，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.19.0 | 接續 [936338b](https://github.com/alfonso9527/SurvivalWorld/commit/936338b388d3235b48c1f623ac3f5eda6a44b15b)。交付 [#3 殭屍都市原型](OUTBREAK.md)、[#4 都市戰鬥提案](OUTBREAK-COMBAT.md)及 [#5 四世界探索提案](WORLD-EXPLORATION.md)。 | 375 項測試、152 檔語法與兩次建置通過，1,088 份舊檔比對或遷移通過。桌機與手機橫向模擬通過，未測實體手機。部署見本提交的 Pages 紀錄。 |

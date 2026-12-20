@@ -2,7 +2,7 @@ import { STEP } from './data.js';
 import { area } from './regions.js';
 import { beastKind } from './enemy-types.js';
 
-// 一輪六幀所需的實際位移。振翅與步行分開計時，原地懸停仍會拍翅。
+// 一輪步伐所需的實際位移。振翅與步行分開計時，原地懸停仍會拍翅。
 const strideLength={lynx:46,boar:39,toad:34,mantis:38,mole:29,ape:43,king:54};
 export function makeEnemyMotion() {
   const tracks=new WeakMap();
@@ -32,7 +32,7 @@ export function makeEnemyMotion() {
       }
       const rate=kind==='bat'?STEP*(moving?3.8:2.7):Math.min(dx/strideLength[kind],STEP*4.5);
       a.phase=(a.phase+rate)%1;
-      a.frame=Math.floor(a.phase*6);
+      a.frame=Math.floor(a.phase*(m.undead?4:6));
     }
   }
   return {sync,advance,frame:m=>tracks.get(m)?.frame??-1};
