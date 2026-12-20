@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.20.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.20.1</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=12a5b6b24113">
+  <link rel="stylesheet" href="style.css?v=c4407b4fc979">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -61,8 +61,8 @@
           <button class="panel" data-menu="gear" title="我的裝備">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5z"/><path d="m12 7-4 5 4 5 4-5z" fill="currentColor"/></svg>裝備
           </button>
-          <button class="panel" data-menu="fashion" title="時裝商店與衣櫃">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3a4 4 0 0 0 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5zM8 17h8"/></svg>時裝
+          <button class="panel" data-menu="shop" title="商店 · 道具、時裝與素材">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v9h16v-9M3 4h18l1 5a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0A3.33 3.33 0 0 1 2 9zM9 4l-.34 5M15 4l.34 5M10 21v-6h4v6"/></svg>商店
           </button>
         </div>
       </div>
@@ -105,6 +105,7 @@
         <h1 id="heading"></h1>
         <button type="button" id="clearAccount" aria-haspopup="dialog" hidden>清除帳號</button>
       </div>
+      <div id="shopTabs" role="group" aria-label="商店分類" hidden></div>
       <div id="feedback" role="status"></div>
       <aside id="featureTip" hidden></aside>
       <div id="content"></div>
@@ -175,6 +176,7 @@
     "./assets/paint.js": "./assets/paint.js?v=c195f7361fc6",
     "./assets/powers.js": "./assets/powers.js?v=2d4f088a5fcd",
     "./assets/props.js": "./assets/props.js?v=b8052b381ecb",
+    "./assets/shop.js": "./assets/shop.js?v=2500064fa0c5",
     "./assets/spirit-atlas.js": "./assets/spirit-atlas.js?v=e8ab3e552ef7",
     "./assets/spirit-cast.js": "./assets/spirit-cast.js?v=71326e67eae0",
     "./assets/spirit-demo.js": "./assets/spirit-demo.js?v=2450ce4b740f",
@@ -198,7 +200,7 @@
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=eff1017eecd3",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=f6db20c4f243",
+    "./src/data.js": "./src/data.js?v=ac2f05886e59",
     "./src/destinations.js": "./src/destinations.js?v=7780e8fa0cb9",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -221,7 +223,7 @@
     "./src/fashion.js": "./src/fashion.js?v=74b313a81f5b",
     "./src/field-coach.js": "./src/field-coach.js?v=ee7703d3a53f",
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=072d7ed933fa",
-    "./src/field-guide.js": "./src/field-guide.js?v=9c7e1cc9199f",
+    "./src/field-guide.js": "./src/field-guide.js?v=ff879826119e",
     "./src/field-progress.js": "./src/field-progress.js?v=8ed8069afddc",
     "./src/game.js": "./src/game.js?v=15fb50647363",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
@@ -230,7 +232,7 @@
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=9edbce9d90cd",
     "./src/job-combat.js": "./src/job-combat.js?v=bc0930414d09",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
-    "./src/menus.js": "./src/menus.js?v=810752937d12",
+    "./src/menus.js": "./src/menus.js?v=4d9c17f459c0",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
     "./src/monster-packs.js": "./src/monster-packs.js?v=e610d947f038",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
@@ -244,6 +246,9 @@
     "./src/role-ui.js": "./src/role-ui.js?v=fa9f3d25bd92",
     "./src/routes.js": "./src/routes.js?v=7206938f63fe",
     "./src/save.js": "./src/save.js?v=faff6d30c6d0",
+    "./src/shop-data.js": "./src/shop-data.js?v=1721be672b62",
+    "./src/shop-ui.js": "./src/shop-ui.js?v=ec34f2eb1424",
+    "./src/shop.js": "./src/shop.js?v=d8a1f095a7fd",
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
@@ -267,6 +272,6 @@
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=ee930ec7e113"></script>
+  <script type="module" src="src/main.js?v=e79751af7e64"></script>
 </body>
 </html>

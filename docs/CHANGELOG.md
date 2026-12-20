@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.20.1 | 接續 [84d34b5](https://github.com/alfonso9527/SurvivalWorld/commit/84d34b599c958f3ac188046e525fdafdcfffccef)。右上「商店」整合道具、時裝、素材。新增倉庫零件交易、確認購買與容量檢查，保留試玩券和衣櫃。 | 397 項測試、167 檔語法、兩次建置及 1,088 份舊檔驗證通過。桌機與手機尺寸模擬通過，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.20.0 | 接續 [491e6a7](https://github.com/alfonso9527/SurvivalWorld/commit/491e6a70532fb58ad161ef99eefa3d8eb198c26a)。電梯擴建不限次數，加入大型艙房編輯、種植及養殖。暫停維修師與星狐並保留舊檔紀錄。 | 391 項測試、162 檔語法、128 份舊檔及兩次建置通過。Canvas 驗證三種尺寸和萬間艙房，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.19.2 | 接續 [9e7545a](https://github.com/alfonso9527/SurvivalWorld/commit/9e7545af725ea47a9dd45d995af378a69ec8bfce)。[四種感染者與三名訪客](OUTBREAK-CAST.md)上場，新增 16 格步行，保留舊存檔和缺圖備援。 | 384 項測試、157 檔語法與兩次建置通過。Canvas 驗證三種尺寸及離線繪圖，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | 美術提案第一版 | 以 [1e45b79](https://github.com/alfonso9527/SurvivalWorld/commit/1e45b795247ffa22098b8f43120b3bf91cf71c38) 為基準，新增[殭屍都市七名角色](OUTBREAK-CAST.md)的兩張透明圖集和取圖座標。 | 21 格邊界及腳底檢查、381 項測試和建置通過。尚未接入試玩版或驗證遊戲內播放，部署見本提交的 Pages 紀錄。 |

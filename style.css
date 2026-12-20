@@ -690,7 +690,7 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 .shortcuts button{width:var(--size);height:var(--size);display:grid;justify-items:center;align-content:center;gap:.12em;font-size:max(11px,.82rem);line-height:1.1}
 .shortcuts svg{width:1.65em;height:1.65em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;color:var(--mint)}
 .shortcuts [data-menu=gear] svg{color:var(--gold)}
-.shortcuts [data-menu=fashion] svg{color:#f3b3ff}
+.shortcuts [data-menu=shop] svg{color:#ffbb7e}
 #branchButton{min-height:var(--size);padding-inline:.85em}
 #tools button:hover{border-color:var(--mint)}
 #missionButton{
@@ -939,3 +939,56 @@ button.fieldFocus:enabled{outline:2px solid var(--mint);outline-offset:1px}
 .farmTools{margin-left:auto;justify-content:flex-end;gap:.34em}
 .farmTools button{min-height:44px;padding:.45em .65em}
 .farmTools .ripe:enabled{background:#503617;border-color:#e5ac4a;color:#ffe191}
+
+/* 商店分類固定在捲動區外，試衣台仍沿用原本的衣櫃排版。 */
+dialog[open]:is([data-page=shop],[data-page=materials]){width:min(95vw,48em);max-height:95dvh}
+#shopTabs,.shopBalance,.supplyActions{display:flex;align-items:center;gap:.5em}
+#shopTabs{flex:none;padding:.24em;margin-bottom:.8em;border:1px solid #304b60;background:#081522;border-radius:.6em}
+#shopTabs button{flex:1;min-height:40px;border-radius:.4em;letter-spacing:.1em;color:#b6cbdb}
+#shopTabs button[aria-pressed=true]{color:#122234;background:var(--gold);box-shadow:inset 0 -3px #d9934c}
+#shopTabs button[aria-pressed=false]:hover{background:#20384e;color:white}
+.shopBalance{justify-content:space-between;margin:0 .15em .7em;color:#afc5d6;font-size:.93em;font-variant-numeric:tabular-nums}
+.shopBalance b{color:var(--mint);font-size:1.12em}
+.supplyShelf{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.75em}
+.supplyCard{display:flex;flex-direction:column;align-items:center;text-align:center;padding:.85em;min-width:0;background:linear-gradient(#182f45,#0f2133);border:1px solid #38556c;border-radius:.65em}
+.supplyCard.checking{border-color:var(--gold);background:linear-gradient(#303b44,#152337)}
+.supplyCard canvas{width:5.4em;height:5.4em;background:#0b1929;border:1px solid #38516b;border-radius:.65em;margin-bottom:.66em}
+.supplyText{flex:1}
+.supplyText strong,.supplyText span{display:block}
+.supplyText strong{font-size:1.15em;letter-spacing:.06em;color:var(--tint)}
+.supplyText span{font-size:.86em;color:#bfd4df;margin:.3em 0}
+#content .supplyText p{line-height:1.45;font-size:.88em;margin:.5em 0 .9em}
+.supplyPrice{color:var(--gold);font-size:1.06em;font-variant-numeric:tabular-nums}
+.supplyActions{width:100%;margin-top:.5em;gap:.35em}
+.supplyActions button{flex:1;min-height:42px;padding:.4em .2em;border-radius:.36em;background:#2b4156;color:white}
+.supplyActions button:last-child{background:#92ebd8;color:#102333;flex:1.65}
+.checking .supplyActions button:last-child{background:var(--gold)}
+.supplyActions button:disabled{background:#23374b;color:#9cb3c3;cursor:default}
+.supplyActions button:enabled:hover{filter:brightness(1.12)}
+.shopNotice{margin:.85em 0 .1em;color:#abc7d8;font-size:.87em;text-align:center;line-height:1.45}
+@media(max-width:680px),(max-height:500px){
+  dialog[open]:is([data-page=shop],[data-page=materials]){padding:.6em .85em;max-height:98dvh}
+  .supplyShelf{grid-auto-flow:row;gap:.4em}
+  .supplyCard{display:grid;grid-template-columns:3.6em 1fr auto 9.6em;gap:.65em;text-align:left;padding:.4em .65em}
+  .supplyCard canvas{width:3.5em;height:3.5em;margin:0}
+  .supplyText span{margin:.1em 0 0}
+  .supplyActions{margin:0}
+  #content .supplyText p{margin:.1em 0;font-size:.81em}
+  .shopBalance{margin-bottom:.35em}
+  #shopTabs{margin-bottom:.35em;padding:.12em}
+  #shopTabs button{min-height:36px}
+}
+@media(max-height:500px){
+  :is([data-page=shop],[data-page=materials],[data-page=fashion]) :is(#edition,.menuHeading){display:none}
+  :is([data-page=shop],[data-page=materials],[data-page=fashion]) footer{margin-top:.35em}
+  :is([data-page=shop],[data-page=materials],[data-page=fashion]) footer button{padding:.45em}
+  .supplyText strong,.supplyText span{display:inline}
+  .supplyText strong{margin-right:.45em;font-size:1em}
+  .supplyCard{padding:.24em .5em}
+  .shopNotice{margin:.4em 0 0}
+}
+@media(max-width:510px){
+  .supplyCard{grid-template-columns:3.6em 1fr auto;gap:.4em}
+  .supplyActions{grid-column:1/-1}
+  .shopBalance{font-size:.82em}
+}

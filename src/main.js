@@ -22,6 +22,8 @@ import { attributeEditor } from './attribute-ui.js';
 import { JOBS } from './careers.js';
 import { setupEquipment } from './equipment-ui.js';
 import { EQUIP, saveGear } from './workshop.js';
+import { shopSections } from './shop-data.js';
+import { shopTabs, setupSupplyShop } from './shop-ui.js';
 import { setupFashion } from './fashion-ui.js';
 import { exploring } from './progression.js';
 import { previewTalent, applyTalent } from './talent-actions.js';
@@ -74,11 +76,14 @@ function syncStory() {
   return false;
 }
 let spiritDemo=null,contractRequest='';
-let allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
+let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 function refreshPanel(...args) {
   panel(state,...args);
+  const tabs=el('shopTabs');
+  tabs.hidden=!Object.hasOwn(shopSections,page);
+  tabs.innerHTML=tabs.hidden?'':shopTabs(page);
   if(trial) {
     if(page==='pause') el('content').querySelector('.hunterLink')?.remove();
     if(page==='arts') el('content').querySelector('.pactOptions a')?.remove();
@@ -119,7 +124,7 @@ function dismissPage() {
 
 function display(name,message='',review=null) {
   reviewPlan=review;
-  fitting=null;gearPanel=null;spiritDemo=null;
+  supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
@@ -132,6 +137,7 @@ function display(name,message='',review=null) {
     if(page==='map' && !state.floor.tutorial && !state.floor.arena) finishFieldStep(state,'scan');
     persist();refreshPanel(page,message,review?.plan);
     if(!modal.open) modal.showModal();
+    if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist);
@@ -280,6 +286,18 @@ modal.addEventListener('click',event=>{
     const ok=saveGear(state,id,true,save.write);
     if(ok) sound.play('bank');
     return refreshPanel(page,ok?EQUIP[id]+'已穿戴':'製作失敗，已保留材料與裝備。');
+  }
+  if(Object.hasOwn(shopSections,page) && cmd.startsWith('shop-tab-')) {
+    const target=cmd.slice(9);
+    if(target!==page && Object.hasOwn(shopSections,target)) {
+      display(target);
+      el('shopTabs').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    }
+    return;
+  }
+  if(supplyAction && cmd.startsWith('shop-')) {
+    if(event.detail<=1) supplyAction(cmd);
+    return;
   }
   if(page==='fashion' && cmd.startsWith('style-')) {
     if(event.detail>1 && (cmd.startsWith('style-pay-') || cmd==='style-wear')) return;
