@@ -207,20 +207,26 @@ modal.addEventListener('click',event=>{
   if(['tree','contract','feeding'].includes(page) && state.hero.pack && !cmd.startsWith('tab-')) {
     if(event.detail>1) return;
     const p=structuredClone(state.hero),[op,k]=cmd.split('-'),id=Number(k);
-    let message='',success=false;
+    let message='',success=false,cast;
     if(page==='tree'&&op==='learn') message=learnContract(p,k);
     if(page==='feeding'&&op==='feed') message=feedSpirit(p,k);
     if(page==='contract') {
       if(contractRequest) {
         const slot=bindingKeys.findIndex((_,n)=>equippedArt(p,n)===contractRequest);
         if(op!=='choose'||slot<0) return;
-        success=!!beginArt(p,slot,(_,label)=>message=label,{id});
+        success=!!beginArt(p,slot,(_,label,x,y,cue)=>{message=label;cast=cue;},{id});
       } else message=summonAction(p,op,id);
     }
     if(!message) return;
     const next={...state,hero:p};
     if(!save.write(next)) {el('feedback').textContent='儲存失敗，操作未生效。';return;}
+    // 指定夥伴或元素的技能要等存檔成功，才可播放。契約頁開著時動畫暫停。
+    if(page==='contract' && !contractRequest) {
+      const added=p.pack.units.filter(u=>u.out && !state.hero.pack.units[u.id].out);
+      if(added.length) cast={key:'summon',x:p.x,y:p.y,xs:added.map(u=>p.x+u.dx)};
+    }
     state.hero=p;
+    if(cast) view.effect('place',undefined,undefined,cast);
     sound.play('bank');
     if(success) {display('');ui.note(message);return;}
     const box=el('content'),y=box.scrollTop;
@@ -325,11 +331,11 @@ function suspend() {
 window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
-function emit(kind,message,x,y,cue) {
+function emit(kind,message,x,y,cue,number) {
   if(kind==='contract') {contractRequest=message;return;}
   ui.note(message);
   sound.play(kind==='critical'?'hit':kind);
-  view.effect(kind,x,y,cue);
+  view.effect(kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
 function restartTrial(choice) {

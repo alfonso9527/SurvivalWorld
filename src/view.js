@@ -1,3 +1,6 @@
+import { makeCombatFeedback } from './combat-feedback.js';
+import { drawDamage } from '../assets/damage.js';
+import { drawPactCast } from '../assets/pact-cast.js';
 import { makeSpiritMotion } from './spirit-motion.js';
 import { makeEnemyMotion } from './enemy-motion.js';
 import { gaitTextures } from '../assets/enemy-strides.js';
@@ -32,7 +35,7 @@ export function makeView(canvas) {
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
   let shot;
-  const strikes=new WeakMap();
+  const strikes=new WeakMap(),feedback=makeCombatFeedback();
   const r=seed(432);
   const rain=Array.from({length:290},()=>[r()*1200,r()*320,1+r()*4]);
   function resize() {
@@ -43,13 +46,12 @@ export function makeView(canvas) {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  function effect(kind,x,y,cue) {
+  function effect(kind,x,y,cue,number) {
+    if(number) feedback.hit(x,y,number);
+    if(kind==='place' && cue?.key) {feedback.cast(cue);return;}
     if(kind==='swing') {shot=cue && {...cue,startX:x,startY:y};return;}
     if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special,left:cue.left,right:cue.right});
-    if(kind==='critical') {
-      particles.push({x,y:y-26,vx:0,vy:-42,life:.58,label:true});
-      kind='hit';
-    }
+    if(kind==='critical') kind='hit';
     if(['hit','hurt','break'].includes(kind)) shake=kind==='hit'?2:4;
     if(x===undefined || cue) return;
     const color=kind==='hurt'?'#ff6443':kind==='pickup'?'#55ffee':'#ffcd67';
@@ -68,9 +70,10 @@ export function makeView(canvas) {
     }
     const a=area(f);
     if(a!==floor) {
-      if(floor) shot=null;
+      if(floor) {shot=null;feedback.clear();}
       floor=a;particles=[];scenes.clear();shake=0;
     }
+    if(s.travel || s.dead) feedback.clear();
     shake=Math.max(0,shake-24*dt);
     const {cam,lift,x,y,walk,stride}=motion.sample(s,w,alpha,shake*Math.sin(115*t));
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
@@ -121,6 +124,7 @@ export function makeView(canvas) {
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
+    for(const fx of feedback.casts) drawPactCast(c,fx,false);
     for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
       shadow(m.x,m.big?33:21);
       const type=hunterType(m);
@@ -167,9 +171,9 @@ export function makeView(canvas) {
     if(!p.swing || s.travel || s.dead) shot=null;
     hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     artEffect(c,p,t);
+    for(const fx of feedback.casts) drawPactCast(c,fx,true);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
-      if(v.label) {textAt(c,'暴擊',v.x,v.y,13,'#ffd077');continue;}
       v.vy+=320*dt;
       rect(c,v.x,v.y,2,2,v.color);
     }
@@ -191,6 +195,8 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
+    if(feedback.numbers.length) drawDamage(c,feedback.numbers,cam,w,lift);
+    feedback.advance(dt);
     c.restore();
     fade(c,0,0,w,85,'#050d1dca','#06102500');
     if(p.hurt>.48) {

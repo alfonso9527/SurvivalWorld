@@ -26,8 +26,9 @@ export function damageBarrier(s,target,emit,cue) {
   const p=s.hero,b=target.block;
   if(!b.hp || b.door) return;
   const power=cue?.unit?1:1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash')+Number(p.career.branch===2);
+  const amount=Math.min(b.hp,power);
   b.hp=Math.max(0,b.hp-power);
-  emit('hit','',target.x,target.y,cue);
+  emit('hit','',target.x,target.y,cue,{amount,source:cue?.unit?'spirit':'hero',kind:'pillar',target:b});
   if(b.hp) return;
   progressMission(s,2,emit);
   area(s.floor).loot.push(drop(b.x,BASE,'gear'));

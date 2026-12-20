@@ -46,7 +46,8 @@ function cleansePack(p) {
   p.pack.buff.poison=0;
   for(const v of p.pack.units) v.slow=0;
 }
-export function pulsePack(p,foes,hit,emit) {
+export function pulsePack(p,foes,deal,emit) {
+  const hit=(m,n)=>deal(m,n,null,'spirit');
   const a=p.pack,b=a.buff;
   if(b.regen||b.purify||b.sanctum||b.moon||b.rainbow) {
     const n=2+learned(p,'purify')*Number(!!b.purify)+learned(p,'sanctum')*Number(!!b.sanctum);
@@ -80,7 +81,7 @@ export function pulsePack(p,foes,hit,emit) {
       m.max=Math.max(1,m.max*.98);m.hp=Math.min(m.hp,m.max);
     }
     const dot=(m.venom||0)+(m.bleed||0)+(m.fire||0)+(m.burn?2:0);
-    if(dot) hit(m,dot);
+    if(dot) deal(m,dot,null,'status');
   }
 }
 // 依戰況選招。技能各自冷卻，無適用技能時普攻，技能不另扣主人魔力。
@@ -112,7 +113,7 @@ function rabbitMedicine(p,u,emit) {
   emit('note','玉兔 · '+drug);
 }
 export function spiritTurn(ctx,u) {
-  const {p,foes,hit,emit,dt,left,right,random}=ctx,a=p.pack,b=a.buff,id=u.id;
+  const {p,foes,emit,dt,left,right,random}=ctx,a=p.pack,b=a.buff,id=u.id;
   const d=spiritList[id],spec=summonRoster[d.tier].members[id===1?1:0],stat=spiritStats(p,u);
   const m=chooseEnemy(p,u,foes);
   // 優先對付怪物。沒敵人時才接近最近柱面，保留夥伴技能給戰鬥使用。
@@ -168,7 +169,9 @@ export function spiritTurn(ctx,u) {
   if(id===9) power*=1+u.lives*.2;
   if(id===10&&u.form) power*=1.8;
   if(id===6&&a.phase>=8) power*=1.4;
-  const strike=(target,factor=1)=>hit(target,Math.max(1,Math.round(power*factor)),target===m?cue:null);
+  // 副目標也屬於夥伴。固定傷害和元素追加不套用主攻的暴擊標記。
+  const hit=(v,n,aim,crit=false)=>ctx.hit(v,n,aim,'spirit',crit);
+  const strike=(target,factor=1)=>hit(target,Math.max(1,Math.round(power*factor)),target===m?cue:null,critical);
   const each=(range,fn)=>foes.filter(v=>v.hp>0&&Math.abs(v.x-m.x)<=range).forEach(fn);
   const freeze=(v,seconds)=>v.ice=Math.max(v.ice||0,seconds*(1+.1*learned(p,'control')));
   const heal=(who,n)=>contractHeal(p,who,n);
@@ -213,7 +216,7 @@ export function spiritTurn(ctx,u) {
     if(move===2) each(68,v=>strike(v));
     else if(move===1) for(const n of [.45,.45,.8]) strike(m,n);
     else strike(m);
-    if(m.hp>0 && m.hp/m.max<.15) hit(m,m.big?power:m.hp);
+    if(m.hp>0 && m.hp/m.max<.15) hit(m,m.big?power:m.hp,null,m.big&&critical);
     if(m.hp<=0 && move===2) u.second=0;
   }
   if(id===6) {

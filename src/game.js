@@ -200,6 +200,10 @@ function finishEnemy(s,f,m,emit,random) {
   emit('break','',m.x,m.y-22);
   trialKill(s,m,emit);
 }
+// 飄字只傳結算結果和目標外形，避免改動靈魂印記及夥伴瞄準用的命中資料。
+function enemyNumber(m,amount,source,critical) {
+  return {amount,source,critical,target:m,kind:m.kind,big:m.big,duel:m.duel};
+}
 function strike(s,emit,art,random,ctx) {
   const p=s.hero, f=area(s.floor);
   const spec=art?newJobArts[art]:basicAttack(p);
@@ -244,7 +248,7 @@ function strike(s,emit,art,random,ctx) {
     const dealt=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1);
     if(spirit) {
       shot.x=m.x;shot.y=m.y-19;shot.impact=true;
-      boltHit(ctx,m,dealt,shot);
+      boltHit(ctx,m,dealt,shot,critical);
       if(!m.duel) {m.wind=m.target==='shock'?m.wind:0;m.rest=.16;m.knock=m.big?53*p.dir:130*p.dir;}
       continue;
     }
@@ -258,8 +262,7 @@ function strike(s,emit,art,random,ctx) {
     }
     m.alert=true;
     m.knock=(radial?(Math.sign(m.x-p.x)||p.dir):p.dir)*(spec?.push?(m.big?spec.push*.4:spec.push):m.big?53:130);
-    if(shot) {shot.x=m.x;shot.y=m.y-19;shot.impact=true;}
-    emit(critical?'critical':'hit','',m.x,m.y-19,shot);
+    emit(critical?'critical':'hit','',m.x,m.y-19,null,enemyNumber(m,dealt,'hero',critical));
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
   if(shot) emit('swing','',p.x,p.y,shot);
@@ -282,9 +285,10 @@ function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
   if(p.hurt || p.career.ward) return;
   const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
-  p.hp=Math.max(0,p.hp-shareDamage(p,Math.max(0,damage-defense),emit,m,wave));
+  const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
+  p.hp=Math.max(0,hp-net);
   p.hurt=.72;
-  emit('hurt','',p.x,p.y-26);
+  emit('hurt','',p.x,p.y-26,null,{amount:net,source:'hurt'});
   if(!p.hp) die(s,emit,'遭怪物擊倒');
 }
 function hunt(s,m,dt,walls,emit,random) {
@@ -451,9 +455,9 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
   const customAttack=i.attack && equippedArt(p,primarySlot);
   const slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
-  const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue)=>{
+  const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     m.hp-=damage;m.hurt=.16;m.alert=true;
-    emit('hit','',m.x,m.y-19,cue);
+    emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);
   },(target,cue)=>damageBarrier(s,target,emit,cue)):null;
   if(ctx) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));

@@ -8,12 +8,12 @@ export const spiritDamage=(tier,special,rally=false)=>(tier===0?1:2+tier)*(speci
 export function packEncounter(p,enemies,walls,limits,damage,hitBarrier) {
   const a=p.pack,{left,right,foes}=visibleEnemies(p,enemies,walls,limits);
   // 所有連鎖、持續傷害與指令均經同一擊倒出口。先扣血再追擊，避免重入重複結算。
-  function hit(m,amount,cue) {
+  function hit(m,amount,cue,source='hero',critical=false) {
     if(m.hp<=0||amount<=0) return;
     const focused=a.focus&&m.marked;
     const scale=1+(focused?.25:0)+(focused&&learned(p,'deathMark')?.2:0)+(m.exposed?.2:0)+(m.dragon||0)*.04;
     if(learned(p,'inscribe')&&cue) m.seal=Math.min(4+learned(p,'inscribe')*2,(m.seal||0)+1);
-    damage(m,Math.max(1,Math.round(amount*scale)),cue);
+    damage(m,Math.max(1,Math.round(amount*scale)),cue,source,critical);
     if(m.hp>0) return;
     if(learned(p,'reservoir')) a.souls=Math.min(soulCapacity,a.souls+(m.big?5:1)*(1+learned(p,'harvest')));
     if(learned(p,'feast')) {a.feast=Math.min(learned(p,'feast')*3,a.feast+1);a.buff.feast=7;}
@@ -25,25 +25,25 @@ export function packEncounter(p,enemies,walls,limits,damage,hitBarrier) {
     }
     if(m.fire||blast) for(const v of foes) if(v.hp>0 && Math.abs(v.x-m.x)<96) {
       if(m.fire) v.fire=Math.max(1,v.fire||0);
-      hit(v,(m.fire?5:0)+(blast?7:0));
+      hit(v,(m.fire?5:0)+(blast?7:0),null,'status');
     }
   }
   const barriers=hitBarrier?barrierTargets(p,walls,encounterRange,true):[];
   return {p,left,right,foes,hit,damage,barriers,hitBarrier};
 }
-export function boltHit(ctx,m,amount,shot) {
+export function boltHit(ctx,m,amount,shot,critical=false) {
   const {p,foes,hit}=ctx,a=p.pack;
   const mult=1+.08*bonusOf(p,2)+.04*bonusOf(p,10)+.02*learned(p,'lord')*(a.tier+1)+(a.buff.power?.35:0)+(a.buff.divine?.2:0);
-  hit(m,(amount+bonusOf(p,0))*mult,shot);
+  hit(m,(amount+bonusOf(p,0))*mult,shot,'hero',critical);
   if(bonusOf(p,5)) p.hp=Math.min(p.max,p.hp+bonusOf(p,5));
   if(!learned(p,'chainBolt')) return;
   a.mp=Math.min(maxMana(p),a.mp+2);
   const chain=foes.filter(v=>v!==m&&v.hp>0&&Math.abs(v.x-m.x)<145).slice(0,learned(p,'thunderBolt')?5:2);
   for(const v of [m,...chain]) {
-    if(v!==m) hit(v,amount*.8);
+    if(v!==m) hit(v,amount*.8,null,'hero',critical);
     if(learned(p,'prismBolt')) elementHit(p,v,a.element,foes,hit);
-    if(learned(p,'echoBolt')) hit(v,activeUnits(p).filter(u=>Math.abs(v.x-p.x-u.dx)<120).length);
-    if(learned(p,'thunderBolt')) hit(v,amount*2);
+    if(learned(p,'echoBolt')) hit(v,activeUnits(p).filter(u=>Math.abs(v.x-p.x-u.dx)<120).length,null,'spirit');
+    if(learned(p,'thunderBolt')) hit(v,amount*2,null,'hero',critical);
   }
 }
 export function updatePack(ctx,dt,emit,random) {
@@ -70,7 +70,7 @@ export function updatePack(ctx,dt,emit,random) {
   sustain(p,dt,emit);
   for(const m of foes) {
     for(const k of ['weakness','exposed','burn']) if(m[k]) m[k]=tick(m[k]);
-    if(m.retaliate) {m.retaliate=false;hit(m,6);}
+    if(m.retaliate) {m.retaliate=false;hit(m,6,null,'spirit');}
     if(!a.focus) m.marked=false;
   }
   if(a.focus&&!foes.some(m=>m.marked&&m.hp>0)) a.focus=0;

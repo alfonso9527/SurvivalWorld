@@ -6,7 +6,7 @@ export function contractHeal(p,target,amount) {
     target.hp+amount*(1+.1*learned(p,'well')));
 }
 export function awakenTime(p) {return 8+2*learned(p,'lineage');}
-export function castContract(p,key,spec,ctx={}) {
+export function castContract(p,key,spec,ctx={},targets=[]) {
   const a=p.pack,b=a.buff,list=activeUnits(p),lvl=learned(p,key),id=ctx.id,u=a.units[id];
   const dead=a.units.filter(v=>!v.hp&&!v.egg&&!b['legacy'+v.id]);
   const mp=spec.kind==='開關'?0:spec.mp||0;
@@ -53,7 +53,8 @@ export function castContract(p,key,spec,ctx={}) {
   if(spec.kind==='開關') a[key]=true;
   if(key==='focusPack') {
     for(const m of foes) m.marked=false;
-    foes.reduce((top,m)=>m.hp>top.hp?m:top).marked=true;a.focus=5;
+    const marked=foes.reduce((top,m)=>m.hp>top.hp?m:top);
+    marked.marked=true;a.focus=5;targets.push({x:marked.x,y:marked.y-24});
   }
   if(key==='rallyPack') {
     a.rally=6;
@@ -88,12 +89,14 @@ export function castContract(p,key,spec,ctx={}) {
   if(key==='convert') a.mp=Math.min(maxMana(p),a.mp+maxMana(p)*(.2+lvl*.1));
   if(['rage','purify','overload','immortal','sanctum'].includes(key)) b[key]=(key==='immortal'?2:7)+lvl;
   if(['soulBurst','resonate','unite','explode','bind'].includes(key)) {
-    for(const target of barriers) ctx.hitBarrier(target);
+    for(const target of barriers) {
+      targets.push({x:target.x,y:target.y});ctx.hitBarrier(target);
+    }
     const soul=a.souls;
     if(key==='soulBurst') a.souls=0;
     const marks=foes.filter(m=>m.seal).map(m=>({x:m.x,n:m.seal}));
     for(const m of foes) {
-      if(key==='bind') {m.ice=Math.max(m.ice||0,(1+lvl)*(.1*learned(p,'control')+1));continue;}
+      if(key==='bind') {targets.push({x:m.x,y:m.y-24});m.ice=Math.max(m.ice||0,(1+lvl)*(.1*learned(p,'control')+1));continue;}
       let power=0;
       if(key==='explode') {
         power=marks.reduce((n,v)=>n+(Math.abs(v.x-m.x)<92?v.n:0),0)*lvl*2;m.seal=0;
@@ -101,7 +104,10 @@ export function castContract(p,key,spec,ctx={}) {
       if(key==='soulBurst') power=soul*(1+lvl);
       if(key==='resonate') power=list.filter(v=>Math.abs(p.x+v.dx-m.x)<115).length*lvl*4;
       if(key==='unite') power=list.reduce((n,v)=>n+4+v.id,0)*(1+lvl);
-      if(power) ctx.hit(m,power*(1+.1*learned(p,'symbiosis')*Number(hasUnit(p,9))));
+      if(power && m.hp>0) {
+        targets.push({x:m.x,y:m.y-24});
+        ctx.hit(m,power*(1+.1*learned(p,'symbiosis')*Number(hasUnit(p,9))));
+      }
     }
   }
   return '';

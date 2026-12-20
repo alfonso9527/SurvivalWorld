@@ -1,4 +1,5 @@
-import { newJobArts } from '../src/job-combat.js';
+import { pactColor } from './pact-cast.js';
+import { drawJobCast } from './job-cast.js';
 import { ART } from '../src/careers.js';
 import { DECK, BAY, widths } from '../src/building.js';
 import { BASE, GATE } from '../src/data.js';
@@ -48,7 +49,7 @@ export function artEffect(c,p,t) {
     const x=p.x-p.dir*(16+Math.round((t*110+i*16)%40));
     rect(c,x,p.y-6-i*5,14,2,'#ffdf87bd');
   }
-  if(a.flash<=0 || a.fx==='echo' || !ART[a.fx]) return;
+  if(a.flash<=0 || a.fx==='echo' || !ART[a.fx] || pactColor({key:a.fx})) return;
   const progress=1-a.flash/.42,col=ART[a.fx].color;
   c.save();c.translate(p.x,p.y-21);c.scale(p.dir,1);c.globalAlpha=1-progress;
   if(a.fx==='foxfire') {
@@ -70,18 +71,6 @@ export function artEffect(c,p,t) {
       const x=Math.cos(i*2.4)*r,y=Math.sin(i*2.4)*r*.55;
       rect(c,x-1,y-6,3,13,col);rect(c,x-4,y-1,9,3,'#ffedc9');
     }
-  } else if(newJobArts[a.fx]) {
-    const spec=newJobArts[a.fx];
-    if(spec.hit && !spec.radial) {
-      const x=spec.range*progress;
-      line(c,0,0,x,0,col,5);
-      for(let i=0;i<3;i++) glow(c,Math.max(0,x-i*15),i*7-7,16,col+'88');
-    } else {
-      const radius=(spec.range??48)*progress;
-      c.beginPath();c.ellipse(0,0,Math.max(1,radius),Math.max(1,radius*.55),0,0,Math.PI*2);
-      c.strokeStyle=col;c.lineWidth=4;c.stroke();
-      for(let i=0;i<8;i++) glow(c,Math.cos(i*Math.PI/4)*radius,Math.sin(i*Math.PI/4)*radius*.55,10,col+'99');
-    }
   } else if(a.fx==='wave') {
     for(let i=0;i<4;i++) {
       c.beginPath();c.arc(12+progress*123-i*6,0,34,-1.1,1.1);
@@ -92,11 +81,11 @@ export function artEffect(c,p,t) {
       const x=Math.sin(i*4)*33,y=12-progress*60+i*3;
       rect(c,x-4,y-1,9,3,col);rect(c,x-1,y-4,3,9,col);
     }
-  } else {
-    const radius=a.fx==='pull'?230*(1-progress):a.fx==='frost'?150*progress:41*progress;
+  } else if(a.fx==='pull'||a.fx==='frost') {
+    const radius=a.fx==='pull'?230*(1-progress):150*progress;
     glow(c,0,0,Math.max(2,radius),col+'77');
     c.beginPath();c.arc(0,0,radius,0,Math.PI*2);
     c.lineWidth=3;c.strokeStyle=col;c.stroke();
-  }
+  } else drawJobCast(c,a.fx,ART[a.fx],progress);
   c.restore();
 }

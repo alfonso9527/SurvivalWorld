@@ -141,9 +141,19 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(remaining(p,key)>0) {emit('note',spec.name+'充能中');return;}
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
+  let cast;
   if(Object.hasOwn(summonCommands,key) || Object.hasOwn(contractArts,key)) {
-    const reason=castContract(p,key,spec,ctx);
+    // 保留瞬移起點與收隊前的位置。只在施法成功時向畫面傳送當下的座標。
+    const from=p.x,targets=[],units=p.pack.units;
+    const before=units.map(u=>({x:p.x+u.dx,hp:u.hp}));
+    const reason=castContract(p,key,spec,ctx,targets);
     if(reason) {emit('note',reason);return;}
+    const members=units.filter(u=>u.out && u.hp &&
+      (!['revive','remake'].includes(key)||!before[u.id].hp));
+    cast={key,from,x:p.x,y:p.y,targets,id:ctx.id,
+      on:key==='ride'?p.pack.riding:p.pack[key]!==false,
+      xs:members.map(u=>key==='pullBack'?before[u.id].x:p.x+u.dx),
+      chosen:key==='avatar'?p.x:p.x+(units[ctx.id]?.dx||0)};
   }
   if(key==='echo') p.skill=recharge(p,key);
   else a.timers[key]=recharge(p,key);
@@ -153,7 +163,7 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(spec.speed) a.sprint=Math.max(a.sprint,spec.speed);
   if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
   a.fx=key;a.flash=.42;
-  emit('place',artTitle(p,key)+(spec.kind==='開關'?(p.pack[key]?' 開啟':' 關閉'):''));
+  emit('place',artTitle(p,key)+(spec.kind==='開關'?(p.pack[key]?' 開啟':' 關閉'):''),undefined,undefined,cast);
   return key;
 }
 export function progressMission(s,index,emit) {
