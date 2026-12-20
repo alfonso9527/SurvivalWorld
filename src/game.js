@@ -1,3 +1,4 @@
+import { awardCoins } from './coins.js';
 import { patrolStep } from './patrol.js';
 import { travelBenefits, bossPrize, fieldTick, recordVisit, fieldInteraction } from './disaster.js';
 import { fieldRule } from './disaster-data.js';
@@ -208,6 +209,7 @@ function finishEnemy(s,f,m,emit,random) {
     emit('break','練習完成，關門準備換樓',m.x,m.y-22);
     return;
   }
+  awardCoins(s.home,m);
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank,tier=p.pack?.tier;

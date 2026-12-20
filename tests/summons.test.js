@@ -1,3 +1,4 @@
+import { coinBalance } from '../src/coins.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
@@ -72,6 +73,7 @@ test('雙犬自主攻擊與施法，擊倒同一目標只計一次經驗、掉�
   const s=create(),p=s.hero,m=monster(159);
   s.floor.enemies=[m];summonAction(s.hero,'allOn');run(s,{});
   assert.equal(p.kills,1);assert.equal(s.floor.mission.counts[0],1);
+  assert.equal(coinBalance(s.home),1);
   assert.equal(s.floor.enemies.length,0);assert.equal(p.gear+s.home.gear,1);
   assert.ok(p.pack.units.some(u=>u.skill>0));
   const before=p.xp;run(s,{},5);assert.equal(p.xp,before);

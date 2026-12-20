@@ -992,3 +992,17 @@ dialog[open]:is([data-page=shop],[data-page=materials]){width:min(95vw,48em);max
   .supplyActions{grid-column:1/-1}
   .shopBalance{font-size:.82em}
 }
+
+/* 電梯幣獨立於隨身物資，窄螢幕縮小間距並保留商店內的完整餘額。 */
+.pockets .coinPocket,.shopBalance b{color:var(--gold)}
+.pockets .coinPocket{border-color:#785a31;background:#241d16ee}
+.coinPocket b{max-width:6ch;overflow:hidden;text-overflow:ellipsis}
+.styleBar,.styleActions{flex-wrap:wrap}
+.styleActions span,.styleActions strong{min-width:7em}
+.styleBar b,.shopBalance b{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .pockets{gap:.23rem}
+  .pockets span{gap:.24rem;padding:.22rem .32rem}
+  .coinPocket b{max-width:4ch}
+  .styleActions .stylePrimary{padding:.58em .65em}
+}

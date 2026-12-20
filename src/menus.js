@@ -1,3 +1,4 @@
+import { coinBalance } from './coins.js';
 import { farmPanel, farmSummary } from './farm-ui.js';
 import { farmCommand } from './farm.js';
 import { cityBuildings } from './outbreak.js';
@@ -44,7 +45,7 @@ const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/ma
 const stockSummary=h=>'<div class="stock">'+RESOURCES.map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
 function inventory(s) {
   const {hero:p,home:h}=s;
-  return carrying(s)+sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+
+  return carrying(s)+sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
     entry('永久倉庫','材料 '+stored(h)+' / '+capacity(h)+'　·　'+(inside(p)?'可存入或取出':'回到電梯才能存取'),action('tab-warehouse','開啟倉庫'))+
     meter(stored(h),capacity(h))+transport(s);
 }

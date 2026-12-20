@@ -1,3 +1,5 @@
+import { outfitCoinPrice } from './shop-data.js';
+import { payCoins } from './coins.js';
 import { inProfession } from './progression.js';
 
 // 試玩用券獨立於物資。衣櫃存固定代號，清單順序不影響既有收藏。
@@ -37,12 +39,16 @@ function canDress(s) {
   return !s.dead && !s.travel && inProfession(s.hero) && validFashion(s.hero,s.home);
 }
 // 預覽只使用獨立的穿搭。交易先建立候選存檔，寫入成功後才更新遊戲。
-export function purchaseFashion(s,id) {
+export function purchaseFashion(s,id,payment='ticket') {
   if(!canDress(s) || !listed(id)) return null;
   const {owned,tickets}=s.home.wardrobe;
-  if(owned.includes(id) || tickets<fashionPrice) return null;
-  const wardrobe={owned:[...owned,id],tickets:tickets-fashionPrice};
-  return {...s,home:{...s.home,wardrobe}};
+  if(owned.includes(id) || !['coins','ticket'].includes(payment)) return null;
+  const useTicket=payment==='ticket';
+  if(useTicket && tickets<fashionPrice) return null;
+  const home=useTicket?{...s.home}:payCoins(s.home,outfitCoinPrice);
+  if(!home) return null;
+  home.wardrobe={owned:[...owned,id],tickets:useTicket?tickets-fashionPrice:tickets};
+  return {...s,home};
 }
 export function changeLook(s,look) {
   // 既有三件搭配仍可直接套用，新增欄位預設空白。

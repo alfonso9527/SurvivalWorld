@@ -1,3 +1,4 @@
+import { coinBalance, coinRewards } from './coins.js';
 import { supplies, shopSections } from './shop-data.js';
 import { supplyQuote, buySupply } from './shop.js';
 import { capacity, stored } from './workshop.js';
@@ -9,7 +10,7 @@ export function shopTabs(page) {
 }
 
 export function supplyShelf(s,page,review='',note='') {
-  const h=s.home;
+  const h=s.home,coins=coinBalance(h);
   const cards=Object.keys(supplies).map(id=>{
     const item=supplyQuote(s,page,id);
     if(!item) return '';
@@ -17,19 +18,19 @@ export function supplyShelf(s,page,review='',note='') {
     const checking=review===id && !reason;
     const action=checking?
       '<button data-act="shop-cancel-'+id+'">取消</button><button data-act="shop-pay-'+id+
-      '" aria-label="確認購買'+name+'，花費 '+price+' 零件">確認購買</button>':
-      '<button data-act="shop-buy-'+id+'" aria-label="購買'+name+'，花費 '+price+' 零件 '+reason+'"'+
+      '" aria-label="確認購買'+name+'，花費 '+price+' 電梯幣">確認購買</button>':
+      '<button data-act="shop-buy-'+id+'" aria-label="購買'+name+'，花費 '+price+' 電梯幣 '+reason+'"'+
       (reason?' disabled':'')+'>'+(reason||'購買')+'</button>';
     return '<article class="supplyCard'+(checking?' checking':'')+'" style="--tint:'+color+'">'+
       '<canvas width="32" height="32" aria-hidden="true" data-supply="'+id+'"></canvas>'+
       '<div class="supplyText"><strong>'+name+'</strong><span>'+destination+' · 已有 '+count+'</span>'+
-      '<p>'+(checking?'買 1 份送到'+destination+'，餘下 '+(h.gear-price)+' 零件。':tip)+'</p></div>'+
-      '<div class="supplyPrice">'+price+' 零件</div><div class="supplyActions">'+action+'</div></article>';
+      '<p>'+(checking?'買 1 份送到'+destination+'，餘下 '+(coins-price)+' 電梯幣。':tip)+'</p></div>'+
+      '<div class="supplyPrice">'+price+' 電梯幣</div><div class="supplyActions">'+action+'</div></article>';
   }).join('');
-  return '<div class="shopBalance"><b>倉庫零件 × '+h.gear+'</b><span>'+
+  return '<div class="shopBalance"><b>電梯幣 × '+coins+'</b><span>'+
     (page==='materials'?'材料倉 '+stored(h)+' / '+capacity(h)+'　·　':'')+'試玩單價</span></div>'+
     '<div class="supplyShelf">'+cards+'</div><div class="shopNotice" role="status">'+
-    (note || (review?'確認後才會扣除倉庫零件。':'把撿到的零件帶回電梯入庫，就能在這裡消費。'))+'</div>';
+    (note || (review?'確認後才會扣除電梯幣。':'擊倒一般怪 +'+coinRewards.enemy+'、晶冠守衛或首領 +'+coinRewards.king+' 電梯幣。陣亡也會保留。'))+'</div>';
 }
 
 // 確認狀態只屬於當前分頁，離開、切頁或取消都不會保留待付款操作。
@@ -56,7 +57,7 @@ export function setupSupplyShop(s,page,root,write,onSuccess) {
     if(review!==id || (op!=='pay' && op!=='cancel')) return;
     review='';
     if(op==='cancel') return render('','buy-'+id);
-    if(!buySupply(s,page,id,write)) return render(item.reason || '儲存失敗，未扣除零件。');
+    if(!buySupply(s,page,id,write)) return render(item.reason || '儲存失敗，未扣除電梯幣。');
     onSuccess();
     render(item.name+' × 1 已送到'+item.destination+'。','buy-'+id);
   };

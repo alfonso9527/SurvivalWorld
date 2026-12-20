@@ -1,4 +1,5 @@
-// 以倉庫零件計價的暫定試玩單價。時裝沿用原有試玩券與整套售價。
+// 商店以電梯幣計價，單價均為暫定試玩值。時裝另可使用原有試玩券兌換。
+export const outfitCoinPrice=20;
 export const shopSections={shop:'道具',fashion:'時裝',materials:'素材'};
 export const supplies={
   food:{page:'shop',price:2,tip:'在電梯內回復生命，也能從倉庫取出帶走。',color:'#ffbd70'},

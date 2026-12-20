@@ -1,3 +1,4 @@
+import { coinBalance } from '../src/coins.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
@@ -69,6 +70,7 @@ test('放下和收納均只生成一隻練習怪，不反擊、不重生、不�
     run(s,{attack:true},100);quiet(s);
     assert.deepEqual(s.floor.loot,before);
     assert.equal(s.hero.kills,0);
+    assert.equal(coinBalance(s.home),0);
     s=reload(s);quiet(s);
     assert.equal(openingGuide(s).control,'door');
     run(s,{door:true});run(s,{},20);run(s,{next:true});assert.ok(s.travel>0);

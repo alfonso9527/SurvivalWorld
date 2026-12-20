@@ -1,3 +1,4 @@
+import { validCoins } from './coins.js';
 import { validPatrol } from './patrol.js';
 import { validDisaster } from './disaster-save.js';
 import { validDuel } from './crown.js';
@@ -142,7 +143,7 @@ function valid(s,version=SAVE_VERSION) {
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
+    && validCoins(h) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && validStory(p) && validLessons(p) && validGear(p)

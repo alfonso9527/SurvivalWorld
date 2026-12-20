@@ -1,3 +1,4 @@
+import { coinBalance } from './coins.js';
 import { hazardLabel, fieldGuideText } from './disaster-ui.js';
 import { crownCue } from './crown.js';
 import { updateVitals } from './vitals.js';
@@ -141,7 +142,7 @@ export function hud(avatar) {
     put('giftButton',unread?'天賦 •':'天賦');
     el('giftButton').classList.toggle('unread',unread);
     updateVitals(p,el,put);
-    put('food',p.food);put('gear',p.gear);
+    put('food',p.food);put('gear',p.gear);put('elevatorCoins',coinBalance(s.home));
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const coach=showTools?fieldCoach(s,pad.matches):null;

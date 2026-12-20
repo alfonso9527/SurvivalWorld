@@ -1,3 +1,5 @@
+import { coinBalance } from './coins.js';
+import { outfitCoinPrice } from './shop-data.js';
 import { styleDetails, partText } from './fashion-info.js';
 import { suitPowers } from './fashion-power.js';
 import { hero } from '../assets/actors.js';
@@ -50,20 +52,24 @@ export function setupFashion(s,write,onSuccess) {
       const full=makeLook(o.id),trial=tryPiece(preview,part,o.id);
       const current=part==='all'?sameLook(s.hero.look,full):s.hero.look[part]===o.id;
       const label=part==='all'?(suitPowers[o.id]?'專屬技能 · ':'')+
-        (current?'穿著中':owned.includes(o.id)?'已擁有':fashionPrice+' 張券'):partText(o.id,part);
+        (current?'穿著中':owned.includes(o.id)?'已擁有':outfitCoinPrice+' 電梯幣'):partText(o.id,part);
       return '<button type="button" data-act="style-pick-'+o.id+'" aria-pressed="'+sameLook(preview,trial)+
         '" style="--tint:'+o.accent+'"><canvas aria-hidden="true" id="thumb-'+o.id+'" width="104" height="96"></canvas>'+
         '<b>'+(part==='all'?o.name:o.pieces[part])+'</b><span>'+label+'</span></button>';
     }).join('');
-    const label=buy?'購買'+offer.name+' · '+fashionPrice+' 券':wearing?'已穿上':part==='all' && !closet?'穿上整套':'套用穿搭';
-    const disabled=buy?tickets<fashionPrice:wearing;
+    const coins=coinBalance(s.home);
+    const price=outfitCoinPrice+' 電梯幣';
     const action=review?
-      '<strong>花 '+fashionPrice+' 張試玩券購買「'+outfitById(review).name+'」整套？</strong>'+styleButton('cancel','取消')+
-        '<button class="stylePrimary" data-act="style-pay-'+review+'">確認購買</button>':
-      '<span role="status">'+(note || (buy && disabled?'試玩券不足':wearing?'目前穿搭':buy?'還差 '+missing().length+' 套入櫃才能穿上':'試穿中，套用後才會儲存'))+'</span>'+
-        '<button class="stylePrimary" data-act="style-'+(buy?'buy':'wear')+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
+      '<strong>用 '+(review.payment==='coins'?price:fashionPrice+' 張試玩券')+' 購買「'+outfitById(review.id).name+'」整套？</strong>'+
+      styleButton('cancel','取消')+'<button class="stylePrimary" data-act="style-pay-'+review.id+'">確認購買</button>':
+      '<span role="status">'+(note || (wearing?'目前穿搭':buy?
+        (coins<outfitCoinPrice?'電梯幣不足':'購買'+offer.name+'整套'):'試穿中，套用後才會儲存'))+'</span>'+
+      (buy?'<button data-act="style-ticket"'+(tickets<fashionPrice?' disabled':'')+'>'+fashionPrice+' 張券兌換</button>'+
+        '<button class="stylePrimary" data-act="style-buy"'+(coins<outfitCoinPrice?' disabled':'')+'>'+price+'購買</button>':
+        '<button class="stylePrimary" data-act="style-wear"'+(wearing?' disabled':'')+'>'+
+        (wearing?'已穿上':part==='all' && !closet?'穿上整套':'套用穿搭')+'</button>');
     container.innerHTML='<div class="styleBar">'+styleButton('shop','精選套裝',!closet)+
-      styleButton('closet','我的衣櫃 · '+owned.length,closet)+'<button data-act="tab-gear">裝備</button><b>試玩券 × '+tickets+'</b></div>'+
+      styleButton('closet','我的衣櫃 · '+owned.length,closet)+'<button data-act="tab-gear">裝備</button><b>電梯幣 × '+coins+'　試玩券 × '+tickets+'</b></div>'+
       '<div class="styleGrid"><div class="styleStage" style="--tint:'+accent+'">'+
       '<div class="styleMirror"><canvas width="104" height="96" id="mannequin" aria-label="試穿'+title+'"></canvas></div>'+
       '<div class="styleName"><strong>'+title+'</strong><span>'+detail+'</span>'+
@@ -72,7 +78,7 @@ export function setupFashion(s,write,onSuccess) {
         styleButton('part-'+k,v,part===k)).join('')+styleButton('clear',part==='all'?'還原':'卸下')+'</div>'+
       (cards?'<div class="styleCards">'+cards+'</div>':'<div class="styleEmpty">衣櫃還是空的。<br>到精選套裝試穿第一套時裝吧。</div>')+
       '</div></div><div class="styleActions">'+action+'</div>'+styleDetails(preview,wearing)+
-      '<div class="styleInfo">屬性及技能為試玩設定 · 永久收藏 · 重新創角不補發試玩券</div>';
+      '<div class="styleInfo">售價、屬性及技能為試玩設定 · 永久收藏 · 重新創角不補發試玩券</div>';
     stage=node('mannequin');
     mannequin(stage,s.hero,preview,0,dir,walk);
     for(const o of items) mannequin(node('thumb-'+o.id),s.hero,tryPiece(preview,part,o.id));
@@ -98,24 +104,24 @@ export function setupFashion(s,write,onSuccess) {
       else walk=!walk;
       render('',focus);
       return;
-    } else if(cmd==='buy' && !closet && nextPurchase()) {
-      const offer=nextPurchase();
-      if(!purchaseFashion(s,offer.id)) return;
-      review=offer.id;
+    } else if((cmd==='buy' || cmd==='ticket') && !closet && !review && nextPurchase()) {
+      const id=nextPurchase().id,payment=cmd==='buy'?'coins':'ticket';
+      if(!purchaseFashion(s,id,payment)) return;
+      review={id,payment};
       render('','cancel');
       return;
-    } else if(review && cmd==='pay-'+review) {
-      if(saveFashion(s,purchaseFashion(s,review),write)) {
-        note=outfitById(review).name+' 已入櫃'+(missing().length?'，還差 '+missing().length+' 套':'，現在可以穿上');
+    } else if(review && cmd==='pay-'+review.id) {
+      if(saveFashion(s,purchaseFashion(s,review.id,review.payment),write)) {
+        note=outfitById(review.id).name+' 已入櫃'+(missing().length?'，還差 '+missing().length+' 套':'，現在可以穿上');
         focus=missing().length?'buy':'wear';
         onSuccess();
-      } else note='購買失敗，未扣券。請檢查存檔。';
+      } else note='購買失敗，未扣款或扣券。請檢查存檔。';
     } else if(cmd==='wear' && !review) {
       if(saveFashion(s,changeLook(s,preview),write)) {
         note='已換上'+lookName(preview);
         onSuccess();
       } else note='未能儲存，已保留原穿搭。';
-    } else if(cmd==='cancel') focus='buy';
+    } else if(cmd==='cancel' && review) focus=review.payment==='coins'?'buy':'ticket';
     else return;
     review='';
     render(note,focus);

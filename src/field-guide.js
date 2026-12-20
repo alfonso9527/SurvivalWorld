@@ -18,7 +18,7 @@ export const lessons=[
   {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
   {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
   {id:'trials',title:'天賦活動',hint:'查看試煉條件與當前進度。奇數樓可在電梯報名地下診所試煉，請依實際畫面條件判斷是否參與。'},
-  {id:'fashion',title:'時裝與衣櫃',hint:'到「商店」選「時裝」可免費試穿。確認購買才扣試玩券，套用穿搭才生效。道具和素材另用倉庫零件購買。'}
+  {id:'fashion',title:'時裝與衣櫃',hint:'到「商店」選「時裝」可免費試穿。商店使用電梯幣，時裝也可選用試玩券。套用穿搭後才生效。'}
 ];
 export const lessonFor=id=>lessons.find(item=>item.id===id);
 export const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
