@@ -20,18 +20,16 @@ import { hazardPlan } from './talent-events.js';
 import { worldById } from './destinations.js';
 import { BASE, GOODS, GATE } from './data.js';
 import { inside, near } from './physics.js';
-import { canDoor, gateBlocked, nearestItem } from './game.js';
-import { avatar } from '../assets/actors.js';
+import { canDoor, gateBlocked, nearestItem, interactionEnabled } from './game.js';
 
 export const el=id=>document.getElementById(id);
 function put(id,value) {
   const node=el(id);
   if(node.textContent!==String(value)) node.textContent=value;
 }
-function promptFor(s) {
+export function promptFor(s,site=portal(s)) {
   const p=s.hero,f=s.floor;
   if(s.dead || s.travel || !p.grounded) return null;
-  const site=portal(s);
   if(f.room>=0 && area(f).sites.some(o=>o.type==='exit' && passageClosed(f,o))) {
     return recallReason(s)?null:['B','inventory','打開背包用信標'];
   }
@@ -94,11 +92,12 @@ function goal(s,touch) {
   if(k!==null && !f.mission.claimed) return BRANCHES[k].name+' · '+BRANCHES[k].goal+'　'+f.mission.counts[k]+' / '+BRANCHES[k].quota;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
-export function hud() {
+export function hud(avatar) {
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>bindingInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
   const departures=controls.filter(b=>b.dataset.key==='next');
+  const interactions=controls.filter(b=>b.dataset.key==='door');
   const pad=window.matchMedia('(pointer:coarse),(max-width:760px),(max-height:480px)');
   let last='', until=0, highlighted=null;
   function note(text) {
@@ -188,7 +187,10 @@ export function hud() {
       if(button.disabled===ready) button.disabled=!ready;
       button.classList.toggle('guided',ready && (button.id!=='stayClock' || !!guide));
     }
-    const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s);
+    const site=portal(s);
+    const enabled=guide?guide.control==='door':interactionEnabled(s,site);
+    for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
+    const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s,site);
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
     if(hint.disabled!==waiting) hint.disabled=waiting;
@@ -214,7 +216,6 @@ export function hud() {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const site=portal(s);
     const door=site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門';
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);

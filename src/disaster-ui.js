@@ -1,8 +1,8 @@
 import { disasterProfiles, disasterOf, signals, encounters, fieldRule } from './disaster-data.js';
-import { fieldSites } from './disaster.js';
+import { fieldSites, fieldInteraction } from './disaster.js';
 import { travelWorlds, canNavigate, worldById } from './destinations.js';
 import { inside } from './physics.js';
-import { BASE, GATE } from './data.js';
+import { GATE } from './data.js';
 
 export function hazardLabel(f) {
   const d=f.disaster,w=disasterOf(f.world.id);
@@ -17,15 +17,15 @@ export function fieldGuideText(s) {
   if(inside(p) && !f.open || p.carry) return '';
   if(d.dose>=65) return w.tip;
   if(inside(p) && d.linked) return '已返艙 · 點電梯查看家園研究與樣本';
-  const site=fieldSites(f)[0];
-  if(site && Math.abs(p.x-site.x)<48) {
-    if(p.y<BASE-5) return '落到地面後互動';
+  const target=fieldInteraction(s),site=target?.site;
+  if(target?.inRange) {
+    if(target.reason) return target.reason;
     if(site.index===1) return encounters[d.visitor].line;
     if(site.index===2) return '自選挑戰 · 先把收穫帶回電梯更安全';
     return '啟動補給站，取得防護、樣本和研究資料';
   }
-  if(site) return (site.x<p.x?'← ':'→ ')+site.name+' '+Math.ceil(Math.abs(p.x-site.x)/10)+' m'+
-    (p.salvage?'　或回艙入庫':'　靠近後互動');
+  if(site) return (site.x<p.x?'← ':'→ ')+site.name+' '+Math.ceil(Math.abs(p.x-site.x)/10)+' m　'+target.reason+
+    (p.salvage?'　或回艙入庫':'');
   if(p.salvage) return '← 回電梯保住收穫　'+Math.ceil((p.x-GATE)/10)+' m';
   return '';
 }

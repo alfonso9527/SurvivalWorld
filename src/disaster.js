@@ -67,10 +67,21 @@ export function fieldSites(f) {
   return names.flatMap((name,i)=>name && fieldPoints[i]<=worldFrontier(f,LENGTH)?
     [{type:'field',x:fieldPoints[i],name,action:verbs[i],index:i}]:[]);
 }
+// 導引與操作共用同一個現場判定。執行時重新查詢，避免舊提示重領或觸發下一站。
+export function fieldInteraction(s) {
+  const {hero:p,floor:f}=s;
+  if(!f.disaster || !f.started || s.dead || s.travel) return null;
+  const site=fieldSites(f)[0];
+  if(!site) return null;
+  const inRange=near(p,site,42);
+  const reason=!inRange?'靠近後互動':
+    !p.grounded || p.y!==BASE?'落到地面後互動':p.carry?'先放下家具':'';
+  return {site,inRange,reason};
+}
 export function fieldAction(s,o,emit) {
   const {hero:p,floor:f}=s,d=f.disaster,w=disasterOf(f.world.id);
-  if(!f.started || !fieldSites(f).some(a=>a.index===o.index && near(p,a,42))) return;
-  if(p.carry) return emit('note','先放下家具');
+  const target=fieldInteraction(s);
+  if(!target || target.reason || target.site.index!==o.index || target.site.x!==o.x) return;
   if(o.index===1 && d.visitor===1 && !p.food) return emit('note','需要 1 份隨身罐頭，可向左找補給');
   const bag=o.index===2?null:(p.salvage??={id:w.id,samples:0,research:0,resident:false});
   if(o.index===0) {

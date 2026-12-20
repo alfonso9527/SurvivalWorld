@@ -41,7 +41,7 @@ export function input(menu,active,sound) {
       continue;
     }
     b.addEventListener('pointerdown',e=>{
-      if(!active(b.dataset.key) || e.button!==0) return;
+      if(b.disabled || !active(b.dataset.key) || e.button!==0) return;
       e.preventDefault();
       if(b.dataset.empty==='true') return menu('arts');
       b.setPointerCapture(e.pointerId);

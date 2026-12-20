@@ -1,4 +1,4 @@
-import { travelBenefits, bossPrize, fieldTick, recordVisit } from './disaster.js';
+import { travelBenefits, bossPrize, fieldTick, recordVisit, fieldInteraction } from './disaster.js';
 import { fieldRule } from './disaster-data.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
 import { crownAction } from './crown.js';
@@ -83,6 +83,11 @@ function moveItem(s, emit) {
 }
 export function canDoor(s) {
   return inside(s.hero) || s.hero.x<=GATE+44;
+}
+// 電梯旁保留開關門，末日主街上只有可用的互動點才啟用共用按鍵。
+export function interactionEnabled(s,site=portal(s)) {
+  const f=s.floor;
+  return !s.dead && !s.travel && (!f.disaster || f.tutorial || f.room>=0 || canDoor(s) || !!site);
 }
 export function gateBlocked(s) {
   return s.floor.open && [s.hero,...s.floor.enemies].some(o=>near(o,{x:GATE},11.99));
@@ -418,7 +423,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(i.door) {
     const site=portal(s);
-    if(site) interact(s,site,emit,random);
+    if(!interactionEnabled(s,site)) emit('note',fieldInteraction(s)?.reason || '附近沒有可互動的目標');
+    else if(site) interact(s,site,emit,random);
     else toggleDoor(s,emit,random);
   }
   const a=area(f);

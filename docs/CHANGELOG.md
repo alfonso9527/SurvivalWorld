@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.18.1 | 接續 [a924bd1](https://github.com/alfonso9527/SurvivalWorld/commit/a924bd1cd5417980f388bd1dea782ac482585de8)。修正 [#1](https://github.com/alfonso9527/SurvivalWorld/issues/1) 補給站提示與實際互動不一致，保留原互動距離與獎勵。 | 364 項測試、145 檔語法、兩次建置一致、512 份舊檔比對通過。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | 派工文件 | 依 [9e4caef](https://github.com/alfonso9527/SurvivalWorld/commit/9e4caef8a4d9d66a14b26300c42edee2aae215e1) 盤點 P0～P8，建立[派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18)與 17 張工作單，補上驗收條件及相依關係。 | 純文件更新，未更動遊戲或存檔。 |
 | 2026-12-20 | v0.18.0 | 接續 [9c4be94](https://github.com/alfonso9527/SurvivalWorld/commit/9c4be94ddeac8294e2073391ec52f66fb10d2c75)。五個末日世界、可變規則、訪客、晶冠王挑戰、家園設施、電梯偵測與重訪、獨立試玩。 | 360 項測試、145 檔語法、兩次建置一致，512 份前版存檔比對通過。部署見本次提交的 Pages 工作紀錄。 |
 | 2026-12-20 | v0.17.0 | 接續 [6509d2e](https://github.com/alfonso9527/SurvivalWorld/commit/6509d2ef8e7dde7ee6feb14e41aa553191fdda01)。新增傷害、暴擊、受傷與連擊飄字。補齊契約施法及其他五職的招式演出。 | 347 項測試、138 檔語法、兩次建置、舊檔、戰鬥比對及八種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

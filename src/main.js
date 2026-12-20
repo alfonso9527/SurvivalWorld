@@ -1,3 +1,4 @@
+import { avatar } from '../assets/actors.js';
 import { fieldTrial, resetFieldTrial } from './disaster-trial.js';
 import { setupFieldBar } from './disaster-ui.js';
 import { hunterTrial, trialHunterKey, resetHunterTrial } from './hunter-trial.js';
@@ -36,7 +37,7 @@ import { panel, menuCommand, titles } from './menus.js';
 import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
 import { hud, el } from './hud.js';
 
-const ui=hud();
+const ui=hud(avatar);
 const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);

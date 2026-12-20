@@ -1,7 +1,9 @@
+import { promptFor } from '../src/hud.js';
+import { input } from '../src/controls.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { start,step,successor } from '../src/game.js';
-import { STEP,BASE } from '../src/data.js';
+import { start,step,successor,interactionEnabled } from '../src/game.js';
+import { STEP,BASE,LENGTH } from '../src/data.js';
 import { storage } from '../src/save.js';
 import { fieldTrial,resetFieldTrial } from '../src/disaster-trial.js';
 import { disasterProfiles,fieldRule,fieldPoints } from '../src/disaster-data.js';
@@ -184,4 +186,93 @@ test('主動換樓時家園只生產一次，運行中讀檔也一致',()=>{
   assert.deepEqual(s,loaded);
   assert.equal(s.home.gear,1);assert.equal(s.home.food,3);assert.equal(s.hero.kits,4);
   assert.equal(s.elevator.power,1);reload(s);
+});
+test('五世界補給站兩側相距 42 可啟動，超過邊界只顯示方向',()=>{
+  for(const w of disasterProfiles) for(const side of [-1,1]) {
+    const s=stop(w.id);
+    for(const dx of [48,47,43,42.01,42,41]) {
+      s.hero.x=fieldPoints[0]+side*dx;
+      const allowed=dx<=42;
+      assert.equal(fieldGuideText(s).includes('啟動補給站'),allowed,w.id+' 距離 '+dx);
+      assert.equal(portal(s)?.type==='field',allowed);
+      assert.equal(interactionEnabled(s),allowed);
+      assert.equal(promptFor(s)?.[1]==='door',allowed);
+      if(!allowed) {
+        assert.ok(fieldGuideText(s).startsWith(side<0?'→':'←'));
+        frame(s,{door:true});
+        assert.equal(s.hero.salvage,undefined);assert.ok(s.floor.open);
+      }
+    }
+    s.hero.x=fieldPoints[0]+42*side;
+    frame(s,{door:true});
+    assert.equal(s.hero.salvage.samples,1);
+  }
+});
+test('近站時空中、站在平台或搬運都不能啟動，落地放下後恢復',()=>{
+  const s=stop();s.hero.x=fieldPoints[0];
+  const stale=portal(s);
+  for(const [grounded,y,carry] of [[false,BASE,null],[false,BASE-1,null],[true,BASE-81,null],[true,BASE,s.floor.objects[0]]]) {
+    Object.assign(s.hero,{grounded,y,carry});
+    assert.ok(!portal(s));
+    assert.equal(interactionEnabled(s),false);
+    assert.notEqual(promptFor(s)?.[1],'door');
+    assert.doesNotMatch(fieldGuideText(s),/啟動補給站/);
+    if(!carry) assert.match(fieldGuideText(s),/落到地面/);
+    interact(s,stale,quiet);frame(s,{door:true});
+    assert.ok(!s.floor.disaster.linked && s.floor.open);
+  }
+  Object.assign(s.hero,{grounded:true,y:BASE,carry:null});
+  assert.equal(portal(s).action,'啟動防疫站');
+});
+test('已用或被紅線吞沒的補給站不可重觸，舊提示也不能啟動下一個事件',()=>{
+  for(const lost of [false,true]) {
+    let s=stop();s.hero.x=fieldPoints[0]-10;
+    const old=portal(s);
+    if(lost) {
+      const f=s.floor;
+      f.elapsed=f.limit-f.world.collapse.inner*(fieldPoints[0]-4)/LENGTH;
+    } else {
+      frame(s,{door:true});s=reload(s);
+    }
+    assert.ok(!portal(s));assert.doesNotMatch(fieldGuideText(s),/啟動補給站/);
+    assert.equal(interactionEnabled(s),false);
+    assert.notEqual(promptFor(s)?.[1],'door');
+    interact(s,old,quiet);frame(s,{door:true});
+    assert.equal(s.hero.salvage?.samples,lost?undefined:1);
+    assert.equal(s.hero.salvage?.research,lost?undefined:1);
+    assert.ok(s.floor.open && !s.dead && s.floor.room===-1);
+    if(!lost) {
+      s.hero.x=fieldPoints[1];
+      interact(s,old,quiet);
+      assert.equal(s.floor.disaster.met,false);
+    }
+  }
+});
+test('鍵盤、頭頂與觸控在同一邊界啟動，連按不重領也不開關門',t=>{
+  const handlers={},button={dataset:{key:'door'},addEventListener:(name,fn)=>handlers[name]=fn,
+    classList:{add(){},remove(){}},setPointerCapture(){}};
+  globalThis.document={querySelectorAll:()=>[button]};
+  globalThis.window={addEventListener:(name,fn)=>handlers[name]=fn};
+  t.after(()=>{delete globalThis.window;delete globalThis.document;});
+  const controls=input(assert.fail,()=>true,{unlock(){}});
+  for(const method of ['鍵盤','頭頂','觸控']) for(const side of [-1,1]) {
+    const s=stop();
+    const send=()=>{
+      button.disabled=!interactionEnabled(s);
+      if(method==='鍵盤') handlers.keydown({code:'KeyE',preventDefault(){}});
+      if(method==='頭頂' && promptFor(s)?.[1]==='door') controls.tap('door');
+      if(method==='觸控') handlers.pointerdown({button:0,pointerId:1,preventDefault(){}});
+      const i=controls.poll();
+      if(method==='觸控' && button.disabled) assert.ok(!i.door);
+      frame(s,i);
+      handlers.keyup({code:'KeyE'});handlers.pointerup({pointerId:1});
+    };
+    s.hero.x=fieldPoints[0]+43*side;send();assert.ok(!s.hero.salvage);
+    s.hero.x=fieldPoints[0]+42*side;
+    assert.deepEqual(promptFor(s),['E','door','啟動防疫站']);
+    send();send();
+    assert.equal(s.hero.salvage.samples,1);assert.equal(s.hero.salvage.research,1);
+    assert.ok(s.floor.open && !s.floor.disaster.met);
+    back(s);assert.ok(interactionEnabled(s));send();assert.ok(!s.floor.open);
+  }
 });
