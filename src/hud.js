@@ -4,6 +4,8 @@ import { updateVitals } from './vitals.js';
 import { artTitle } from './careers.js';
 import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
+import { fieldCoach, fieldUrgent } from './field-coach.js';
+import { fieldSteps } from './field-progress.js';
 import { lessons, nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
@@ -58,11 +60,13 @@ function goal(s,touch) {
   if(s.dead) return '';
   if(s.travel) return '電梯運行中…';
   if(f.room>=0 && collapsing(f)) return exitWarning(s);
-  if(!s.elevator.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
   if(collapsing(f)) {
     if(inside(p)) return '留在艙內，完全崩塌時自動撤離';
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
+  if(!s.elevator.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
+  if(f.room<0 && f.disaster?.dose>=65 && !inside(p)) return '← 危害過高，立即回艙';
+  if(f.room<0 && f.enemies.some(inside)) return '有怪物闖入電梯！';
   const boss=f.enemies.find(m=>m.duel && (f.arena || near(m,p,350))) || f.enemies.find(m=>m.kind==='king' && !m.duel);
   if(f.arena && !f.started) return '怪物練習場 · 開門迎戰';
   if(f.arena && !f.enemies.length) return '挑戰成功！可重試或換一隻對手';
@@ -78,11 +82,10 @@ function goal(s,touch) {
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
   if(f.gifts.trial==='active') return (p.x>900?'←':'→')+' 地下診所 · 約 69 m 進入試煉';
   const guidance=fieldGuideText(s);
-  if(guidance && !f.enemies.some(inside)) return guidance;
+  if(guidance) return guidance;
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
-  if(f.enemies.some(inside)) return '有怪物闖入電梯！';
   if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
   if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(s,touch);
@@ -99,7 +102,7 @@ export function hud(avatar) {
   const departures=controls.filter(b=>b.dataset.key==='next');
   const interactions=controls.filter(b=>b.dataset.key==='door');
   const pad=window.matchMedia('(pointer:coarse),(max-width:760px),(max-height:480px)');
-  let last='', until=0, highlighted=null;
+  let last='', until=0, highlighted=null, focusControl;
   function note(text) {
     if(!text) return;
     put('notice',text);until=performance.now()+1450;
@@ -140,7 +143,8 @@ export function hud(avatar) {
     put('food',p.food);put('gear',p.gear);
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;
-    const lesson=showTools?nextLesson(s):null,book=el('guideBook');
+    const coach=showTools?fieldCoach(s,pad.matches):null;
+    const lesson=showTools && !coach && !fieldUrgent(s)?nextLesson(s):null,book=el('guideBook');
     put('guideLabel','指引 '+(p.lessons?.length??0)+'/'+lessons.length);
     book.classList.toggle('learnTarget',!!lesson);
     const guideTitle=lesson?'下一項：'+lesson.title:'查看生存指南';
@@ -171,7 +175,18 @@ export function hud(avatar) {
     objective.classList.toggle('waiting',!!guide?.preview);
     if(objective.dataset.step!==badge) objective.dataset.step=badge;
     const tip=touch && guide?.step===6?manualDepartureTip(s,true):guide?.text;
-    put('objective',tip??goal(s,touch));
+    if(objective.hidden!==!!coach) objective.hidden=!!coach;
+    if(el('fieldCoach').hidden===!!coach) el('fieldCoach').hidden=!coach;
+    if(coach) {
+      const index=fieldSteps.findIndex(item=>item.id===coach.id);
+      put('fieldStep',(index+1)+'/'+fieldSteps.length+' · '+fieldSteps[index].name);
+      put('fieldInstruction',coach.text);
+    } else put('objective',tip??goal(s,touch));
+    if(focusControl!==coach?.control) {
+      focusControl=coach?.control;
+      for(const b of controls) b.classList.toggle('fieldFocus',!!focusControl && b.id!=='route' &&
+        (b.dataset.key || b.dataset.menu)===focusControl);
+    }
     if(highlighted!==guide?.control) {
       highlighted=guide?.control;
       for(const button of controls) {

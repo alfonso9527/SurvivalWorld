@@ -6,12 +6,12 @@
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18)收錄 17 張工作單。點選下表的工作單，在 GitHub 的 Assignees 指定負責人。進度、驗收證據與完成狀態以各張議題為準。下方歷史版本的 P0～P3 保留當時的分類。
 
-**建議先並行處理 #1、#2、#3。** 操作與介面負責互動判定，引導負責提示時機，世界生成負責站點配置。三者共用站點資料，避免在引導文字中寫死距離。
+**#1 與 #2 已完成，#3 可沿用站點判定與提示。** 操作與介面負責互動判定，引導負責提示時機，世界生成負責站點配置。三者共用站點資料，避免在引導文字中寫死距離。
 
 | 編號 | 工作單 | 交付類型 | 建議分工 | 建議先參考 |
 |---|---|---|---|---|
 | P0-1 | [#1 修正補給站提示亮起卻無法互動](https://github.com/alfonso9527/SurvivalWorld/issues/1) | 修正 | 操作與介面 | — |
-| P0-2 | [#2 補齊就職後的情境教學與手機操作檢查](https://github.com/alfonso9527/SurvivalWorld/issues/2) | 改善 | 介面與引導 | — |
+| P0-2 | [#2 補齊就職後的情境教學與手機操作檢查](https://github.com/alfonso9527/SurvivalWorld/issues/2) | 改善 | 介面與引導 | [v0.18.2 操作驗收](PROGRESS.md#操作驗收) |
 | P1-1 | [#3 以殭屍都市驗證隨機建築、探索路線與回程](https://github.com/alfonso9527/SurvivalWorld/issues/3) | 原型 | 世界生成 | — |
 | P1-2 | [#4 設計殭屍都市的敵群反應與專屬首領](https://github.com/alfonso9527/SurvivalWorld/issues/4) | 提案 | 世界與敵人 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |
 | P1-3 | [#5 規劃核污染、極寒、洪水與沙漠的專屬探索](https://github.com/alfonso9527/SurvivalWorld/issues/5) | 提案 | 世界設計 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |

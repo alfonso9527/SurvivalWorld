@@ -1,3 +1,4 @@
+import { finishFieldStep } from './field-progress.js';
 import { bestiary } from './enemy-types.js';
 import { disasterOf, encounters, fieldPoints, fieldRule } from './disaster-data.js';
 import { canNavigate, worldById } from './destinations.js';
@@ -35,6 +36,7 @@ export function fieldCommand(s,cmd) {
   if(cmd==='research' && (h.research??0)>=(c.radar?3:1) && c.radar!==2) {
     h.research-=c.radar?3:1;
     c.radar=(c.radar??0)+1;
+    finishFieldStep(s,'research');
     if(c.radar===2) c.power=3;
     return c.radar===1?'偵測器上線，地圖可看隱藏規則與訪客':'解鎖重訪，導航電力已充滿';
   }
@@ -85,6 +87,7 @@ export function fieldAction(s,o,emit) {
   if(o.index===1 && d.visitor===1 && !p.food) return emit('note','需要 1 份隨身罐頭，可向左找補給');
   const bag=o.index===2?null:(p.salvage??={id:w.id,samples:0,research:0,resident:false});
   if(o.index===0) {
+    finishFieldStep(s,'sample');
     d.linked=true;d.shield=Math.max(25,d.shield);d.dose=0;
     bag.samples++;bag.research++;
     emit('bank',w.material+' +1 · 可回電梯入庫，或往右尋找訊號');
@@ -120,6 +123,7 @@ export function secureSamples(s) {
   h.samples[b.id]=(h.samples[b.id]??0)+b.samples;
   h.research=(h.research??0)+b.research;
   if(b.resident) h.residents=(h.residents??0)+1;
+  if(b.samples || b.research) finishFieldStep(s,'bank');
   delete p.salvage;
   return b.samples+b.research+Number(b.resident);
 }

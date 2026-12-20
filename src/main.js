@@ -11,6 +11,8 @@ import { bindingKeys } from './skill-bar.js';
 import { drawSpiritDemo } from '../assets/spirit-demo.js';
 import { setupSpiritDemo } from './summon-ui.js';
 import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
+import { fieldCoach } from './field-coach.js';
+import { finishFieldStep, muteFieldTips } from './field-progress.js';
 import { showLessonTip, showLessonCompletion } from './field-guide-ui.js';
 import { currentStory } from './story.js';
 import { setupStory } from './story-ui.js';
@@ -85,7 +87,7 @@ function refreshPanel(...args) {
   }
   if(page==='contract') drawContractFaces(el('content'));
   spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
-  showLessonTip(state,page);
+  showLessonTip(state,page,parents.at(-1)?.page==='help');
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
     const parent=parents.at(-1).page;
@@ -127,6 +129,7 @@ function display(name,message='',review=null) {
   allocation=page==='attributes'?state.hero.attributes:null;
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
+    if(page==='map' && !state.floor.tutorial && !state.floor.arena) finishFieldStep(state,'scan');
     persist();refreshPanel(page,message,review?.plan);
     if(!modal.open) modal.showModal();
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
@@ -183,12 +186,24 @@ el('confirm').onclick=()=>{
   if(state.dead) {successor(state,Math.random,true);persist();ui.note('新角色已繼承電梯');}
   display('');
 };
+el('skipField').onclick=()=>{
+  if(page || story.open || !fieldCoach(state)) return;
+  muteFieldTips(state,true);
+  persist();
+  ui.note('已略過實地提示，可在「指引」回看或恢復');
+};
 modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
+  if(cmd==='field-mute' || cmd==='field-resume') {
+    muteFieldTips(state,cmd==='field-mute');
+    persist();
+    refreshPanel(page,cmd==='field-mute'?'已略過實地提示，可在「指引」恢復':'已恢復未完成的實地提示');
+    return;
+  }
   if(cmd.startsWith('lesson-open-') && page==='help') {
     const id=cmd.slice(12);
     if(lessonAvailable(state,id)) openSubpage(id);

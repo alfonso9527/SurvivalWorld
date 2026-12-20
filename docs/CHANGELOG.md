@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.18.2 | 接續 [4b5263d](https://github.com/alfonso9527/SurvivalWorld/commit/4b5263d2980ca9d23dd6d469bf1105a696876ef0)。完成 [#2](https://github.com/alfonso9527/SurvivalWorld/issues/2) 就職後四步實地提示、略過、回看、接續與撤離優先。 | 369 項測試、148 檔語法、兩次建置一致、共 1,024 份舊檔通過。[桌機及手機橫向模擬](PROGRESS.md#操作驗收)通過，未測實機。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | v0.18.1 | 接續 [a924bd1](https://github.com/alfonso9527/SurvivalWorld/commit/a924bd1cd5417980f388bd1dea782ac482585de8)。修正 [#1](https://github.com/alfonso9527/SurvivalWorld/issues/1) 補給站提示與實際互動不一致，保留原互動距離與獎勵。 | 364 項測試、145 檔語法、兩次建置一致、512 份舊檔比對通過。部署見本提交的 Pages 紀錄。 |
 | 2026-12-20 | 派工文件 | 依 [9e4caef](https://github.com/alfonso9527/SurvivalWorld/commit/9e4caef8a4d9d66a14b26300c42edee2aae215e1) 盤點 P0～P8，建立[派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18)與 17 張工作單，補上驗收條件及相依關係。 | 純文件更新，未更動遊戲或存檔。 |
 | 2026-12-20 | v0.18.0 | 接續 [9c4be94](https://github.com/alfonso9527/SurvivalWorld/commit/9c4be94ddeac8294e2073391ec52f66fb10d2c75)。五個末日世界、可變規則、訪客、晶冠王挑戰、家園設施、電梯偵測與重訪、獨立試玩。 | 360 項測試、145 檔語法、兩次建置一致，512 份前版存檔比對通過。部署見本次提交的 Pages 工作紀錄。 |

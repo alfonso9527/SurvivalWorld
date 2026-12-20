@@ -901,3 +901,25 @@ body:has(#trialBar){--trial-height:clamp(40px,6vh,58px)}
 #survey:hover{border-color:var(--signal)}
 @media(max-width:600px),(max-height:400px){#survey{right:3%;top:35%;font-size:11px;padding:.45em .6em}}
 @media(max-aspect-ratio:3/4){#survey{top:26%;right:6%}}
+
+/* 實地提示留在左右手操作區之間，只有略過按鈕接收點擊。 */
+#fieldCoach{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.85em;background:#071827f5;color:#fff3da;border:1px solid #477679;border-radius:.52em;padding:0 .25em 0 .85em;box-shadow:0 3px 0 #06101bab;pointer-events:none;font-weight:700}
+#fieldStep{color:var(--mint);margin-right:.75em;white-space:nowrap}
+#skipField{pointer-events:auto;min-height:44px;min-width:44px;padding:0 .45em;color:#c6dbe3;border-left:1px solid #385363}
+#skipField:hover,.fieldIntro summary:hover{color:var(--gold)}
+.fieldHeading{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.fieldIntro summary{cursor:pointer;padding:.5em 0;color:#ffe8ae}
+button.fieldFocus:enabled{outline:2px solid var(--mint);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+  button.fieldFocus:enabled{animation:fieldGlow 1.5s ease-in-out infinite}
+  @keyframes fieldGlow{50%{outline-color:#ffe29a;box-shadow:0 0 .8em #83ffdd80}}
+}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+  #fieldCoach{left:48%;bottom:max(3%,env(safe-area-inset-bottom));width:33%;font-size:clamp(11px,1.55vw,15px);padding:.2em .2em .2em .6em;gap:.35em;line-height:1.35}
+  #fieldCoach div{flex:1}
+  #fieldStep{display:block}
+  #skipField{align-self:stretch}
+}
+@media(max-aspect-ratio:1/1),(max-width:540px){
+  #fieldCoach{left:50%;bottom:calc(var(--rad)*3 + 6%);width:max-content;max-width:92%}
+}

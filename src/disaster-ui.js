@@ -1,4 +1,5 @@
 import { disasterProfiles, disasterOf, signals, encounters, fieldRule } from './disaster-data.js';
+import { fieldDone } from './field-progress.js';
 import { fieldSites, fieldInteraction } from './disaster.js';
 import { travelWorlds, canNavigate, worldById } from './destinations.js';
 import { inside } from './physics.js';
@@ -13,15 +14,16 @@ export function hazardLabel(f) {
 export function fieldGuideText(s) {
   const {floor:f,hero:p}=s,d=f.disaster,w=disasterOf(f.world.id);
   if(!d || f.tutorial || f.room>=0) return '';
-  if(!f.started) return w.tip+' 點地圖看偵測結果';
+  if(!f.started) return w.tip;
   if(inside(p) && !f.open || p.carry) return '';
   if(d.dose>=65) return w.tip;
-  if(inside(p) && d.linked) return '已返艙 · 點電梯查看家園研究與樣本';
+  if(inside(p) && d.linked) return '';
   const target=fieldInteraction(s),site=target?.site;
   if(target?.inRange) {
     if(target.reason) return target.reason;
     if(site.index===1) return encounters[d.visitor].line;
     if(site.index===2) return '自選挑戰 · 先把收穫帶回電梯更安全';
+    if(p.fieldTraining?.muted || fieldDone(s,'sample')) return site.name+' · '+w.material;
     return '啟動補給站，取得防護、樣本和研究資料';
   }
   if(site) return (site.x<p.x?'← ':'→ ')+site.name+' '+Math.ceil(Math.abs(p.x-site.x)/10)+' m　'+target.reason+
@@ -58,7 +60,7 @@ export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
   const title=c.radar?'導航模組 · 指定重訪':'偵測模組 · 解析隱藏規則';
   const course=c.target?worldById(c.target).name:'隨機';
   return sectionTitle('電梯研究 · 偵測 Lv.'+(c.radar??0))+
-    row('研究資料',h.research??0)+intro('末日世界出門約 17 m 有補給站，互動後帶回電梯。所有消耗與產量均為試玩值。')+
+    row('研究資料',h.research??0)+intro('在末日世界的補給站取樣，回電梯後自動入庫。所有消耗與產量均為試玩值。')+
     (!aboard?intro('回到電梯內即可操作。'):'')+
     (c.radar!==2?entry(title,'消耗 '+cost+' 份研究資料',action('research','研發',!aboard || !(h.research>=cost))):
       entry('導航電力 '+c.power+' / 3','指定穿越扣 1 格，2 零件補 1 格',action('charge','充電',!aboard || c.power>=3 || h.gear<2))+
@@ -79,7 +81,7 @@ export function setupFieldBar(s,restart) {
   bar.className='hunterBar';bar.id='trialBar';
   bar.setAttribute('aria-label','末日世界試玩');
   bar.innerHTML='<strong>末日試玩<small>不存檔</small></strong><select aria-label="切換世界"></select>'+
-    '<button>換奇遇</button><button>重試</button><span>開門前看地圖 · 往右 17 m 找補給站</span>';
+    '<button>換奇遇</button><button>重試</button><span>試玩不存檔 · 點指引可回看操作</span>';
   const select=bar.querySelector('select'),[shuffle,reset]=bar.querySelectorAll('button');
   for(const w of disasterProfiles) select.add(new Option(w.name,w.id));
   let id=s.floor.world.id,seed=17;

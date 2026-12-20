@@ -1,4 +1,5 @@
 // 就職後的功能教學與原首趟操作鎖定分離。完成代表已閱讀操作指引，不代表已消耗資源或完成任務。
+import { validFieldProgress } from './field-progress.js';
 import { inProfession } from './progression.js';
 import { inside } from './physics.js';
 import { collapsing } from './world.js';
@@ -22,6 +23,7 @@ export const lessons=[
 export const lessonFor=id=>lessons.find(item=>item.id===id);
 export const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
 export function validLessons(p) {
+  if(!validFieldProgress(p)) return false;
   const ids=p.lessons;
   return ids===undefined || Array.isArray(ids) && new Set(ids).size===ids.length && ids.every(id=>!!lessonFor(id));
 }
