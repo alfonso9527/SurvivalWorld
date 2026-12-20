@@ -35,8 +35,21 @@ export function grimoire(c,t,phase,reach) {
     poly(c,[[0,-3],[x,y],[x*.86,y+5],[0,3]],ivory);
     line(c,0,-3,x,y,jade);
   }
-  rect(c,-1,1,3,6,brass);rect(c,0,2,1,4,jade);
-  spark(c,0,-9-6*reach,3+reach*2,jade);
+  // 封扣呼應夥伴胸甲，翻頁時兩枚浮晶向書脊聚合。
+  poly(c,[[-5,3],[0,-2],[5,3],[0,9]],ink);
+  poly(c,[[-4,3],[0,-1],[4,3],[0,8]],brass);
+  poly(c,[[-2,3],[0,1],[2,3],[0,6]],'#008baa');
+  rect(c,-1,2,2,2,ivory);
+  for(const sign of [-1,1]) {
+    const x=sign*Math.round((1-reach)*8+3);
+    const y=Math.round(-9-reach*5+sign*2*Math.sin(t*3));
+    const col=sign<0?'#c47aff':'#46eaff';
+    glow(c,x,y,7,col+'7a');
+    poly(c,[[x-3,y],[x,y-4],[x+3,y],[x,y+4]],ink);
+    poly(c,[[x-2,y],[x,y-3],[x+2,y],[x,y+3]],col);
+    rect(c,x-1,y-1,1,2,ivory);
+  }
+  if(reach>.25) spark(c,0,-10-6*reach,5*reach,ivory);
   c.restore();
 }
 

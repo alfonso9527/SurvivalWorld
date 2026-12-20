@@ -1,26 +1,26 @@
 import { glow, poly } from './paint.js';
 
-// 以原圖像素記錄各姿勢的左右、上下界，獨立留出翅尖、角與尾巴。
-// 遊戲圖集長寬各為原圖一半，單檔建置會將下列網址內嵌。
+// 透明圖集一格 160 像素，腳底在第 156 像素。實戰縮至一半，契約卡保留原尺寸。
 const spiritSheets={
   magic:'assets/spirits/magic.webp?v=134',
-  hounds:'assets/spirits/hounds.webp?v=134',
-  sky:'assets/spirits/sky.webp?v=134',
-  wild:'assets/spirits/wild.webp?v=134',
-  earth:'assets/spirits/earth.webp?v=134'
+  twins:'assets/spirits/twins.webp?v=162',
+  aerial:'assets/spirits/aerial.webp?v=162',
+  grove:'assets/spirits/grove.webp?v=162',
+  terra:'assets/spirits/terra.webp?v=162'
 };
+// 以爪尖離地高度補償每格的姿勢。飛行類對齊胸甲，避免換翼時身體突然上跳。
 const spiritFrames={
-  night:  ['hounds',.138,[10,74,456,436],[490,104,958,436],[976,118,1534,394]],
-  frost:  ['hounds',.138,[8,576,456,946],[490,608,958,946],[976,626,1534,904]],
-  crane:  ['sky',.148,[40,26,390,378],[410,40,788,378],[798,0,1254,370]],
-  phoenix:['sky',.161,[0,400,376,794],[378,416,798,796],[800,376,1254,796]],
-  dragon: ['sky',.165,[0,800,386,1228],[392,818,780,1228],[782,798,1254,1226]],
-  horse:  ['wild',.161,[6,46,384,380],[398,14,794,388],[796,68,1254,328]],
-  tiger:  ['wild',.157,[4,424,386,788],[390,454,796,790],[796,422,1254,720]],
-  rabbit: ['wild',.132,[6,830,364,1218],[376,900,770,1214],[772,862,1254,1158]],
-  python: ['earth',.145,[12,8,364,384],[400,66,788,384],[800,112,1254,360]],
-  bull:   ['earth',.164,[4,420,380,766],[384,490,790,766],[798,464,1254,752]],
-  ram:    ['earth',.146,[0,794,362,1218],[364,868,784,1218],[796,812,1254,1182]]
+  night:['twins',0,[0,0,0,6,0,0,0,1,6,0]],
+  frost:['twins',2,[0,0,0,6,0,0,0,1,6,0]],
+  crane:['aerial',0,[0,0,0,1,1]],
+  phoenix:['aerial',1,[0,0,2,0,0]],
+  dragon:['aerial',2,[0,1,1,0,1]],
+  horse:['grove',0,[0,0,1,7,0]],
+  tiger:['grove',1,[0,0,2,9,0]],
+  rabbit:['grove',2,[0,0,5,11,0]],
+  python:['terra',0,[0,0,0,1,0]],
+  bull:['terra',1,[0,0,1,5,0]],
+  ram:['terra',2,[0,0,1,4,0]]
 };
 const loadedSheets=new Map();
 export function spiritTexture(shape) {
@@ -35,53 +35,51 @@ export function spiritTexture(shape) {
   return loadedSheets.get(key);
 }
 
-// 每一格都畫了獨立肢勢。飛行換翼、奔跑蹬地、攻擊前壓身各有自己的時間軸。
-export function spiritPose(shape,t,phase,moving) {
-  const flying=['crane','phoenix','dragon'].includes(shape);
-  const cycle=(t*(flying?1.65:2.8))%1;
+// 出招優先於移動。試演台、契約卡和冒險共用一套幀序。
+export function spiritPose(shape,t,phase,cycle) {
+  const sheet=spiritFrames[shape][0];
+  const flying=sheet==='aerial',hound=sheet==='twins';
   if(phase<1) {
-    if(phase<.19) return 1;
-    if(phase<.73) return 2;
-    return flying?0:1;
+    if(flying) return phase<.2?2:phase<.74?4:1;
+    if(phase<.2) return hound?2:1;
+    return phase<.72?3:4;
   }
-  if(flying) return cycle<.32?0:cycle<.67?1:2;
-  if(moving && shape!=='python') return cycle<.2?1:cycle<.72?2:0;
+  if(flying) return Math.floor((t*(shape==='dragon'?1.24:1.75)%1)*4);
+  if(typeof cycle==='number') {
+    if(hound) return 5+Math.floor(cycle*5);
+    if(shape==='python') return [4,1,2,1][Math.floor(cycle*4)];
+    return 1+Math.floor(cycle*4);
+  }
+  if(hound && t%3.7>3.56) return 1;
+  if(shape==='python' && t%4>3.1) return 4;
   return 0;
 }
-export function drawSpiritFrame(c,shape,t,phase,moving,color) {
+export function drawSpiritFrame(c,shape,t,phase,cycle,color) {
   const img=spiritTexture(shape);
   spiritTexture('magic');
   if(!img?.complete || !img.naturalWidth) return false;
-  const pose=spiritPose(shape,t,phase,moving);
-  const [,scale,...frames]=spiritFrames[shape];
-  const [left,top,right,bottom]=frames[pose];
-  const w=Math.round((right-left)*scale),h=Math.round((bottom-top)*scale);
-  const flying=['crane','phoenix','dragon'].includes(shape);
-  const center=(shape==='rabbit'||shape==='horse') ? .56 : .52;
-  const x=-Math.round(w*center);
-  // 地面以足底為錨，飛行用軀幹中心。伸長撲擊時將前爪收在目標附近。
-  const speed=phase<1?Math.sin(Math.PI*phase):0;
-  const lift=flying?Math.round((frames[0][3]-frames[0][1])*scale/2-h/2):
-    pose===2?Math.round((frames[0][3]-frames[0][1])*scale*.55-h*.45):0;
-  const y=-h-lift;
+  const [,row,lifts]=spiritFrames[shape];
+  const pose=spiritPose(shape,t,phase,cycle);
+  const x=pose%5*160,y=(row+Math.floor(pose/5))*160;
+  const lift=lifts[pose],pulse=phase<1?Math.sin(Math.PI*phase):0;
   c.save();
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  // 靈光只落在輪廓後方，避免白毛與金屬亮部被光暈洗白。
-  glow(c,-4,y+h*.56,w*.69,color+(speed>.3?'78':'3e'),.77);
-  if(speed>.15 && pose===2) {
-    for(let j=0;j<3;j++) {
-      const vy=y+h*(.35+j*.18);
-      poly(c,[[x-16*speed,vy+5],[x+w*.12,vy],[x+w*.32,vy-2],[x+w*.18,vy+1]],color+'87');
+  c.imageSmoothingEnabled=Math.abs(c.getTransform?.()?.a??1)<2;
+  c.imageSmoothingQuality='low';
+  glow(c,0,-20-lift,33,color+(pulse>.3?'67':'28'),.78);
+  if(pulse>.35) {
+    for(let i=0;i<3;i++) {
+      const h=-12-lift-i*5;
+      poly(c,[[-20-21*pulse,h+2],[-10,h-2],[-5,h],[-16,h+1]],color+'9e');
     }
   }
-  c.drawImage(img,left/2,top/2,(right-left)/2,(bottom-top)/2,x,y,w,h);
-  // 碎光沿著背部向後飄散，待命時也能看清暗色輪廓。
-  for(let i=0;i<5;i++) {
-    const q=(t*.64+i*.21)%1;
-    const px=x+w*(.6-q*.7),py=y+h*(.42-.34*q)+Math.sin(i*8+t*2)*6;
-    const size=Math.sin(q*Math.PI)*(i%2?1:2);
-    c.globalAlpha=.82*Math.sin(q*Math.PI);
-    poly(c,[[px,py-size*1.6],[px+size,py],[px,py+size*1.6],[px-size,py]],i%2?'#ffecac':color);
+  c.drawImage(img,x,y,160,160,-40,-78-lift,80,80);
+  // 碎光避開眼睛，保留大隊伍與化身的透明度。
+  for(let i=0;i<3;i++) {
+    const q=(t*.64+i*.33)%1;
+    const px=Math.round(-10-21*q),py=Math.round(-13-lift-19*q+Math.sin(i*8+t*2)*5);
+    if(q<.1 || q>.86) continue;
+    const r=q>.35&&q<.65?2:1;
+    poly(c,[[px,py-r],[px+1,py],[px,py+r],[px-1,py]],i%2?'#ffecac':color);
   }
   c.restore();
   return true;

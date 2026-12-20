@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-20 | v0.16.2 | 接續 [7413983](https://github.com/alfonso9527/SurvivalWorld/commit/741398381f77c749e0ca0d649990b74b71336a4f)。召喚師契書與 11 隻夥伴改用統一像素造型，共 65 格，依個體位移播放。 | 324 項測試、129 檔語法、兩次建置、舊檔及五種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-20 | v0.16.1 | 接續 [810622b](https://github.com/alfonso9527/SurvivalWorld/commit/810622b27ccf3d2c29622a58ad6ccfdbaa5225a0)。七種一般怪及晶冠王新增 48 幀移動動畫。練習場拉開部分對手的距離。 | 318 項測試、127 檔語法、兩次建置、舊檔、八組動畫及五種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.16.0 | 接續 [f2b85dd](https://github.com/alfonso9527/SurvivalWorld/commit/f2b85dda096017d36fd26ebdebf652220fc371be)。更新小怪、巨獸和守衛，加入緋翼蝠、金鑽鼴與兩階段晶冠王練習戰。 | 307 項測試、124 檔語法、兩次建置、舊檔及五種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |
 | 2026-12-19 | v0.15.0 | 接續 [bd1e479](https://github.com/alfonso9527/SurvivalWorld/commit/bd1e479b05091309d258d31679b3faef593e47f5)。加入赤鐵戰豬、毒囊蟾、裂月螳、攻擊預警和獨立怪物練習場。保留首趟及舊樓層。 | 292 項測試、121 檔語法、重複建置、舊檔與五種視窗尺寸通過。未測實體手機。[部署紀錄](https://github.com/alfonso9527/SurvivalWorld/actions)。 |

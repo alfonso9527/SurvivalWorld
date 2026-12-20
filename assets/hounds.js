@@ -136,17 +136,17 @@ function fangEffect(c,white,phase,special) {
   }
 }
 
-export function drawHound(c,p,u,i,s,t,hit,demo,crowded) {
+export function drawHound(c,p,u,i,s,t,hit,demo,crowded,track) {
   const white=i===1,v=white?frostCoat:nightCoat;
   // 同階舊檔沒有瞬時事件時，由既有計時還原剩餘動作。
-  const attacking=u.flash>0,special=attacking && (hit?.special??(u.skill>=spiritTiming.cooldown-spiritTiming.skill));
+  const attacking=u.flash>0,special=attacking && (hit?.special??(u.cast!==undefined?!!u.cast:u.skill>=spiritTiming.cooldown-spiritTiming.skill));
   const phase=attacking?Math.max(0,1-u.flash/(special?spiritTiming.skill:spiritTiming.basic)):1;
   const reach=attacking?Math.sin(phase*Math.PI)**.65:0;
-  const direction=demo?(white?-1:1):attacking?(hit?.dir??(Math.sign(u.aim-u.dx)||p.dir)):p.dir;
-  const running=!demo && (Math.abs(p.vx)>12 || (!u.attack && Math.abs(u.dx-(white?-32:32)*p.dir)>4));
+  const direction=demo?(white?-1:1):attacking?(hit?.dir??(Math.sign(u.aim-u.dx)||p.dir)):track?.dir||p.dir;
+  const running=!!track?.dir;
   // 近身集火時讓黑犬躍過白犬，兩招各占命中點的一側。
   const other=p.pack.units[1-i];
-  const close=other.hp>0?Math.max(0,1-Math.max(0,Math.abs(other.dx-u.dx)-16)/26):0;
+  const close=other.hp>0&&(demo||other.out)?Math.max(0,1-Math.max(0,Math.abs(other.dx-u.dx)-16)/26):0;
   const paired=attacking && other.hp>0 && other.flash>0 && Math.abs(other.aim-u.aim)<23;
   const targetX=hit?.x??p.x+u.aim,targetY=hit?.y??p.y-19;
   // 目標與主人貼身時從兩側包夾，僅調整畫面站位，不移動碰撞或命中點。
@@ -162,7 +162,7 @@ export function drawHound(c,p,u,i,s,t,hit,demo,crowded) {
     flankTarget>=hit.left && flankTarget<=hit.right;
   if(surround) x+=Math.min(1,u.attack/.2,(spiritTiming.interval-u.attack)/.1)*(flankTarget-x);
   x=Math.round(x);
-  const y=Math.round(p.y)-(white||demo?0:Math.round(2+7*close));
+  const y=Math.round(p.y)-(white||demo?0:Math.round(8*close));
   const facing=surround || flank>0?Math.sign(targetX-x)||direction:direction;
   const leap=reach*((special?(white?3:9):3)+(white?0:close*10));
   const lunge=!demo && attacking?Math.max(2,Math.min(10,(targetX-x)*facing-22))*reach:0;
@@ -179,7 +179,7 @@ export function drawHound(c,p,u,i,s,t,hit,demo,crowded) {
   c.translate(Math.round(lunge),rise);
   if(crowded) c.scale(.78,.78);
   glow(c,0,-13,28,p.pack.rally?'#ff84d5b0':v.aura+'4d');
-  if(!drawSpiritFrame(c,white?'frost':'night',t+i,phase,running,v.aura)) {
+  if(!drawSpiritFrame(c,white?'frost':'night',t+i,phase,running?track.cycle:null,v.aura)) {
     houndBody(c,white,t+i,reach,attacking?Math.max(0,1-phase*1.8):0,running);
   }
   c.restore();

@@ -1,3 +1,4 @@
+import { makeSpiritMotion } from './spirit-motion.js';
 import { makeEnemyMotion } from './enemy-motion.js';
 import { gaitTextures } from '../assets/enemy-strides.js';
 import { hunterType } from './enemy-types.js';
@@ -25,7 +26,7 @@ import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
-  const motion=makeMotion(),enemies=makeEnemyMotion();
+  const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
   let sky, street, streetWorld, floor, shake=0, particles=[];
   const scenes=new Map();
@@ -56,8 +57,8 @@ export function makeView(canvas) {
       particles.push({x,y,vx:(r()-.5)*153,vy:-r()*110-10,life:.15+r()*.32,color:i%3?color:'#fff7dd'});
     }
   }
-  function sync(s) { motion.sync(s,canvas.width);enemies.sync(s); }
-  function advance(s) { motion.advance(s,canvas.width);enemies.advance(s); }
+  function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
+  function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   function draw(s,t,dt,alpha=1,target=null) {
     const f=s.floor, w=canvas.width;
     if(streetWorld!==f.world) {
@@ -138,7 +139,7 @@ export function makeView(canvas) {
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
-    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes);
+    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits);
     if(s.home.pet) companion(c,p.x-p.dir*34,BASE,t);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
