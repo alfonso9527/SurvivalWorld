@@ -34,8 +34,8 @@ export function drawRadar(c,m) {
   rect(c,m.position-1,53,3,7,'#ffe188');
 }
 
-// 首趟的引導機只負責指路，不進入碰撞、戰鬥與存檔。
-export function guideDrone(c,px,tx,top,cam,w,t,trail) {
+// 引導機只負責指路，不進入碰撞、戰鬥與存檔。
+export function guideDrone(c,px,tx,top,cam,w,t,trail,heading) {
   const x=Math.max(cam+18,Math.min(cam+w-18,tx)),y=top+Math.round(2*Math.sin(t*4));
   if(trail && Math.abs(tx-px)>42) {
     const dir=Math.sign(tx-px);
@@ -54,7 +54,8 @@ export function guideDrone(c,px,tx,top,cam,w,t,trail) {
   rect(c,-11,-8,22,17,'#242635');rect(c,-10,-7,20,14,'#e69537');
   rect(c,-9,-7,18,4,'#ffe391');rect(c,-9,-4,18,10,'#123246');
   for(const i of [-5,2]) rect(c,i,-2,3,t%3<.14?1:5,'#91ffef');
-  c.translate(0,15);c.rotate(Math.sign(x-tx)*Math.PI/2);
+  if(heading===null) {c.restore();return;}
+  c.translate(0,15);c.rotate((heading??Math.sign(x-tx))*Math.PI/2);
   for(let i=0;i<6;i++) rect(c,i-6,i,13-2*i,2,'#ffd266');
   c.restore();
 }

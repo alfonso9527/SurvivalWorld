@@ -1,5 +1,5 @@
 import { guideDrone } from '../assets/navigation.js';
-import { guidePoint } from './navigation.js';
+import { guidePoint, companionPose } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
 import { makeFarmScene } from './farm-scene.js';
 import { drawFarm } from '../assets/farm.js';
@@ -198,6 +198,8 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
+    const drone=!guide && companionPose(s,x,y,cam,w,lift);
+    if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
     if(feedback.numbers.length) drawDamage(c,feedback.numbers,cam,w,lift);
     feedback.advance(dt);
     c.restore();

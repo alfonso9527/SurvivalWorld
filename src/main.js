@@ -1,4 +1,4 @@
-import { toggleTrack, trackedLesson } from './navigation.js';
+import { toggleTrack, trackedLesson, journeyAdvice } from './navigation.js';
 import { setupFarmPreview } from './farm-ui.js';
 import { farmTrial, setupFarmBar } from './farm-trial.js';
 import { avatar } from '../assets/actors.js';
@@ -14,7 +14,6 @@ import { bindingKeys } from './skill-bar.js';
 import { drawSpiritDemo } from '../assets/spirit-demo.js';
 import { setupSpiritDemo } from './summon-ui.js';
 import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
-import { fieldCoach } from './field-coach.js';
 import { finishFieldStep, muteFieldTips } from './field-progress.js';
 import { showLessonTip, showLessonCompletion } from './field-guide-ui.js';
 import { currentStory } from './story.js';
@@ -197,10 +196,10 @@ el('confirm').onclick=()=>{
   display('');
 };
 el('skipField').onclick=()=>{
-  if(page || story.open || !fieldCoach(state)) return;
+  if(page || story.open || !journeyAdvice(state)) return;
   muteFieldTips(state,true);
   persist();
-  ui.note('已略過實地提示，可在「生存嚮導」回看或恢復');
+  ui.note('引導機已休息，可在「生存嚮導」恢復');
 };
 modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
@@ -221,7 +220,7 @@ modal.addEventListener('click',event=>{
   if(cmd==='field-mute' || cmd==='field-resume') {
     muteFieldTips(state,cmd==='field-mute');
     persist();
-    refreshPanel(page,cmd==='field-mute'?'已略過實地提示，可在「生存嚮導」恢復':'已恢復未完成的實地提示');
+    refreshPanel(page,cmd==='field-mute'?'引導機已休息，可在「生存嚮導」恢復':'已恢復引導機與實地提示');
     return;
   }
   if(cmd.startsWith('lesson-open-') && page==='help') {
@@ -403,10 +402,10 @@ el('pinned').onclick=()=>{
   if(topic) toggleMenu(topic.id);
 };
 el('fieldInstruction').onclick=()=>{
-  const coach=fieldCoach(state);
+  const coach=journeyAdvice(state);
   if(!coach) return;
   if(coach.control==='door' || coach.control==='moveItem') controls.tap(coach.control);
-  else toggleMenu(coach.id==='research'?'home':'map');
+  else toggleMenu(coach.page);
 };
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {

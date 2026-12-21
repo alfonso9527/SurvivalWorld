@@ -1,4 +1,4 @@
-import { radarModel, openingTitles, experienceMeter, branchProgress, trackedLesson, tracking } from './navigation.js';
+import { journeyAdvice, radarModel, openingTitles, experienceMeter, branchProgress, trackedLesson, tracking } from './navigation.js';
 import { drawRadar } from '../assets/navigation.js';
 import { coinBalance } from './coins.js';
 import { hazardLabel, fieldGuideText } from './disaster-ui.js';
@@ -7,7 +7,7 @@ import { updateVitals } from './vitals.js';
 import { artTitle } from './careers.js';
 import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
-import { fieldCoach, fieldUrgent } from './field-coach.js';
+import { fieldUrgent } from './field-coach.js';
 import { fieldSteps } from './field-progress.js';
 import { nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
@@ -183,10 +183,10 @@ export function hud(avatar) {
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||
       f.room<0 && f.enemies.some(m=>m.kind==='king' && near(m,p,320));
-    const coach=showTools && !urgent && task?.phase!=='claim'?fieldCoach(s,pad.matches):null;
+    const coach=showTools && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
     const lesson=showTools && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
     if(book.hidden===showTools) book.hidden=!showTools;
-    book.classList.toggle('learnTarget',!!lesson || !!coach);
+    book.classList.toggle('learnTarget',!!lesson || !!coach?.id);
     if(el('tools').hidden===showTools) el('tools').hidden=!showTools;
     const prefs=tracking(p),pin=showTools?trackedLesson(s):null;
     const claim=task?.phase==='claim';
@@ -219,8 +219,8 @@ export function hud(avatar) {
       direction && !touch?'按住 '+direction+'　'+guide.text:guide?.text;
     const index=coach?fieldSteps.findIndex(item=>item.id===coach.id):-1;
     const name=guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
-      coach?'實地 · '+fieldSteps[index].name:claim?'完成任務':'探索目標';
-    const count=guide?.step?guide.step+' / 6':coach?(index+1)+' / '+fieldSteps.length:'';
+      coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
+    const count=guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
     const compact=folded && !guide && !urgent && !claim;
     tracker.hidden=s.dead || !!s.travel;
@@ -237,7 +237,7 @@ export function hud(avatar) {
     el('fieldCoach').hidden=!coach;
     if(coach) {
       put('fieldInstruction',coach.text);
-      el('fieldInstruction').title=({home:'開啟電梯管理',door:'執行互動',moveItem:'放下家具'})[coach.control]??'開啟地圖';
+      el('fieldInstruction').title=({home:'開啟電梯管理',door:'執行互動',moveItem:'放下家具'})[coach.control]??(coach.page==='map'?'開啟地圖':'查看相關功能');
     }
     dock.classList.toggle('required',guide?.control==='inventory');
     menu.classList.toggle('fieldFocus',coach?.control==='home');

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.21.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.22.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=c718e317c1e7">
+  <link rel="stylesheet" href="style.css?v=1a352e9ff9dc">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -42,7 +42,7 @@
           <div id="tasks">
             <div id="cue"></div>
             <div id="fieldCoach" hidden>
-              <button id="fieldInstruction"></button><button id="skipField" type="button" aria-label="略過實地提示">略過</button>
+              <button id="fieldInstruction"></button><button id="skipField" type="button" aria-label="略過提示與引導機" title="可從生存嚮導恢復提示與引導機">略過</button>
             </div>
             <div id="branchTrack">
               <button id="missionButton" data-menu="routes" hidden>
@@ -184,7 +184,7 @@
     "./assets/hunters.js": "./assets/hunters.js?v=041f8c9a5a81",
     "./assets/job-cast.js": "./assets/job-cast.js?v=6f5cccf3283c",
     "./assets/job-icons.js": "./assets/job-icons.js?v=a52884640d1d",
-    "./assets/navigation.js": "./assets/navigation.js?v=43c6a1983f99",
+    "./assets/navigation.js": "./assets/navigation.js?v=19703d54a4ed",
     "./assets/outbreak-cast.js": "./assets/outbreak-cast.js?v=32b81c75b1dd",
     "./assets/outbreak.js": "./assets/outbreak.js?v=2c8e404f0d45",
     "./assets/pact-cast.js": "./assets/pact-cast.js?v=7735ff00506f",
@@ -216,7 +216,7 @@
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=eff1017eecd3",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=652a53822f16",
+    "./src/data.js": "./src/data.js?v=ece3a55797d6",
     "./src/destinations.js": "./src/destinations.js?v=7780e8fa0cb9",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -241,21 +241,22 @@
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=9c3e1993b7c6",
     "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
     "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
-    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=8b2104aa73b1",
+    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=fd3a5a00c143",
     "./src/field-guide.js": "./src/field-guide.js?v=a96fedba75bf",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
     "./src/game.js": "./src/game.js?v=00057a1aea91",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
-    "./src/hud.js": "./src/hud.js?v=01f98f60bff4",
+    "./src/hud.js": "./src/hud.js?v=e1798bd5fa5b",
     "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=9edbce9d90cd",
     "./src/job-combat.js": "./src/job-combat.js?v=bc0930414d09",
+    "./src/journey.js": "./src/journey.js?v=38d81f716e13",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
     "./src/menus.js": "./src/menus.js?v=a7b6c11d8f4e",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
     "./src/monster-packs.js": "./src/monster-packs.js?v=e610d947f038",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
-    "./src/navigation.js": "./src/navigation.js?v=cfbf95c714e8",
+    "./src/navigation.js": "./src/navigation.js?v=a89e05f12ba9",
     "./src/outbreak.js": "./src/outbreak.js?v=495c4f9bd31c",
     "./src/pack-defense.js": "./src/pack-defense.js?v=b36ddd386be2",
     "./src/patrol.js": "./src/patrol.js?v=4f3e15518d89",
@@ -272,7 +273,7 @@
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
-    "./src/story-data.js": "./src/story-data.js?v=29251236f2f4",
+    "./src/story-data.js": "./src/story-data.js?v=8508221c75d8",
     "./src/story-ui.js": "./src/story-ui.js?v=0e080afd22d2",
     "./src/story.js": "./src/story.js?v=7d6e6d8d4889",
     "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
@@ -286,12 +287,12 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=407a269f9259",
     "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=f97615c741b8",
+    "./src/view.js": "./src/view.js?v=25924aa81bad",
     "./src/vitals.js": "./src/vitals.js?v=be1c0b50f22b",
     "./src/workshop.js": "./src/workshop.js?v=99f6649a6d1b",
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=3662b3d02c9d"></script>
+  <script type="module" src="src/main.js?v=9a5e99c60f8c"></script>
 </body>
 </html>
