@@ -1,3 +1,4 @@
+import { awaitingTrial } from './summon-data.js';
 import { shopAtHero } from './haven.js';
 import { havenMap, counterPanel } from './haven-ui.js';
 import { atHaven } from './haven-data.js';
@@ -137,7 +138,7 @@ function character(p) {
     sectionTitle('已生效的天賦')+talentCards(p);
   const set=activeSuit(p);
   const equipped=Object.keys(gearSlots).map(k=>equippedItem(p,k)).filter(Boolean);
-  return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+'　·　經驗 '+p.xp+' / '+needed(p),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
+  return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
     stats+row('擊倒 '+p.kills+' 隻','普攻 '+attackPower(p)+(known(p,'echo')?'　共鳴 '+pulsePower(p):''))+
     row('天賦 '+p.traits.length+' 項','裝備 '+equipped.length+' / '+Object.keys(gearSlots).length)+
     entry(lookName(p.look),styleSummary(p.look),'')+

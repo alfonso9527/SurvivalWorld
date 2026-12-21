@@ -23,7 +23,7 @@ export function havenMap(s,{sectionTitle,row,intro}) {
     return sectionTitle('電梯公會　·　'+guildTitle(g.level))+
       intro('走到樓梯口，按 E、X 或點頭頂提示上下樓。一樓左側通往星燈商街。')+
       guildLanding(g.level).map(o=>row(o.label,distance(o.x))).join('')+
-      row(g.level===1?'接待員 · 星野':'大廳公告',distance(guildDesk))+
+      row(g.level===1?'接待員 · 星野':g.level===2?'召喚師試煉水晶':'大廳公告',distance(guildDesk))+
       sectionTitle('樓層導覽')+guildHalls.map((hall,i)=>row(guildTitle(i+1),hall.notice??'登記到站，領取研究資料')).join('');
   }
   return sectionTitle(s.floor.n+'F　星燈商街')+

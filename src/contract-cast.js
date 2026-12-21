@@ -3,7 +3,7 @@ import { activeUnits, maxMana, maxSpirit, deploy, entryCost, hasUnit } from './c
 export const selectionCasts=['imbue','awaken','nourish','avatar'];
 export function contractHeal(p,target,amount) {
   if(target.hp>0) target.hp=Math.min(target===p?p.max:maxSpirit(p,target),
-    target.hp+amount*(1+.1*learned(p,'well')));
+    target.hp+amount*(target.recoveryScale??1)*(1+.1*learned(p,'well')));
 }
 export function awakenTime(p) {return 8+2*learned(p,'lineage');}
 export function castContract(p,key,spec,ctx={},targets=[]) {

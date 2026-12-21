@@ -21,7 +21,7 @@ export function packPanel(p) {
     summonRoster.map((r,i)=>'<option value="'+i+'"'+(i===tier?' selected':'')+'>'+i+' 階　'+r.name+(i===tier?'（當階）':'')+'</option>').join('')+
     '</select><button type="button" aria-label="下一階">▶</button></div>'+
     '<div class="demoStage"><canvas width="840" height="402" aria-label="召喚物普攻與自動技慢速試演"></canvas>'+
-    '<div aria-live="polite"></div></div><small>僅供試演，顯示基礎招式示意，實戰依屬性及技能變化。數值與升階條件暫定。</small></details>';
+    '<div aria-live="polite"></div></div><small>僅供試演，顯示基礎招式示意，實戰依屬性及技能變化。試玩數值暫定。滿級請至電梯公會二樓轉階。</small></details>';
 }
 
 export function demoStats(tier) {

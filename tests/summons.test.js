@@ -60,14 +60,14 @@ test('累積開放歷階召喚，從 0 階雙犬到 9 階應龍，所有等級�
   }
   assert.deepEqual(summonLevel(rank+5000),{tier:9,level:999,max:999});
 });
-test('跨階時保留出戰陣容並加入新契約，維持玩家冷卻和原升級公式',()=>{
+test('滿級保留出戰陣容、指令冷卻與累積經驗，未通過公會試煉不自動跨階',()=>{
   const s=create(99),p=s.hero;summonAction(s.hero,'allOn');run(s,{});
   const time=remaining(p,'summon');
-  award(p,needed(p));assert.equal(p.rank,100);
-  assert.ok(p.pack.active);assert.equal(p.pack.units.length,3);assert.equal(p.pack.tier,1);assert.ok(!p.pack.units[2].out);
+  award(p,needed(p));assert.equal(p.rank,99);assert.ok(p.xp>=needed(p));
+  assert.ok(p.pack.active);assert.equal(p.pack.units.length,2);assert.equal(p.pack.tier,0);
   assert.equal(remaining(p,'summon'),time);reload(s);
   const next=create(298);award(next.hero,needed(next.hero));
-  assert.equal(next.hero.pack.tier,2);assert.ok(!next.hero.pack.active);
+  assert.equal(next.hero.pack.tier,1);assert.ok(!next.hero.pack.active);reload(next);
 });
 test('雙犬自主攻擊與施法，擊倒同一目標只計一次經驗、掉落與狩獵進度',()=>{
   const s=create(),p=s.hero,m=monster(159);

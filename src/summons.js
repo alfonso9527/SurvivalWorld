@@ -35,7 +35,7 @@ export function boltHit(ctx,m,amount,shot,critical=false) {
   const {p,foes,hit}=ctx,a=p.pack;
   const mult=1+.08*bonusOf(p,2)+.04*bonusOf(p,10)+.02*learned(p,'lord')*(a.tier+1)+(a.buff.power?.35:0)+(a.buff.divine?.2:0);
   hit(m,(amount+bonusOf(p,0))*mult,shot,'hero',critical);
-  if(bonusOf(p,5)) p.hp=Math.min(p.max,p.hp+bonusOf(p,5));
+  if(bonusOf(p,5)) p.hp=Math.min(p.max,p.hp+bonusOf(p,5)*(p.recoveryScale??1));
   if(!learned(p,'chainBolt')) return;
   a.mp=Math.min(maxMana(p),a.mp+2);
   const chain=foes.filter(v=>v!==m&&v.hp>0&&Math.abs(v.x-m.x)<145).slice(0,learned(p,'thunderBolt')?5:2);

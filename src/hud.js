@@ -1,3 +1,4 @@
+import { awaitingTrial } from './summon-data.js';
 import { guildTarget } from './guild.js';
 import { guildHall } from './guild-data.js';
 import { shopAtHero } from './haven.js';
@@ -40,7 +41,7 @@ function put(id,value) {
 }
 export function promptFor(s,site=portal(s)) {
   const p=s.hero,f=s.floor;
-  if(s.dead || s.travel || !p.grounded) return null;
+  if(s.duel || s.dead || s.travel || !p.grounded) return null;
   if(f.room>=0 && area(f).sites.some(o=>o.type==='exit' && passageClosed(f,o))) {
     return recallReason(s)?null:['B','inventory','打開背包用信標'];
   }
@@ -177,6 +178,7 @@ export function hud(avatar) {
       el('xpFill').style.width=xp.percent+'%';
       put('xpLabel','EXP　'+xp.value+' / '+xp.max+'　'+xp.percent+'%');
     }
+    if(awaitingTrial(p)) put('xpLabel','滿級　·　累積 '+p.xp+' EXP　·　公會二樓轉階');
     el('giftButton').classList.toggle('unread',p.talent.seq>p.talent.read);
     menu.classList.toggle('unread',p.talent.seq>p.talent.read);
     const mode=guide && small.matches?'off':mapMode??(small.matches?'off':'small');

@@ -1,3 +1,4 @@
+import { SUMMONER } from './summon-data.js';
 import { guildDesk, guildEntrance, guildExit, guildHall, guildLanding, guildStairs, guildTitle } from './guild-data.js';
 import { atHaven } from './haven-data.js';
 import { inProfession } from './progression.js';
@@ -10,6 +11,8 @@ export function guildTarget(s) {
      !inProfession(p) || p.carry || !p.grounded || p.y!==BASE || g?.to) return null;
   if(!g) return Math.abs(p.x-guildEntrance.x)<=80?
     {x:guildEntrance.x,label:'進入電梯公會',button:'進塔',enter:true}:null;
+  if(g.level===2 && p.career.job===SUMMONER && Math.abs(p.x-guildDesk)<=68)
+    return {x:guildDesk,label:'召喚師轉階試煉',button:'試煉',promotion:true};
   if(g.level>1 && Math.abs(p.x-guildDesk)<=68)
     return {x:guildDesk,label:'查看'+guildHall(g.level).name+'公告',button:'查看',notice:guildHall(g.level).notice};
   return guildLanding(g.level).find(o=>Math.abs(p.x-o.x)<=76)??null;
@@ -17,6 +20,7 @@ export function guildTarget(s) {
 export function useGuild(s,emit) {
   const o=guildTarget(s);
   if(!o) return false;
+  if(o.promotion) {emit('promotion');return true;}
   if(o.notice) {emit('note',o.notice);return true;}
   const p=s.hero;
   p.vx=p.vy=p.swing=p.jumpBuffer=0;

@@ -1,3 +1,6 @@
+import { beginPromotion, advancePromotion, settlePromotion } from './promotion.js';
+import { promotionTrial } from './promotion-trial.js';
+import { promotionPanel, refreshRealm } from './promotion-ui.js';
 import { guildTarget } from './guild.js';
 import { havenTrial, setupHavenBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
@@ -57,20 +60,24 @@ const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
+const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
 const livingDemo=training==='living';
 const kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
-const trial=havenDemo || livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const trial=promotionDemo || havenDemo || livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=havenDemo?havenTrial(params.get('start')==='guild'):livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild'):livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
 else setupAccount(state,save);
+let match=null,verdict='';
+const demoTier=state.hero.pack?.tier;
+const activeState=()=>match?.battle??state;
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
   if(page || story.open || state.dead || state.travel) return false;
@@ -82,7 +89,7 @@ const story=setupStory(state,()=>{persist();syncStory();},()=>{
   controls.clear();tick=0;sound.play('pickup');
 },()=>{controls.clear();tick=0;});
 function syncStory() {
-  if(save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
+  if(match || save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
   const scene=currentStory(state,openingGuide(state));
   if(scene) {story.show(scene);return true;}
   story.close();
@@ -93,7 +100,19 @@ let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=nul
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 function refreshPanel(...args) {
-  panel(state,...args);
+  const special=['promotion','duelPause','verdict'].includes(page);
+  panel(activeState(),special?'pause':args[0],args[1],args[2]);
+  if(special) {
+    const [heading,body,ok]=promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
+    el('heading').textContent=heading;el('content').innerHTML=body;
+    el('confirm').textContent=ok;
+    modal.dataset.page=page;
+    drawContractFaces(el('content'));
+  }
+  if(special || match) {
+    el('clearAccount').hidden=el('secondary').hidden=el('featureTip').hidden=true;
+    if(match) el('content').querySelectorAll('[data-act^="tab-"]').forEach(b=>b.remove());
+  }
   farmPreview=page==='farm'?setupFarmPreview(el('content'),state.home,view.farmLayout):null;
   const tabs=el('shopTabs');
   tabs.hidden=!Object.hasOwn(shopSections,page);
@@ -106,7 +125,7 @@ function refreshPanel(...args) {
   }
   if(page==='contract') drawContractFaces(el('content'));
   spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
-  showLessonTip(state,page,parents.at(-1)?.page==='help');
+  if(!special && !match) showLessonTip(state,page,parents.at(-1)?.page==='help');
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
     const parent=parents.at(-1).page;
@@ -137,6 +156,8 @@ function dismissPage() {
 }
 
 function display(name,message='',review=null) {
+  if(match && name==='pause') name='duelPause';
+  if(match && name && !['duelPause','contract','provisions'].includes(name)) return;
   reviewPlan=review;
   supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
@@ -160,12 +181,17 @@ function display(name,message='',review=null) {
       el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');
     focus?.focus({preventScroll:true});
   } else {
-    view.sync(state);
+    view.sync(activeState());
     modal.close(); el('screen').focus();
   }
 }
 function toggleMenu(name) {
   if(save.retired || story.open || el('accountDialog').open) return;
+  if(match) {
+    if(name==='pause') return page?display(''):display('duelPause');
+    if(!page && (name==='inventory'||name==='provisions')) return display('provisions');
+    return;
+  }
   if(name==='inspect') {
     if(!page && guildTarget(state)) return controls.tap('door');
     if(!shopAtHero(state) && !contextTarget(state)) return;
@@ -183,6 +209,10 @@ function toggleMenu(name) {
 }
 // 單選僅更新確認按鈕。就職前不寫入角色、技能或存檔。
 modal.addEventListener('change',event=>{
+  if(promotionDemo && page==='promotion' && event.target.id==='realmTier') {
+    location.search='?training=promotion&tier='+event.target.value;
+    return;
+  }
   const choice=event.target;
   if(page!=='arrival' || state.hero.career.stage!=='job' || !choice.matches('input[name="job"]:checked')) return;
   const job=JOBS[choice.value];
@@ -220,6 +250,19 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  if(cmd==='realm-start' && !match && (page==='promotion'||page==='verdict')) {
+    match=beginPromotion(state);
+    if(!match) return display('promotion');
+    tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
+    display('');ui.note('萬靈神域　·　擊倒試煉師');sound.play('arrive');
+    return;
+  }
+  if(match && cmd==='realm-leave' && page==='duelPause') return finishPromotion('leave');
+  if(match && page==='provisions' && cmd.startsWith('meal-use-')) {
+    const message=provisionAction(match.battle,cmd.slice(5),()=>true);
+    return refreshPanel(page,message);
+  }
+  if(match && (page!=='contract' || cmd.startsWith('tab-'))) return;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
   if(page==='help' && cmd.startsWith('track-')) {
@@ -259,7 +302,7 @@ modal.addEventListener('click',event=>{
   }
   if(['tree','contract','feeding'].includes(page) && state.hero.pack && !cmd.startsWith('tab-')) {
     if(event.detail>1) return;
-    const p=structuredClone(state.hero),[op,k]=cmd.split('-'),id=Number(k);
+    const current=activeState(),p=structuredClone(current.hero),[op,k]=cmd.split('-'),id=Number(k);
     let message='',success=false,cast;
     if(page==='tree'&&op==='learn') message=learnContract(p,k);
     if(page==='feeding'&&op==='feed') message=feedSpirit(p,k);
@@ -271,14 +314,15 @@ modal.addEventListener('click',event=>{
       } else message=summonAction(p,op,id);
     }
     if(!message) return;
-    const next={...state,hero:p};
-    if(!save.write(next)) {el('feedback').textContent='儲存失敗，操作未生效。';return;}
+    const next={...current,hero:p};
+    if(!match && !save.write(next)) {el('feedback').textContent='儲存失敗，操作未生效。';return;}
     // 指定夥伴或元素的技能要等存檔成功，才可播放。契約頁開著時動畫暫停。
     if(page==='contract' && !contractRequest) {
-      const added=p.pack.units.filter(u=>u.out && !state.hero.pack.units[u.id].out);
+      const added=p.pack.units.filter(u=>u.out && !current.hero.pack.units[u.id].out);
       if(added.length) cast={key:'summon',x:p.x,y:p.y,xs:added.map(u=>p.x+u.dx)};
     }
-    state.hero=p;
+    current.hero=p;
+    if(match) match.opponent.floor.enemies=[p];
     if(cast) view.effect('place',undefined,undefined,cast);
     sound.play('bank');
     if(success) {display('');ui.note(message);return;}
@@ -425,6 +469,17 @@ modal.addEventListener('click',event=>{
   if(guide || cmd==='recall') {display('');ui.note(message);}
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
+function finishPromotion(result) {
+  verdict=result;
+  if(result==='won') {
+    verdict=settlePromotion(state,match,save.write)?'settled':'failed';
+    if(verdict==='settled') sound.play('arrive');
+  }
+  match=null;tick=0;contractRequest='';
+  el('game').classList.remove('inRealm');el('realmHUD').hidden=true;
+  view.sync(state);
+  display(result==='leave'?'':'verdict');
+}
 el('secondary').onclick=()=>{
   if(parents.length || page==='attributes') return returnToParent();
   openSubpage(page==='pause'?'inventory':'pause');
@@ -457,7 +512,9 @@ function suspend() {
 window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
+let promotionRequested=false;
 function emit(kind,message,x,y,cue,number) {
+  if(kind==='promotion') {promotionRequested=true;return;}
   if(kind==='contract') {contractRequest=message;return;}
   ui.note(message);
   sound.play(kind==='critical'?'hit':kind);
@@ -478,7 +535,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=havenDemo?setupHavenBar(toggleMenu):livingDemo?setupLivingBar(toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):livingDemo?setupLivingBar(toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -488,10 +545,24 @@ function frame(now) {
     time+=dt;tick+=dt;
     while(tick>=STEP && !state.dead) {
       const inputFrame=guidedInput(openingGuide(state),controls.poll());
+      if(match) {
+        const result=advancePromotion(match,inputFrame,emit);
+        if(result) {finishPromotion(result);break;}
+        view.advance(match.battle);
+        tick-=STEP;
+        if(contractRequest) {
+          if(contractRequest==='summon') contractRequest='';
+          tick=0;display('contract','',{plan:contractRequest});break;
+        }
+        continue;
+      }
       if(inputFrame.door && shopAtHero(state)) {
         tick=0;display('inspect');break;
       }
       step(state,inputFrame,STEP,emit);
+      if(promotionRequested) {
+        promotionRequested=false;tick=0;display('promotion');break;
+      }
       // 試演準備期不讓高耗魔夥伴因等待而被收回。
       if(trial && !state.floor.started && state.hero.pack) state.hero.pack.mp=maxMana(state.hero);
       view.advance(state);
@@ -502,15 +573,16 @@ function frame(now) {
       }
       if(syncStory()) break;
     }
-    if(dirty || now-lastSave>=1200) {persist();lastSave=now;}
+    if(!match && (dirty || now-lastSave>=1200)) {persist();lastSave=now;}
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
   const guide=openingGuide(state);
-  const point=view.draw(state,time,page || story.open?0:dt,tick/STEP,guide);
+  const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide);
   story.render(now);
   trialBar?.sync?.();
-  ui.update(state,point,guide);
+  ui.update(activeState(),point,guide);
+  if(match) refreshRealm(match);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);
   fitting?.draw(now/1000);
@@ -519,7 +591,8 @@ function frame(now) {
 }
 view.sync(state);
 persist();
-if(livingDemo) ui.note('點頭頂提示或按 X 取水 · 左側有床鋪與冰箱，開門往右可搜索');
+if(promotionDemo) display('promotion');
+else if(livingDemo) ui.note('點頭頂提示或按 X 取水 · 左側有床鋪與冰箱，開門往右可搜索');
 else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(!havenDemo && state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');

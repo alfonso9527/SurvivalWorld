@@ -1,3 +1,4 @@
+import { realmBackdrop, drawRealm, realmLabel } from '../assets/realm.js';
 import { guildBackdrop, drawGuild } from '../assets/guild.js';
 import { havenCrowd } from '../assets/haven.js';
 import { atHaven } from './haven-data.js';
@@ -43,7 +44,7 @@ export function makeView(canvas) {
   const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
-  let tower,sky, street, streetWorld, floor, shake=0, particles=[];
+  let realm,tower,sky, street, streetWorld, floor, shake=0, particles=[];
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
   let shot;
@@ -92,8 +93,15 @@ export function makeView(canvas) {
     const p={...s.hero,x,y};
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
     const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
-    c.save();c.translate(-cam,lift);
-    if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
+    c.save();
+    if(s.duel) {
+      // 窄畫面以雙方的距離縮放，讓兩名召喚師與血條都能留在鏡頭內。
+      const zoom=Math.min(1,w/(Math.abs(s.hero.x-a.enemies[0].x)+116));
+      c.translate(w/2,BASE);c.scale(zoom,zoom);c.translate(-w/2,-BASE);
+    }
+    c.translate(-cam,lift);
+    if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
+    else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);
       c.drawImage(sky,skyX,0);
@@ -113,7 +121,7 @@ export function makeView(canvas) {
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
-    if(!p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
+    if(!s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
@@ -139,7 +147,17 @@ export function makeView(canvas) {
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
-    for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
+    if(s.duel) {
+      const foe=a.enemies[0],stride=Math.min(1,Math.abs(foe.vx)/145);
+      shadow(foe.x,19);
+      drawContractField(c,foe,t,[p]);
+      c.save();c.globalAlpha=.83;
+      drawSpirits(c,foe,t,strikes,false);
+      c.restore();
+      hero(c,foe,t,false,Math.sin(t*14)*stride,stride,foe.swing?s.duel.shot:null);
+      artEffect(c,foe,t);
+      drawSeal(c,foe,p);
+    } else for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
       shadow(m.x,m.big?33:21);
       const type=hunterType(m);
       if(m.undead) drawInfected(c,m,t,enemies.frame(m));
@@ -185,6 +203,7 @@ export function makeView(canvas) {
     if(!p.swing || s.travel || s.dead) shot=null;
     hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     artEffect(c,p,t);
+    if(s.duel) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
     for(const fx of feedback.casts) drawPactCast(c,fx,true);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;

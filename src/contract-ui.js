@@ -2,7 +2,7 @@ import { manaRateText } from './vitals.js';
 import { soulCapacity, contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
 import { activeUnits, maxMana, entryCost, unitDrain, spiritStats, spLeft, learnReason, offerings } from './contract.js';
 import { gearItems } from './equipment.js';
-import { summonLevel, summonRoster, summonTierEnd } from './summon-data.js';
+import { summonLevel, summonRoster, awaitingTrial } from './summon-data.js';
 import { drawSpiritFrame, spiritTexture } from '../assets/spirit-atlas.js';
 
 function pactButton(cmd,label,off=false,style='') {
@@ -20,12 +20,12 @@ export function packSummary(p) {
 }
 export function skillTreePage(p) {
   const a=p.pack;
-  return packSummary(p)+'<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+
+  return packSummary(p)+(awaitingTrial(p)?'<p>本階已滿級 · 已累積 '+p.xp+' 經驗。到星燈商街電梯公會二樓挑戰轉階。</p>':'')+'<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+
   summonRoster.map((g,t)=>{
     const locked=t>a.tier;
     const rows=Object.values(contractTree).filter(d=>d.tier===t);
     return '<details class="pactTree" data-tier="'+t+'"'+(t===a.tier?' open':'')+'><summary>'+t+' 轉　'+g.name+'<small>'+
-      (locked?'累計 Lv.'+(1+summonTierEnd(t-1))+' 開放':rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得')+'</small></summary>'+
+      (locked?'通過 '+t+' 階試煉開放':rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得')+'</small></summary>'+
       rows.map(d=>{
         const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
         return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+

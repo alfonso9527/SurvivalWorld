@@ -1,3 +1,4 @@
+import { summonTierEnd } from './summon-data.js';
 import { depositFinds } from './pantry.js';
 import { provisions } from './provision-data.js';
 import { secureSamples } from './disaster.js';
@@ -27,8 +28,13 @@ export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carr
 export const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 export function award(p,amount) {
   p.xp+=xpGain(p,amount);
+  return applyExperience(p);
+}
+export function applyExperience(p) {
   const old=p.rank;
-  while(p.xp>=needed(p)) {
+  // 保留已取得的階級。超過當階上限的經驗原樣留在 xp，結算時不重複套用天賦。
+  const cap=p.pack?summonTierEnd(p.pack.tier):Infinity;
+  while(p.rank<cap && p.xp>=needed(p)) {
     p.xp-=needed(p);
     p.rank++;
   }

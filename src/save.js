@@ -133,7 +133,7 @@ function validRole(p,c,f,version) {
     && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
 }
 function valid(s,version=SAVE_VERSION) {
-  if(!basic(s) || !validGuild(s)) return false;
+  if(s?.duel || s?.hero?.duel || !basic(s) || !validGuild(s)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);

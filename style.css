@@ -1172,3 +1172,36 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .havenHost{background:#1c2d3f;border-left:4px solid var(--shop);padding:.85em 1em;border-radius:.4em;margin:.4em 0}
 .havenHost b{color:var(--shop);font-size:1.1em}
 .havenHost p{color:#f1f3ed;line-height:1.6;margin:.25em 0 0}
+
+/* 轉階試煉共用原本的技能列與觸控鍵。 */
+.inRealm :is(header,#hint,#dock,#dockToggle,#experience,[data-key="door"],[data-key="next"],[data-key="moveItem"]){visibility:hidden;pointer-events:none}
+#realmHUD{position:absolute;top:max(3%,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.8em;padding:.65em 1em;border-radius:12px;border:1px solid #957590;background:#130f2aec;width:min(640px,94%);font-size:clamp(12px,1.6vw,17px);white-space:nowrap}
+#realmHUD div{flex:1}
+#realmTime{float:right;font-weight:900;font-variant-numeric:tabular-nums;color:#ffdb90}
+#realmHUD i,#realmHUD em{display:block;height:7px;border-radius:6px;background:#43233d}
+#realmHUD i{margin-top:.3em}
+#realmHUD em{background:linear-gradient(90deg,#c43e65,#ffa587)}
+#realmHUD button,#realmTier{padding:.5em .75em;background:#263654;border:1px solid #6281a0;color:#e3faff;border-radius:8px}
+#realmHUD small{color:#ebc3ff}
+.realmCard{display:flex;align-items:center;gap:1em;background:linear-gradient(110deg,#182d47,#241c3e);border:1px solid #4a5276;border-radius:12px;padding:.7em 1em;margin:.7em 0}
+.realmCard h2{margin:.25em 0;color:#ffe2aa}
+.realmCard small{color:#84f9d5}
+.realmCard p{margin:.35em 0}
+.realmPortrait{flex:0 0 min(27vw,124px);position:relative;background:radial-gradient(#92ffd866,#31285822 70%);isolation:isolate}
+.realmPortrait canvas{display:block;width:100%;image-rendering:pixelated}
+.realmPortrait:before,.realmPortrait:after{content:"";position:absolute;inset:9%;border:2px solid #91fce3;border-radius:50%;z-index:-1;box-shadow:0 0 16px #64dbc659,inset 0 0 20px #64dbc650}
+.realmPortrait:after{inset:17%;border-radius:10%;transform:rotate(45deg);border-color:#f3cd88}
+@media(prefers-reduced-motion:no-preference){
+ .ascend canvas{animation:ascendSpirit 1.3s ease-out both}
+ .ascend:after{animation:ascendSeal 2s ease-out both}
+ .ascend:before{animation:ascendRing 1.35s ease-out both}
+}
+@keyframes ascendSpirit{0%{opacity:0;transform:translateY(16px) scale(.55);filter:brightness(4)}60%{opacity:1;transform:translateY(-7px) scale(1.12);filter:brightness(1.6)}100%{transform:none}}
+@keyframes ascendSeal{from{transform:rotate(-135deg) scale(.25)}to{transform:rotate(45deg)}}
+@keyframes ascendRing{0%{transform:scale(.1)}50%{transform:scale(1.25);background:#fff8cf77}100%{transform:none}}
+@media(max-width:590px){
+ #realmHUD{gap:.45em;font-size:11px;padding:.5em}
+ #realmHUD small{display:none}
+ #realmHUD button{padding:.5em}
+ .realmCard{gap:.55em;padding:.65em}
+}

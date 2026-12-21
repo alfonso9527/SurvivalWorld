@@ -76,7 +76,7 @@ export function journeyPlan(s,prefs,touch=false) {
       const g=p.guild;
       if(g.to) return tip('樓梯','前往 '+guildTitle(g.to));
       if(g.level===1 && Math.abs(p.x-guildDesk)<=72) return interact('電梯公會 · 星野','交談',guildDesk);
-      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　下樓 →','← 下樓　副本大廳 →'];
+      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　轉階水晶　下樓 →','← 下樓　副本大廳 →'];
       return tip(guildTitle(g.level),hint[g.level-1],'map',guildDesk);
     }
     const shop=nearbyShop(p.x);

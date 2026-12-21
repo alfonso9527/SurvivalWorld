@@ -10,7 +10,7 @@ import { barrierTargets, damageBarrier } from './barriers.js';
 import { crownAction } from './crown.js';
 import { hunterType } from './enemy-types.js';
 import { huntSpecial } from './hunter-ai.js';
-import { SUMMONER } from './summon-data.js';
+import { SUMMONER, awaitingTrial } from './summon-data.js';
 import { regroupPack, withdrawPack, bonusOf, hasUnit } from './contract.js';
 import { shareDamage } from './pack-defense.js';
 import { updatePack, packEncounter, boltHit } from './summons.js';
@@ -124,7 +124,7 @@ export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
   return (s.elevator.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
-function eat(s,emit) {
+export function eat(s,emit) {
   const p=s.hero;
   if(p.hp>=p.max) return emit('note','生命已滿');
   const source=p.food?p:inside(p)?s.home:null;
@@ -222,9 +222,9 @@ function finishEnemy(s,f,m,emit,random) {
   awardCoins(s.home,m);
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
-  const prior=p.rank,tier=p.pack?.tier;
+  const prior=p.rank;
   if(award(p,m.kind==='king'?12:m.big?4:2)) {
-    const extra=p.pack?(tier!==p.pack.tier?'　'+p.pack.tier+' 轉！按 K 查看新契約':'　SP +'+(p.rank-prior)+' · V 技能樹'):'';
+    const extra=p.pack?(awaitingTrial(p)?'　滿級！前往公會二樓轉階':'　SP +'+(p.rank-prior)+' · V 技能樹'):'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -286,6 +286,11 @@ function strike(s,emit,art,random,ctx) {
       if(!m.duel) {m.wind=m.target==='shock'?m.wind:0;m.rest=.16;m.knock=m.big?53*p.dir:130*p.dir;}
       continue;
     }
+    if(s.duel) {
+      ctx.hit(m,dealt,null,'hero',critical);
+      if(art==='frost') m.ice=2;
+      continue;
+    }
     m.hp-=dealt;
     if(art==='frost') m.ice=2;
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
@@ -302,7 +307,7 @@ function strike(s,emit,art,random,ctx) {
   if(shot) emit('swing','',p.x,p.y,shot);
   if(spec?.heal) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
-  f.enemies=f.enemies.filter(m=>m.hp>0);
+  if(!s.duel) f.enemies=f.enemies.filter(m=>m.hp>0);
 }
 // 星幕和氣旋只影響當前區域，沿用技能的牆壁及電梯門遮擋。
 function suitField(s,key) {
@@ -419,6 +424,69 @@ function evacuate(s,random,emit) {
   s.elevator.door=Math.max(1,s.elevator.door);
   arrive(s,random,emit);
 }
+// 主街與公會試煉共用移動、技能、靈魂彈與契約。試煉改由雙方角色承傷，不進行怪物結算。
+export function fighterStep(s,i,dt,emit,random,receive) {
+  const p=s.hero,f=s.floor,a=area(f);
+  advanceArts(p,dt);
+  p.pulse=Math.max(0,p.pulse-dt);
+  p.skill=Math.max(0,p.skill-dt);
+  p.hurt=Math.max(0,p.hurt-dt);
+  p.swing=Math.max(0,p.swing-dt);
+  if(p.grounded) p.grace=.1;
+  else p.grace=Math.max(0,p.grace-dt);
+  p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
+  const burden=p.carry && !talentStat(p,'carry');
+  if(p.pack && p.grounded) p.pack.double=false;
+  const riding=p.pack?.riding&&!p.carry;
+  if(p.jumpBuffer && (p.grace || riding&&!p.pack.double)) {
+    if(riding&&!p.grace) p.pack.double=true;
+    const up=footDeck(p)+1;
+    if(inside(p) && up<=s.elevator.decks.length && p.x>=deckLeft(s.elevator,up)+22) {
+      const g=f.theme===2 || f.float>0 ? 630 : 985;
+      p.vy=-Math.sqrt(2*g*(DECK+16));
+    } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
+    p.grace=p.jumpBuffer=0;
+    p.grounded=false;
+    emit('jump');
+  }
+  const axis=i.axis || 0;
+  if(axis && p.swing<.18) p.dir=axis;
+  const speed=speedOf(p)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
+  const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
+  const desired=axis*speed*wind*(p.swing>.15?.57:1);
+  p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
+  integrate(s,p,dt,obstacles(s),true,i.down);
+  // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
+  const customAttack=i.attack && equippedArt(p,primarySlot);
+  const slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
+  const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
+    if(receive) return receive(m,damage,cue,source,critical);
+    m.hp-=damage;m.hurt=.16;m.alert=true;
+    emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
+    if(m.hp<=0) finishEnemy(s,a,m,emit,random);
+  },(target,cue)=>damageBarrier(s,target,emit,cue)):null;
+  if(ctx) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
+  const art=slot<0?null:beginArt(p,slot,emit,ctx);
+  if(ctx && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
+  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random);
+  if(art==='stasis' || art==='cyclone') suitField(s,art);
+  if(!p.carry && !p.swing && i.attack && !customAttack) {
+    if(!axis) {
+      const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
+        .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+      if(closest) p.dir=Math.sign(closest.x-p.x) || p.dir;
+      else if(i.face===1 || i.face===-1) p.dir=i.face;
+    }
+    strike(s,emit,null,random,ctx);
+  }
+  if(i.attack && !customAttack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
+  if(p.pack) {
+    Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage,ctx.hitBarrier));
+    if(!receive || a.enemies.length) updatePack(ctx,dt,emit,random);
+    if(!receive) a.enemies=a.enemies.filter(m=>m.hp>0);
+  }
+  return art;
+}
 export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(s.dead || !s.hero.traits.length) return;
   if(s.travel>0) {
@@ -467,63 +535,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(collapsed(f)) return evacuate(s,random,emit);
     expeditionTick(s,dt,emit,random);
   }
-  advanceArts(p,dt);
-  p.pulse=Math.max(0,p.pulse-dt);
-  p.skill=Math.max(0,p.skill-dt);
-  p.hurt=Math.max(0,p.hurt-dt);
-  p.swing=Math.max(0,p.swing-dt);
-  if(p.grounded) p.grace=.1;
-  else p.grace=Math.max(0,p.grace-dt);
-  p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
-  const burden=p.carry && !talentStat(p,'carry');
-  if(p.pack && p.grounded) p.pack.double=false;
-  const riding=p.pack?.riding&&!p.carry;
-  if(p.jumpBuffer && (p.grace || riding&&!p.pack.double)) {
-    if(riding&&!p.grace) p.pack.double=true;
-    const up=footDeck(p)+1;
-    if(inside(p) && up<=s.elevator.decks.length && p.x>=deckLeft(s.elevator,up)+22) {
-      const g=f.theme===2 || f.float>0 ? 630 : 985;
-      p.vy=-Math.sqrt(2*g*(DECK+16));
-    } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
-    p.grace=p.jumpBuffer=0;
-    p.grounded=false;
-    emit('jump');
-  }
-  const axis=i.axis || 0;
-  if(axis && p.swing<.18) p.dir=axis;
-  const speed=speedOf(p)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
-  const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
-  const desired=axis*speed*wind*(p.swing>.15?.57:1);
-  p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
-  integrate(s,p,dt,obstacles(s),true,i.down);
-  // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
-  const customAttack=i.attack && equippedArt(p,primarySlot);
-  const slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
-  const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
-    m.hp-=damage;m.hurt=.16;m.alert=true;
-    emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
-    if(m.hp<=0) finishEnemy(s,a,m,emit,random);
-  },(target,cue)=>damageBarrier(s,target,emit,cue)):null;
-  if(ctx) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
-  const art=slot<0?null:beginArt(p,slot,emit,ctx);
-  if(ctx) a.enemies=a.enemies.filter(m=>m.hp>0);
-  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random);
-  if(art==='stasis' || art==='cyclone') suitField(s,art);
-  if(!p.carry && !p.swing && i.attack && !customAttack) {
-    if(!axis) {
-      const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
-        .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-      if(closest) p.dir=Math.sign(closest.x-p.x) || p.dir;
-      else if(i.face===1 || i.face===-1) p.dir=i.face;
-    }
-    strike(s,emit,null,random,ctx);
-  }
-  if(i.attack && !customAttack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
-  if(p.pack) {
-    Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage,ctx.hitBarrier));
-    updatePack(ctx,dt,emit,random);
-    a.enemies=a.enemies.filter(m=>m.hp>0);
-  }
+  const art=fighterStep(s,i,dt,emit,random);
   // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。
   if(p.guild) {
     const hall=guildHall(p.guild.level);

@@ -15,8 +15,9 @@ export const summonRoster=[
   {name:'鳳凰',members:[{name:'鳳凰',shape:'phoenix',color:'#ff7751',skill:'焚天火海',reach:130}]},
   {name:'應龍',members:[{name:'應龍',shape:'dragon',color:'#ffd977',skill:'呼風喚雨',reach:144}]}
 ];
-// 正式升階條件待定。由累計等級換算各階 99、199、299…級的試玩進度，不改原經驗或配點。
+// 累計等級沿用既有存檔。每階滿級後在公會挑戰下一階的召喚師。
 export const summonTierEnd=tier=>(tier+1)*(99+50*tier);
+export const awaitingTrial=p=>p.career?.job===SUMMONER && p.pack?.tier<9 && p.rank===summonTierEnd(p.pack.tier);
 export function summonLevel(rank) {
   let tier=0,level=rank;
   while(tier<9 && level>tier*100+99) {

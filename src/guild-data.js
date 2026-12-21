@@ -12,7 +12,7 @@ export const guildStairs=[
 ];
 export const guildHalls=[
   {name:'一般大廳',color:'#ffcd79',left:440,right:900},
-  {name:'轉階大廳',color:'#7df5d6',left:520,right:1146,notice:'轉階試煉尚未開放。可在角色的技能頁查看目前職業。'},
+  {name:'轉階大廳',color:'#7df5d6',left:520,right:1146,notice:'召喚師滿級後可在中央水晶挑戰轉階。其他職業尚未開放。'},
   {name:'副本大廳',color:'#d6a5ff',left:274,right:956,notice:'副本入口尚未開放。沿左側樓梯可返回轉階大廳。'}
 ];
 export const guildHall=level=>guildHalls[level-1];
