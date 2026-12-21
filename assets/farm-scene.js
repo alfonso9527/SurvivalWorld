@@ -1,3 +1,5 @@
+import { GOODS } from '../src/data.js';
+import { BAY, DECK, deckOf } from '../src/building.js';
 import { farmKinds } from '../src/farm-data.js';
 import { rect, line, fade } from './paint.js';
 import { bayKey } from '../src/farm-bays.js';
@@ -220,15 +222,50 @@ export function farmPainter() {
     drawFarmTile(c,group,tile,t,Math.max(0,t-starts.get(tile)));
   };
 }
-export function drawFarmBay(c,scene,level,bay,x,y) {
+
+// 只調整顯示。優先找能擺下整組設施的地板，家具太密時仍保留原艙的後排畫面。
+export function farmFootprints(level,bay,items,count) {
+  const center=100-bay*BAY,left=center-80,right=center+80;
+  const occupied=[];
+  for(const o of items) {
+    if(deckOf(o)!==level || (o.rise||0)%DECK>=56) continue;
+    const margin=GOODS[o.type].w/2+3;
+    if(o.x+margin>left && o.x-margin<right) occupied.push([o.x-margin,o.x+margin]);
+  }
+  const place=(a,b,n)=>{
+    const width=Math.min(76,Math.floor((b-a-2*(n-1))/n));
+    const start=Math.round((a+b-width*n-2*(n-1))/2);
+    return Array.from({length:n},(_,i)=>({x:start+i*(width+2),width}));
+  };
+  if(!occupied.length) return place(left,right,count);
+  occupied.sort((a,b)=>a[0]-b[0]);
+  const gaps=[];
+  let edge=left;
+  for(const [a,b] of occupied) {
+    if(a-edge>=48) gaps.push([edge,a]);
+    edge=Math.max(edge,b);
+  }
+  if(right-edge>=48) gaps.push([edge,right]);
+  if(count===2 && gaps.length===2) return gaps.flatMap(([a,b])=>place(a,b,1));
+  const [a,b]=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]??[left,right];
+  return b-a>=count*48+2*(count-1)?place(a,b,count):place(left,right,count);
+}
+export function drawFarmBay(c,scene,level,bay,ground,items=[]) {
   const site=scene?.layout[bayKey(level,bay)];
-  if(!site) return false;
-  for(const group of ['plot','pen']) {
-    if(!site[group]) continue;
-    const offset=site.plot && site.pen?(group==='plot'?-39:39):0;
-    c.save();c.translate(x+offset-38,y-56);
+  if(!site) return;
+  const groups=['plot','pen'].filter(group=>site[group]);
+  const bounds=farmFootprints(level,bay,items,groups.length);
+  groups.forEach((group,i)=>{
+    const {x,width}=bounds[i],scale=width/76;
+    // 以地板為原點縮放，底座最後一列永遠緊貼腳底線。
+    rect(c,x,ground,width,2,'#090d19ae');
+    c.save();
+    c.translate(x,ground);
+    c.scale(scale,scale);
+    c.translate(0,-56);
+    rect(c,5,54,66,2,farmInk);
+    rect(c,9,54,58,1,'#4a4750');
     scene.paint(c,group,site[group],scene.time);
     c.restore();
-  }
-  return true;
+  });
 }

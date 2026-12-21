@@ -143,7 +143,7 @@ function display(name,message='',review=null) {
     if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
-    if(page==='build') setupEditor(state,persist);
+    if(page==='build') setupEditor(state,persist,view.farmLayout);
     // 尚未選職業或分支時，先聚焦可選項目，避免 Enter 開啟清除帳號。
     const focus=page==='arrival' && el('confirm').disabled?
       el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');

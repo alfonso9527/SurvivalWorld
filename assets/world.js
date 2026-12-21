@@ -168,7 +168,8 @@ export function landscape(zone,indoor) {
 
 export function extension(c,h,cam,width,scene) {
   const last=Math.min(baseWidth(h)-1,Math.floor((192-cam)/BAY));
-  for(let n=Math.max(1,Math.ceil(-(cam+width)/BAY));n<=last;n++) {
+  const first=Math.max(1,Math.ceil(-(cam+width)/BAY));
+  for(let n=first;n<=last;n++) {
     const x=-BAY*n;
     rect(c,x,0,189,360,'#081221');
     rect(c,x+4,92,182,173,'#211e2a');
@@ -178,13 +179,14 @@ export function extension(c,h,cam,width,scene) {
     }
     rect(c,x+8,203,176,7,'#211c24');rect(c,x+8,202,176,2,'#c68b50');
     rect(c,x+48,122,96,3,'#fff3bd');glow(c,x+96,125,85,'#ffbd5659');
-    const labelY=drawFarmBay(c,scene,0,n,x+96,203)?136:152;
+    const labelY=152;
     rect(c,x+60,labelY-9,72,17,'#201922');
     textAt(c,'艙房  '+String(n+1).padStart(2,'0'),x+96,labelY,12,'#ffd786');
     stripe(c,x+6,91,182,6);
-    rect(c,x,264,192,15,'#574435');rect(c,x,264,192,2,'#f8c678');
-    stripe(c,x,279,192,6);
+    rect(c,x,BASE,192,15,'#574435');rect(c,x,BASE,192,2,'#f8c678');
+    stripe(c,x,BASE+15,192,6);
   }
+  if(scene) for(let n=first;n<=last;n++) drawFarmBay(c,scene,0,n,BASE,h.items);
 }
 export function companion(c,x,y,t,person=false) {
   const z=y+Math.round(Math.sin(t*4));

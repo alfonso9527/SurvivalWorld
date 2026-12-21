@@ -1,3 +1,4 @@
+import { drawFarmBay, drawFarmTile } from '../assets/farm-scene.js';
 import { GOODS, GATE } from './data.js';
 import { prop } from '../assets/props.js';
 import { rect, fade, textAt } from '../assets/paint.js';
@@ -6,7 +7,7 @@ import {
 } from './building.js';
 
 // 拖曳只改預覽。套用時重新檢查同一件物品、艙房界線與兩軸碰撞。
-export function setupEditor(s,persist) {
+export function setupEditor(s,persist,farmLayout) {
   const h=s.elevator,host=document.getElementById('content');
   let offset=0;
   let level=Math.min(h.decks.length,footDeck(s.hero)),pick=null,zoom=false;
@@ -53,6 +54,10 @@ export function setupEditor(s,persist) {
     const scaled=Math.round(field*1.65)+'px';
     board.style.width=zoom && plan[level]>1?'max(100%, '+scaled+')':'min(100%, '+scaled+')';
     const c=board.getContext('2d');
+    // 建造時遊戲暫停，預覽固定在目前生長階段，使用與遊戲相同的地板座標。
+    const farm=s.home.farmSites && farmLayout?{
+      layout:farmLayout(s.home),time:0,paint:(ctx,group,tile)=>drawFarmTile(ctx,group,tile,0,3)
+    }:null;
     const draft=()=>pick && {type:pick.src.type,x:pick.x,rise:level*DECK+pick.alt};
     const ok=()=>pick && fitsCabin(h,draft(),pick.kind==='room'?pick.index:-1);
     function paint() {
@@ -65,6 +70,12 @@ export function setupEditor(s,persist) {
       }
       rect(c,20,ground,field-38,5,'#e1ad5d');
       if(!offset) rect(c,field-17,20,15,CLEAR,'#c34d4960');
+      if(farm) {
+        c.save();c.translate(-left,0);
+        const items=pick?h.items.filter(o=>o!==pick.src).concat(draft()):h.items;
+        for(let i=offset;i<offset+span;i++) drawFarmBay(c,farm,level,i,ground,items);
+        c.restore();
+      }
       for(const o of h.items) if(deckOf(o)===level && o!==pick?.src) prop(c,o.type,o.x-left,ground-(o.rise||0)%DECK);
       const valid=ok();
       if(pick) {

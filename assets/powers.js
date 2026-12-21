@@ -1,3 +1,4 @@
+import { bayKey } from '../src/farm-bays.js';
 import { drawFarmBay } from './farm-scene.js';
 import { pactColor } from './pact-cast.js';
 import { drawJobCast } from './job-cast.js';
@@ -13,7 +14,9 @@ export function upstairs(c,h,cam,width,lift,scene) {
   const last=Math.min(h.decks.length,Math.ceil((BASE+lift)/DECK)+1);
   for(let j=Math.max(first,1);j<=last;j++) {
     const y=BASE-DECK*j;
-    for(let i=Math.max(0,Math.ceil((10-cam-width)/BAY));i<h.decks[j-1] && i*BAY<=211-cam;i++) {
+    const from=Math.max(0,Math.ceil((10-cam-width)/BAY));
+    const to=Math.min(h.decks[j-1]-1,Math.floor((211-cam)/BAY));
+    for(let i=from;i<=to;i++) {
       const x=16-i*BAY;
       rect(c,x-6,y-167,201,170,'#0a1524');
       fade(c,x,y-150,187,150,'#295469','#132533');
@@ -25,16 +28,17 @@ export function upstairs(c,h,cam,width,lift,scene) {
       }
       rect(c,x+6,y-49,174,6,'#081524');rect(c,x+6,y-48,174,1,'#5688a2');
       rect(c,x+28,y-142,119,3,'#a1f8ff');glow(c,x+86,y-140,80,'#64e2ff52');
-      const labelY=drawFarmBay(c,scene,j,i,x+88,y-65)?y-131:y-114;
+      const labelY=y-114;
       rect(c,x+49,labelY-8,78,16,'#0c1725');
       textAt(c,(j+1)+' 層　'+(i+1)+' 號',x+88,labelY,10,'#b4effd');
       rect(c,x,y,192,6,'#233749');stripe(c,x,y,192,4,'#78b3be');
     }
+    if(scene) for(let i=from;i<=to;i++) drawFarmBay(c,scene,j,i,y,h.items);
     rect(c,GATE-7,y-162,7,167,'#243c51');
   }
   if(h.decks.length) {
     for(let j=first;j<=last && j<h.decks.length;j++) {
-      const y=BASE-DECK*j-18;
+      const y=BASE-DECK*j-(scene?.layout[bayKey(j,0)]?65:18);
       for(let k=0;k<3;k++) {
         line(c,158,y-k*5,162,y-k*5-4,'#8efaff',2);
         line(c,162,y-k*5-4,166,y-k*5,'#8efaff',2);

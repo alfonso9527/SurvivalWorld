@@ -8,7 +8,7 @@ export function farmTrial() {
   s.home.food=4;
   for(const bay of [1,2]) for(const group of ['plot','pen']) farmCommand(s,'farm-build-'+group+'-0:'+bay);
   for(const id of ['carrot','hen','mint','fish']) farmCommand(s,'farm-start-'+id);
-  s.hero.x=-182;
+  s.hero.x=-163;
   return s;
 }
 export function setupFarmBar(state,restart,preview) {

@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { farmTrial } from '../src/farm-trial.js';
 import { makeFarmScene } from '../src/farm-scene.js';
 import { farmCommand, advanceFarm } from '../src/farm.js';
-import { drawFarmBay, drawFarmTile, farmPainter } from '../assets/farm-scene.js';
+import { extension } from '../assets/world.js';
+import { upstairs } from '../assets/powers.js';
+import { DECK } from '../src/building.js';
+import { BASE } from '../src/data.js';
+import { drawFarmBay, drawFarmTile, farmPainter, farmFootprints } from '../assets/farm-scene.js';
 import { storage } from '../src/save.js';
 import { trialStore } from '../src/contract-trial.js';
 import { travelBenefits } from '../src/disaster.js';
@@ -50,6 +54,7 @@ function brush(){
   const marks=[];
   return {marks,fillRect(...args){marks.push([this.fillStyle,...args]);},save(){},restore(){},
     translate(x,y){marks.push(['移動',x,y]);},scale(x,y){marks.push(['縮放',x,y]);},
+    fillText(){},createRadialGradient(){return {addColorStop(){}};},
     createLinearGradient(){return {addColorStop(){}};}};
 }
 test('四種作物與動物有不同成長及待機畫格，成熟燈號只亮在剩餘零趟時',()=>{
@@ -69,11 +74,33 @@ test('四種作物與動物有不同成長及待機畫格，成熟燈號只亮�
 test('只畫鏡頭要求的艙，首次進入才播放成長，暫停重畫不推進',()=>{
   const site={plot:{id:'carrot',left:1}};
   const scene={layout:{'3:0':site},time:30,paint:farmPainter()};
-  const draw=()=>{const c=brush();drawFarmBay(c,scene,3,0,100,134);return c.marks;};
-  assert.ok(!drawFarmBay(brush(),scene,0,0,100,134));
+  const draw=()=>{const c=brush();drawFarmBay(c,scene,3,0,134);return c.marks;};
+  assert.ok(!drawFarmBay(brush(),scene,0,0,134));
   const first=draw();
   assert.deepEqual(first,draw());
   scene.time+=1;
   assert.notDeepEqual(first,draw());
   assert.deepEqual(site,{plot:{id:'carrot',left:1}});
+});
+test('土畦和養殖場的底座貼齊底層與各層樓板',()=>{
+  const c=brush(),floors=[],h={tier:3,decks:[1,1],items:[]};
+  const scene={layout:{'0:1':{plot:{},pen:{}},'1:0':{pen:{}},'2:0':{plot:{}}},time:0,
+    paint(ctx,group){
+      const [, ,ground]=ctx.marks.filter(m=>m[0]==='移動').at(-2);
+      const [, ,offset]=ctx.marks.filter(m=>m[0]==='移動').at(-1);
+      const [, ,y,,height]=ctx.marks.at(-2);
+      assert.equal(offset+y+height,0);
+      floors.push([group,ground]);
+    }};
+  extension(c,h,-170,640,scene);
+  upstairs(c,h,-170,640,DECK,scene);
+  assert.deepEqual(floors,[['plot',BASE],['pen',BASE],['pen',BASE-DECK],['plot',BASE-2*DECK]]);
+});
+test('農牧設施避開同層家具，不移動家具或占用鄰艙',()=>{
+  const item=Object.freeze({type:'fridge',x:-70}),clear=farmFootprints(0,1,[],2);
+  const [a,b]=farmFootprints(0,1,[item],2);
+  assert.ok(a.x>=-150 && a.x+a.width<=-91 && b.x>=-49 && b.x+b.width<=10);
+  assert.deepEqual(farmFootprints(0,1,[{...item,rise:DECK}],2),clear);
+  assert.deepEqual(farmFootprints(0,1,[{...item,rise:60}],2),clear);
+  assert.deepEqual(farmFootprints(0,1,[item,{...item,x:-120},{...item,x:-20}],2),clear);
 });

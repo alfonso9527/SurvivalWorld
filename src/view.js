@@ -17,8 +17,7 @@ import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
-import { bottom, footDeck, BAY } from './building.js';
-import { bayKey } from './farm-bays.js';
+import { bottom } from './building.js';
 import { landscape, extension, landmark } from '../assets/world.js';
 import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
@@ -217,11 +216,7 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    // 農牧架位在角色頭頂，讓互動提示避開生長畫面，跳躍時保留原有提示位置。
-    const farmBelow=a===f && s.home.farmSites && p.grounded &&
-      s.home.farmSites[bayKey(footDeck(p),Math.max(0,Math.round((96-p.x)/BAY)))];
-    const gap=farmBelow?Math.max(hint,126):hint;
-    return {x:(p.x-cam)/w*100,y:((p.y+lift-gap)/360)*100};
+    return {x:(p.x-cam)/w*100,y:((p.y+lift-hint)/360)*100};
   }
   return { sync,advance,draw,effect,farmLayout };
 }
