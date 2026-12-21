@@ -4,59 +4,70 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.20.5</title>
+  <title>SurvivalWorld · 電梯求生 v0.21.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=1162429438b9">
+  <link rel="stylesheet" href="style.css?v=c718e317c1e7">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
     <div id="scene">
       <canvas id="screen" tabindex="-1" aria-label="橫向卷軸電梯求生遊戲"></canvas>
-      <button id="survey" data-menu="map" hidden><b id="surveyName"></b><span id="surveyStatus"></span></button>
+
       <button id="hint" hidden></button>
       <output id="notice" aria-live="polite"></output>
     </div>
     <header>
-      <div class="left">
-        <button class="status panel" aria-describedby="vitals" data-menu="character" aria-label="角色資訊 (C)">
-          <canvas id="face" width="64" height="64"></canvas>
-          <span class="stats" id="vitals">
-            <span class="identity"><b id="player"></b><span id="trait"></span></span>
-            <span class="vital hp"><i id="health"></i><b>HP</b><span id="life"></span></span>
-            <span class="vital mp" id="mana" hidden><i id="manaFill"></i><b>MP</b><span id="manaValue"></span><small id="manaRate"></small></span>
-            <span class="resource" id="specialResource" hidden><b id="resourceName"></b><span><i id="resourceFill"></i></span><span id="resourceValue"></span></span>
-          </span>
-        </button>
-        <div class="pockets">
-          <button id="giftButton" class="panel" data-menu="talents" title="天賦與通知 (P)">天賦</button>
-          <span title="隨身罐頭"><svg viewBox="0 0 16 16"><path fill="#e85545" d="M3 2h10v12H3z"/><path fill="#ffcd73" d="M3 6h10v5H3z"/><path fill="#ffefbd" d="M2 1h12v2H2zM2 13h12v2H2zM6 7h4v3H6z"/></svg><b id="food"></b></span>
-          <span title="隨身零件"><svg viewBox="0 0 16 16"><path fill="#68eadc" fill-rule="evenodd" d="M6 0h4v2l2 1 2-1 2 3-2 2v2l2 2-2 3-2-1-2 1v2H6v-2l-2-1-2 1-2-3 2-2V7L0 5l2-3 2 1 2-1zM5 5v6h6V5z"/></svg><b id="gear"></b></span>
-          <span class="coinPocket" title="電梯幣"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#cc7930" d="M4 1h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2z"/><path fill="#ffda68" d="M4 0h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/><path fill="#9d4e25" d="m8 2 4 5H4zm0 11-4-5h8z"/></svg><b id="elevatorCoins"></b></span>
-        </div>
-      </div>
+      <button class="status panel" aria-describedby="vitals" data-menu="character" aria-label="角色資訊 (C)">
+        <canvas id="face" width="64" height="64"></canvas><b id="player"></b>
+      </button>
       <div class="floor">
-        <div class="panel location"><span id="number"></span><strong id="place"></strong><span id="region"></span></div>
+        <button id="worldTitle" class="panel location" data-menu="map" aria-label="查看世界規則與路線"><span id="number"></span><strong id="place"></strong><span id="region"></span></button>
         <div id="clock"><button type="button" id="stayClock" data-key="next" disabled></button><span id="worldClock"></span></div>
-        <button id="route" data-menu="map" aria-label="查看地圖與位置"><i id="limit"></i><b id="track"></b></button>
       </div>
-      <nav>
-        <button class="panel cabin" data-menu="home" title="電梯管理 (T)" aria-label="電梯管理">電梯 <b id="tier"></b></button>
-        <button class="panel" data-menu="map" title="地圖 (G)" aria-label="樓層地圖"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button>
-        <button data-menu="inventory" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg></button>
-        <button id="sound" class="panel" title="音效 (M)" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
-        <button data-menu="pause" class="panel" title="暫停與操作說明 (Esc)" aria-label="暫停與操作說明"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></svg></button>
-      </nav>
-      <div id="tools" role="group" aria-label="分支與角色配置" hidden>
-        <button id="missionButton" data-menu="routes" hidden>
+      <aside id="radar" aria-label="探索與追蹤">
+        <nav aria-label="探索工具">
+          <button id="guideBook" data-menu="help" hidden title="生存嚮導" aria-label="生存嚮導">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m17 6-3 8-7 4 3-8Z" fill="currentColor"/></svg>嚮導
+          </button>
+          <button id="mapMode" aria-controls="route" aria-label="切換小地圖大小" title="切換小地圖大小"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button>
+          <button id="sound" class="panel" title="音效 (M)" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+          <button data-menu="pause" class="panel" title="暫停與操作說明 (Esc)" aria-label="暫停與操作說明"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16"/></svg></button>
+        </nav>
+        <button id="route" data-menu="map" aria-label="開啟樓層地圖與偵測卡 (G)" title="開啟樓層地圖與偵測卡 (G)">
+          <canvas id="mini" width="240" height="62"></canvas>
+          <span id="survey" hidden><b id="surveyName"></b><span id="surveyStatus"></span></span>
+        </button>
+        <section id="tracker" aria-label="目前目標">
+          <button id="fold" aria-expanded="true" aria-controls="tasks"><b id="taskName"></b><span id="taskCount"></span></button>
+          <div id="tasks">
+            <div id="cue"></div>
+            <div id="fieldCoach" hidden>
+              <button id="fieldInstruction"></button><button id="skipField" type="button" aria-label="略過實地提示">略過</button>
+            </div>
+            <div id="branchTrack">
+              <button id="missionButton" data-menu="routes" hidden>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3H3v15h14V3h-3M7 2h6v4H7zM6 11l3 3 5-6"/></svg>
           <span id="missionLabel"></span>
         </button>
         <button id="branchButton" class="panel" data-menu="routes" hidden>玩法分支</button>
-        <div class="shortcuts">
-          <button id="guideBook" class="panel" data-menu="help" title="生存指南">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h6q3 0 3 3 0-3 3-3h6v15h-6q-3 0-3 2-1-2-3-2H3zm9 3v14"/></svg><span id="guideLabel">指引</span>
-          </button>
-          <button class="panel" data-menu="arts" title="技能配置 (V)" aria-label="技能配置 (V)">
+            </div>
+            <button id="pinned" hidden></button>
+          </div>
+        </section>
+      </aside>
+    </header>
+    <button id="dockToggle" aria-expanded="false" aria-controls="dock" aria-label="功能選單"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm10 0h6v6h-6z"/></svg>功能</button>
+    <div id="dock">
+      <div class="pockets">
+          <span title="隨身罐頭"><svg viewBox="0 0 16 16"><path fill="#e85545" d="M3 2h10v12H3z"/><path fill="#ffcd73" d="M3 6h10v5H3z"/><path fill="#ffefbd" d="M2 1h12v2H2zM2 13h12v2H2zM6 7h4v3H6z"/></svg><b id="food"></b></span>
+          <span title="隨身零件"><svg viewBox="0 0 16 16"><path fill="#68eadc" fill-rule="evenodd" d="M6 0h4v2l2 1 2-1 2 3-2 2v2l2 2-2 3-2-1-2 1v2H6v-2l-2-1-2 1-2-3 2-2V7L0 5l2-3 2 1 2-1zM5 5v6h6V5z"/></svg><b id="gear"></b></span>
+          <span class="coinPocket" title="電梯幣"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#cc7930" d="M4 1h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2z"/><path fill="#ffda68" d="M4 0h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/><path fill="#9d4e25" d="m8 2 4 5H4zm0 11-4-5h8z"/></svg><b id="elevatorCoins"></b></span>
+        </div>
+      <div class="shortcuts">
+        <button class="panel cabin" data-menu="home" title="電梯管理 (T)" aria-label="電梯管理"><svg viewBox="0 0 24 24"><path d="M4 6h16v15H4zM12 6v15M7 3l2-2 2 2m2-2 2 2 2-2"/></svg>電梯</button>
+        <button data-menu="inventory" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg>背包</button>
+        <button id="giftButton" class="panel" data-menu="talents" title="天賦與通知 (P)"><svg viewBox="0 0 24 24"><path d="M2 8 7 3h10l5 5-10 13ZM2 8h20M7 3l5 18 5-18"/></svg>天賦</button>
+        <div id="tools" hidden><button class="panel" data-menu="arts" title="技能配置 (V)" aria-label="技能配置 (V)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2 4 14h7l-2 8L20 9h-7z" fill="currentColor"/><path d="M5 3v4M3 5h4m12 11v4m-2-2h4"/></svg>技能
           </button>
           <button class="panel" data-menu="gear" title="我的裝備">
@@ -64,29 +75,30 @@
           </button>
           <button class="panel" data-menu="shop" title="商店 · 道具、時裝與素材">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v9h16v-9M3 4h18l1 5a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0A3.33 3.33 0 0 1 2 9zM9 4l-.34 5M15 4l.34 5M10 21v-6h4v6"/></svg>商店
-          </button>
-        </div>
+          </button></div>
       </div>
-    </header>
-    <div id="objective"></div>
-    <aside id="fieldCoach" hidden>
-      <div><b id="fieldStep"></b><span id="fieldInstruction"></span></div>
-      <button id="skipField" type="button" aria-label="略過實地提示">略過</button>
-    </aside>
+    </div>
+    <span class="stats" id="vitals">
+            <span class="vital hp"><i id="health"></i><b>HP</b><span id="life"></span></span>
+            <span class="vital mp" id="mana" hidden><i id="manaFill"></i><b>MP</b><span id="manaValue"></span><small id="manaRate"></small></span>
+            <span class="resource" id="specialResource" hidden><b id="resourceName"></b><span><i id="resourceFill"></i></span><span id="resourceValue"></span></span>
+          </span>
+    <div id="experience" role="progressbar" aria-label="角色經驗值" aria-valuemin="0"><i id="xpFill"></i><b id="rank"></b><span id="xpLabel"></span></div>
     <div id="storage" role="alert" hidden></div>
     <div id="bar">
-      <span class="pair"><button data-key="left"><kbd>A</kbd></button><button data-key="right"><kbd>D</kbd></button> 移動</span>
-      <button data-key="jump"><kbd>Space</kbd>跳躍</button>
-      <button data-key="attack"><kbd>J</kbd><span id="basicAttackName">攻擊</span></button>
+      <div class="motionKeys"><span class="pair"><button data-key="left"><kbd>A</kbd></button><button data-key="right"><kbd>D</kbd></button> 移動</span>
+      <button data-key="jump"><kbd>Space</kbd>跳躍</button></div>
+      <div class="combatKeys"><button data-key="attack"><kbd>J</kbd><span id="basicAttackName">攻擊</span></button>
       <button data-key="skill" hidden><kbd>K</kbd><span id="skill">共鳴</span></button>
       <button data-key="second" hidden><kbd>L</kbd><span id="second">本職</span></button>
       <button data-key="third" hidden><kbd>U</kbd><span id="third">疾行</span></button>
       <button data-key="fourth" hidden><kbd>I</kbd><span id="fourth">空</span></button>
-      <button data-key="fifth" hidden><kbd>O</kbd><span id="fifth">空</span></button>
+      <button data-key="fifth" hidden><kbd>O</kbd><span id="fifth">空</span></button></div>
+      <div class="actionKeys">
       <button data-key="door"><kbd>E</kbd><span id="doorLabel">開關門</span></button>
       <button data-key="moveItem"><kbd>F</kbd>搬放</button>
       <button data-key="eat"><kbd>Q</kbd>補血</button>
-      <button data-key="next"><kbd>R</kbd>換樓</button>
+      <button data-key="next"><kbd>R</kbd>換樓</button></div>
     </div>
     <div id="pad">
       <div class="walk"><button data-key="left" aria-label="向左">◀</button><button data-key="right" aria-label="向右">▶</button><button data-key="down" aria-label="穿下平台">▼</button></div>
@@ -172,6 +184,7 @@
     "./assets/hunters.js": "./assets/hunters.js?v=041f8c9a5a81",
     "./assets/job-cast.js": "./assets/job-cast.js?v=6f5cccf3283c",
     "./assets/job-icons.js": "./assets/job-icons.js?v=a52884640d1d",
+    "./assets/navigation.js": "./assets/navigation.js?v=43c6a1983f99",
     "./assets/outbreak-cast.js": "./assets/outbreak-cast.js?v=32b81c75b1dd",
     "./assets/outbreak.js": "./assets/outbreak.js?v=2c8e404f0d45",
     "./assets/pact-cast.js": "./assets/pact-cast.js?v=7735ff00506f",
@@ -203,7 +216,7 @@
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=eff1017eecd3",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=3c919ea51cd2",
+    "./src/data.js": "./src/data.js?v=652a53822f16",
     "./src/destinations.js": "./src/destinations.js?v=7780e8fa0cb9",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -227,21 +240,22 @@
     "./src/fashion-power.js": "./src/fashion-power.js?v=317736ef6fa7",
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=9c3e1993b7c6",
     "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
-    "./src/field-coach.js": "./src/field-coach.js?v=ee7703d3a53f",
-    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=072d7ed933fa",
+    "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
+    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=8b2104aa73b1",
     "./src/field-guide.js": "./src/field-guide.js?v=a96fedba75bf",
-    "./src/field-progress.js": "./src/field-progress.js?v=8ed8069afddc",
+    "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
     "./src/game.js": "./src/game.js?v=00057a1aea91",
     "./src/guide.js": "./src/guide.js?v=ee24b3c968ba",
-    "./src/hud.js": "./src/hud.js?v=aea07a168398",
+    "./src/hud.js": "./src/hud.js?v=01f98f60bff4",
     "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=9edbce9d90cd",
     "./src/job-combat.js": "./src/job-combat.js?v=bc0930414d09",
     "./src/luck.js": "./src/luck.js?v=2832ea6ef4c7",
-    "./src/menus.js": "./src/menus.js?v=278a11c0cffc",
+    "./src/menus.js": "./src/menus.js?v=a7b6c11d8f4e",
     "./src/mission-guide.js": "./src/mission-guide.js?v=d99795832446",
     "./src/monster-packs.js": "./src/monster-packs.js?v=e610d947f038",
     "./src/motion.js": "./src/motion.js?v=f9ac54c3933e",
+    "./src/navigation.js": "./src/navigation.js?v=cfbf95c714e8",
     "./src/outbreak.js": "./src/outbreak.js?v=495c4f9bd31c",
     "./src/pack-defense.js": "./src/pack-defense.js?v=b36ddd386be2",
     "./src/patrol.js": "./src/patrol.js?v=4f3e15518d89",
@@ -258,7 +272,7 @@
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
-    "./src/story-data.js": "./src/story-data.js?v=40d4e9727e3a",
+    "./src/story-data.js": "./src/story-data.js?v=29251236f2f4",
     "./src/story-ui.js": "./src/story-ui.js?v=0e080afd22d2",
     "./src/story.js": "./src/story.js?v=7d6e6d8d4889",
     "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
@@ -272,12 +286,12 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=407a269f9259",
     "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=9ee73040853a",
+    "./src/view.js": "./src/view.js?v=f97615c741b8",
     "./src/vitals.js": "./src/vitals.js?v=be1c0b50f22b",
     "./src/workshop.js": "./src/workshop.js?v=99f6649a6d1b",
     "./src/world.js": "./src/world.js?v=75141b14f6f5"
   }
 }</script>
-  <script type="module" src="src/main.js?v=63aa55a0562d"></script>
+  <script type="module" src="src/main.js?v=3662b3d02c9d"></script>
 </body>
 </html>

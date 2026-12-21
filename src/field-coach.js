@@ -26,9 +26,9 @@ export function fieldCoach(s,touch=false) {
     return tip('bank','← 回艙 '+walkDistance(p.x,CABIN_RIGHT)+extra,'left');
   }
   if(inside(p) && s.home.research>0 && !fieldDone(s,'research'))
-    return tip('research',touch?'點右上電梯 → 管理':'按 T → 家園與導航 → 管理','home');
+    return tip('research',touch?'功能 → 電梯 → 管理':'按 T → 家園與導航 → 管理','home');
   if(!f.started && !fieldDone(s,'scan'))
-    return tip('scan',touch?(f.disaster?'點偵測卡看危害':'點右上地圖查看偵測'):'按 G 開啟地圖查看偵測','map');
+    return tip('scan',touch?(f.disaster?'點世界名稱查看偵測卡':'點世界名稱查看偵測'):'按 G 開啟地圖查看偵測','map');
   if(!f.disaster || fieldDone(s,'sample')) return null;
   const target=fieldInteraction(s),site=target?.site??fieldSites(f)[0];
   if(site?.index!==0) return null;

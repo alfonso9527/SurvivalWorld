@@ -1,3 +1,4 @@
+import { toggleTrack, trackedLesson } from './navigation.js';
 import { setupFarmPreview } from './farm-ui.js';
 import { farmTrial, setupFarmBar } from './farm-trial.js';
 import { avatar } from '../assets/actors.js';
@@ -199,7 +200,7 @@ el('skipField').onclick=()=>{
   if(page || story.open || !fieldCoach(state)) return;
   muteFieldTips(state,true);
   persist();
-  ui.note('已略過實地提示，可在「指引」回看或恢復');
+  ui.note('已略過實地提示，可在「生存嚮導」回看或恢復');
 };
 modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
@@ -207,10 +208,20 @@ modal.addEventListener('click',event=>{
   const cmd=button.dataset.act;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
+  if(page==='help' && cmd.startsWith('track-')) {
+    const host=el('content'),scroll=host.scrollTop;
+    const expanded=[...host.querySelectorAll('details')].map(d=>d.open);
+    toggleTrack(state,cmd.slice(6));
+    refreshPanel(page);
+    host.querySelectorAll('details').forEach((d,i)=>d.open=expanded[i]);
+    host.scrollTop=scroll;
+    host.querySelector('[data-act="'+cmd+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(cmd==='field-mute' || cmd==='field-resume') {
     muteFieldTips(state,cmd==='field-mute');
     persist();
-    refreshPanel(page,cmd==='field-mute'?'已略過實地提示，可在「指引」恢復':'已恢復未完成的實地提示');
+    refreshPanel(page,cmd==='field-mute'?'已略過實地提示，可在「生存嚮導」恢復':'已恢復未完成的實地提示');
     return;
   }
   if(cmd.startsWith('lesson-open-') && page==='help') {
@@ -387,6 +398,16 @@ el('hint').onclick=()=>{
   if(action==='inventory' || action==='arts') toggleMenu(action);
   else controls.tap(action);
 };
+el('pinned').onclick=()=>{
+  const topic=trackedLesson(state);
+  if(topic) toggleMenu(topic.id);
+};
+el('fieldInstruction').onclick=()=>{
+  const coach=fieldCoach(state);
+  if(!coach) return;
+  if(coach.control==='door' || coach.control==='moveItem') controls.tap(coach.control);
+  else toggleMenu(coach.id==='research'?'home':'map');
+};
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {
   if(save.retired) return;
@@ -442,7 +463,7 @@ function frame(now) {
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
   const guide=openingGuide(state);
-  const point=view.draw(state,time,page || story.open?0:dt,tick/STEP,guide?.target);
+  const point=view.draw(state,time,page || story.open?0:dt,tick/STEP,guide);
   story.render(now);
   trialBar?.sync?.();
   ui.update(state,point,guide);

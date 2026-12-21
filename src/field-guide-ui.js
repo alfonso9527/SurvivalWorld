@@ -1,3 +1,6 @@
+import { nextAction, tracking } from './navigation.js';
+import { inside } from './physics.js';
+import { missionGuide } from './mission-guide.js';
 import { fieldSteps, fieldDone } from './field-progress.js';
 import { fieldCoach } from './field-coach.js';
 import { fieldSites } from './disaster.js';
@@ -24,13 +27,34 @@ function panelStep(s,page) {
   if(page==='shelter') return {text:'點「研發」消耗 1 份研究資料，升級電梯偵測器。',action:'research'};
   return null;
 }
+// 功能閱讀、實地進度和分支任務分開顯示，釘選不等同完成。
+const guideChapters=[
+  ['戰鬥準備','M4 3l5 1 10 11-4 4L4 8zM12 20l8-8m-3 5 4 4',['arts','gear','attributes','character']],
+  ['探索與補給','M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15',['routes','map','inventory']],
+  ['電梯家園','M2 11l10-8 10 8M5 9v12h14V9M10 21v-7h4v7',['home','build','craft']],
+  ['天賦與外觀','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',['talents','fusion','trials','fashion']]
+];
 export function fieldGuidePage(s) {
-  const next=nextLesson(s),done=s.hero.lessons?.length??0;
-  return fieldReview(s)+'<div class="fieldIntro"><b>電梯輔助系統 · 生存指南 '+done+' / '+lessons.length+'</b><p>先了解各項功能再選擇適合你的玩法。這些課程不消耗任何資源，可隨時返回，不限制探索或撤離。</p>'+
-    (next?'<button class="do fieldNext" data-act="lesson-open-'+next.id+'">下一項：'+next.title+' →</button>':done<lessons.length?'<p>目前先返回安全區域，再繼續未完成的指引。</p>':'')+'</div>'+
-    lessons.map(item=>'<div class="entry fieldLesson"><div><b>'+(lessonDone(s.hero,item.id)?'✓ ':'')+item.title+'</b><span>'+item.hint+'</span></div>'+
-      '<button class="do" data-act="lesson-open-'+item.id+'"'+(lessonAvailable(s,item.id)?'':' disabled')+'>'+
-      (lessonAvailable(s,item.id)?'前往':'回電梯')+'</button></div>').join('');
+  const next=nextLesson(s),done=s.hero.lessons?.length??0,prefs=tracking(s.hero);
+  const action=nextAction(s),task=missionGuide(s);
+  const go=(page,title,lock=false)=>'<button class="do" data-act="tab-'+page+'"'+(lock?' disabled':'')+'>'+title+'</button>';
+  const intro='<div class="guideLead"><div><small>目前建議</small><b>'+action.title+'</b><p>'+action.text+'</p></div>'+
+    go(action.page,({map:'看地圖',shelter:'查看研發',farm:'前往收成',routes:'查看任務'})[action.page])+'</div>';
+  const branch='<div class="guideTask"><div><b>'+(task?.label??'本層任務已領獎')+'</b><p>'+(task?.hint??'可切換玩法分支')+'</p></div>'+
+    '<button class="do" data-act="track-branch" aria-pressed="'+prefs.branch+'">'+(prefs.branch?'取消追蹤':'追蹤')+'</button>'+go('routes','分支')+'</div>';
+  const cabin=s.floor.room<0 && inside(s.hero);
+  const links='<div class="quick courseList">'+go('farm',cabin?'種植與養殖':'回艙開啟農牧',!cabin)+go('shelter','家園與導航')+go('shop','電梯商店')+'</div>';
+  const chapter=([name,path,ids])=>'<details class="guideChapter"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+name+
+    '<small>'+ids.filter(id=>lessonDone(s.hero,id)).length+' / '+ids.length+'</small></summary>'+
+    ids.map(id=>{
+      const item=lessonFor(id),open=lessonAvailable(s,id),pinned=prefs.pin===id;
+      return '<div class="guideTask"><details><summary>'+(lessonDone(s.hero,id)?'✓ ':'')+item.title+'</summary><p>'+item.hint+'</p></details>'+
+        '<button class="do" aria-pressed="'+pinned+'" data-act="track-'+id+'">'+(pinned?'取消釘選':'釘選')+'</button>'+
+        '<button class="do" data-act="lesson-open-'+id+'"'+(open?'':' disabled')+'>'+(open?'前往':'回電梯')+'</button></div>';
+    }).join('')+'</details>';
+  return intro+branch+fieldReview(s)+links+'<div class="guideStudy"><b>已讀生存指南 '+done+' / '+lessons.length+'</b>'+
+    (next?'<button class="do" data-act="lesson-open-'+next.id+'">下一項：'+next.title+' →</button>':'')+
+    '</div>'+guideChapters.map(chapter).join('')+'<p class="guideFoot">釘選一項功能到追蹤區，僅本次遊玩有效。已讀紀錄與實地操作分開計算。</p>';
 }
 export function showLessonTip(s,page,fromGuide=false) {
   const panel=document.getElementById('featureTip'),item=lessonFor(page);

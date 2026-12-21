@@ -1,3 +1,5 @@
+import { guideDrone } from '../assets/navigation.js';
+import { guidePoint } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
 import { makeFarmScene } from './farm-scene.js';
 import { drawFarm } from '../assets/farm.js';
@@ -23,7 +25,7 @@ import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
 import { pulseRange } from './workshop.js';
 import { BASE, GATE, LENGTH, GOODS } from './data.js';
-import { furniture, bound } from './physics.js';
+import { furniture } from './physics.js';
 import { makeMotion } from './motion.js';
 import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
@@ -66,7 +68,7 @@ export function makeView(canvas) {
   }
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
-  function draw(s,t,dt,alpha=1,target=null) {
+  function draw(s,t,dt,alpha=1,guide=null) {
     const f=s.floor, w=canvas.width;
     if(streetWorld!==f.world) {
       streetWorld=f.world;
@@ -116,18 +118,10 @@ export function makeView(canvas) {
       else rect(c,o.x-GOODS[o.type].w/2,y,GOODS[o.type].w,2,'#b6935d');
       prop(c,o.type,o.x,y);
     }
-    if(target) {
-      // 窄螢幕上目標可能在鏡頭外，先在邊緣指路，進入視野再指向家具。
-      const marker=bound(target.x,cam+18,cam+w-18);
-      const top=bottom(target)-GOODS[target.type].h-18+Math.round(2*Math.sin(t*4));
-      c.save();c.translate(marker,top);
-      if(marker!==target.x) c.rotate(Math.sign(marker-target.x)*Math.PI/2);
-      glow(c,0,5,18,'#ffbf4799');
-      for(let i=0;i<7;i++) {
-        rect(c,-8+i,i,17-2*i,3,'#392818');
-        rect(c,-6+i,i,13-2*i,1,'#ffdf81');
-      }
-      c.restore();
+    if(guide && a===f) {
+      const tx=guidePoint(s,guide),target=guide.target;
+      const top=target?bottom(target)-GOODS[target.type].h-30:BASE-(guide.step===4?100:112);
+      if(tx!=null) guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
     }
     for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];

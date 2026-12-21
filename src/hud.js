@@ -1,3 +1,5 @@
+import { radarModel, openingTitles, experienceMeter, branchProgress, trackedLesson, tracking } from './navigation.js';
+import { drawRadar } from '../assets/navigation.js';
 import { coinBalance } from './coins.js';
 import { hazardLabel, fieldGuideText } from './disaster-ui.js';
 import { crownCue } from './crown.js';
@@ -7,10 +9,10 @@ import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
 import { fieldCoach, fieldUrgent } from './field-coach.js';
 import { fieldSteps } from './field-progress.js';
-import { lessons, nextLesson } from './field-guide.js';
+import { nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
-import { departureReason, stayLabel } from './elevator.js';
+import { departureReason, stayLabel, stayReady } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
 import { bindingKeys, bindingInputs, primarySlot, firstTalentArt } from './skill-bar.js';
 import { firstTrip, inProfession } from './progression.js';
@@ -18,7 +20,7 @@ import { JOBS, BRANCHES, ART, equippedArt, remaining, missionReady } from './car
 import { area, section } from './regions.js';
 import { portal, siteName, frontier, passageClosed, exitWarning, recallReason } from './expedition.js';
 import { capacity, stored, RESOURCES } from './workshop.js';
-import { GENES, heldLabel } from './talent-data.js';
+import { GENES } from './talent-data.js';
 import { hazardPlan } from './talent-events.js';
 import { worldById } from './destinations.js';
 import { BASE, GOODS, GATE } from './data.js';
@@ -88,16 +90,33 @@ function goal(s,touch) {
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
-  if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點右上「電梯」擴建';
+  if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
   if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(s,touch);
   if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);
   if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
-  const k=p.career.branch;
-  if(k!==null && !f.mission.claimed) return BRANCHES[k].name+' · '+BRANCHES[k].goal+'　'+f.mission.counts[k]+' / '+BRANCHES[k].quota;
+  if(p.career.branch!==null && !f.mission.claimed && tracking(p).branch) return BRANCHES[p.career.branch].hint;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
 export function hud(avatar) {
+  const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
+  const small=window.matchMedia('(max-height:540px),(max-width:600px)');
+  let mapMode=null,folded=false,lastRadar=-Infinity,lastRank=null;
+  const map=el('mini').getContext('2d');
+  el('mapMode').onclick=()=>{
+    const order=['small','large','off'];
+    mapMode=order[(order.indexOf(radar.dataset.mode)+1)%order.length];
+  };
+  el('fold').onclick=()=>{folded=!folded;};
+  function setDock(open) {
+    dock.classList.toggle('expanded',open);
+    menu.setAttribute('aria-expanded',String(open));
+  }
+  menu.onclick=()=>setDock(!dock.classList.contains('expanded'));
+  document.addEventListener('pointerdown',e=>{
+    if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target)) setDock(false);
+  });
+  dock.addEventListener('click',()=>setDock(false));
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>bindingInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
@@ -133,60 +152,100 @@ export function hud(avatar) {
       const empty=visible && !equippedArt(p,bindingInputs.indexOf(key.dataset.key));
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
-    put('player',skilled?'Lv.'+p.rank+' · '+job.name:'倖存者 '+p.id);
-    put('tier','Lv.'+(s.elevator.tier+1));
-    el('track').style.left=Math.max(0,100*(p.x-GATE)/(f.end-GATE))+'%';
-    el('limit').style.width=Math.max(0,100*(frontier(f)-GATE)/(f.end-GATE))+'%';
-    put('trait',p.traits.length?heldLabel(p,p.traits[0]):'待抽取');
-    const unread=p.talent.seq>p.talent.read;
-    put('giftButton',unread?'天賦 •':'天賦');
-    el('giftButton').classList.toggle('unread',unread);
+    put('player','倖存者 '+p.id);
+    put('rank','Lv.'+p.rank+(job?' · '+job.name:''));
+    const xp=experienceMeter(p),strip=el('experience');
+    if(lastRank!==p.rank || strip.getAttribute('aria-valuenow')!==String(xp.value)) {
+      if(lastRank!=null && p.rank>lastRank && !window.matchMedia('(prefers-reduced-motion:reduce)').matches)
+        strip.animate([{boxShadow:'inset 0 0 1.4em #ffdc78'},{boxShadow:'inset 0 0 0 transparent'}],{duration:700});
+      lastRank=p.rank;
+      strip.setAttribute('aria-valuenow',xp.value);strip.setAttribute('aria-valuemax',xp.max);
+      el('xpFill').style.width=xp.percent+'%';
+      put('xpLabel','EXP　'+xp.value+' / '+xp.max+'　'+xp.percent+'%');
+    }
+    el('giftButton').classList.toggle('unread',p.talent.seq>p.talent.read);
+    menu.classList.toggle('unread',p.talent.seq>p.talent.read);
+    const mode=guide && small.matches?'off':mapMode??(small.matches?'off':'small');
+    const mapChanged=radar.dataset.mode!==mode;
+    if(mapChanged) {
+      radar.dataset.mode=mode;
+      const title=({small:'放大小地圖',large:'隱藏小地圖',off:'顯示小地圖'})[mode];
+      el('mapMode').setAttribute('aria-label',title);el('mapMode').title=title;
+      lastRadar=-Infinity;
+    }
+    const now=performance.now();
+    if(mode!=='off' && now-lastRadar>=80) {
+      drawRadar(map,radarModel(s,guide,mode==='large'));lastRadar=now;
+    }
     updateVitals(p,el,put);
     put('food',p.food);put('gear',p.gear);put('elevatorCoins',coinBalance(s.home));
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;
-    const coach=showTools?fieldCoach(s,pad.matches):null;
-    const lesson=showTools && !coach && !fieldUrgent(s)?nextLesson(s):null,book=el('guideBook');
-    put('guideLabel','指引 '+(p.lessons?.length??0)+'/'+lessons.length);
-    book.classList.toggle('learnTarget',!!lesson);
-    const guideTitle=lesson?'下一項：'+lesson.title:'查看生存指南';
-    if(book.title!==guideTitle) {book.title=guideTitle;book.setAttribute('aria-label',guideTitle);}
-
+    const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||
+      f.room<0 && f.enemies.some(m=>m.kind==='king' && near(m,p,320));
+    const coach=showTools && !urgent && task?.phase!=='claim'?fieldCoach(s,pad.matches):null;
+    const lesson=showTools && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
+    if(book.hidden===showTools) book.hidden=!showTools;
+    book.classList.toggle('learnTarget',!!lesson || !!coach);
     if(el('tools').hidden===showTools) el('tools').hidden=!showTools;
-    // 本層領獎後仍能查看及切換分支。
-    if(el('branchButton').hidden!==!!task) el('branchButton').hidden=!!task;
-    if(button.hidden===!!task) button.hidden=!task;
+    const prefs=tracking(p),pin=showTools?trackedLesson(s):null;
+    const claim=task?.phase==='claim';
+    const showBranch=showTools && (prefs.branch || claim) && (!urgent || claim);
+    el('branchTrack').hidden=!showBranch;
+    el('branchButton').hidden=!!task;
+    button.hidden=!task;
     if(task) {
-      put('missionLabel',task.label);
+      put('missionLabel',task.phase==='active'?branchProgress(s):task.label);
       if(button.dataset.phase!==task.phase) button.dataset.phase=task.phase;
     }
+    el('pinned').hidden=!pin || urgent;
+    if(pin) put('pinned','◆　'+pin.title+'　›');
     const profile=worldById(f.world.id);
     put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
     put('region',f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
-    const world=f.limit===null?'永不崩塌':!f.started?'崩塌未起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    const world=f.limit===null?'永不崩塌':!f.started?'開門後起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
     const touch=pad.matches;
-    const status=guide?.step && !guide.preview?'完成教學免等':stayLabel(f);
+    const status=stayLabel(f);
+    el('stayClock').hidden=!ready && !s.travel && (!f.started || !!guide && !guide.preview || stayReady(f));
     put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):status);
-    put('worldClock',world+' · '+(hazardLabel(f) || (f.float?'靈潮':profile.rule)));
+    const hazard=f.started && hazardLabel(f);
+    put('worldClock',world+(hazard?' · '+hazard:f.float?' · 靈潮':''));
     el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
-    const objective=el('objective');
-    const badge=guide?(guide.step?'首趟 '+guide.step+'/6':'撤回'):'';
-    objective.classList.toggle('waiting',!!guide?.preview);
-    if(objective.dataset.step!==badge) objective.dataset.step=badge;
-    const tip=touch && guide?.step===6?manualDepartureTip(s,true):guide?.text;
-    if(objective.hidden!==!!coach) objective.hidden=!!coach;
-    if(el('fieldCoach').hidden===!!coach) el('fieldCoach').hidden=!coach;
+    const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';
+    const tip=touch && guide?.step===6?manualDepartureTip(s,true):
+      direction && !touch?'按住 '+direction+'　'+guide.text:guide?.text;
+    const index=coach?fieldSteps.findIndex(item=>item.id===coach.id):-1;
+    const name=guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
+      coach?'實地 · '+fieldSteps[index].name:claim?'完成任務':'探索目標';
+    const count=guide?.step?guide.step+' / 6':coach?(index+1)+' / '+fieldSteps.length:'';
+    if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
+    const compact=folded && !guide && !urgent && !claim;
+    tracker.hidden=s.dead || !!s.travel;
+    tracker.classList.toggle('urgent',urgent);
+    tracker.classList.toggle('opening',!!guide);
+    el('fold').disabled=!!guide || urgent || !!claim;
+    if(el('tasks').hidden!==compact) {
+      el('tasks').hidden=compact;el('fold').setAttribute('aria-expanded',String(!compact));
+    }
+    put('taskName',name);put('taskCount',count);
+    const text=tip??(coach?'':goal(s,touch));
+    el('cue').hidden=!text;
+    put('cue',text);
+    el('fieldCoach').hidden=!coach;
     if(coach) {
-      const index=fieldSteps.findIndex(item=>item.id===coach.id);
-      put('fieldStep',(index+1)+'/'+fieldSteps.length+' · '+fieldSteps[index].name);
       put('fieldInstruction',coach.text);
-    } else put('objective',tip??goal(s,touch));
-    if(focusControl!==coach?.control) {
+      el('fieldInstruction').title=({home:'開啟電梯管理',door:'執行互動',moveItem:'放下家具'})[coach.control]??'開啟地圖';
+    }
+    dock.classList.toggle('required',guide?.control==='inventory');
+    menu.classList.toggle('fieldFocus',coach?.control==='home');
+    menu.hidden=!!guide;
+    el('mapMode').hidden=!!guide;
+    if(focusControl!==coach?.control || focusControl==='map' && mapChanged) {
       focusControl=coach?.control;
-      for(const b of controls) b.classList.toggle('fieldFocus',!!focusControl && b.id!=='route' &&
+      for(const b of controls) b.classList.toggle('fieldFocus',!!focusControl && (focusControl!=='map' || b.id===(mode==='off'?'worldTitle':'route')) &&
         (b.dataset.key || b.dataset.menu)===focusControl);
     }
     if(highlighted!==guide?.control) {

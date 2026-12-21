@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { start, step } from '../src/game.js';
+import { BASE, GATE, STEP } from '../src/data.js';
+import { fieldTrial } from '../src/disaster-trial.js';
+import { fieldSites } from '../src/disaster.js';
+import { openingGuide } from '../src/guide.js';
+import { finishFieldStep } from '../src/field-progress.js';
+import { fieldGuidePage } from '../src/field-guide-ui.js';
+import { needed } from '../src/workshop.js';
+import { experienceMeter, nextAction, tracking, toggleTrack, trackedLesson, radarModel, guidePoint } from '../src/navigation.js';
+
+test('經驗條與升級門檻共用資料，顯示百分比不進位成提早升級',()=>{
+  const p=start(()=>.5).hero;
+  assert.deepEqual(experienceMeter(p),{value:0,max:needed(p),percent:0});
+  p.rank=1495;p.xp=needed(p)-1;
+  assert.equal(experienceMeter(p).percent,99.9);
+  assert.equal(p.xp,1497);
+});
+test('首趟的小地圖和指路機依開門與搬運切換，不提前生成練習怪',()=>{
+  const s=start(()=>.5);
+  assert.equal(guidePoint(s,openingGuide(s)),GATE);
+  step(s,{door:true},STEP,()=>{},()=>.5);
+  for(let i=0;i<36;i++)step(s,{axis:1},STEP,()=>{},()=>.5);
+  assert.equal(guidePoint(s,openingGuide(s)),s.floor.objects[0].x);
+  assert.ok(!radarModel(s,openingGuide(s)).marks.some(o=>o.type==='enemy'));
+  s.hero.carry=s.floor.objects.shift();
+  assert.equal(guidePoint(s,openingGuide(s)),GATE);
+});
+test('小地圖跟隨補給站、返艙、崩塌邊界，在支線只看當地出口及生物',()=>{
+  const s=fieldTrial('outbreak'),f=s.floor;
+  assert.equal(guidePoint(s),fieldSites(f)[0].x);
+  const m=radarModel(s);
+  assert.ok(m.marks.some(o=>o.type==='lift') && m.marks.some(o=>o.type==='player'));
+  s.hero.salvage=1;
+  assert.equal(guidePoint(s),GATE);
+  f.room=0;s.hero.x=f.rooms[0].center;
+  assert.equal(guidePoint(s),s.hero.x);
+  assert.ok(!radarModel(s).marks.some(o=>o.type==='lift'));
+  f.started=true;f.elapsed=f.limit-.5;
+  assert.equal(guidePoint(s),undefined);
+  assert.match(nextAction(s).title,/安全/);
+  f.room=-1;s.hero.x=GATE+100;
+  assert.ok(radarModel(s).limit<m.limit);
+});
+test('隱藏入口在小地圖和探勘目標中都保密，打通才可見',()=>{
+  const s=fieldTrial('outbreak'),f=s.floor;
+  delete f.disaster;
+  s.hero.career.branch=1;
+  f.sites=[{type:'enter',to:0,x:600}];f.blocks=[{secret:true,hp:2,x:600}];
+  assert.equal(guidePoint(s),undefined);
+  assert.ok(!radarModel(s).marks.some(o=>o.type==='gate'));
+  f.blocks[0].hp=0;
+  assert.equal(guidePoint(s),600);
+  assert.ok(radarModel(s).marks.some(o=>o.type==='gate'));
+  toggleTrack(s,'branch');
+  assert.equal(guidePoint(s),undefined);
+});
+test('釘選、取消追蹤及查看嚮導不改動存檔，危急時優先提示安全',()=>{
+  const s=fieldTrial('outbreak'),initial=structuredClone(s);
+  assert.equal(nextAction(s).page,'map');
+  toggleTrack(s,'arts');toggleTrack(s,'branch');
+  assert.equal(trackedLesson(s).id,'arts');
+  assert.equal(tracking(s.hero).branch,false);
+  assert.match(fieldGuidePage(s),/取消釘選/);
+  toggleTrack(s,'build');
+  assert.deepEqual(s,initial);
+  assert.equal(trackedLesson(initial),null);
+  finishFieldStep(s,'scan');
+  assert.equal(nextAction(s).title,'前往補給站');
+  s.hero.x=700;s.hero.y=BASE;
+  assert.equal(trackedLesson(s),null);
+  s.floor.disaster.dose=90;
+  assert.match(nextAction(s).title,/安全/);
+});
