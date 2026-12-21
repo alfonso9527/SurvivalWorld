@@ -1,3 +1,5 @@
+import { livingTrial, setupLivingBar } from './living-trial.js';
+import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
 import { kitchenTrial, setupKitchenBar } from './kitchen-trial.js';
 import { drawHearth } from '../assets/hearth.js';
@@ -52,14 +54,15 @@ const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
+const livingDemo=training==='living';
 const kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
-const trial=kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const trial=livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -142,7 +145,7 @@ function display(name,message='',review=null) {
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
     if(page==='map' && !state.floor.tutorial && !state.floor.arena) finishFieldStep(state,'scan');
-    persist();refreshPanel(page,message,review?.plan);
+    persist();refreshPanel(page,message,review?.plan??(livingDemo && page==='farm'?2:null));
     if(!modal.open) modal.showModal();
     if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
@@ -158,6 +161,7 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
+  if(name==='inspect' && !contextTarget(state)) return;
   if(save.retired || story.open || el('accountDialog').open) return;
   const guide=openingGuide(state);
   if(!guideMenu(guide,name)) {
@@ -349,6 +353,16 @@ modal.addEventListener('click',event=>{
     if(from==='fusion' && parents.at(-1)?.page==='talents') parents.pop();
     return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
   }
+  if(cmd.startsWith('site-')) {
+    if(page!=='inspect' || event.detail>1) return;
+    if(cmd==='site-confirm') return refreshPanel(page,'拆解後無法還原。',true);
+    const message=contextAction(state,cmd.slice(5),save.write);
+    if(!message) return refreshPanel(page,'無法執行，已保留物資與進度。');
+    sound.play('bank');
+    if(cmd==='site-rain') return refreshPanel(page,message);
+    display('');ui.note(message);
+    return;
+  }
   if(cmd.startsWith('meal-')) {
     if(event.detail>1 || !['provisions','kitchen'].includes(page)) return;
     const message=provisionAction(state,cmd.slice(5),save.write);
@@ -408,7 +422,7 @@ modal.oncancel=e=>{
 };
 el('hint').onclick=()=>{
   const action=el('hint').dataset.action;
-  if(action==='inventory' || action==='arts') toggleMenu(action);
+  if(action==='inventory' || action==='arts' || action==='inspect') toggleMenu(action);
   else controls.tap(action);
 };
 el('pinned').onclick=()=>{
@@ -451,7 +465,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=livingDemo?setupLivingBar(toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -488,7 +502,8 @@ function frame(now) {
 }
 view.sync(state);
 persist();
-if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
+if(livingDemo) ui.note('點頭頂提示或按 X 取水 · 左側有床鋪與冰箱，開門往右可搜索');
+else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
 requestAnimationFrame(frame);

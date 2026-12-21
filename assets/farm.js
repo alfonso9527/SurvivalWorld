@@ -6,6 +6,8 @@ const farmColors={g:'#4db66e',l:'#aff685',o:'#ff943c',y:'#ffda70',r:'#ef5242',w:
 const farmPixels={
   plot:['.......ll.','...g..lg..','.llgg.g...','...ggg....','....g.....','.yyyyyyyy.','ysssssssyo','ossoossos.','soosssoos.','.sssssss..'],
   pen:['.y......y.','.o......o.','yyyyyyyyyy','oosoooooso','.s..bb..s.','.s.bwwb.s.','yyyyyyyyyy','oosoooooso','.s..bb..s.','.s......s.'],
+  wheat:['....yy..y.','...yy.yy..','....yyyy..','..yyoy..y.','...yoyyy..','.y..oy....','..yyoggg..','...go.....','..gg......','.g........'],
+  cow:['.y.....y..','..ywwwy...','ddwwwddww.','.wddwwww..','.wdwwwwd..','.wwwwwww..','..ooooo...','..ododo...','...yyy....','..........'],
   carrot:['......lg.l','......gglg','.....g.ggg','....yoo.gg','...yooos..','..yoosoo..','..oooss...','.ooso.....','.os.......','s.........'],
   mint:['...ll.....','...lgg....','.l..gg..ll','llg.g..llg','.lggg.ggg.','...gggg...','....glgggl','.lggg..gg.','ggg.g.....','....g.....'],
   hen:['.....rr...','....wrrw..','....wwdw..','w..wwwwwyy','wwwwwwwr..','ywwyyww...','.wwwwwy...','..yyy.....','..o..o....','..oo.oo...'],
@@ -21,6 +23,9 @@ export function farmIcon(id) {
 }
 export function drawFarm(c,h,t) {
   if(!h.farm) return;
+  const compact=Object.values(h.farm).filter(a=>a.some(Boolean)).length>4;
+  c.save();
+  if(compact) {c.translate(12,51);c.scale(.7,.7);}
   let x=37;
   for(const id of Object.keys(farmKinds)) {
     const batch=h.farm[id];
@@ -34,4 +39,5 @@ export function drawFarm(c,h,t) {
     rect(c,x+7,174,8,2,batch[0]?'#9bff9d':'#504342');
     x+=32;
   }
+  c.restore();
 }

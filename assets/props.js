@@ -1,3 +1,5 @@
+import { housewares } from '../src/living-data.js';
+import { drawHouseware } from './living.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
 import { stripe } from './city.js';
 import { BASE, GATE, GOODS } from '../src/data.js';
@@ -68,7 +70,8 @@ export function wall(c,b) {
   }
   rect(c,x-1,y-6,34,5,'#140e19');rect(c,x,y-5,32*b.hp/b.max,3,'#f97b51');
 }
-export function prop(c,type,cx,y) {
+export function prop(c,type,cx,y,lit=false,t=0) {
+  if(Object.hasOwn(housewares,type)) return drawHouseware(c,type,cx,y,lit,t);
   const {w,h}=GOODS[type];
   const x=cx-w/2;
   y-=h;

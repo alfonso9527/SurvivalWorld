@@ -58,6 +58,7 @@ export function placement(s) {
   const max=hi-10-w/2;
   const x=bound(Math.round(p.x),min,max);
   const item={type:p.carry.type,id:p.carry.id,x};
+  if(p.carry.searched) item.searched=true;
   // 放到門外再搬回的家園物件仍是家產。
   if(!fieldCargo(p.carry)) item.fromHome=true;
   if(furniture(s).some(o=>near(item,o,(GOODS[o.type].w+w)/2+2))) return null;
@@ -183,6 +184,8 @@ function die(s, emit, cause) {
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
   delete p.salvage;
+  delete p.finds;
+  delete p.escort;
   p.hp=p.kits=0;p.keep={};
   withdrawPack(p);
   s.dead=cause;

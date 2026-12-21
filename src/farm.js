@@ -1,3 +1,4 @@
+import { stockOf, storeIngredient } from './pantry.js';
 import { widths } from './building.js';
 import { validFarmBay } from './farm-bays.js';
 import { farmKinds, farmSites } from './farm-data.js';
@@ -51,8 +52,9 @@ export function farmOrder(s,id) {
   const amount=spec.feed?Math.min(free,Math.floor(h.food/spec.feed)):free;
   const ready=h.farm?.[id]?.[0]??0;
   const room=spec.item==='herb'?capacity(h)-stored(h):Number.MAX_SAFE_INTEGER-h.food;
-  const harvest=Math.min(ready,Math.floor(room/spec.yield));
-  return {amount,ready,harvest,free,locked};
+  const harvest=spec.item?Math.min(ready,Math.floor(room/spec.yield)):0;
+  const fresh=spec.fresh?Math.min(ready,...Object.entries(spec.fresh).map(([k,n])=>Math.floor((Number.MAX_SAFE_INTEGER-stockOf(h,k))/n))):0;
+  return {amount,ready,harvest,free,locked,fresh};
 }
 export function farmCommand(s,cmd) {
   const build=/^farm-build-([a-z]+)-(\d+:\d+)$/.exec(cmd);
@@ -64,11 +66,17 @@ export function farmCommand(s,cmd) {
     site[group]=true;
     return '已建造'+farmSites[group].name+' · '+farmSites[group].activity+'空間 +1 格';
   }
-  const match=/^farm-(start|collect)-([a-z]+)(-all)?$/.exec(cmd);
+  const match=/^farm-(start|collect|fresh)-([a-z]+)(-all)?$/.exec(cmd);
   if(!match || !Object.hasOwn(farmKinds,match[2])) return '';
   const [,op,id,all]=match,h=s.home,spec=farmKinds[id];
-  const {locked,amount,harvest}=farmOrder(s,id);
+  const {locked,amount,harvest,fresh}=farmOrder(s,id);
   if(locked) return '';
+  if(op==='fresh' || op==='collect' && !spec.item) {
+    if(!fresh || all) return '';
+    for(const [k,count] of Object.entries(spec.fresh)) storeIngredient(h,k,count*fresh);
+    h.farm[id][0]-=fresh;
+    return spec.name+'收成 · 鮮食已送入壁爐食材庫';
+  }
   if(op==='collect') {
     if(!harvest || all) return '';
     const n=harvest*spec.yield;

@@ -120,7 +120,7 @@ test('第八版只補空欄，保留套裝技能、裝備、冷卻和餘券，�
   const {key,raw,db,files}=readSnapshot(old,8),next=db.read();
   assert.deepEqual(next,s);assert.equal(equippedArt(next.hero,2),'foxfire');
   assert.ok(db.write(next));assert.equal(files.get(key+':backup-v8'),raw);
-  assert.equal(JSON.parse(files.get(key)).version,15);
+  assert.equal(JSON.parse(files.get(key)).version,16);
   assert.deepEqual(db.read(),s);
 });
 test('重新創角及陣亡清除個人裝備，已入櫃的八部位仍可用',()=>{

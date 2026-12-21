@@ -57,6 +57,18 @@ function farmLeaf(c,x,y,dx,height,mint) {
 function farmCrops(c,id,left,t,age) {
   farmBed(c,false);
   if(!id) return;
+  if(id==='wheat') {
+    for(let i=0;i<7;i++) {
+      const x=12+8*i,y=39-i%2*4;
+      const height=Math.round((3-left)*8*Math.min(1,.55+age*.5)),dx=Math.round(2*Math.sin(2*t+i));
+      line(c,x,y,x+dx,y-height,left?'#8cd059':'#e6aa39',2);
+      for(const d of [-1,1]) {
+        line(c,x,y-3,x+5*d,y-8,'#86b346',2);
+        if(left<2) for(let j=0;j<3;j++) rect(c,x+dx+2*d,y-height+3*j,3,3,left?'#b3ca53':'#ffda68');
+      }
+    }
+    return;
+  }
   const mint=id==='mint',phase=farmKinds[id].trips-left;
   for(let i=0;i<3;i++) {
     const x=16+21*i,y=40-(i%2)*3;
@@ -201,10 +213,33 @@ function farmPond(c,left,t,age) {
   }
 }
 
+function farmCow(c,left,t,age) {
+  farmFence(c);
+  const size=1-.12*left-.08*Math.max(0,1-age);
+  c.save();c.translate(36+Math.round(4*Math.sin(t)),41);c.scale(size,size);
+  const r=(...args)=>rect(c,...args);
+  for(const i of [-15,-8,6,13]) {
+    const foot=i+Math.round(1.5*Math.sin(t*3+i));
+    r(foot,-9,5,9,'#f2dfbd');r(foot,-3,5,3,farmInk);
+  }
+  r(-19,-26,37,20,farmInk);r(-17,-25,34,17,'#fff6db');
+  r(-17,-24,9,10,'#403647');r(-12,-17,9,5,'#403647');
+  r(2,-25,8,11,'#403647');r(-5,-10,12,5,'#ffad98');
+  line(c,-19,-23,-21+3*Math.sin(t*4),-12,farmInk,2);
+  c.translate(11,Math.round(Math.sin(t*3.5)));
+  r(-2,-35,4,6,'#ffda75');r(14,-35,4,6,'#ffda75');
+  r(-6,-29,28,6,'#573849');r(-3,-31,22,19,farmInk);r(-1,-30,18,16,'#f8eccc');
+  r(0,-29,7,10,'#534052');r(0,-19,16,8,'#f5998a');
+  for(const i of [3,12]) {
+    r(i,-25,2,t%4<.15?1:4,'#10192c');r(i,-16,2,2,'#74383a');
+  }
+  c.restore();
+}
 export function drawFarmTile(c,group,tile,t,age) {
   const {id,left}=tile;
   if(group==='plot') farmCrops(c,id,left,t,age);
   else if(id==='fish') farmPond(c,left,t,age);
+  else if(id==='cow') farmCow(c,left,t,age);
   else if(id==='hen') farmHen(c,left,t,age);
   else farmFence(c);
   if(id && !left) {

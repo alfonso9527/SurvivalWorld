@@ -1,3 +1,4 @@
+import { housewares } from './living-data.js';
 import { populatePacks } from './monster-packs.js';
 import { generateCity } from './outbreak.js';
 import { seedDisaster } from './disaster-data.js';
@@ -8,13 +9,14 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.23.0';
+export const VERSION = '0.26.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
 export const ARMOR = { cost:3, max:3, reduction:5 };
 export const STEP = 1 / 60;
 export const GOODS = {
+  ...housewares,
   bench: { name:'工作台', w:46, h:36 },
   generator: { name:'發電機', w:44, h:44 },
   beacon: { name:'回程信標', w:32, h:58 },

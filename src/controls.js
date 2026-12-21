@@ -20,9 +20,9 @@ export function input(menu,active,sound) {
   }
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.altKey || e.metaKey) return;
-    if(e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN' || e.code==='KeyP') {
+    if(e.code==='KeyX' || e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN' || e.code==='KeyP') {
       e.preventDefault();
-      if(!e.repeat) menu(({KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[e.code] || 'pause');
+      if(!e.repeat) menu(({KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[e.code] || 'pause');
       return;
     }
     if(e.code==='KeyM' && !e.repeat) sound.toggle();

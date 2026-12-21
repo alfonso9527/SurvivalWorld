@@ -1,0 +1,27 @@
+import { contextTarget } from './living.js';
+import { restGain, rainYield } from './living-data.js';
+import { ingredients, pantryText } from './pantry.js';
+import { GATE } from './data.js';
+
+export function findsText(p) {
+  return Object.entries(p.finds??{}).map(([k,n])=>ingredients[k]+' × '+n).join('、');
+}
+export function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) {
+  const target=contextTarget(s);
+  if(!target) return intro('請站穩並靠近設施或帶放大鏡的物件。');
+  const {o,cabin,name,done,fixed}=target,f=s.floor;
+  const title=sectionTitle(name);
+  if(!cabin) return title+intro(done?'已搜過這件家具。':'電梯幣直接入帳，其他物資返艙入庫。每件只能搜索一次。')+
+    (!done?action('site-search','搜索'+name):'')+
+    (!fixed?entry('家具回收','按 F 可整件搬走。拆解會失去家具和未搜出的內容。',action(confirm?'site-break':'site-confirm',confirm?'確定拆解':'拆解','', 'warn')):'')+
+    (s.hero.escort?intro('倖存者跟著你，請先回電梯。'):'');
+  if(o.type==='bed') {
+    const lock=f.rested?'本層已休息':f.open || f.aperture?'請先關門':f.enemies.some(m=>m.x<GATE)?'先清除艙內威脅':s.hero.hp>=s.hero.max?'生命已滿':'';
+    return title+intro('關門後可休息一次，恢復 '+restGain+' 點生命。換樓後可再休息。')+action('site-rest',lock||'躺下休息',!!lock);
+  }
+  if(o.type==='barrel') return title+intro('全艙每層可接取 '+rainYield+' 份生水，送入壁爐煮沸後才能飲用。')+
+    '<div class="quick">'+action('site-rain',f.collected?'本層已取水':'接取生水',!!f.collected)+action('tab-kitchen','前往煮沸')+'</div>';
+  if(o.type==='bench') return title+action('tab-craft','開啟製作工坊');
+  return title+intro(o.type==='fridge'?'冰箱已運轉，生鮮保鮮期加倍。括號表示最早到期的趟數。':'使用倉庫中的木材添柴，將鮮食煮成可攜口糧。')+
+    intro(pantryText(s))+'<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-provisions','飲食補給')+'</div>';
+}

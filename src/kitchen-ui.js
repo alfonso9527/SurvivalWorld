@@ -1,3 +1,4 @@
+import { ingredients, pantryText, chilled } from './pantry.js';
 import { provisions, hearthCost, needRules, woodHeat } from './provision-data.js';
 import { inCabin } from './survival.js';
 import { provisionReason } from './kitchen.js';
@@ -5,7 +6,7 @@ import { MATERIALS } from './workshop.js';
 import { healing } from './game.js';
 
 const dishEffect=item=>[item.full && '飽足 +'+item.full,item.drink && '水分 +'+item.drink].filter(Boolean).join('　');
-const dishCost=cost=>Object.entries(cost).map(([id,n])=>MATERIALS[id]+' × '+n).join('　');
+const dishCost=cost=>Object.entries(cost).map(([id,n])=>(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
 function kitchenButton(s,action,cmd,label) {
   const reason=provisionReason(s,cmd);
   return action('meal-'+cmd,reason||label,!!reason);
@@ -15,8 +16,8 @@ export function provisionPanel(s,{action,entry,intro}) {
   const {hero:p,home:h}=s,n=p.needs;
   const gauge=(id,label)=>'<div class="needGauge '+id+(n[id]<=needRules.low?' low':'')+'"><b>'+label+'</b><strong>'+n[id]+' / '+needRules.max+
     '</strong><i style="--amount:'+n[id]*100/needRules.max+'%"></i></div>';
-  const table=Object.entries(provisions).map(([id,item])=>{
-    const use=kitchenButton(s,action,'use-'+id,id==='water'?'喝水':id==='stew'?'喝湯':'食用');
+  const table=Object.entries(provisions).filter(([id])=>['food','water','roast','stew'].includes(id)||p[id]||h[id]).map(([id,item])=>{
+    const use=kitchenButton(s,action,'use-'+id,id==='water'?'喝水':item.drink?'享用':'食用');
     const take=inCabin(s)?kitchenButton(s,action,'take-'+id,'帶走 1'):'';
     return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item)+(id==='food'?'　生命 +'+healing(s):''),
       '<div class="quick">'+use+take+'</div>');
@@ -32,11 +33,15 @@ export function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
   const button=(cmd,label)=>kitchenButton(s,action,cmd,label);
   const status=locked?'尚未解鎖':h.hearth?'爐火正旺 · 可煮 '+h.hearth+' 次':'爐火已熄滅';
   const heat=locked?dishCost(hearthCost)+'　永久解鎖':'木材 × 1　可烹調 '+woodHeat+' 次';
-  const recipe=Object.entries(provisions).filter(([,item])=>item.cost).map(([id,item])=>
-    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,'烹調'))).join('');
+  const recipe=Object.entries(provisions).filter(([,item])=>item.cost)
+    .sort(([a],[b])=>Number(!!provisionReason(s,'cook-'+a))-Number(!!provisionReason(s,'cook-'+b))).map(([id,item])=>
+    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))).join('');
   return '<div class="hearthScene'+(h.hearth?' burning':'')+'"><canvas id="fireplace" width="100" height="72" aria-hidden="true"></canvas>'+
     '<div><b>'+status+'</b><p>'+heat+'</p></div>'+ (locked?button('unlock','解鎖壁爐'):button('light','添柴生火'))+'</div>'+
     sectionTitle('倉庫　零件 '+h.gear+'　木材 '+h.wood+'　罐頭 '+h.food+'　水 '+h.water)+
+    '<div class="pantryInfo"><b>'+(chilled(s)?'冰箱保鮮':'常溫保存')+' · 最早到期</b><p>'+pantryText(s)+'</p>'+
+    '<small>生鮮可存 3 趟，冰箱延長為 6 趟。主動換樓才計算，先用即將到期的食材。已腐敗 '+(h.spoiled??0)+' 份。</small></div>'+
+    '<div class="quick">'+action('tab-farm','農牧收成',!inCabin(s))+action('tab-provisions','吃喝備糧')+'</div>'+
     recipe+intro('試玩配方 · 回電梯使用倉庫材料。每道料理消耗 1 次火力，成品自動入庫。剩餘火力可留到下次。')+
-    '<div class="quick">'+action('tab-provisions','飲食補給')+action('tab-shop','購買食材')+action('tab-materials','購買木材')+'</div>';
+    '<div class="quick">'+action('tab-warehouse','倉庫')+action('tab-shop','購買補給')+action('tab-materials','購買木材')+'</div>';
 }

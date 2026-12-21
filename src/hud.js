@@ -1,3 +1,4 @@
+import { contextTarget } from './living.js';
 import { needRules } from './provision-data.js';
 import { journeyAdvice, radarModel, openingTitles, experienceMeter, branchProgress, trackedLesson, tracking } from './navigation.js';
 import { drawRadar } from '../assets/navigation.js';
@@ -47,6 +48,8 @@ export function promptFor(s,site=portal(s)) {
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
   if(canDoor(s) && !s.elevator.door && !f.repair) return ['E','door','修復電梯門'];
+  const context=contextTarget(s);
+  if(context) return ['X','inspect',context.label];
   if(area(f).enemies.some(m=>near(p,m,Math.max(75,basicAttack(p).range)) && (f.open || inside(p)===inside(m)))) return ['J','attack',artTitle(p,equippedArt(p,primarySlot)) || basicAttack(p).name];
   if(!departureReason(s,f.room===-1 && inside(p))) return ['R','next','前往下一層'];
   if(collapsing(f) && inside(p)) return f.open && !gateBlocked(s) && s.elevator.door?['E','door','關閉電梯門']:null;

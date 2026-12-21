@@ -1,3 +1,5 @@
+import { installStove } from './living.js';
+import { ingredients, stockOf, spendIngredient } from './pantry.js';
 import { provisions, hearthCost, woodHeat, needRules } from './provision-data.js';
 import { inCabin, replenish } from './survival.js';
 import { inProfession } from './progression.js';
@@ -17,7 +19,7 @@ export function provisionReason(s,cmd) {
   }
   if(!inCabin(s)) return '需回電梯';
   if(op==='take' && item) return !h[id]?'無庫存':p[id]>=Number.MAX_SAFE_INTEGER?'已達上限':'';
-  const missing=cost=>Object.entries(cost).filter(([k,n])=>h[k]<n).map(([k,n])=>'缺'+MATERIALS[k]+' × '+(n-h[k])).join('、');
+  const missing=cost=>Object.entries(cost).filter(([k,n])=>stockOf(h,k)<n).map(([k,n])=>'缺'+(ingredients[k]??MATERIALS[k])+' × '+(n-stockOf(h,k))).join('、');
   if(cmd==='unlock') return h.hearth===undefined?missing(hearthCost):'已解鎖';
   if(h.hearth===undefined) return '先解鎖壁爐';
   if(cmd==='light') return h.hearth?'燃燒中':missing({wood:1});
@@ -30,7 +32,8 @@ export function provisionReason(s,cmd) {
 export function provisionAction(s,cmd,write) {
   if(!/^(unlock|light|(?:use|take|cook)-[a-z]+)$/.test(cmd) || provisionReason(s,cmd)) return '';
   const p={...s.hero,needs:{...s.hero.needs},keep:{...s.hero.keep}},h={...s.home};
-  const next={...s,hero:p,home:h},[op,id]=cmd.split('-');
+  if(h.pantry) h.pantry=structuredClone(h.pantry);
+  const next={...s,hero:p,home:h,elevator:{...s.elevator}},[op,id]=cmd.split('-');
   let message;
   if(op==='use') {
     const bag=p[id]?p:h;
@@ -47,10 +50,10 @@ export function provisionAction(s,cmd,write) {
     message='投入木材 × 1，可烹調 '+woodHeat+' 次';
   } else {
     const cost=op==='unlock'?hearthCost:provisions[id].cost;
-    for(const [k,n] of Object.entries(cost)) h[k]-=n;
+    for(const [k,n] of Object.entries(cost)) spendIngredient(h,k,n);
     if(op==='unlock') {
       h.hearth=0;
-      message='壁爐已解鎖，投入木材即可生火';
+      message='壁爐已解鎖，'+installStove(next)+' · 投入木材生火';
     } else {
       h.hearth--;h[id]++;
       message=MATERIALS[id]+' × 1 已入庫'+(h.hearth?'':'，爐火已熄滅');
@@ -60,5 +63,6 @@ export function provisionAction(s,cmd,write) {
   // 保留角色物件的身分，避免重設小機器人追蹤的路線。
   Object.assign(s.hero,p);
   s.home=h;
+  if(op==='unlock') s.elevator.items=next.elevator.items;
   return message;
 }

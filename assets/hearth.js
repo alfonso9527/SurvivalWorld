@@ -1,8 +1,8 @@
 import { rect, glow, line } from './paint.js';
 
 // 爐火僅反映庫存火力，畫面更新不推進遊戲時間。
-export function drawHearth(c,lit,t) {
-  c.clearRect(0,0,100,72);
+export function drawHearth(c,lit,t,clear=true) {
+  if(clear) c.clearRect(0,0,100,72);
   const box=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
   box(12,63,76,5,'#080f1a');
   box(20,12,60,48,'#222333');

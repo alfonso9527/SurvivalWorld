@@ -1159,3 +1159,11 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   [data-page=provisions] .entry .quick{width:100%}
 }
 @container (max-width:184px){#needs span{gap:.2em}#needs svg{width:.95em}}
+
+.pantryInfo{background:#132a3c;border-left:3px solid var(--mint);border-radius:.35em;padding:.65em .85em;margin:.5em 0}
+.pantryInfo b{color:var(--mint)}
+.pantryInfo small{color:#abc3d5}
+#content .pantryInfo p{color:#ffe7b0;margin:.4em 0}
+[data-page=inspect] .entry,[data-page=kitchen] .entry,.farmTools{flex-wrap:wrap}
+[data-page=kitchen] .entry .do{white-space:normal}
+[data-page=inspect] .do{min-height:40px}

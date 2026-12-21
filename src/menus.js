@@ -1,3 +1,6 @@
+import { pantryText } from './pantry.js';
+import { freshMeals } from './provision-data.js';
+import { inspectPanel, findsText } from './living-ui.js';
 import { kitchenPanel, provisionPanel } from './kitchen-ui.js';
 import { coinBalance } from './coins.js';
 import { farmPanel, farmSummary } from './farm-ui.js';
@@ -35,7 +38,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -43,19 +46,21 @@ const sectionTitle=msg=>'<h2>'+msg+'</h2>';
 const action=(cmd,label,disabled=false,extra='')=>'<button type="button" data-act="'+cmd+'" class="do '+extra+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 const entry=(title,desc,button)=>'<div class="entry"><div><b>'+title+'</b><span>'+desc+'</span></div>'+button+'</div>';
 const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/max)+'%"></i></div>';
-const stockSummary=h=>'<div class="stock">'+RESOURCES.map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
+const stockSummary=h=>'<div class="stock">'+RESOURCES.filter(k=>!Object.hasOwn(freshMeals,k) || h[k]).map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
 function inventory(s) {
   const {hero:p,home:h}=s;
-  return carrying(s)+(firstTrip(p)?'':entry('飲食補給','飽足 '+p.needs.full+'　水分 '+p.needs.drink,action('tab-provisions','吃喝與備糧')))+sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
+  return carrying(s)+(firstTrip(p)?'':entry('飲食補給','飽足 '+p.needs.full+'　水分 '+p.needs.drink,action('tab-provisions','吃喝與備糧')))+sectionTitle('隨身物資')+stockSummary(p)+(p.finds?intro('採集物 · '+findsText(p)+'，返艙自動入庫'):'')+(p.escort?intro('同行倖存者 · 返艙安置'):'')+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
     entry('永久倉庫','材料 '+stored(h)+' / '+capacity(h)+'　·　'+(inside(p)?'可存入或取出':'回到電梯才能存取'),action('tab-warehouse','開啟倉庫'))+
     meter(stored(h),capacity(h))+transport(s);
 }
-function warehouse(p,h) {
+function warehouse(s) {
+  const {hero:p,home:h}=s;
   const aboard=inside(p),full=stored(h)>=capacity(h);
   return sectionTitle('材料容量　'+stored(h)+' / '+capacity(h))+meter(stored(h),capacity(h))+
     intro(full?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，飲食與零件不占材料格。')+
+    (h.pantry?entry('壁爐食材庫',pantryText(s),action('tab-kitchen','查看料理')):'')+
     (aboard?'':intro('回到電梯後才能存入或取出物資。'))+
-    RESOURCES.map(k=>entry(MATERIALS[k],'倉庫 '+h[k]+'　·　隨身 '+p[k],aboard?
+    RESOURCES.filter(k=>!Object.hasOwn(freshMeals,k) || h[k] || p[k]).map(k=>entry(MATERIALS[k],'倉庫 '+h[k]+'　·　隨身 '+p[k],aboard?
       '<div class="quick transferActions">'+action('out-'+k,'取 1',!h[k])+action('out-'+k+'-all','全取',!h[k])+
       action('in-'+k,'存 1',!p[k] || (usesMaterialSpace(k) && full))+action('in-'+k+'-all','全存',!p[k] || (usesMaterialSpace(k) && full))+'</div>':'')).join('');
 }
@@ -101,7 +106,7 @@ function packedList(s) {
 function workshop(s) {
   return sectionTitle('使用倉庫材料')+stockSummary(s.home)+carrying(s)+
     intro('製作家具後會直接搬起。在空位放下才有效果。裝備和藥包跟隨目前角色。')+
-    sectionTitle('設施與家具')+['bench','generator','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
+    sectionTitle('設施與家具')+['bench','bed','barrel','stove','generator','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
     sectionTitle('補給與裝備')+recipe(s,'kits')+
     entry('六欄裝備','武器、防具、鞋靴、手套、護符與戒指',action('tab-gear','裝備管理'))+
     Object.keys(EQUIP).map(k=>recipe(s,k)).join('');
@@ -174,7 +179,7 @@ function directions(s) {
   return intro(worldById(f.world.id).tip+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
-    row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('補血，罐頭優先','Q')+
+    row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('使用設施、搜索或拆解','靠近按 X 或點頭頂提示')+row('補血，罐頭優先','Q')+
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
     row('關門後自行換樓','點「換樓」、點頭頂提示或按 R')+row('背包、電梯、地圖','B　T　G')+row('永久倉庫、製作工坊','從背包開倉庫，從電梯進工坊')+
     row('角色、天賦、音效、暫停','C　P　M　Esc')+row('技能、裝備、商店','點功能列對應圖示')+
@@ -199,8 +204,8 @@ export function panel(s,page,message='',plan=null) {
     sectionTitle('保留倉庫　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
-    page==='inventory'?inventory(s):page==='warehouse'?warehouse(p,h):
-    page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
+    page==='inventory'?inventory(s):page==='warehouse'?warehouse(s):
+    page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;

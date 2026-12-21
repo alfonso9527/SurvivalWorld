@@ -1,3 +1,4 @@
+import { agePantry } from './pantry.js';
 import { advanceFarm } from './farm.js';
 import { finishFieldStep } from './field-progress.js';
 import { bestiary } from './enemy-types.js';
@@ -18,6 +19,7 @@ export function travelBenefits(s,previous,manual) {
   delete c.target;
   if(s.dead || !manual || p.career.stage!=='play') return;
   advanceFarm(h);
+  agePantry(s);
   const built=h.projects??[];
   if(built.includes('outbreak')) p.kits++;
   if(built.includes('fallout') && c.radar===2) c.power=Math.min(3,c.power+1);

@@ -1,3 +1,4 @@
+import { ingredients } from './pantry.js';
 import { farmPainter } from '../assets/farm-scene.js';
 import { farmKinds, farmSites } from './farm-data.js';
 import { farmOrder, farmSpace, farmCapacity, farmLocked } from './farm.js';
@@ -37,14 +38,16 @@ export function farmPanel(s,{sectionTitle,action,intro},index) {
     const summary=used>built?'原有 '+used+' 格 · 已建 '+built+' 格':'使用 '+used+' / '+built+' 格';
     return sectionTitle(site.activity+'　'+summary)+
       Object.entries(farmKinds).filter(([,spec])=>spec.group===group).map(([id,spec])=>{
-        const {locked,amount,free,ready,harvest}=farmOrder(s,id);
+        const {locked,amount,free,ready,harvest,fresh}=farmOrder(s,id);
+        const output=spec.fresh?Object.entries(spec.fresh).map(([k,n])=>ingredients[k]+' × '+n).join('、'):MATERIALS[spec.item]+' × '+spec.yield;
         const wait=h.farm?.[id]?.slice(1).map((n,i)=>n?n+' 格再 '+(i+1)+' 趟':'').filter(Boolean).join('、');
         const cost=spec.feed?'罐頭 −'+spec.feed:'免費播種';
         const label=!built?'需建'+site.name:!free?'已滿':!amount?'缺罐頭':spec.feed?'投餵':'播種';
         return '<div class="farmRow">'+farmIcon(id)+'<div class="farmInfo"><b>'+spec.name+'</b><span>'+cost+
-          ' · '+spec.trips+' 趟後 '+MATERIALS[spec.item]+' +'+spec.yield+'</span>'+
-          (wait?'<span>'+wait+'</span>':'')+(ready?'<em>成熟 '+ready+' 格'+(harvest<ready?' · 倉位不足的留在原處':'')+'</em>':'')+
-          '</div><div class="farmTools">'+(ready?action('farm-collect-'+id,harvest?'收成 × '+harvest:'倉庫已滿',locked || !harvest,'ripe'):'')+
+          ' · '+spec.trips+' 趟後 '+output+(spec.item && spec.fresh?' 或罐頭 × '+spec.yield:'')+'</span>'+
+          (wait?'<span>'+wait+'</span>':'')+(ready?'<em>成熟 '+ready+' 格'+(Math.max(harvest,fresh)<ready?' · 倉位不足的留在原處':'')+'</em>':'')+
+          '</div><div class="farmTools">'+(ready && spec.fresh?action('farm-fresh-'+id,'鮮收 × '+fresh,locked || !fresh,'ripe'):'')+
+          (ready && spec.item?action('farm-collect-'+id,harvest?(spec.fresh?'製罐':'收成')+' × '+harvest:'倉庫已滿',locked || !harvest,'ripe'):'')+
           (free || !ready?action('farm-start-'+id,label,locked || !amount):'')+
           (amount>1?action('farm-start-'+id+'-all','全部 × '+amount,locked):'')+'</div></div>';
       }).join('');
@@ -56,7 +59,8 @@ export function farmPanel(s,{sectionTitle,action,intro},index) {
   if(!s.elevator.tier && !legacy) return header;
   return header+'<div class="farmStock">倉庫　罐頭 '+h.food+'　藥草 '+h.herb+'　材料 '+stored(h)+' / '+capacity(h)+'</div>'+
     Object.entries(farmSites).map(groupPanel).join('')+
-    intro('主動換樓抵達後成長一次，收成後空出場地。投餵消耗罐頭，週期與產量為暫定試玩值。');
+    action('tab-kitchen','查看食材與料理')+
+    intro('鮮收與製罐擇一。鮮收送入壁爐食材庫，製罐沿用原產量。主動換樓抵達後成長一次，收成後空出場地。投餵消耗罐頭，週期與產量為暫定試玩值。');
 }
 
 // 選單只推進預覽動畫，不改變實際生產進度。

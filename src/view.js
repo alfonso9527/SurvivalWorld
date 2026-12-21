@@ -1,3 +1,5 @@
+import { searchSpots, searchKinds } from './living-data.js';
+import { drawSearchSpot, searchIcon } from '../assets/living.js';
 import { guideDrone } from '../assets/navigation.js';
 import { guidePoint, companionPose } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
@@ -19,7 +21,7 @@ import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
-import { bottom } from './building.js';
+import { bottom, fieldCargo } from './building.js';
 import { landscape, extension, landmark } from '../assets/world.js';
 import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
@@ -112,11 +114,14 @@ export function makeView(canvas) {
     function shadow(x,w) {
       c.fillStyle='#07101ebd';c.beginPath();c.ellipse(x,BASE+2,w,3,0,0,Math.PI*2);c.fill();
     }
+    if(f.started) for(const o of searchSpots(f)) if(visible(o)) drawSearchSpot(c,o,BASE,a.searched?.includes(o.type),t);
     for(const o of furniture(s)) if(visible(o)) {
       const y=bottom(o);
       if(y===BASE) shadow(o.x,GOODS[o.type].w*.65);
       else rect(c,o.x-GOODS[o.type].w/2,y,GOODS[o.type].w,2,'#b6935d');
-      prop(c,o.type,o.x,y);
+      prop(c,o.type,o.x,y,o.x<GATE && !!s.home.hearth,t);
+      if(f.started && !f.tutorial && !f.arena && fieldCargo(o) && !o.searched && Object.hasOwn(searchKinds,o.type))
+        searchIcon(c,o.x,y-GOODS[o.type].h-12,t);
     }
     if(guide && a===f) {
       const tx=guidePoint(s,guide),target=guide.target;

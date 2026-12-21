@@ -1,3 +1,4 @@
+import { depositFinds } from './pantry.js';
 import { provisions } from './provision-data.js';
 import { secureSamples } from './disaster.js';
 import { syncPack } from './contract.js';
@@ -37,11 +38,15 @@ export function award(p,amount) {
 export function deposit(s,onlyMaterials=false) {
   const h=s.home,p=s.hero;
   let total=0;
-  if(!inside(p)) {
+  if(s.floor.room>=0 || !inside(p)) {
     if(p.x>GATE+12 && Object.keys(p.keep).length) p.keep={};
     return 0;
   }
-  if(!onlyMaterials) total+=secureSamples(s);
+  if(!onlyMaterials && p.escort && (h.residents??0)<Number.MAX_SAFE_INTEGER) {
+    h.residents=(h.residents??0)+1;
+    delete p.escort;total++;
+  }
+  if(!onlyMaterials) total+=secureSamples(s)+depositFinds(p,h);
   for(const k of RESOURCES) {
     if(onlyMaterials && !usesMaterialSpace(k)) continue;
     const available=p[k]-(p.keep[k] || 0);
@@ -74,7 +79,10 @@ export const RECIPES={
   bench:['工作台','解鎖裝備、發電機與回程信標',{wood:2,gear:2}],
   generator:['發電機','供電給信標，每次換樓修復 20 點耐久',{gear:3,gem:1},'bench'],
   beacon:['回程信標','供電後每層可帶著戰利品返回一次',{gear:2,gem:2},'bench'],
-  fridge:['冰箱','安置後罐頭回復提高到 50',{gear:3,wood:1}],
+  bed:['床鋪','關門後靠近休息，每層一次',{wood:3,gear:1}],
+  barrel:['集雨儲水桶','接取生水，回壁爐煮沸',{wood:2,gear:1}],
+  stove:['壁爐','已解鎖後可製作額外爐台，共用火力',{wood:2,gear:2}],
+  fridge:['冰箱','生鮮保鮮期加倍，罐頭回復提高到 50',{gear:3,wood:1}],
   shelf:['貨架','可搬移的大型踏板',{wood:2,gear:1}],
   box:['木箱','可搬移的小型踏板',{wood:2}],
   kits:['隨身藥包','在外可用，回復 45 點生命',{herb:2}],
@@ -93,6 +101,7 @@ export function quote(s,key) {
   if(s.dead || s.travel) reason='暫時無法操作';
   else if(!inProfession(p)) reason='完成首趟搬運並換樓後開放';
   else if(!inside(p)) reason='回電梯製作';
+  else if(key==='stove' && h.hearth===undefined) reason='先解鎖壁爐';
   else if(tier && !Number.isSafeInteger((c.tier+2)*BAY)) reason='超出安全座標範圍';
   else if(cap && target[key]>=cap) reason='已升滿';
   else if(EQUIP[key] && p.owned[key]) reason='已製作';
@@ -116,7 +125,7 @@ export function craft(s,key) {
   return true;
 }
 // 安置後不再標記為手持製作品，但編輯、搬放及舊存檔都保留工坊編號。
-export const workshopMade=item=>!!item?.crafted || /^工坊-\d+$/.test(item?.id);
+export const workshopMade=item=>!!item?.crafted || item?.id==='工坊-壁爐' || /^工坊-\d+$/.test(item?.id);
 export function salvage(s) {
   const p=s.hero;
   if(!p.carry || s.dead || s.travel) return false;

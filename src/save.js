@@ -1,3 +1,5 @@
+import { validPantry } from './pantry.js';
+import { upgradeLiving, validLiving } from './living.js';
 import { upgradeNeeds, validNeeds } from './survival.js';
 import { validCoins } from './coins.js';
 import { validPatrol } from './patrol.js';
@@ -28,13 +30,13 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=15;
+const SAVE_VERSION=16;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
-const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type);
+const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
 const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
   return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && RESOURCES.includes(o.type))
@@ -144,7 +146,7 @@ function valid(s,version=SAVE_VERSION) {
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && validNeeds(p,h) && validCoins(h) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
+    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && validCoins(h) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && validStory(p) && validLessons(p) && validGear(p)
@@ -154,7 +156,7 @@ function valid(s,version=SAVE_VERSION) {
     && f.end===LENGTH+f.zones.length*WIDTH
     && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
     && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
-    && list(f.sites,knownSite) && validCity(f);
+    && list(f.sites,knownSite) && validLiving(f) && validCity(f);
 }
 // 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
 function expandDoll(p) {
@@ -180,6 +182,7 @@ export function storage(getStore,notify) {
       if(old===null) return null;
       const data=JSON.parse(old);
       if(data.version<15) upgradeNeeds(data.state);
+      if(data.version<16) upgradeLiving(data.state);
       if(data.version===13 && !migratePack(data.state.hero)) {
         stop('契約資料異常，已保留原檔。');return null;
       }
