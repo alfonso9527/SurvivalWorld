@@ -1,3 +1,5 @@
+import { climbGuild, useGuild } from './guild.js';
+import { guildHall } from './guild-data.js';
 import { atHaven } from './haven-data.js';
 import { advanceNeeds, replenish } from './survival.js';
 import { awardCoins } from './coins.js';
@@ -438,7 +440,13 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(collapsing(f)) f.enemies=f.enemies.filter(m=>!m.practice);
     else i=p.y<BASE-13?{down:i.down}:{attack:i.attack};
   }
-  if(i.door) {
+  if(p.guild?.to) {
+    climbGuild(p,dt,emit);
+    return;
+  }
+  if(i.door && useGuild(s,emit)) return;
+  if(i.door && p.guild) emit('note','走近樓梯、出口或大廳中央再互動');
+  else if(i.door) {
     const site=portal(s);
     if(!interactionEnabled(s,site)) emit('note',fieldInteraction(s)?.reason || '附近沒有可互動的目標');
     else if(site) interact(s,site,emit,random);
@@ -515,6 +523,12 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage,ctx.hitBarrier));
     updatePack(ctx,dt,emit,random);
     a.enemies=a.enemies.filter(m=>m.hp>0);
+  }
+  // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。
+  if(p.guild) {
+    const hall=guildHall(p.guild.level);
+    p.x=bound(p.x,hall.left,hall.right);
+    return;
   }
   const pull=art==='pull' || art==='cyclone';
   const extra=fashionStat(p,'reach')+gearBonus(p,'reach');

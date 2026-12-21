@@ -1,0 +1,68 @@
+import { guildDesk, guildEntrance, guildExit, guildHall, guildLanding, guildStairs, guildTitle } from './guild-data.js';
+import { atHaven } from './haven-data.js';
+import { inProfession } from './progression.js';
+import { regroupPack } from './contract.js';
+import { BASE } from './data.js';
+
+export function guildTarget(s) {
+  const {hero:p,floor:f}=s,g=p.guild;
+  if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
+     !inProfession(p) || p.carry || !p.grounded || p.y!==BASE || g?.to) return null;
+  if(!g) return Math.abs(p.x-guildEntrance.x)<=80?
+    {x:guildEntrance.x,label:'進入電梯公會',button:'進塔',enter:true}:null;
+  if(g.level>1 && Math.abs(p.x-guildDesk)<=68)
+    return {x:guildDesk,label:'查看'+guildHall(g.level).name+'公告',button:'查看',notice:guildHall(g.level).notice};
+  return guildLanding(g.level).find(o=>Math.abs(p.x-o.x)<=76)??null;
+}
+export function useGuild(s,emit) {
+  const o=guildTarget(s);
+  if(!o) return false;
+  if(o.notice) {emit('note',o.notice);return true;}
+  const p=s.hero;
+  p.vx=p.vy=p.swing=p.jumpBuffer=0;
+  regroupPack(p);
+  if(o.enter) {
+    p.guild={level:1};p.x=guildExit+90;p.dir=1;
+    emit('gate',guildTitle(1)+'　向右找星野或走樓梯');
+  } else if(o.exit) {
+    delete p.guild;p.x=guildEntrance.x;p.dir=-1;
+    emit('gate','星燈商街　← 返回電梯');
+  } else {
+    const g=p.guild;
+    g.to=o.to;
+    const r=guildStairs[Math.min(g.level,g.to)-1];
+    if(g.to<g.level && (p.x-r.top)*(r.foot-r.top)>0) g.approach=true;
+    emit('gate','前往 '+guildTitle(o.to));
+  }
+  return true;
+}
+export function climbGuild(p,dt,emit) {
+  const g=p.guild,r=guildStairs[Math.min(g.level,g.to)-1];
+  // 下樓前先走到樓梯頂端，避免從平台另一側跳到階梯上。
+  const target=g.to>g.level || g.approach?r.top:r.foot;
+  const delta=target-p.x;
+  p.dir=Math.sign(delta)||p.dir;
+  p.vx=p.dir*164;
+  if(Math.abs(delta)>164*dt) {p.x+=p.vx*dt;return;}
+  p.x=target;p.vx=0;
+  if(g.approach) {delete g.approach;return;}
+  g.level=g.to;delete g.to;
+  p.dir=target>guildDesk?-1:1;
+  emit('gate',guildTitle(g.level)+(p.dir===1?'　大廳 →':'　← 大廳'));
+}
+export function validGuild(s) {
+  const {hero:p,floor:f}=s,g=p.guild;
+  if(g===undefined) return true;
+  if(!g || !Number.isInteger(g.level) || !guildHall(g.level) || !atHaven(f) ||
+    !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel || p.carry || !p.career || !inProfession(p)) return false;
+  const {left,right}=guildHall(g.level);
+  if(g.to===undefined) return g.approach===undefined && p.x>=left && p.x<=right && p.y<=BASE && p.y>=60;
+  if(!Number.isInteger(g.to) || !guildHall(g.to) || Math.abs(g.level-g.to)!==1 ||
+    !p.grounded || p.y!==BASE) return false;
+  const r=guildStairs[Math.min(g.level,g.to)-1];
+  if(g.approach!==undefined) return g.approach===true && g.to<g.level && Math.abs(p.x-r.top)<=76 &&
+    (p.x-r.top)*(r.foot-r.top)>=0;
+  const progress=(p.x-r.foot)*Math.sign(r.top-r.foot);
+  const length=Math.abs(r.top-r.foot);
+  return g.to>g.level?progress>=-76 && progress<=length:progress>=0 && progress<=length+76;
+}

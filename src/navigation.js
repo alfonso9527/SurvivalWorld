@@ -1,3 +1,4 @@
+import { guildHall, guildDesk, guildLanding } from './guild-data.js';
 import { atHaven, havenShops } from './haven-data.js';
 import { BASE, GATE } from './data.js';
 import { edges, bound } from './physics.js';
@@ -79,6 +80,13 @@ export function radarModel(s,guide,wide=false) {
   const marks=[];
   function mark(type,x,y=BASE) {
     if(x>=start && x<=start+range) marks.push({type,x:local(x),y:altitude(y)});
+  }
+  if(p.guild) {
+    const g=p.guild,level=g.to??g.level;
+    const mapX=x=>6+Math.round((x-250)*228/920);
+    for(const o of guildLanding(level)) marks.push({type:'gate',x:mapX(o.x),y:45});
+    marks.push({type:'event',x:mapX(guildDesk),y:45},{type:'player',x:mapX(p.x),y:altitude(p.y)});
+    return {marks,position:mapX(p.x),limit:234,from:mapX(guildHall(level).left),to:mapX(guildHall(level).right),ledges:[],target:null};
   }
   if(atHaven(f)) for(const shop of havenShops) mark('event',shop.x);
   if(a===f) mark('lift',GATE-60);

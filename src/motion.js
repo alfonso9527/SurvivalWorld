@@ -8,18 +8,18 @@ const cameraFollow=1-Math.exp(-11*STEP);
 function motionPose(s,width,from) {
   const p=s.hero,[lo,hi]=edges(s);
   const margin=atHaven(s.floor)?Math.min(640,width*.46):0;
-  const target=bound(p.x-width*.43,lo,Math.max(lo,hi-width+margin));
+  const target=p.guild?p.x-width*.46:bound(p.x-width*.43,lo,Math.max(lo,hi-width+margin));
   const camera=from?from.camera+(target-from.camera)*cameraFollow:target;
   const distance=from && p.grounded && from.grounded?Math.abs(p.x-from.x):0;
   // 依實際落地位移踏步，受牆阻擋時收腳。疾行時限制擺腿頻率。
   const phase=(from?.phase??0)+Math.min(distance*.093,STEP*21);
   const stride=Math.min(1,distance/(STEP*120));
-  return {actor:p,scene:area(s.floor),width,x:p.x,y:p.y,grounded:p.grounded,camera,phase,stride};
+  return {actor:p,scene:p.guild??area(s.floor),width,x:p.x,y:p.y,grounded:p.grounded,camera,phase,stride};
 }
 export function makeMotion() {
   let previous,current;
   function matches(s,width) {
-    return current && current.actor===s.hero && current.scene===area(s.floor) && current.width===width;
+    return current && current.actor===s.hero && current.scene===(s.hero.guild??area(s.floor)) && current.width===width;
   }
   function reset(s,width) {
     previous=current=motionPose(s,width,null);

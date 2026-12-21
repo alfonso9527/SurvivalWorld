@@ -1,3 +1,5 @@
+import { guildTarget } from './guild.js';
+import { guildTitle, guildDesk } from './guild-data.js';
 import { havenShops, nearbyShop, atHaven } from './haven-data.js';
 import { BASE, GATE } from './data.js';
 import { CABIN_RIGHT, inside } from './physics.js';
@@ -68,6 +70,15 @@ export function journeyPlan(s,prefs,touch=false) {
   if(atHaven(f)) {
     if(cabin && !f.open) return f.started?tip('準備出發',manualDepartureTip(s,touch),'map',GATE):interact('抵達安全層','開門逛商街',GATE);
     if(p.carry) return tip('先放下家具','空手才能與店員交談','inventory',GATE);
+    const o=guildTarget(s);
+    if(o) return interact(o.label,o.button,o.x);
+    if(p.guild) {
+      const g=p.guild;
+      if(g.to) return tip('樓梯','前往 '+guildTitle(g.to));
+      if(g.level===1 && Math.abs(p.x-guildDesk)<=72) return interact('電梯公會 · 星野','交談',guildDesk);
+      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　下樓 →','← 下樓　副本大廳 →'];
+      return tip(guildTitle(g.level),hint[g.level-1],'map',guildDesk);
+    }
     const shop=nearbyShop(p.x);
     if(shop) return tip(shop.name+' · '+shop.host,(touch?'點「交談」':'按 X 交談')+'　← 回艙','map',shop.x);
     const next=havenShops.find(o=>o.x>p.x);

@@ -1,3 +1,4 @@
+import { guildTarget } from './guild.js';
 import { havenTrial, setupHavenBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
 import { livingTrial, setupLivingBar } from './living-trial.js';
@@ -65,7 +66,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=havenDemo?havenTrial():livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=havenDemo?havenTrial(params.get('start')==='guild'):livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -164,8 +165,11 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
-  if(name==='inspect' && !shopAtHero(state) && !contextTarget(state)) return;
   if(save.retired || story.open || el('accountDialog').open) return;
+  if(name==='inspect') {
+    if(!page && guildTarget(state)) return controls.tap('door');
+    if(!shopAtHero(state) && !contextTarget(state)) return;
+  }
   const guide=openingGuide(state);
   if(!guideMenu(guide,name)) {
     ui.note('請先完成指引 · '+guide.text);

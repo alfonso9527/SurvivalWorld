@@ -1,3 +1,4 @@
+import { guildDesk, guildEntrance, guildExit } from '../src/guild-data.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STEP, floorState, monster } from '../src/data.js';
@@ -86,7 +87,7 @@ test('崩塌自動撤離照常停靠，外面死亡由新角色在商街完成�
     assert.equal(s.hero.career.stage,'job');
   }
 });
-test('長時間停留沒有襲擊、試煉、崩塌或生存消耗，地圖顯示六個櫃檯',()=>{
+test('長時間停留沒有襲擊、試煉、崩塌或生存消耗，地圖顯示六個地點',()=>{
   const s=havenTrial(),needs={...s.hero.needs};
   tick(s,{},60*240);
   assert.ok(s.floor.elapsed>239);assert.deepEqual(s.hero.needs,needs);
@@ -99,7 +100,9 @@ test('六個店員各自驗證位置與交易，回復、購物、維修、加�
   let s=havenTrial();
   assert.deepEqual(havenShops.map(x=>x.name),['餐廳','超市','醫院','工坊','交易市場','電梯公會']);
   for(const shop of havenShops) {
-    s.hero.x=shop.x;assert.equal(shopAtHero(s),shop);
+    s.hero.x=shop.x;
+    if(shop===guildEntrance) {tick(s,{door:true});s.hero.x=guildDesk;}
+    assert.equal(shopAtHero(s),shop);
     for(const id of shop.offers) {
       assert.equal(havenQuote(s,id).reason,'');
       assert.ok(buy(s,id));s=reload(s);
@@ -115,11 +118,13 @@ test('離櫃、搬運中、餘額不足、重複治療或寫檔失敗都不扣�
   const s=havenTrial();
   for(const shop of havenShops) {
     s.hero.x=shop.x;
+    if(shop===guildEntrance) {tick(s,{door:true});s.hero.x=guildDesk;}
     const before=structuredClone(s);
     for(const id of shop.offers) {
       assert.equal(havenAction(s,id,()=>false),'');
       assert.deepEqual(s,before);
     }
+    if(shop===guildEntrance) {s.hero.x=guildExit;tick(s,{door:true});}
   }
   s.hero.x=140;assert.equal(shopAtHero(s),null);
   s.hero.x=790;s.hero.carry={type:'box',x:270};assert.equal(buy(s,'treat'),'');

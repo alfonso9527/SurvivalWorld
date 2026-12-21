@@ -100,6 +100,7 @@ export function recall(s) {
   if(s.dead || s.travel || recallReason(s)) return false;
   s.floor.room=-1;
   s.floor.recalled=true;
+  delete s.hero.guild;
   warp(s.hero,140);
   deposit(s);
   return true;

@@ -30,14 +30,20 @@ export function havenBackdrop(c) {
   havenShops.forEach((shop,i)=>{
     c.save();c.translate(shop.x,0);
     havenFront(c,shop,i);
-    shopBadge(c,0,i,shop.color);
+    if(shop.id==='guild') {
+      rect(c,-47,153,94,109,'#251e3f');
+      fade(c,-39,160,78,103,'#473975','#ffe5ad');
+      for(const a of [-45,39]) rect(c,a,156,6,105,'#ffcd76');
+      rect(c,-42,253,84,10,'#964451');
+      textAt(c,'入 口',0,175,12,'#fff8d6');
+    } else shopBadge(c,0,i,shop.color);
     c.restore();
   });
   rect(c,219,260,1392,4,'#202537');
   for(let x=221;x<1610;x+=24) rect(c,x,264,22,4,'#b18262');
 }
 // 以兩畫素為單位。店員會轉頭、眨眼和招手，居民在櫥窗前交談或散步。
-function townPerson(c,x,y,t,shop,i,role,face,walk=0) {
+export function townPerson(c,x,y,t,shop,i,role,face,walk=0) {
   const main=role===0,ink='#1a1829',skin=['#ffdab1','#f6ba87','#ffe1b8','#d28d69'][(i+role)%4];
   const {coat,hair,color}=shop;
   const size=main?2:role===1?1.45:1.65;
@@ -88,6 +94,9 @@ export function havenCrowd(c,cam,width,t,px) {
     if(x<cam-125 || x>cam+width+125) return;
     if(shop.id==='guild') {
       c.save();c.translate(x,0);havenCar(c,t);c.restore();
+      const y=188+Math.sin(t*4)*3;
+      poly(c,[[x-7,y],[x,y+6],[x+7,y]],'#fff3ab');
+      return;
     }
     townPerson(c,x-23,235,phase+1,havenShops[(i+4)%6],i,1,1);
     townPerson(c,x+32,243,phase,shop,i,0,px<x+32?-1:1);

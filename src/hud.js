@@ -1,3 +1,5 @@
+import { guildTarget } from './guild.js';
+import { guildHall } from './guild-data.js';
 import { shopAtHero } from './haven.js';
 import { atHaven, havenNumber } from './haven-data.js';
 import { contextTarget } from './living.js';
@@ -50,6 +52,8 @@ export function promptFor(s,site=portal(s)) {
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
   if(canDoor(s) && !s.elevator.door && !f.repair) return ['E','door','修復電梯門'];
+  const passage=guildTarget(s);
+  if(passage) return ['E','door',passage.label];
   const shop=shopAtHero(s);
   if(shop) return ['X','inspect',shop.name+' · '+shop.host];
   const context=contextTarget(s);
@@ -76,6 +80,7 @@ function goal(s,touch) {
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
   if(!s.elevator.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
+  if(p.guild) return p.guild.to?'正在走樓梯':'靠近樓梯按 E 或點提示　·　從一樓左側回商街';
   if(atHaven(f)) return inside(p)?(f.started && !f.open?manualDepartureTip(s,touch):'向右逛商街 · 地圖可查看服務'):'靠近店員交談 · 左側返回電梯';
   if(f.room<0 && f.disaster?.dose>=65 && !inside(p)) return '← 危害過高，立即回艙';
   if(f.room<0 && f.enemies.some(inside)) return '有怪物闖入電梯！';
@@ -218,8 +223,8 @@ export function hud(avatar) {
     el('pinned').hidden=!pin || urgent;
     if(pin) put('pinned','◆　'+pin.title+'　›');
     const profile=worldById(f.world.id);
-    put('number',String(f.n).padStart(2,'0')+'F');put('place',section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
-    put('region',atHaven(f)?'商街':f.world.region+' 區');
+    put('number',String(f.n).padStart(2,'0')+'F');put('place',p.guild?'電梯公會':section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
+    put('region',p.guild?p.guild.level+'F':atHaven(f)?'商街':f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'開門後起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
@@ -228,7 +233,7 @@ export function hud(avatar) {
     el('stayClock').hidden=!ready && !s.travel && (!f.started || !!guide && !guide.preview || stayReady(f));
     put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):status);
     const hazard=f.started && hazardLabel(f);
-    put('worldClock',atHaven(f)?'和平區 · 永不崩塌':world+(havenNumber(f.n+1)?' · 下站安全層':'')+(hazard?' · '+hazard:f.float?' · 靈潮':''));
+    put('worldClock',p.guild?(p.guild.to?'前往 '+guildHall(p.guild.to).name:guildHall(p.guild.level).name):atHaven(f)?'和平區 · 永不崩塌':world+(havenNumber(f.n+1)?' · 下站安全層':'')+(hazard?' · '+hazard:f.float?' · 靈潮':''));
     el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
     const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';
@@ -309,7 +314,7 @@ export function hud(avatar) {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const door=shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門';
+    const door=guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);
     for(const [i,id] of bindingInputs.entries()) {

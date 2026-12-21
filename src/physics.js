@@ -1,8 +1,13 @@
+import { guildHall } from './guild-data.js';
 import { DECK, deckLeft, bottom, footDeck } from './building.js';
 import { BASE, GATE, GOODS } from './data.js';
 import { area } from './regions.js';
 export const leftEnd = h => deckLeft(h);
 export function edges(s) {
+  if(s.hero.guild) {
+    const {left,right}=guildHall(s.hero.guild.level);
+    return [left-22,right+9];
+  }
   const f=s.floor;
   return f.room>=0 ? [area(f).left,area(f).right] : [leftEnd(s.elevator),f.end];
 }
@@ -18,7 +23,7 @@ export function obstacles(s) {
   if (s.floor.room<0 && sealed(s)) walls.push({x:GATE,w:6,h:220,door:true});
   return walls;
 }
-export function furniture(s) { return s.floor.room>=0?area(s.floor).objects:s.elevator.items.concat(s.floor.objects); }
+export function furniture(s) { return s.hero.guild?[]: s.floor.room>=0?area(s.floor).objects:s.elevator.items.concat(s.floor.objects); }
 
 // 硬牆用側面掃掠，平台與家具只承接由上向下穿越頂面者。
 export function integrate(s, actor, dt, walls, player=false, through=false) {

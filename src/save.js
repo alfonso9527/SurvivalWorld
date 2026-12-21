@@ -1,3 +1,4 @@
+import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
 import { upgradeLiving, validLiving } from './living.js';
 import { upgradeNeeds, validNeeds } from './survival.js';
@@ -132,7 +133,7 @@ function validRole(p,c,f,version) {
     && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
 }
 function valid(s,version=SAVE_VERSION) {
-  if(!basic(s)) return false;
+  if(!basic(s) || !validGuild(s)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);

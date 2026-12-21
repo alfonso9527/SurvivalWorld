@@ -1,3 +1,4 @@
+import { guildDesk, guildEntrance } from './guild-data.js';
 import { atHaven, nearbyShop } from './haven-data.js';
 import { inProfession } from './progression.js';
 import { coinBalance, payCoins } from './coins.js';
@@ -10,7 +11,9 @@ export function shopAtHero(s) {
   const p=s.hero,f=s.floor;
   if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
     !inProfession(p) || p.carry || !p.grounded || p.y!==BASE) return null;
-  return nearbyShop(p.x)??null;
+  if(p.guild) return p.guild.level===1 && !p.guild.to && Math.abs(p.x-guildDesk)<=72?guildEntrance:null;
+  const shop=nearbyShop(p.x);
+  return shop===guildEntrance?null:shop??null;
 }
 export function havenQuote(s,id) {
   const shop=shopAtHero(s);

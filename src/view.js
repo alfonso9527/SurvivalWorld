@@ -1,3 +1,4 @@
+import { guildBackdrop, drawGuild } from '../assets/guild.js';
 import { havenCrowd } from '../assets/haven.js';
 import { atHaven } from './haven-data.js';
 import { searchSpots, searchKinds } from './living-data.js';
@@ -42,7 +43,7 @@ export function makeView(canvas) {
   const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
-  let sky, street, streetWorld, floor, shake=0, particles=[];
+  let tower,sky, street, streetWorld, floor, shake=0, particles=[];
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
   let shot;
@@ -92,7 +93,8 @@ export function makeView(canvas) {
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
     const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
     c.save();c.translate(-cam,lift);
-    if(a===f && cam<LENGTH) {
+    if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
+    else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);
       c.drawImage(sky,skyX,0);
       if(atHaven(f) && skyX+sky.width<cam+w) c.drawImage(sky,skyX+sky.width,0);
@@ -111,7 +113,7 @@ export function makeView(canvas) {
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
-    if(atHaven(f)) havenCrowd(c,cam,w,t,x);
+    if(!p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
@@ -133,7 +135,7 @@ export function makeView(canvas) {
       const top=target?bottom(target)-GOODS[target.type].h-30:BASE-(guide.step===4?100:112);
       if(tx!=null) guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
     }
-    for(const o of a.loot) if(visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
+    for(const o of a.loot) if(!p.guild && visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
