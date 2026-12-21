@@ -1,6 +1,6 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.27.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.27.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
@@ -103,6 +103,8 @@
 ### 11F、21F、31F…　安全層「星燈商街」
 
 第 1 層仍從廢棄超市開始。從第 11 層起每隔 10 層固定停靠一次，導航不能略過，也不扣電。這裡有 6 位店員與 12 位居民。沒有怪物、襲擊或崩塌，逛街不消耗飽足和水分。開門後可隨時回艙，放下家具並關妥門就能換樓。
+
+從電梯往右走，沿途可看見餐廳的湯碗與紅燈籠、超市的購物車招牌、醫院的十字燈、工坊的煙囪與鍛爐、交易市場的藍綠帳篷。街尾有星形塔冠和玻璃升降梯的高塔就是電梯公會。
 
 就職後空手站在櫃檯旁按 X、E，或點頭頂提示和手機「交談」。地圖標示各店的方向和距離。下列服務、消耗及售價為暫定試玩值。
 
@@ -278,7 +280,7 @@ npm run build
 | src/data.js、src/regions.js | 原型參數、角色與樓層資料 |
 | src/game.js、src/physics.js | 固定步長的狀態更新、操作規則、戰鬥與碰撞 |
 | src/coins.js | 家園電梯幣餘額、擊倒獎勵與扣款檢查 |
-| src/haven-data.js、src/haven.js、src/haven-ui.js、src/haven-trial.js、assets/haven.js | 安全層排程、店員服務、地圖與獨立試演、商街場景與人物動畫 |
+| src/haven-data.js、src/haven.js、src/haven-ui.js、src/haven-trial.js、assets/haven.js、assets/haven-fronts.js | 安全層排程、店員服務、地圖與獨立試演、商街場景與人物動畫 |
 | src/pantry.js、src/living-data.js、src/living.js、src/living-ui.js、assets/living.js | 食材保存、設施互動、場景搜索、圖像與提示 |
 | src/provision-data.js、src/survival.js、src/kitchen.js、src/kitchen-ui.js、assets/hearth.js | 飲食數值、消耗、壁爐料理與爐火動畫 |
 | src/shop-data.js、src/shop.js、src/shop-ui.js、assets/shop.js | 商店分類、試玩價格、交易與商品圖示 |
