@@ -23,7 +23,7 @@ function reload(s) {
 }
 function leave(s,roll) {
   Object.assign(s.floor,{started:true,rich:false,elapsed:30,open:false,aperture:0});
-  s.floor.stay.elapsed=30;
+  s.floor.stay.elapsed=s.floor.stay.required;
   step(s,{next:true},STEP,undefined,()=>roll);
   assert.ok(s.travel>0);
 }
@@ -176,7 +176,7 @@ test('讀回目的地時，世界規則只取自已知設定，連續多次穿�
     assert.equal(s.floor.n,i+2);
     assert.equal(s.floor.limit,profile.limit);
     assert.equal(s.floor.theme,profile.theme);
-    assert.equal(s.floor.stay.required,30);
+    assert.equal(s.floor.stay.required,[11,21,31].includes(i+2)?0:30);
     assert.equal(s.floor.stay.elapsed,0);
   }
 });

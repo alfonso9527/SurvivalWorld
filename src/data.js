@@ -1,3 +1,4 @@
+import { havenProfile } from './haven-data.js';
 import { housewares } from './living-data.js';
 import { populatePacks } from './monster-packs.js';
 import { generateCity } from './outbreak.js';
@@ -7,9 +8,9 @@ import { selectWorld, configureWorld } from './world.js';
 import { rollAttributes } from './attributes.js';
 import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
-import { adventure, trialFloor } from './regions.js';
+import { adventure, trialFloor, emptyStreet } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.26.0';
+export const VERSION = '0.27.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -44,6 +45,15 @@ export function drop(x,y,type) { return { x, y, type }; }
 export function floorState(n, random=Math.random, context={}, policy) {
   const profile=selectWorld(n,{...context,random},policy);
   const theme=profile.theme;
+  if(profile.id===havenProfile.id) {
+    const street=emptyStreet({n,theme,rich:false,objects:[],enemies:[],blocks:[],ledges:[],loot:[],
+      elapsed:0,started:false,banked:0,seen:0,open:false,aperture:0,repair:0},LENGTH);
+    if(context.tutorial) {
+      street.tutorial=true;
+      street.objects.push({type:'box',x:279,id:n+'-公會搬運箱'});
+    }
+    return configureWorld(street,profile);
+  }
   // 連續區域使用不同的貨架及平台位置，首層木箱與教學路線不變。
   const region=profile.region??1;
   const offset=n===1?0:(region-1)*17+Math.floor(random()*(region===3?19:17));

@@ -1,3 +1,4 @@
+import { atHaven } from './haven-data.js';
 import { freshNeeds, emptyPantry, needRules, woodHeat, provisions } from './provision-data.js';
 import { inside } from './physics.js';
 import { inProfession } from './progression.js';
@@ -27,7 +28,7 @@ export function replenish(p,id) {
 // 僅計遊戲中的出艙時間。存下未滿一個週期的秒數，返艙、存讀檔和換樓不重置進度。
 export function advanceNeeds(s,dt,emit) {
   const {floor:f,hero:p}=s;
-  if(!inProfession(p) || s.dead || s.travel || !f.started || f.tutorial || f.arena || inCabin(s)) return;
+  if(atHaven(f) || !inProfession(p) || s.dead || s.travel || !f.started || f.tutorial || f.arena || inCabin(s)) return;
   const n=p.needs,r=needRules;
   const toEmpty=Math.min(n.full*r.foodSeconds-n.foodTime,n.drink*r.waterSeconds-n.waterTime);
   const before=Math.min(n.full,n.drink);

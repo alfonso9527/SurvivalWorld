@@ -1,3 +1,4 @@
+import { havenShops, nearbyShop, atHaven } from './haven-data.js';
 import { BASE, GATE } from './data.js';
 import { CABIN_RIGHT, inside } from './physics.js';
 import { area } from './regions.js';
@@ -64,6 +65,14 @@ export function journeyPlan(s,prefs,touch=false) {
   const interact=(title,verb,x)=>tip(title,(touch?'點頭頂提示':'按 E ')+verb,'map',x,'door');
   const roomExit=f.room<0?null:area(f).sites.find(o=>o.type==='exit' && !passageClosed(f,o));
   if(fieldUrgent(s)) return tip('先確保安全',f.room>=0?(roomExit?'往中央出口撤離':'出口封閉，查看回程信標'):'確認電梯位置和危害，優先撤回艙內','map',f.room>=0?roomExit?.x:GATE);
+  if(atHaven(f)) {
+    if(cabin && !f.open) return f.started?tip('準備出發',manualDepartureTip(s,touch),'map',GATE):interact('抵達安全層','開門逛商街',GATE);
+    if(p.carry) return tip('先放下家具','空手才能與店員交談','inventory',GATE);
+    const shop=nearbyShop(p.x);
+    if(shop) return tip(shop.name+' · '+shop.host,(touch?'點「交談」':'按 X 交談')+'　← 回艙','map',shop.x);
+    const next=havenShops.find(o=>o.x>p.x);
+    return next?walk('星燈商街',next.name,next.x):walk('回程','電梯',GATE);
+  }
   if(f.room>=0) {
     if(!roomExit) return tip('出口已封閉','查看回程信標','inventory');
     if((path==='world' || auto && f.mission.claimed) && !p.carry && !p.salvage && task?.phase!=='return') {

@@ -1,7 +1,9 @@
+import { havenNumber, havenProfile } from './haven-data.js';
 import { worldProfiles, drawDestination, nextStop, worldById } from './destinations.js';
 // 停留時間與崩塌條件均非正式平衡數值。
 export const TRIAL_STAY=30;
 export function selectWorld(n,context={},policy) {
+  if(havenNumber(n) && !context.destination) return {...havenProfile,visit:(context.previousWorld?.visit??0)+1,region:1};
   if(policy) return policy(n,context);
   const {destination,previousWorld}=context;
   if(destination) return {...worldById(destination.id),visit:destination.visit,region:destination.region};

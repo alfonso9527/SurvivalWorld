@@ -1,3 +1,4 @@
+import { havenNumber, havenProfile } from './haven-data.js';
 import { agePantry } from './pantry.js';
 import { advanceFarm } from './farm.js';
 import { finishFieldStep } from './field-progress.js';
@@ -9,7 +10,7 @@ import { inside, near, obstacles } from './physics.js';
 import { worldFrontier } from './world.js';
 
 export function recordVisit(c,id) {
-  if(!worldById(id)) return;
+  if(id===havenProfile.id || !worldById(id)) return;
   c.logbook??=[];
   if(!c.logbook.includes(id)) c.logbook.push(id);
 }
@@ -33,7 +34,7 @@ export function fieldCommand(s,cmd) {
   const [op,key]=cmd.split('-');
   if(op==='course') {
     if(key==='random') {delete c.target;return '恢復隨機穿越';}
-    if(!canNavigate(c,f.world,key)) return '';
+    if(havenNumber(f.n+1) || !canNavigate(c,f.world,key)) return '';
     c.target=key;
     return '已設定下次主動換樓目標，出發時扣 1 格電力';
   }

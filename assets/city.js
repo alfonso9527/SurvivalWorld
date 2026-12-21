@@ -1,3 +1,4 @@
+import { havenBackdrop, havenTerrace } from './haven.js';
 import { BASE, GATE, LENGTH } from '../src/data.js';
 import { rect, line, poly, glow, fade, textAt, seed, surface } from './paint.js';
 
@@ -277,8 +278,8 @@ function street(c,r) {
   fade(c,0,285,w,75,'#02091800','#030914');
 }
 export function district(theme,profile,region) {
-  const c=surface(LENGTH+60,360),r=seed(131+theme+17*(region-1));
-  for(let i=0;i<4;i++){
+  const c=surface(LENGTH+(profile.id==='haven'?660:60),360),r=seed(131+theme+17*(region-1));
+  if(profile.id!=='haven') for(let i=0;i<4;i++){
     const x=218+i*366;
     rect(c,x+49,96,45,18,'#192c40');
     for(let a=0;a<6;a++) rect(c,x+52,99+a*2,34,1,'#0f1e30');
@@ -293,7 +294,9 @@ export function district(theme,profile,region) {
     storeFront(c,x,theme,r,i,i===0?profile.name:profile.regions[region-1]);
   }
   street(c,r);
+  if(profile.id==='haven') havenBackdrop(c);
   lift(c,r);
-  rect(c,LENGTH,91,36,172,'#081421');
+  if(profile.id==='haven') havenTerrace(c,LENGTH);
+  else rect(c,LENGTH,91,36,172,'#081421');
   return c.canvas;
 }

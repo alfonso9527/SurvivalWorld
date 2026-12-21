@@ -1,3 +1,4 @@
+import { atHaven } from './haven-data.js';
 // 探索物資、設施與每層產量暫供試玩，與戰鬥掉落和幸運判定分開。
 export const housewares={
   stove:{name:'壁爐',w:48,h:36,page:'kitchen'},
@@ -19,7 +20,7 @@ export const regionalFinds={
 export const fixtureTypes=['bin','till','locker'];
 // 固定布點不取用樓層亂數，舊樓層也能看見新增的互動物件。
 export function searchSpots(f) {
-  if(f.tutorial || f.arena) return [];
+  if(atHaven(f) || f.tutorial || f.arena) return [];
   if(f.room<0) return [{type:'bin',x:284},{type:'till',x:647},{type:'locker',x:820}];
   const x=f.rooms[f.room].center;
   return [{type:'locker',x:x+146},{type:'bin',x:x-264},{type:'till',x:x+351}];

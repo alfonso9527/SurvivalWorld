@@ -1,3 +1,4 @@
+import { atHaven } from './haven-data.js';
 import { housewares, searchKinds, searchSpots, fixtureTypes, regionalFinds, restGain, rainYield } from './living-data.js';
 import { ingredients, storeIngredient } from './pantry.js';
 import { mealSlots } from './provision-data.js';
@@ -44,7 +45,7 @@ export function contextTarget(s) {
   const {floor:f,hero:p}=s;
   if(!inProfession(p) || !p.grounded || p.carry || s.dead || s.travel || f.arena || f.tutorial || collapsing(f)) return null;
   const cabin=inCabin(s),a=area(f);
-  if(!cabin && !f.started) return null;
+  if(!cabin && (atHaven(f) || !f.started)) return null;
   let best=null,distance=Infinity;
   function consider(o,fixed) {
     const dx=Math.abs(o.x-p.x),dy=bottom(o)-p.y;

@@ -1,3 +1,4 @@
+import { atHaven, havenShops } from './haven-data.js';
 import { BASE, GATE } from './data.js';
 import { edges, bound } from './physics.js';
 import { fieldSites } from './disaster.js';
@@ -79,6 +80,7 @@ export function radarModel(s,guide,wide=false) {
   function mark(type,x,y=BASE) {
     if(x>=start && x<=start+range) marks.push({type,x:local(x),y:altitude(y)});
   }
+  if(atHaven(f)) for(const shop of havenShops) mark('event',shop.x);
   if(a===f) mark('lift',GATE-60);
   for(const o of a.sites) {
     if(o.done || passageClosed(f,o) || hiddenEntrance(f,o)) continue;

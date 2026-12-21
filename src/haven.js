@@ -1,0 +1,64 @@
+import { atHaven, nearbyShop } from './haven-data.js';
+import { inProfession } from './progression.js';
+import { coinBalance, payCoins } from './coins.js';
+import { needRules } from './provision-data.js';
+import { supplyQuote, buySupply } from './shop.js';
+import { BASE } from './data.js';
+
+// 服務必須本人到場。散步居民和店員皆不加入怪物、碰撞或戰利品清單。
+export function shopAtHero(s) {
+  const p=s.hero,f=s.floor;
+  if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
+    !inProfession(p) || p.carry || !p.grounded || p.y!==BASE) return null;
+  return nearbyShop(p.x)??null;
+}
+export function havenQuote(s,id) {
+  const shop=shopAtHero(s);
+  if(!shop?.offers.includes(id)) return null;
+  const {hero:p,home:h,elevator:c,floor:f}=s;
+  if(['food','water','kits'].includes(id)) {
+    const q=supplyQuote(s,'shop',id);
+    return {label:'購買'+q.name,detail:q.destination+' × '+q.count,price:q.price,reason:q.reason,supply:true};
+  }
+  const full=n=>!Number.isSafeInteger((n??0)+1);
+  const offers={
+    supper:['享用今日套餐','補滿飽足與水分',3,p.needs.full===needRules.max && p.needs.drink===needRules.max?'已吃飽喝足':''],
+    treat:['接受治療','生命 '+p.hp+' / '+p.max+'，恢復至全滿',3,p.hp>=p.max?'生命已滿':''],
+    repair:['整修電梯門','門板耐久 '+c.door+' / 100，修復至全滿',2,c.door>=100?'門板完好':''],
+    parts:['加工零件','倉庫木材 2 換零件 1　·　木材 '+h.wood,0,h.wood<2?'木材不足':full(h.gear)?'零件已滿':''],
+    sellWood:['出售木材','交出倉庫木材 1　·　庫存 '+h.wood,0,!h.wood?'沒有木材':full(coinBalance(h))?'電梯幣已滿':'',1],
+    sellGem:['出售晶石','交出倉庫晶石 1　·　庫存 '+h.gem,0,!h.gem?'沒有晶石':!Number.isSafeInteger(coinBalance(h)+3)?'電梯幣已滿':'',3],
+    register:['登記到站','領取研究資料 1　·　每座安全層一次',0,f.registered?'本層已登記':full(h.research)?'研究資料已滿':'']
+  };
+  const [label,detail,price,reason,gain]=offers[id];
+  return {label,detail,price,gain,reason:reason || (coinBalance(h)<price?'電梯幣不足':'')};
+}
+// 重新核對交易與餘額，先存再生效，保留引導機追蹤的角色身分。
+export function havenAction(s,id,write) {
+  const q=havenQuote(s,id);
+  if(!q || q.reason) return '';
+  const next={...s,hero:{...s.hero,needs:{...s.hero.needs}},home:{...s.home},floor:{...s.floor},elevator:{...s.elevator}};
+  const {hero:p,home:h,elevator:c,floor:f}=next;
+  if(q.supply) {
+    if(!buySupply(next,'shop',id,write)) return '';
+  } else {
+    if(q.price) {
+      const paid=payCoins(h,q.price);
+      if(!paid) return '';
+      h.elevatorCoins=paid.elevatorCoins;
+    }
+    if(id==='supper') {p.needs.full=p.needs.drink=needRules.max;p.needs.exposure=0;}
+    else if(id==='treat') p.hp=p.max;
+    else if(id==='repair') {c.door=100;f.repair=0;}
+    else if(id==='parts') {h.wood-=2;h.gear++;}
+    else if(id==='register') {f.registered=true;h.research=(h.research??0)+1;}
+    else if(q.gain) {h[id==='sellWood'?'wood':'gem']--;h.elevatorCoins=coinBalance(h)+q.gain;}
+    else return '';
+    if(!write(next)) return '';
+  }
+  Object.assign(s.hero,next.hero);
+  Object.assign(s.floor,next.floor);
+  Object.assign(s.elevator,next.elevator);
+  s.home=next.home;
+  return q.label+'完成'+(q.gain?' · 電梯幣 +'+q.gain:q.price?' · 電梯幣 −'+q.price:'');
+}

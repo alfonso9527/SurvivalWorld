@@ -1,3 +1,5 @@
+import { havenCrowd } from '../assets/haven.js';
+import { atHaven } from './haven-data.js';
 import { searchSpots, searchKinds } from './living-data.js';
 import { drawSearchSpot, searchIcon } from '../assets/living.js';
 import { guideDrone } from '../assets/navigation.js';
@@ -91,7 +93,9 @@ export function makeView(canvas) {
     const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
     c.save();c.translate(-cam,lift);
     if(a===f && cam<LENGTH) {
-      c.drawImage(sky,Math.round(cam*.62),0);
+      const skyX=Math.round(cam*.62);
+      c.drawImage(sky,skyX,0);
+      if(atHaven(f) && skyX+sky.width<cam+w) c.drawImage(sky,skyX+sky.width,0);
       c.drawImage(street,0,0);
       const farm=s.home.farmSites?{layout:farmLayout(s.home),paint,time:t}:null;
       extension(c,s.elevator,cam,w,farm);
@@ -107,6 +111,7 @@ export function makeView(canvas) {
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
+    if(atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
@@ -186,7 +191,7 @@ export function makeView(canvas) {
     }
     particles=particles.filter(a=>a.life>0);
     if(a===f) fieldMarkers(c,f,cam,w,t,sites);
-    if(a===f && (!f.disaster || f.world.id==="flood")) for(const [x,y,d] of rain) {
+    if(a===f && !atHaven(f) && (!f.disaster || f.world.id==="flood")) for(const [x,y,d] of rain) {
       const a=(x-t*27-cam*.3+1e6)%1200;
       const b=(y+t*(75+25*d))%305;
       if(a+cam<225 || b>276 || a>w) continue;

@@ -1,3 +1,6 @@
+import { shopAtHero } from './haven.js';
+import { havenMap, counterPanel } from './haven-ui.js';
+import { atHaven } from './haven-data.js';
 import { pantryText } from './pantry.js';
 import { freshMeals } from './provision-data.js';
 import { inspectPanel, findsText } from './living-ui.js';
@@ -142,6 +145,7 @@ function character(p) {
     sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
 }
 function chart(s) {
+  if(atHaven(s.floor)) return havenMap(s,{sectionTitle,row,intro});
   const f=s.floor,p=s.hero;
   const pos=f.room>=0?f.rooms[f.room].center:p.x;
   const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
@@ -191,12 +195,13 @@ export function panel(s,page,message='',plan=null) {
   byId('edition').textContent='SURVIVALWORLD   /   V'+VERSION+'  試玩版';
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
   const guide=openingGuide(s),command=guideCommand(s,guide);
+  const shop=page==='inspect' && shopAtHero(s);
   byId('modal').dataset.page=page;
   byId('clearAccount').hidden=!['pause','character','arrival','dead'].includes(page);
-  byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':titles[page];
+  byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':shop?'星燈商街 · '+shop.name:titles[page];
   const recreate=page==='recreate';
   byId('feedback').textContent=message;
-  byId('content').innerHTML=gift?talentPage(s,page,escapeText):
+  byId('content').innerHTML=shop?counterPanel(s,shop,{sectionTitle,action,entry,intro}):gift?talentPage(s,page,escapeText):
     page==='contract'?contractPage(p,plan||''):page==='tree'?skillTreePage(p):page==='feeding'?feedingPage(p):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
     page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='fashion' || page==='gear'?'':

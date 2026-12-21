@@ -1,3 +1,4 @@
+import { atHaven } from './haven-data.js';
 import { GATE, BASE, monster } from './data.js';
 import { collapsing } from './world.js';
 
@@ -20,7 +21,7 @@ export const practiceTarget=f=>f.tutorial && f.enemies.find(m=>m.practice);
 // 試玩時在交貨後、關門前教學，不阻擋世界崩塌或自動撤離。
 export function startPractice(s) {
   const f=s.floor;
-  if(!f.tutorial || !s.elevator.door || !f.open || f.room>=0 || collapsing(f) || practiceTarget(f)) return;
+  if(atHaven(f) || !f.tutorial || !s.elevator.door || !f.open || f.room>=0 || collapsing(f) || practiceTarget(f)) return;
   const target=monster(Math.max(GATE+28,s.hero.x+48));
   target.practice=true;
   target.dir=-1;

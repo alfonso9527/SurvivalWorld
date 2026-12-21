@@ -1,3 +1,5 @@
+import { havenTrial, setupHavenBar } from './haven-trial.js';
+import { havenAction, shopAtHero } from './haven.js';
 import { livingTrial, setupLivingBar } from './living-trial.js';
 import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
@@ -54,15 +56,16 @@ const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
+const havenDemo=training==='haven';
 const livingDemo=training==='living';
 const kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
-const trial=livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const trial=havenDemo || livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=havenDemo?havenTrial():livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -161,7 +164,7 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
-  if(name==='inspect' && !contextTarget(state)) return;
+  if(name==='inspect' && !shopAtHero(state) && !contextTarget(state)) return;
   if(save.retired || story.open || el('accountDialog').open) return;
   const guide=openingGuide(state);
   if(!guideMenu(guide,name)) {
@@ -353,6 +356,12 @@ modal.addEventListener('click',event=>{
     if(from==='fusion' && parents.at(-1)?.page==='talents') parents.pop();
     return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
   }
+  if(cmd.startsWith('haven-')) {
+    if(page!=='inspect' || event.detail>1) return;
+    const message=havenAction(state,cmd.slice(6),save.write);
+    if(message) sound.play('bank');
+    return refreshPanel(page,message || '服務未完成，原有進度已保留。');
+  }
   if(cmd.startsWith('site-')) {
     if(page!=='inspect' || event.detail>1) return;
     if(cmd==='site-confirm') return refreshPanel(page,'拆解後無法還原。',true);
@@ -465,7 +474,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=livingDemo?setupLivingBar(toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=havenDemo?setupHavenBar(toggleMenu):livingDemo?setupLivingBar(toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -474,7 +483,11 @@ function frame(now) {
   if(!page && !talking) {
     time+=dt;tick+=dt;
     while(tick>=STEP && !state.dead) {
-      step(state,guidedInput(openingGuide(state),controls.poll()),STEP,emit);
+      const inputFrame=guidedInput(openingGuide(state),controls.poll());
+      if(inputFrame.door && shopAtHero(state)) {
+        tick=0;display('inspect');break;
+      }
+      step(state,inputFrame,STEP,emit);
       // 試演準備期不讓高耗魔夥伴因等待而被收回。
       if(trial && !state.floor.started && state.hero.pack) state.hero.pack.mp=maxMana(state.hero);
       view.advance(state);
@@ -505,5 +518,5 @@ persist();
 if(livingDemo) ui.note('點頭頂提示或按 X 取水 · 左側有床鋪與冰箱，開門往右可搜索');
 else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
-else if(state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
+else if(!havenDemo && state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
 requestAnimationFrame(frame);

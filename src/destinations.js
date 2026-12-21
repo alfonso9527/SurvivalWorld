@@ -1,3 +1,4 @@
+import { havenNumber, havenProfile, atHaven } from './haven-data.js';
 import { packVersion } from './monster-packs.js';
 import { cityLayoutVersion } from './outbreak.js';
 import { disasterProfiles } from './disaster-data.js';
@@ -11,7 +12,7 @@ export const worldProfiles=[
     regions:['霓虹廣場','空中走廊','星光天台'],limit:null,outer:0,inner:0},
 ];
 export const travelWorlds=[...worldProfiles,...disasterProfiles];
-export const worldById=id=>travelWorlds.find(profile=>profile.id===id);
+export const worldById=id=>id===havenProfile.id?havenProfile:travelWorlds.find(profile=>profile.id===id);
 export const worldName=world=>worldById(world.id).name;
 export const regionName=world=>worldById(world.id).regions[world.region-1];
 export const stopName=world=>worldName(world)+' · '+regionName(world);
@@ -41,13 +42,18 @@ export function nextStop(previous,profile) {
 }
 export function planDestination(s,random,forceChange=false,policy=drawDestination) {
   const previousWorld=s.floor.world;
-  const profile=policy({previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
+  const profile=havenNumber(s.floor.n+1)?havenProfile:policy({previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
   const stop={...nextStop(previousWorld,profile),packVersion,seed:Math.floor(random()*4294967296)};
   if(stop.id==='outbreak') stop.cityVersion=cityLayoutVersion;
   return stop;
 }
 export function validJourney(s) {
   const {floor:f,destination:d,deathFloor,deathWorld}=s;
+  // 舊版已生成的樓層和運行中目的地不改寫。新安全層拒絕敵人、襲擊及錯誤樓號。
+  if(atHaven(f) && (!havenNumber(f.n) || f.limit!==null || f.stay?.required!==0 || f.enemies.length ||
+    f.resting?.length || f.rooms?.length || f.events?.length || f.sites?.length || f.zones?.length ||
+    f.gifts?.trial==='active' || f.registered!==undefined && typeof f.registered!=='boolean')) return false;
+  if(d?.id===havenProfile.id && !havenNumber(f.n+1)) return false;
   if(!validStop(f.world) || worldById(f.world.id).theme!==f.theme) return false;
   if(deathFloor===undefined ? deathWorld!==undefined : !validStop(deathWorld)) return false;
   if(!s.travel) return d===undefined;
@@ -81,6 +87,6 @@ export function migrateJourney(s) {
 
 export function canNavigate(c,previous,id) {
   const profile=worldById(id);
-  return !!profile && c?.radar===2 && c.power>0 && c.logbook?.includes(id) &&
+  return !!profile && profile!==havenProfile && c?.radar===2 && c.power>0 && c.logbook?.includes(id) &&
     (previous.id!==id || previous.region<profile.regions.length);
 }

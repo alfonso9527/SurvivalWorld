@@ -1,3 +1,4 @@
+import { atHaven } from './haven-data.js';
 import { BRANCHES, missionReady } from './careers.js';
 import { exitWarning } from './expedition.js';
 import { collapsing } from './world.js';
@@ -7,7 +8,7 @@ import { inside } from './physics.js';
 export function missionGuide(s) {
   const {hero:p,floor:f}=s;
   const index=p.career.branch,b=BRANCHES[index];
-  if(s.dead || s.travel || p.career.stage!=='play' || !b || f.mission.claimed) return null;
+  if(atHaven(f) || s.dead || s.travel || p.career.stage!=='play' || !b || f.mission.claimed) return null;
   const count=f.mission.counts[index];
   const ready=missionReady(s);
   if(collapsing(f) && !(ready && inside(p) && f.room<0)) {

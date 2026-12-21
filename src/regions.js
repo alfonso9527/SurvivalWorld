@@ -33,21 +33,16 @@ export function adventure() {
 export function baseCamp() {
   return {...extras(),store:0,serial:0,crew:false,pet:false,packed:[],wardrobe:newWardrobe()};
 }
+// 商街和普通樓層共用任務、天賦與空區域欄位，商街不生成戰鬥地圖。
+export function emptyStreet(f,entry) {
+  return Object.assign(f,{mission:mission(),gifts:talentEvents(),room:-1,rooms:[],zones:[],sites:[],
+    limit:300,end:entry,ev:0,events:[],float:0,recalled:false});
+}
 export function trialFloor(f,rand,monster,base,entry) {
   const pick=n=>Math.floor(rand()*n);
   const loot=(x,type,h=0)=>({x,y:base-h,type});
-  f.mission=mission();
-  f.gifts=talentEvents();
-  f.room=-1;
-  f.rooms=[];
-  f.zones=[];
-  f.sites=[];
-  f.limit=300;
-  f.end=entry+8*WIDTH;
-  f.ev=0;
+  emptyStreet(f,entry+8*WIDTH);
   f.events=Array.from({length:5},(_,i)=>(i+pick(4))%4);
-  f.float=0;
-  f.recalled=false;
   f.loot.push(loot(312,'wood'),loot(598,'gear'),loot(642,'wood'),loot(760,'herb'),loot(972,'gem'));
   const mob=(x,kind)=>{
     const m=monster(x,kind==='king'||kind==='ape');

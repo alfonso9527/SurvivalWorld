@@ -1167,3 +1167,8 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 [data-page=inspect] .entry,[data-page=kitchen] .entry,.farmTools{flex-wrap:wrap}
 [data-page=kitchen] .entry .do{white-space:normal}
 [data-page=inspect] .do{min-height:40px}
+
+/* 商街店員的對話框沿用各店招牌的識別色。 */
+.havenHost{background:#1c2d3f;border-left:4px solid var(--shop);padding:.85em 1em;border-radius:.4em;margin:.4em 0}
+.havenHost b{color:var(--shop);font-size:1.1em}
+.havenHost p{color:#f1f3ed;line-height:1.6;margin:.25em 0 0}

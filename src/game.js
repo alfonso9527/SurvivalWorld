@@ -1,3 +1,4 @@
+import { atHaven } from './haven-data.js';
 import { advanceNeeds, replenish } from './survival.js';
 import { awardCoins } from './coins.js';
 import { patrolStep } from './patrol.js';
@@ -164,6 +165,8 @@ function arrive(s, random, emit) {
   travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
   if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
   for(const m of intruders) delete m.patrol;
+  // 入站時清場，跟進電梯的敵人不帶入安全層，也不結算擊殺。
+  if(atHaven(s.floor)) intruders.length=0;
   s.floor.enemies.push(...intruders);
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
   s.elevator.door=Math.min(100,s.elevator.door+(hasDevice(s.elevator,'generator')?20:0));
