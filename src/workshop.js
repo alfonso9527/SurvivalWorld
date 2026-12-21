@@ -1,3 +1,4 @@
+import { provisions } from './provision-data.js';
 import { secureSamples } from './disaster.js';
 import { syncPack } from './contract.js';
 import { cabinUpgrade } from './elevator.js';
@@ -9,7 +10,8 @@ import { talentStat } from './talent-data.js';
 import { ARMOR, GOODS, GATE } from './data.js';
 import { inside, leftEnd } from './physics.js';
 
-export const MATERIALS={food:'罐頭',gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
+export const MATERIALS={...Object.fromEntries(Object.entries(provisions).map(([k,v])=>[k,v.name])),gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
+export const usesMaterialSpace=k=>k==='wood' || k==='herb' || k==='gem';
 export const RESOURCES=Object.keys(MATERIALS);
 export const EQUIP=Object.fromEntries(Object.entries(gearItems).map(([id,item])=>[id,item.name]));
 export const DYES=['琥珀','薄荷','星紫','櫻紅'];
@@ -41,9 +43,9 @@ export function deposit(s,onlyMaterials=false) {
   }
   if(!onlyMaterials) total+=secureSamples(s);
   for(const k of RESOURCES) {
-    if(onlyMaterials && (k==='food'||k==='gear')) continue;
+    if(onlyMaterials && !usesMaterialSpace(k)) continue;
     const available=p[k]-(p.keep[k] || 0);
-    const n=k==='food'||k==='gear'?available:Math.min(available,Math.max(0,capacity(h)-stored(h)));
+    const n=Math.min(available,Number.MAX_SAFE_INTEGER-h[k],usesMaterialSpace(k)?Math.max(0,capacity(h)-stored(h)):Infinity);
     h[k]+=n;
     p[k]-=n;
     total+=n;
@@ -56,7 +58,7 @@ export function transferAmount(s,k,out,amount=1) {
   const p=s.hero,h=s.home;
   if(!RESOURCES.includes(k) || !inside(p) || s.dead || s.travel || !Number.isSafeInteger(amount) || amount<1) return 0;
   const source=out?h:p,target=out?p:h;
-  const free=out || k==='food' || k==='gear'?Number.MAX_SAFE_INTEGER:Math.max(0,capacity(h)-stored(h));
+  const free=out || !usesMaterialSpace(k)?Number.MAX_SAFE_INTEGER:Math.max(0,capacity(h)-stored(h));
   const n=Math.min(amount,source[k],free,Number.MAX_SAFE_INTEGER-target[k]);
   if(n<=0) return 0;
   source[k]-=n;target[k]+=n;

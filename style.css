@@ -1129,3 +1129,33 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .journeyPicker .do[aria-pressed=true]{background:#2c4145;color:var(--gold);border-color:#c49544}
 .journeyPicker summary{padding:.6em .3em .1em;color:var(--mint);cursor:pointer}
 .journeyPicker p{margin:.35em .8em;color:#c1d6e2;font-size:.9em}
+
+/* 飲食合併成一個可點擊的短列，避免擠壓職業量條。 */
+#needs{display:flex;pointer-events:auto;gap:4px;font-size:clamp(11px,.81rem,17px);font-variant-numeric:tabular-nums}
+#needs span{flex:1;display:flex;gap:.35em;align-items:center;justify-content:center;min-height:2em;border-radius:.35em;background:#362c26;color:#ffd396}
+#needs span+span{background:#102f47;color:#8bdeff}
+#needs svg{width:1.15em;height:1.15em}
+#needs b{color:#fff}
+#needs span.low,.needGauge.low{box-shadow:inset 0 0 0 1px #fb8c66;color:#ffc3a5;background:#562a29}
+#needs:hover span{box-shadow:inset 0 0 0 1px var(--gold)}
+.stock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.stock span{overflow-wrap:anywhere;white-space:normal}
+.needPair{display:grid;grid-template-columns:1fr 1fr;gap:.55em}
+.needGauge{--tint:#ffbd6a;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.32em;color:var(--tint);padding:.65em;background:#1b2938;border-radius:.45em}
+.needGauge.drink{--tint:#65cdfa}
+.needGauge i{width:100%;height:.45em;border-radius:1em;background:linear-gradient(90deg,var(--tint) var(--amount),#0b1624 var(--amount))}
+.needGauge strong{color:white}
+.hearthScene{display:flex;gap:.6em;align-items:center;padding:.75em;background:linear-gradient(105deg,#24354b,#112334);border:1px solid #49596e;border-radius:.55em}
+.hearthScene.burning{background:linear-gradient(105deg,#593628,#281e27);border-color:#af7850}
+.hearthScene canvas{width:25%;max-width:10em}
+.hearthScene div{flex:1}
+.hearthScene b{color:var(--gold);font-size:1.1em}
+#content .hearthScene p{margin:.35em 0;color:#e0dbda}
+[data-page=provisions] .entry,[data-page=kitchen] .entry{flex-wrap:wrap}
+[data-page=provisions] .do,[data-page=kitchen] .do{min-height:38px;padding:.5em .7em}
+@media (max-width:500px){
+  .hearthScene{flex-wrap:wrap}
+  .hearthScene .do{width:100%}
+  [data-page=provisions] .entry .quick{width:100%}
+}
+@container (max-width:184px){#needs span{gap:.2em}#needs svg{width:.95em}}

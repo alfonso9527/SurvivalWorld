@@ -1,3 +1,4 @@
+import { advanceNeeds, replenish } from './survival.js';
 import { awardCoins } from './coins.js';
 import { patrolStep } from './patrol.js';
 import { travelBenefits, bossPrize, fieldTick, recordVisit, fieldInteraction } from './disaster.js';
@@ -128,6 +129,7 @@ function eat(s,emit) {
   if(kit) p.kits--;
   else {
     source.food--;
+    replenish(p,'food');
     if(source===p && p.keep.food) p.keep.food--;
   }
   const gain=Math.min(kit?45:healing(s),p.max-p.hp);
@@ -515,6 +517,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   a.loot=a.loot.filter(o=>{
     if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
     if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h))) return true;
+    if(p[o.type]>=Number.MAX_SAFE_INTEGER) return true;
     p[o.type]++;
     emit('pickup',MATERIALS[o.type]+' +1',o.x,o.y-9);
     return false;
@@ -525,6 +528,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     die(s,emit,'被崩塌的樓層吞沒');
     return;
   }
+  advanceNeeds(s,dt,emit);
   if(fieldTick(s,dt,emit)) return die(s,emit,'未能避開環境危害');
   const walls=obstacles(s);
   for(const m of a.enemies) {

@@ -1,0 +1,42 @@
+import { provisions, hearthCost, needRules, woodHeat } from './provision-data.js';
+import { inCabin } from './survival.js';
+import { provisionReason } from './kitchen.js';
+import { MATERIALS } from './workshop.js';
+import { healing } from './game.js';
+
+const dishEffect=item=>[item.full && '飽足 +'+item.full,item.drink && '水分 +'+item.drink].filter(Boolean).join('　');
+const dishCost=cost=>Object.entries(cost).map(([id,n])=>MATERIALS[id]+' × '+n).join('　');
+function kitchenButton(s,action,cmd,label) {
+  const reason=provisionReason(s,cmd);
+  return action('meal-'+cmd,reason||label,!!reason);
+}
+
+export function provisionPanel(s,{action,entry,intro}) {
+  const {hero:p,home:h}=s,n=p.needs;
+  const gauge=(id,label)=>'<div class="needGauge '+id+(n[id]<=needRules.low?' low':'')+'"><b>'+label+'</b><strong>'+n[id]+' / '+needRules.max+
+    '</strong><i style="--amount:'+n[id]*100/needRules.max+'%"></i></div>';
+  const table=Object.entries(provisions).map(([id,item])=>{
+    const use=kitchenButton(s,action,'use-'+id,id==='water'?'喝水':id==='stew'?'喝湯':'食用');
+    const take=inCabin(s)?kitchenButton(s,action,'take-'+id,'帶走 1'):'';
+    return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item)+(id==='food'?'　生命 +'+healing(s):''),
+      '<div class="quick">'+use+take+'</div>');
+  }).join('');
+  return '<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+'</div>'+
+    intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」把庫存裝進背包，出發前記得帶水。':'出艙後只能吃喝隨身物資。街上能撿罐頭與水，商店補給會送回電梯。')+
+    '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-warehouse','倉庫')+'</div>'+table+
+    intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。');
+}
+
+export function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
+  const h=s.home,locked=h.hearth===undefined;
+  const button=(cmd,label)=>kitchenButton(s,action,cmd,label);
+  const status=locked?'尚未解鎖':h.hearth?'爐火正旺 · 可煮 '+h.hearth+' 次':'爐火已熄滅';
+  const heat=locked?dishCost(hearthCost)+'　永久解鎖':'木材 × 1　可烹調 '+woodHeat+' 次';
+  const recipe=Object.entries(provisions).filter(([,item])=>item.cost).map(([id,item])=>
+    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,'烹調'))).join('');
+  return '<div class="hearthScene'+(h.hearth?' burning':'')+'"><canvas id="fireplace" width="100" height="72" aria-hidden="true"></canvas>'+
+    '<div><b>'+status+'</b><p>'+heat+'</p></div>'+ (locked?button('unlock','解鎖壁爐'):button('light','添柴生火'))+'</div>'+
+    sectionTitle('倉庫　零件 '+h.gear+'　木材 '+h.wood+'　罐頭 '+h.food+'　水 '+h.water)+
+    recipe+intro('試玩配方 · 回電梯使用倉庫材料。每道料理消耗 1 次火力，成品自動入庫。剩餘火力可留到下次。')+
+    '<div class="quick">'+action('tab-provisions','飲食補給')+action('tab-shop','購買食材')+action('tab-materials','購買木材')+'</div>';
+}

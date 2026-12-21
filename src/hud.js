@@ -1,3 +1,4 @@
+import { needRules } from './provision-data.js';
 import { journeyAdvice, radarModel, openingTitles, experienceMeter, branchProgress, trackedLesson, tracking } from './navigation.js';
 import { drawRadar } from '../assets/navigation.js';
 import { coinBalance } from './coins.js';
@@ -178,6 +179,14 @@ export function hud(avatar) {
       drawRadar(map,radarModel(s,guide,mode==='large'));lastRadar=now;
     }
     updateVitals(p,el,put);
+    const needs=el('needs');
+    needs.hidden=!skilled || !!s.dead || !!s.travel;
+    if(!needs.hidden) {
+      for(const key of ['full','drink']) {
+        put('need-'+key,p.needs[key]);
+        el('need-'+key).parentElement.classList.toggle('low',p.needs[key]<=needRules.low);
+      }
+    }
     put('food',p.food);put('gear',p.gear);put('elevatorCoins',coinBalance(s.home));
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;

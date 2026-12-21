@@ -128,7 +128,7 @@ export function prop(c,type,cx,y) {
   }
 }
 export function prize(c,type,x,y,t) {
-  const a=({food:'#ffb04a',wood:'#e7ab5e',herb:'#8def6d',gem:'#d495ff'})[type]||'#58fff1';
+  const a=({food:'#ffb04a',water:'#75deff',wood:'#e7ab5e',herb:'#8def6d',gem:'#d495ff'})[type]||'#58fff1';
   glow(c,x,y,19,a+'64');
   if(type==='wood') {
     for(const d of [-4,2]) {
@@ -143,6 +143,11 @@ export function prize(c,type,x,y,t) {
   } else if(type==='gem') {
     poly(c,[[x,y-10],[x+7,y-2],[x,y+9],[x-7,y-2]],a);
     line(c,x-5,y-2,x,y-8,'#f8dcff',2);rect(c,x-3,y,6,3,'#aa66ed');
+  } else if(type==='water') {
+    rect(c,x-3,y-10,6,3,'#3383cb');rect(c,x-2,y-7,4,3,'#d6fcff');
+    rect(c,x-5,y-5,10,14,'#14344d');rect(c,x-4,y-5,8,13,'#b1efff');
+    rect(c,x-4,y-3,8,10,'#288dde');rect(c,x-4,y-1,8,4,'#7cdefb');
+    rect(c,x-2,y-4,2,9,'#e1ffff');rect(c,x,y+6,3,1,'#72ccff');
   } else if(type==='food') {
     rect(c,x-6,y-7,12,14,'#381f26');rect(c,x-5,y-6,10,12,'#f15c3b');
     rect(c,x-5,y-3,10,6,'#ffca5e');rect(c,x-3,y-2,6,4,'#fffcbd');

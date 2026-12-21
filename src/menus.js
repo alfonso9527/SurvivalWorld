@@ -1,3 +1,4 @@
+import { kitchenPanel, provisionPanel } from './kitchen-ui.js';
 import { coinBalance } from './coins.js';
 import { farmPanel, farmSummary } from './farm-ui.js';
 import { farmCommand } from './farm.js';
@@ -30,11 +31,11 @@ import { inside } from './physics.js';
 import { EVENTS, DISTRICTS } from './regions.js';
 import { hiddenEntrance, frontier, recall, recallReason, exitWarning } from './expedition.js';
 import {
-  MATERIALS, RESOURCES, RECIPES, DYES, EQUIP, needed, transferAmount, craft, quote, pack, unpack, salvage, workshopMade,
+  MATERIALS, RESOURCES, usesMaterialSpace, RECIPES, DYES, EQUIP, needed, transferAmount, craft, quote, pack, unpack, salvage, workshopMade,
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -45,18 +46,18 @@ const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/ma
 const stockSummary=h=>'<div class="stock">'+RESOURCES.map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
 function inventory(s) {
   const {hero:p,home:h}=s;
-  return carrying(s)+sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
+  return carrying(s)+(firstTrip(p)?'':entry('飲食補給','飽足 '+p.needs.full+'　水分 '+p.needs.drink,action('tab-provisions','吃喝與備糧')))+sectionTitle('隨身物資')+stockSummary(p)+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
     entry('永久倉庫','材料 '+stored(h)+' / '+capacity(h)+'　·　'+(inside(p)?'可存入或取出':'回到電梯才能存取'),action('tab-warehouse','開啟倉庫'))+
     meter(stored(h),capacity(h))+transport(s);
 }
 function warehouse(p,h) {
   const aboard=inside(p),full=stored(h)>=capacity(h);
   return sectionTitle('材料容量　'+stored(h)+' / '+capacity(h))+meter(stored(h),capacity(h))+
-    intro(full?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，罐頭與零件不限量。')+
+    intro(full?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，飲食與零件不占材料格。')+
     (aboard?'':intro('回到電梯後才能存入或取出物資。'))+
     RESOURCES.map(k=>entry(MATERIALS[k],'倉庫 '+h[k]+'　·　隨身 '+p[k],aboard?
       '<div class="quick transferActions">'+action('out-'+k,'取 1',!h[k])+action('out-'+k+'-all','全取',!h[k])+
-      action('in-'+k,'存 1',!p[k] || (k!=='gear' && k!=='food' && full))+action('in-'+k+'-all','全存',!p[k] || (k!=='gear' && k!=='food' && full))+'</div>':'')).join('');
+      action('in-'+k,'存 1',!p[k] || (usesMaterialSpace(k) && full))+action('in-'+k+'-all','全存',!p[k] || (usesMaterialSpace(k) && full))+'</div>':'')).join('');
 }
 function recipe(s,k) {
   const {name,desc,cap,cost,reason}=quote(s,k);
@@ -82,6 +83,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+(c.decks.length+1)+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
+    entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
     entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
@@ -198,6 +200,7 @@ export function panel(s,page,message='',plan=null) {
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s):page==='warehouse'?warehouse(p,h):
+    page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;

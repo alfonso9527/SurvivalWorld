@@ -1,3 +1,4 @@
+import { freshNeeds, emptyPantry } from './provision-data.js';
 import { gearFlags } from './equipment.js';
 import { makeLook, newWardrobe } from './fashion.js';
 import { talentEvents } from './talent-state.js';
@@ -22,10 +23,10 @@ export function section(f,x) {
   return f.room>=0 ? area(f) : f.zones.find(z=>x>=z.left && x<z.right);
 }
 export function extras() {
-  return {wood:0,herb:0,gem:0};
+  return {...emptyPantry(),wood:0,herb:0,gem:0};
 }
 export function adventure() {
-  return {...extras(),xp:0,rank:1,kits:0,
+  return {...extras(),needs:freshNeeds(),xp:0,rank:1,kits:0,
     wear:gearFlags(),owned:gearFlags(),
     look:makeLook(),color:0,skill:0,pulse:0,keep:{}};
 }

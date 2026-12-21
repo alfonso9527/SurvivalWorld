@@ -1,3 +1,6 @@
+import { provisionAction } from './kitchen.js';
+import { kitchenTrial, setupKitchenBar } from './kitchen-trial.js';
+import { drawHearth } from '../assets/hearth.js';
 import { toggleTrack, trackedLesson, journeyAdvice } from './navigation.js';
 import { setupFarmPreview } from './farm-ui.js';
 import { farmTrial, setupFarmBar } from './farm-trial.js';
@@ -49,13 +52,14 @@ const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
+const kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
-const trial=farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const trial=kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -345,6 +349,16 @@ modal.addEventListener('click',event=>{
     if(from==='fusion' && parents.at(-1)?.page==='talents') parents.pop();
     return display(plan.key==='join'?'trials':'talents',(result||'狀態已改變，請重新選擇')+note);
   }
+  if(cmd.startsWith('meal-')) {
+    if(event.detail>1 || !['provisions','kitchen'].includes(page)) return;
+    const message=provisionAction(state,cmd.slice(5),save.write);
+    if(!message) return;
+    if(!save.retired) sound.play('bank');
+    const scroll=el('content').scrollTop;
+    refreshPanel(page,message);
+    el('content').scrollTop=scroll;
+    return;
+  }
   if(cmd.startsWith('farm-')) {
     if(page!=='farm' || event.detail>1) return;
     const selector=el('farmBay'),index=Number(selector?.dataset.index??1);
@@ -437,7 +451,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -466,6 +480,7 @@ function frame(now) {
   story.render(now);
   trialBar?.sync?.();
   ui.update(state,point,guide);
+  if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);
   fitting?.draw(now/1000);
   spiritDemo?.(now);
@@ -473,6 +488,7 @@ function frame(now) {
 }
 view.sync(state);
 persist();
-if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
+if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
+else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
 requestAnimationFrame(frame);

@@ -8,7 +8,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.22.0';
+export const VERSION = '0.23.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -86,5 +86,7 @@ export function floorState(n, random=Math.random, context={}, policy) {
   seedDisaster(configureWorld(f,profile),random,drop,BASE);
   if(f.disaster && f.world.id==='outbreak' && !context.legacyCity) generateCity(f,random,drop,monster,BASE);
   if(!f.tutorial && !context.legacyPacks) populatePacks(f,monster,GATE);
+  // 固定水源不消耗亂數，不干擾原有樓層生成及首趟教學。
+  if(!f.tutorial) f.loot.push(drop(380,BASE,'water'),drop(1010,BASE,'water'));
   return f;
 }
