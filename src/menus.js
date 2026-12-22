@@ -1,3 +1,4 @@
+import { snacks, isSupplyCase, caseSize } from './supplies.js';
 import { awaitingTrial } from './summon-data.js';
 import { shopAtHero } from './haven.js';
 import { havenMap, counterPanel } from './haven-ui.js';
@@ -50,7 +51,7 @@ const sectionTitle=msg=>'<h2>'+msg+'</h2>';
 const action=(cmd,label,disabled=false,extra='')=>'<button type="button" data-act="'+cmd+'" class="do '+extra+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 const entry=(title,desc,button)=>'<div class="entry"><div><b>'+title+'</b><span>'+desc+'</span></div>'+button+'</div>';
 const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/max)+'%"></i></div>';
-const stockSummary=h=>'<div class="stock">'+RESOURCES.filter(k=>!Object.hasOwn(freshMeals,k) || h[k]).map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
+const stockSummary=h=>'<div class="stock">'+RESOURCES.filter(k=>(!Object.hasOwn(freshMeals,k) && !Object.hasOwn(snacks,k)) || h[k]).map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
 function inventory(s) {
   const {hero:p,home:h}=s;
   return carrying(s)+(firstTrip(p)?'':entry('飲食補給','飽足 '+p.needs.full+'　水分 '+p.needs.drink,action('tab-provisions','吃喝與備糧')))+sectionTitle('隨身物資')+stockSummary(p)+(p.finds?intro('採集物 · '+findsText(p)+'，返艙自動入庫'):'')+(p.escort?intro('同行倖存者 · 返艙安置'):'')+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
@@ -64,7 +65,7 @@ function warehouse(s) {
     intro(full?'材料倉已滿。多出的材料仍在身上，先製作或擴建倉庫。':'走進電梯自動入庫。木材、藥草、晶石共用材料倉，飲食與零件不占材料格。')+
     (h.pantry?entry('壁爐食材庫',pantryText(s),action('tab-kitchen','查看料理')):'')+
     (aboard?'':intro('回到電梯後才能存入或取出物資。'))+
-    RESOURCES.filter(k=>!Object.hasOwn(freshMeals,k) || h[k] || p[k]).map(k=>entry(MATERIALS[k],'倉庫 '+h[k]+'　·　隨身 '+p[k],aboard?
+    RESOURCES.filter(k=>(!Object.hasOwn(freshMeals,k) && !Object.hasOwn(snacks,k)) || h[k] || p[k]).map(k=>entry(MATERIALS[k],'倉庫 '+h[k]+'　·　隨身 '+p[k],aboard?
       '<div class="quick transferActions">'+action('out-'+k,'取 1',!h[k])+action('out-'+k+'-all','全取',!h[k])+
       action('in-'+k,'存 1',!p[k] || (usesMaterialSpace(k) && full))+action('in-'+k+'-all','全存',!p[k] || (usesMaterialSpace(k) && full))+'</div>':'')).join('');
 }
@@ -81,6 +82,7 @@ function transport(s) {
 function carrying(s) {
   const item=s.hero.carry;
   if(!item) return '';
+  if(isSupplyCase(item)) return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro('搬回電梯自動入庫 '+caseSize+' 份。途中可按 F 放下。');
   return sectionTitle('搬運中　·　'+GOODS[item.type].name)+(inside(s.hero)?action('tab-build','拖曳擺放'):'')+
     '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
     intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));

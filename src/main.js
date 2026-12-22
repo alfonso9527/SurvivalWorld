@@ -2,6 +2,7 @@ import { beginPromotion, advancePromotion, settlePromotion } from './promotion.j
 import { promotionTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
 import { guildTarget } from './guild.js';
+import { drawForgeShelf } from './haven-ui.js';
 import { havenTrial, setupHavenBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
 import { livingTrial, setupLivingBar } from './living-trial.js';
@@ -62,7 +63,7 @@ const training=params.get('training');
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
-const livingDemo=training==='living';
+const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
 const kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
 const trial=promotionDemo || havenDemo || livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
@@ -70,7 +71,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild'):livingDemo?livingTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):livingDemo?livingTrial(haulDemo):kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -102,6 +103,7 @@ const parents=[];
 function refreshPanel(...args) {
   const special=['promotion','duelPause','verdict'].includes(page);
   panel(activeState(),special?'pause':args[0],args[1],args[2]);
+  if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
     const [heading,body,ok]=promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
@@ -592,6 +594,7 @@ function frame(now) {
 view.sync(state);
 persist();
 if(promotionDemo) display('promotion');
+else if(haulDemo) ui.note('按 F 搬起泡麵箱，往左回電梯 · 按 B 查看補給');
 else if(livingDemo) ui.note('點頭頂提示或按 X 取水 · 左側有床鋪與冰箱，開門往右可搜索');
 else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');

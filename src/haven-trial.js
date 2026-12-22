@@ -4,12 +4,12 @@ import { floorState } from './data.js';
 import { havenShops } from './haven-data.js';
 
 // 商街試演走正式安全層生成邏輯，只使用記憶體存檔。
-export function havenTrial(startAtGuild=false) {
+export function havenTrial(startAtGuild=false,startAtForge=false) {
   const s=kitchenTrial();
   s.floor=floorState(11);
   Object.assign(s.floor,{open:true,started:true,aperture:1});
   Object.assign(s.home,{elevatorCoins:25,gem:2});
-  s.hero.x=startAtGuild?guildEntrance.x-40:havenShops[0].x-48;
+  s.hero.x=startAtForge?havenShops.find(shop=>shop.id==='forge').x:startAtGuild?guildEntrance.x-40:havenShops[0].x-48;
   s.hero.hp=60;
   s.elevator.door=60;
   return s;

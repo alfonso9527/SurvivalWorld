@@ -1,6 +1,12 @@
 # 開發進度
 
-台灣時間 2026-12-21，v0.29.0 單機試玩版。遊玩與建置步驟見 [README](../README.md)。本版由 `eecfab0` 接續開發。所有新增數值、鍵位、能力及配方均供試玩。
+台灣時間 2026-12-22，v0.30.0 單機試玩版。遊玩與建置步驟見 [README](../README.md)。本版由 `90ba72d` 接續開發。所有新增數值、鍵位、能力及配方均供試玩。
+
+## v0.30.0 怪物掉裝、鐵匠鋪與即食補給
+
+- [鐵匠鋪試演](https://alfonso9527.github.io/SurvivalWorld/?training=haven&start=forge)按 X 選購。[搬箱試演](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=haul)按 F 後向左走。兩者均使用記憶體存檔。
+- 新增 [裝備取得](../src/gear-loot.js)、[即食補給](../src/supplies.js)及[回歸測試](../tests/supplies.test.js)。第 17 版存檔補齊八種食品欄位，升級寫入前備份，既有地圖不回填。
+- 476 項測試、216 份 JavaScript 語法檢查及兩次一致建置通過。尚待實體手機試玩及掉率、售價和飽足回復平衡。
 
 ## v0.29.0 召喚師轉階試煉
 

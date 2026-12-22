@@ -1,3 +1,5 @@
+import { isSupplyCase, upgradeSnacks } from './supplies.js';
+import { isGearDrop } from './gear-loot.js';
 import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
 import { upgradeLiving, validLiving } from './living.js';
@@ -31,16 +33,16 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=16;
+const SAVE_VERSION=17;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
-const furnitureOK=o=>Number.isFinite(o?.x) && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
+const furnitureOK=o=>Number.isFinite(o?.x) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
 const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
-  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && RESOURCES.includes(o.type))
+  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && (RESOURCES.includes(o.type) || typeof o.type==='string' && isGearDrop(o.type)))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
     && list(z.enemies,enemyOK) && (z.resting===undefined || list(z.resting,enemyOK));
 }
@@ -148,7 +150,7 @@ function valid(s,version=SAVE_VERSION) {
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
     && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && validCoins(h) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
-    && list(h.packed,furnitureOK) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
+    && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && validStory(p) && validLessons(p) && validGear(p)
     && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
@@ -184,6 +186,7 @@ export function storage(getStore,notify) {
       const data=JSON.parse(old);
       if(data.version<15) upgradeNeeds(data.state);
       if(data.version<16) upgradeLiving(data.state);
+      if(data.version<17) upgradeSnacks(data.state);
       if(data.version===13 && !migratePack(data.state.hero)) {
         stop('契約資料異常，已保留原檔。');return null;
       }

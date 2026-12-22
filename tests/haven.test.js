@@ -98,7 +98,7 @@ test('長時間停留沒有襲擊、試煉、崩塌或生存消耗，地圖顯�
 });
 test('六個店員各自驗證位置與交易，回復、購物、維修、加工、出售、公會登記皆可保存',()=>{
   let s=havenTrial();
-  assert.deepEqual(havenShops.map(x=>x.name),['餐廳','超市','醫院','工坊','交易市場','電梯公會']);
+  assert.deepEqual(havenShops.map(x=>x.name),['餐廳','超市','醫院','鐵匠鋪','交易市場','電梯公會']);
   for(const shop of havenShops) {
     s.hero.x=shop.x;
     if(shop===guildEntrance) {tick(s,{door:true});s.hero.x=guildDesk;}

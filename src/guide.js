@@ -1,3 +1,4 @@
+import { isSupplyCase } from './supplies.js';
 import { practiceTarget } from './practice.js';
 import { firstTrip } from './progression.js';
 import { fieldCargo } from './building.js';
@@ -46,7 +47,8 @@ export function firstTripGuide(s) {
   if(home && p.y<BASE-13) return guide(2,'按住 S 或 ▼ 回到底層',null,'down');
   if(practiceTarget(f)) return guide(4,'按住 J 或攻擊鍵，擊倒練習怪',['J','attack','攻擊練習怪']);
   if(home && f.enemies.some(inside)) return guide(loaded?5:2,'怪物已入艙，按住攻擊自衛',attack);
-  const empty=!f.objects.some(fieldCargo);
+  const eligible=o=>fieldCargo(o) && !isSupplyCase(o);
+  const empty=!f.objects.some(eligible);
   if((loaded || empty) && f.started) {
     if(!home) {
       if(!f.open && canDoor(s)) return guide(5,'先開門回電梯',open);
@@ -77,7 +79,7 @@ export function firstTripGuide(s) {
   if(!home && f.enemies.some(m=>near(m,p,64))) return guide(2,'按住攻擊自衛，停手後可搬運',attack);
   let target=null;
   for(const o of f.objects) {
-    if(fieldCargo(o) && (!target || Math.abs(o.x-p.x)<Math.abs(target.x-p.x))) target=o;
+    if(eligible(o) && (!target || Math.abs(o.x-p.x)<Math.abs(target.x-p.x))) target=o;
   }
   if(f.blocks.some(b=>b.hp>0 && (b.x-p.x)*(b.x-target.x)<0 && near(p,b,64)))
     return {...guide(2,'按住攻擊，打通前方路障',attack),face:Math.sign(target.x-p.x)};

@@ -21,7 +21,7 @@ export function setupEquipment(s,write,onSuccess) {
       const label=on?'卸下':owned?(equippedItem(p,slot)?'替換':'穿戴'):'製作並穿戴';
       return '<div class="gearItem'+(on?' worn':'')+'"><canvas width="24" height="24" data-piece="'+id+'"></canvas>'+
         '<div><b>'+item.name+'</b><strong>'+gearText(id)+'</strong><small>'+
-        (owned?(on?'穿戴中':'已製作'):price+(reason?' · '+reason:''))+'</small></div>'+
+        (owned?(on?'穿戴中':'已擁有'):price+(reason?' · '+reason:''))+'</small></div>'+
         '<button class="do" data-act="gear-'+(owned?'wear-':'make-')+id+'"'+(!owned && reason?' disabled':'')+'>'+label+'</button></div>';
     }).join('');
     const stats=Object.entries(gearLabels).map(([key,label])=>{
@@ -35,7 +35,7 @@ export function setupEquipment(s,write,onSuccess) {
       '<section class="gearTotals"><b>裝備加成</b>'+(stats||'尚未穿戴裝備')+'</section>'+
       '<div role="status" class="gearMessage">'+(message||'每欄擇一。時裝可以蓋住裝備外觀，兩者加成各自生效。')+'</div>'+
       '<div class="quick"><button class="do" data-act="tab-craft">工坊與工作台</button><button class="do" data-act="tab-fashion">時裝商店</button></div>'+
-      '<p>在電梯安置工作台後，以倉庫材料製作。數值與配方供試玩。角色死亡或重新創角會失去裝備，永久衣櫃保留。</p>';
+      '<p>打怪可撿裝備，安全層找鐵匠鋪購買，或在電梯安置工作台後製作。數值與配方供試玩。角色死亡或重新創角會失去裝備，永久衣櫃保留。</p>';
     mannequin(document.getElementById('gearModel'),p,plain?makeLook():p.look);
     for(const canvas of content.querySelectorAll('[data-icon]')) {
       const k=canvas.dataset.icon;

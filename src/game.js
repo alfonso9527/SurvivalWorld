@@ -1,3 +1,5 @@
+import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
+import { isSupplyCase, caseSize } from './supplies.js';
 import { climbGuild, useGuild } from './guild.js';
 import { guildHall } from './guild-data.js';
 import { atHaven } from './haven-data.js';
@@ -42,13 +44,14 @@ export function start(random=Math.random,interactive=false) {
 export function nearestItem(s) {
   const p=s.hero;
   if(!p.grounded) return null;
-  return furniture(s).filter(o=>Math.abs(p.y-bottom(o))<=13 && near(p,o,38) && (o.x<GATE)===inside(p))
+  return furniture(s).filter(o=>Math.abs(p.y-bottom(o))<=13 && (!s.floor.tutorial || !isSupplyCase(o)) && near(p,o,38) && (o.x<GATE)===inside(p))
     .sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0] || null;
 }
 export function placement(s) {
   const p=s.hero;
   if (!p.carry || !p.grounded || (!inside(p) && p.y<BASE-1)) return null;
   if(inside(p)) {
+    if(isSupplyCase(p.carry)) return null;
     const d=GOODS[p.carry.type], rise=Math.round(BASE-p.y), i=Math.floor(rise/DECK);
     if(i>s.elevator.decks.length) return null;
     const x=bound(Math.round(p.x),deckLeft(s.elevator,i)+20+d.w/2,GATE-14-d.w/2);
@@ -72,11 +75,11 @@ function moveItem(s, emit) {
   const p=s.hero;
   if(!p.carry) {
     const item=nearestItem(s);
-    if(!item) return emit('note','靠近家具底部再搬起');
+    if(!item) return emit('note','靠近家具或補給箱底部再搬起');
     const list=inside(p)?s.elevator.items:area(s.floor).objects;
     list.splice(list.indexOf(item),1);
     p.carry=item;
-    emit('pickup','搬起'+GOODS[item.type].name+'，放下後可攻擊');
+    emit('pickup','搬起'+GOODS[item.type].name+(isSupplyCase(item)?' · 回艙自動入庫 '+caseSize+' 份':'，放下後可攻擊'));
   } else {
     const item=placement(s);
     if(!item) return emit('note','請回到地面空位再放下');
@@ -116,8 +119,9 @@ function toggleDoor(s,emit,random) {
   emit('gate',f.open?(f.rich?'晶礦層 · 主街散落額外晶石':''):'電梯門已關閉');
 }
 function bank(s,emit) {
-  const total=deposit(s);
-  if(total) emit('bank','存入倉庫  +'+total);
+  const hand=s.hero.carry,total=deposit(s);
+  if(isSupplyCase(hand) && !s.hero.carry) emit('bank',GOODS[hand.type].name+'已拆封 · '+caseSize+' 份入庫');
+  else if(total) emit('bank','存入倉庫  +'+total);
 }
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }
@@ -230,6 +234,10 @@ function finishEnemy(s,f,m,emit,random) {
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
   if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
   f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
+  if(!s.duel && !s.floor.tutorial && !s.floor.arena) {
+    const id=rollGear(p,m,random);
+    if(id) f.loot.push(drop(m.x,BASE,id));
+  }
   emit('break','',m.x,m.y-22);
   trialKill(s,m,emit);
   bossPrize(s,m,emit);
@@ -479,7 +487,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     }
     strike(s,emit,null,random,ctx);
   }
-  if(i.attack && !customAttack && p.carry && i.attackStart) emit('note','放下家具才能攻擊');
+  if(i.attack && !customAttack && p.carry && i.attackStart) emit('note','放下手中物品才能攻擊');
   if(p.pack) {
     Object.assign(ctx,packEncounter(p,a.enemies,obstacles(s),edges(s),ctx.damage,ctx.hitBarrier));
     if(!receive || a.enemies.length) updatePack(ctx,dt,emit,random);
@@ -549,6 +557,16 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   a.loot=a.loot.filter(o=>{
     if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
     if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h))) return true;
+    if(isGearDrop(o.type)) {
+      // 集齊全套或同款多次掉落。重複品只回收一次，不改動穿戴欄。
+      let message=receiveGear(p,o.type);
+      if(!message) {
+        if(p.gear>=Number.MAX_SAFE_INTEGER) return true;
+        p.gear++;message='重複裝備 · 回收零件 +1';
+      }
+      emit('pickup',message,o.x,o.y-9);
+      return false;
+    }
     if(p[o.type]>=Number.MAX_SAFE_INTEGER) return true;
     p[o.type]++;
     emit('pickup',MATERIALS[o.type]+' +1',o.x,o.y-9);

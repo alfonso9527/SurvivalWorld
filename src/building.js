@@ -1,3 +1,4 @@
+import { isSupplyCase } from './supplies.js';
 import { rearrangeFarm } from './farm-bays.js';
 import { startPractice } from './practice.js';
 import { BASE, GATE, GOODS } from './data.js';
@@ -32,7 +33,7 @@ export function layouts(total,max=total) {
 }
 export function fitsCabin(h,item,skip=-1) {
   const d=GOODS[item.type],r=item.rise??0,i=deckOf(item);
-  if(!d || !Number.isFinite(item.x) || !Number.isFinite(r) || r<0 || i>h.decks.length) return false;
+  if(!d || isSupplyCase(item) || !Number.isFinite(item.x) || !Number.isFinite(r) || r<0 || i>h.decks.length) return false;
   if(r%DECK+d.h>CLEAR || item.x-d.w/2<deckLeft(h,i)+20 || item.x+d.w/2>GATE-14) return false;
   return !h.items.some((o,j)=>j!==skip && Math.abs(item.x-o.x)<(GOODS[o.type].w+d.w)/2+2 &&
     r<(o.rise||0)+GOODS[o.type].h && (o.rise||0)<r+d.h);
@@ -41,7 +42,7 @@ export function fitsCabin(h,item,skip=-1) {
 export const fieldCargo=item=>item && item.x>=GATE && !item.packed && !item.crafted && !item.fromHome;
 export function finishDelivery(s,item) {
   const p=s.hero;
-  if(p.career.stage!=='haul' || !fieldCargo(item)) return false;
+  if(p.career.stage!=='haul' || isSupplyCase(item) || !fieldCargo(item)) return false;
   p.career.stage='loaded';
   startPractice(s);
   return true;

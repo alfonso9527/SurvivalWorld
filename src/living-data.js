@@ -10,9 +10,9 @@ export const searchKinds={
   bin:{name:'垃圾桶',loot:{wood:1,raw:1}},
   till:{name:'收銀機',loot:{coins:2}},
   locker:{name:'置物櫃',loot:{egg:1,water:1}},
-  box:{name:'木箱',loot:{carrot:1,wood:1}},
-  shelf:{name:'貨架',loot:{flour:1,food:1}},
-  fridge:{name:'冰箱',loot:{meat:1,milk:1}}
+  box:{name:'木箱',loot:{carrot:1,wood:1,burger:1}},
+  shelf:{name:'貨架',loot:{flour:1,food:1,noodles:1}},
+  fridge:{name:'冰箱',loot:{meat:1,milk:1,cola:1,sandwich:1}}
 };
 export const regionalFinds={
   outbreak:'chicken',fallout:'raw',frost:'meat',flood:'fish',dunes:'water'

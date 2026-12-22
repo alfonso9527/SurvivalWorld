@@ -1,3 +1,4 @@
+import { isSupplyCase } from './supplies.js';
 import { guildTarget } from './guild.js';
 import { guildTitle, guildDesk } from './guild-data.js';
 import { havenShops, nearbyShop, atHaven } from './haven-data.js';
@@ -105,7 +106,7 @@ export function journeyPlan(s,prefs,touch=false) {
     const title={scan:'偵測世界',research:'升級偵測器',bank:'帶回樣本',sample:'前往補給站'}[coach.id];
     return {...coach,title,page:coach.id==='research'?'home':'map',x:coach.id==='bank'?GATE:signal?.x??(prefs.branch && task?.phase==='active'?branchTarget(f,p)?.x:undefined)};
   }
-  if(!cabin && (p.salvage || p.carry || task?.phase==='return')) return {...back(p.salvage?'帶回樣本':p.carry?'搬回家具':'返艙領獎'),x:GATE};
+  if(!cabin && (p.salvage || p.carry || task?.phase==='return')) return {...back(p.salvage?'帶回樣本':isSupplyCase(p.carry)?'整箱帶回電梯入庫':p.carry?'搬回家具':'返艙領獎'),x:GATE};
   if(cabin && p.carry) return tip('安置家具','找空位放下，或開背包收納','inventory');
   const farm=(path==='home' || auto && !f.started)?farmStatus(h):null;
   if(farm?.ripe) return cabin?tip('農牧場可收成','點此收成，再播種或投餵','farm'):back('農牧場可收成');

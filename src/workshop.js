@@ -1,3 +1,4 @@
+import { isSupplyCase, unloadCase, caseSize } from './supplies.js';
 import { summonTierEnd } from './summon-data.js';
 import { depositFinds } from './pantry.js';
 import { provisions } from './provision-data.js';
@@ -48,6 +49,7 @@ export function deposit(s,onlyMaterials=false) {
     if(p.x>GATE+12 && Object.keys(p.keep).length) p.keep={};
     return 0;
   }
+  if(!onlyMaterials && unloadCase(p,h)) total+=caseSize;
   if(!onlyMaterials && p.escort && (h.residents??0)<Number.MAX_SAFE_INTEGER) {
     h.residents=(h.residents??0)+1;
     delete p.escort;total++;
@@ -110,7 +112,7 @@ export function quote(s,key) {
   else if(key==='stove' && h.hearth===undefined) reason='先解鎖壁爐';
   else if(tier && !Number.isSafeInteger((c.tier+2)*BAY)) reason='超出安全座標範圍';
   else if(cap && target[key]>=cap) reason='已升滿';
-  else if(EQUIP[key] && p.owned[key]) reason='已製作';
+  else if(EQUIP[key] && p.owned[key]) reason='已擁有';
   else if(GOODS[key] && p.carry) reason='請先放下手中家具';
   else if(device && !hasDevice(c,device)) reason='需先安置'+GOODS[device].name;
   else if(['bench','generator','beacon'].includes(key) && hasDevice(c,key)) reason='已安置';
@@ -134,7 +136,7 @@ export function craft(s,key) {
 export const workshopMade=item=>!!item?.crafted || item?.id==='工坊-壁爐' || /^工坊-\d+$/.test(item?.id);
 export function salvage(s) {
   const p=s.hero;
-  if(!p.carry || s.dead || s.travel) return false;
+  if(!p.carry || isSupplyCase(p.carry) || s.dead || s.travel) return false;
   const k=p.carry.type,made=workshopMade(p.carry);
   p.carry=null;
   if(k==='box'||k==='shelf') p.wood++;
@@ -151,7 +153,7 @@ export function salvage(s) {
 export function homeSize(h) { return Math.round((GATE-leftEnd(h)-20)/10); }
 export function pack(s) {
   const p=s.hero;
-  if(!inside(p) || s.dead || s.travel || !p.carry) return false;
+  if(!inside(p) || s.dead || s.travel || !p.carry || isSupplyCase(p.carry)) return false;
   s.home.packed.push(p.carry);
   finishDelivery(s,p.carry);
   p.carry=null;

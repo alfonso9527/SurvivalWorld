@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-22 | v0.30.0 | 接續 [90ba72d](https://github.com/alfonso9527/SurvivalWorld/commit/90ba72d1d21449feb58fb8f4d4798cf516386e0b)。怪物掉落裝備、鐵匠鋪購買、八種即食補給、整箱搬運及第 17 版存檔。 | 476 項測試、216 份語法檢查與兩次一致建置通過。 |
 | 2026-12-22 | v0.29.0 | 接續 [eecfab0](https://github.com/alfonso9527/SurvivalWorld/commit/eecfab036f2c561289f251fe5c8f22712139ade7)。公會二樓開放召喚師九段轉階、萬靈神域對戰、滿級經驗保留、升階演出與獨立試演。 | 464 項測試、語法檢查、兩次一致建置與四種尺寸繪製通過。部署見本次提交的 Pages 工作流程。 |
 | 2026-12-21 | v0.28.0 | 接續 [d84eb42](https://github.com/alfonso9527/SurvivalWorld/commit/d84eb4235a665ecbec92838277073eb0599d68af)。開放公會高塔進出與三層樓梯，星野移至一樓，可接續樓梯存檔。二、三樓開放參觀與公告。 | 458 項測試、語法檢查、兩次一致建置及四種尺寸繪製通過。部署見本次提交的 Pages 工作流程。 |
 | 2026-12-21 | v0.27.1 | 接續 [bde706f](https://github.com/alfonso9527/SurvivalWorld/commit/bde706f4a099d40f00b2cf16050a3616b7033d20)。重繪星燈商街五間店和電梯公會高塔，保留原有服務。 | 454 項測試、四種尺寸 Canvas 繪製及兩次建置通過。未測實體手機。部署見本提交的 Pages 紀錄。 |

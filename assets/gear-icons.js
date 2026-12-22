@@ -5,6 +5,9 @@ import { handWeapon } from './accessories.js';
 export function gearIcon(canvas,slot,id) {
   const c=canvas.getContext('2d');
   c.imageSmoothingEnabled=false;
+  paintGear(c,slot,id);
+}
+export function paintGear(c,slot,id) {
   const color=({blade:'#91e0ff',hammer:'#bfa18d',coat:'#83b9df',vest:'#62ce9b',boots:'#51eed4',
     greaves:'#db9562',grip:'#ffc561',magnet:'#f26677',focus:'#d190ff',lens:'#39dab8',sunring:'#ffa735',ruby:'#ff5676'})[id]||'#8197ac';
   const shadow='#29334d',gold='#ffd68a',glint='#fff9dc';

@@ -1,3 +1,5 @@
+import { forgePrices, receiveGear } from './gear-loot.js';
+import { gearItems, gearText } from './equipment.js';
 import { guildDesk, guildEntrance } from './guild-data.js';
 import { atHaven, nearbyShop } from './haven-data.js';
 import { inProfession } from './progression.js';
@@ -17,8 +19,13 @@ export function shopAtHero(s) {
 }
 export function havenQuote(s,id) {
   const shop=shopAtHero(s);
-  if(!shop?.offers.includes(id)) return null;
   const {hero:p,home:h,elevator:c,floor:f}=s;
+  if(shop?.id==='forge' && Object.hasOwn(forgePrices,id)) {
+    const price=forgePrices[id];
+    const reason=p.owned[id]?(p.wear[id]?'穿戴中':'已擁有'):coinBalance(h)<price?'電梯幣不足':'';
+    return {label:gearItems[id].name,detail:gearText(id),price,reason,equipment:true};
+  }
+  if(!shop?.offers.includes(id)) return null;
   if(['food','water','kits'].includes(id)) {
     const q=supplyQuote(s,'shop',id);
     return {label:'購買'+q.name,detail:q.destination+' × '+q.count,price:q.price,reason:q.reason,supply:true};
@@ -42,6 +49,7 @@ export function havenAction(s,id,write) {
   if(!q || q.reason) return '';
   const next={...s,hero:{...s.hero,needs:{...s.hero.needs}},home:{...s.home},floor:{...s.floor},elevator:{...s.elevator}};
   const {hero:p,home:h,elevator:c,floor:f}=next;
+  let received='';
   if(q.supply) {
     if(!buySupply(next,'shop',id,write)) return '';
   } else {
@@ -50,7 +58,11 @@ export function havenAction(s,id,write) {
       if(!paid) return '';
       h.elevatorCoins=paid.elevatorCoins;
     }
-    if(id==='supper') {p.needs.full=p.needs.drink=needRules.max;p.needs.exposure=0;}
+    if(q.equipment) {
+      p.owned={...p.owned};p.wear={...p.wear};
+      received=receiveGear(p,id);
+      if(!received) return '';
+    } else if(id==='supper') {p.needs.full=p.needs.drink=needRules.max;p.needs.exposure=0;}
     else if(id==='treat') p.hp=p.max;
     else if(id==='repair') {c.door=100;f.repair=0;}
     else if(id==='parts') {h.wood-=2;h.gear++;}
@@ -63,5 +75,5 @@ export function havenAction(s,id,write) {
   Object.assign(s.floor,next.floor);
   Object.assign(s.elevator,next.elevator);
   s.home=next.home;
-  return q.label+'完成'+(q.gain?' · 電梯幣 +'+q.gain:q.price?' · 電梯幣 −'+q.price:'');
+  return (received || q.label+'完成')+(q.gain?' · 電梯幣 +'+q.gain:q.price?' · 電梯幣 −'+q.price:'');
 }

@@ -1,9 +1,30 @@
+import { gearSlots, gearItems, equippedItem } from './equipment.js';
+import { forgePrices } from './gear-loot.js';
+import { gearIcon } from '../assets/gear-icons.js';
 import { guildLanding, guildHalls, guildTitle, guildDesk } from './guild-data.js';
 import { havenShops } from './haven-data.js';
 import { havenQuote } from './haven.js';
 import { coinBalance } from './coins.js';
 import { GATE } from './data.js';
 import { walkDistance } from './street-distance.js';
+
+function forgeShelf(s,{action,sectionTitle}) {
+  const cards=Object.keys(forgePrices).map(id=>{
+    const q=havenQuote(s,id),slot=gearItems[id].slot,current=equippedItem(s.hero,slot);
+    const compare=current && current!==id?' · 現用'+gearItems[current].name:'';
+    return '<div class="gearItem'+(s.hero.wear[id]?' worn':'')+'"><canvas width="24" height="24" data-forge="'+id+'"></canvas>'+
+      '<div><small>'+gearSlots[slot]+compare+'</small><b>'+q.label+'</b><strong>'+q.detail+'</strong></div>'+
+      action('haven-'+id,(q.reason||'購買')+'<br>'+q.price+' 幣',!!q.reason)+'</div>';
+  }).join('');
+  return sectionTitle('裝備選購 · 試玩售價')+'<div class="forgeShelf">'+cards+'</div>'+
+    '<div class="quick">'+action('tab-gear','穿戴與替換')+'</div>';
+}
+export function drawForgeShelf(content) {
+  for(const canvas of content.querySelectorAll('[data-forge]')) {
+    const id=canvas.dataset.forge;
+    gearIcon(canvas,gearItems[id].slot,id);
+  }
+}
 
 export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
   return '<div class="havenHost" style="--shop:'+shop.color+'"><b>'+shop.name+'　·　'+shop.job+' '+shop.host+'</b><p>'+shop.greeting+'</p></div>'+
@@ -13,6 +34,7 @@ export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
       const price=q.price?'　−'+q.price+' 幣':q.gain?'　+'+q.gain+' 幣':'';
       return entry(q.label,q.detail,action('haven-'+id,q.reason || q.label+price,!!q.reason));
     }).join('')+
+    (shop.id==='forge'?forgeShelf(s,{action,sectionTitle}):'')+
     intro('試玩服務 · 點按即成交。關閉視窗後可繼續逛街。')+action('tab-map',s.hero.guild?'查看公會樓層':'查看商街地圖');
 }
 export function havenMap(s,{sectionTitle,row,intro}) {

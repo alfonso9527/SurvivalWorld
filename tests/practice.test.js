@@ -1,3 +1,4 @@
+import { isSupplyCase } from '../src/supplies.js';
 import { coinBalance } from '../src/coins.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +37,9 @@ function opening() {
 test('首次開門後等到獸群事件仍無怪，主街與支線保留原地圖與物資',()=>{
   const s=opening(),f=s.floor;
   const normal=floorState(1,rng);
-  for(const k of ['zones','objects','blocks','ledges']) assert.deepEqual(f[k],normal[k]);
+  for(const k of ['zones','blocks','ledges']) assert.deepEqual(f[k],normal[k]);
+  assert.deepEqual(f.objects,normal.objects.filter(o=>!isSupplyCase(o)));
+  assert.ok(!f.rooms.some(r=>r.objects.some(isSupplyCase)));
   f.events=[1,1,1];
   for(const t of [45,90,135]) {
     f.elapsed=t;run(s);quiet(s);quiet(reload(s));

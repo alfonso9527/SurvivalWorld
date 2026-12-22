@@ -1,8 +1,10 @@
+import { isSupplyCase, snacks } from './supplies.js';
+import { BASE } from './data.js';
 import { kitchenTrial } from './kitchen-trial.js';
 import { farmCommand, advanceFarm } from './farm.js';
 
 // 獨立示範已有主艙設施、擴建艙和成熟批次，不會寫入正式存檔。
-export function livingTrial() {
+export function livingTrial(haul=false) {
   const s=kitchenTrial();
   s.elevator.tier=3;
   s.home.food=8;s.home.gear=6;s.home.wood=6;
@@ -18,6 +20,15 @@ export function livingTrial() {
   for(const bay of [2,3]) for(const group of ['plot','pen']) farmCommand(s,'farm-build-'+group+'-0:'+bay);
   for(const kind of ['wheat','carrot','hen','cow']) farmCommand(s,'farm-start-'+kind);
   for(let i=0;i<3;i++) advanceFarm(s.home);
+  if(haul) {
+    // 獨立搬運試演把箱子集中在門口，保留正式的拾取、移動和入庫流程。
+    const f=s.floor;
+    f.enemies=[];f.events=[];f.objects=f.objects.filter(isSupplyCase);
+    f.objects.forEach((o,i)=>{o.x=315+i*86;});
+    f.loot=Object.keys(snacks).map((type,i)=>({type,x:243+45*i,y:BASE}));
+    Object.assign(f,{started:true,open:true,aperture:1,rich:false});
+    s.hero.x=f.objects[0].x;
+  }
   return s;
 }
 export function setupLivingBar(open) {

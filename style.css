@@ -1205,3 +1205,9 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
  #realmHUD button{padding:.5em}
  .realmCard{gap:.55em;padding:.65em}
 }
+
+/* 鐵匠鋪以同部位並列，狹窄螢幕改為直排。 */
+.forgeShelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5em),1fr));gap:.45em}
+.forgeShelf canvas{image-rendering:pixelated}
+.forgeShelf .gearItem button{min-width:5em;line-height:1.35}
+.forgeShelf .gearItem small{font-size:.77em}

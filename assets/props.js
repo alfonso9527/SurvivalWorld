@@ -1,3 +1,6 @@
+import { drawGearDrop, drawSnack, drawSupplyCase } from './supplies.js';
+import { snacks, supplyCases } from '../src/supplies.js';
+import { isGearDrop } from '../src/gear-loot.js';
 import { housewares } from '../src/living-data.js';
 import { drawHouseware } from './living.js';
 import { rect, line, poly, glow, textAt } from './paint.js';
@@ -71,6 +74,7 @@ export function wall(c,b) {
   rect(c,x-1,y-6,34,5,'#140e19');rect(c,x,y-5,32*b.hp/b.max,3,'#f97b51');
 }
 export function prop(c,type,cx,y,lit=false,t=0) {
+  if(Object.hasOwn(supplyCases,type)) return drawSupplyCase(c,type,cx,y);
   if(Object.hasOwn(housewares,type)) return drawHouseware(c,type,cx,y,lit,t);
   const {w,h}=GOODS[type];
   const x=cx-w/2;
@@ -131,9 +135,11 @@ export function prop(c,type,cx,y,lit=false,t=0) {
   }
 }
 export function prize(c,type,x,y,t) {
+  if(isGearDrop(type)) return drawGearDrop(c,type,x,y,t);
   const a=({food:'#ffb04a',water:'#75deff',wood:'#e7ab5e',herb:'#8def6d',gem:'#d495ff'})[type]||'#58fff1';
   glow(c,x,y,19,a+'64');
-  if(type==='wood') {
+  if(Object.hasOwn(snacks,type)) drawSnack(c,type,x,y);
+  else if(type==='wood') {
     for(const d of [-4,2]) {
       rect(c,x-8,y+d,16,6,'#81412b');rect(c,x-7,y+d,13,2,'#e8a655');rect(c,x+4,y+d,4,5,'#ffdf9a');
     }
