@@ -61,9 +61,10 @@ export function furnitureTrial() {
   s.hero.x=objects[0].x;
   return s;
 }
-// 已安置三種家具，手中的沙發可跨過第一個幸福度門檻。
+// 已安置三種家具，手中的沙發可跨過本次擴建的幸福度門檻。
 export function happinessTrial() {
   const s=furnitureTrial();
+  s.elevator.tier=3;s.home.gear=5;
   s.elevator.items=['box','fridge','bench'].map((type,i)=>({type,id:'幸福試演-'+type,x:-85+65*i}));
   s.hero.carry=s.floor.objects.shift();
   s.hero.x=130;

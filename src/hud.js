@@ -1,4 +1,5 @@
-import { cabinHappiness } from './happiness.js';
+import { chanceText } from './luck.js';
+import { cabinHappiness, expansionGoal } from './happiness.js';
 import { awaitingTrial } from './summon-data.js';
 import { guildTarget } from './guild.js';
 import { guildHall } from './guild-data.js';
@@ -51,6 +52,8 @@ export function promptFor(s,site=portal(s)) {
     const risk=hazardPlan(s);
     if(risk) return ['E','door','污染箱 · 強制變異 '+GENES[risk.id].name+' → '+GENES[risk.out].name];
   }
+  if(!p.carry && (site?.type==='cache' || site?.type==='vault'))
+    return ['E','door',siteName(f,site)+' · 珍稀 '+chanceText(p,'chest')];
   if(site && (!p.carry || site.type==='exit' || site.type==='enter')) return ['E','door',siteName(f,site)];
   if(p.carry) return ['F','moveItem','放下'+GOODS[p.carry.type].name];
   if(canDoor(s) && !s.elevator.door && !f.repair) return ['E','door','修復電梯門'];
@@ -106,7 +109,7 @@ function goal(s,touch) {
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
   if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
-  if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return '材料已足夠，點「電梯」擴建';
+  if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return expansionGoal(s.elevator).missing?'安置一件家具，提升幸福度後擴建':'材料已足夠，點「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
   if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(s,touch);
   if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);

@@ -1,3 +1,4 @@
+import { expansionGoal } from './happiness.js';
 import { isSupplyCase, unloadCase, caseSize } from './supplies.js';
 import { summonTierEnd } from './summon-data.js';
 import { depositFinds } from './pantry.js';
@@ -105,12 +106,14 @@ export function quote(s,key) {
   const target=cabinUpgrade(key)?c:h;
   if(tier || store) cost.gear+=target[key];
   const cap=store?6:key==='armor'?ARMOR.max:0;
+  const gap=tier?expansionGoal(c).missing:0;
   let reason='';
   if(s.dead || s.travel) reason='暫時無法操作';
   else if(!inProfession(p)) reason='完成首趟搬運並換樓後開放';
   else if(!inside(p)) reason='回電梯製作';
   else if(key==='stove' && h.hearth===undefined) reason='先解鎖壁爐';
   else if(tier && !Number.isSafeInteger((c.tier+2)*BAY)) reason='超出安全座標範圍';
+  else if(gap) reason='幸福度還差 '+gap;
   else if(cap && target[key]>=cap) reason='已升滿';
   else if(EQUIP[key] && p.owned[key]) reason='已擁有';
   else if(GOODS[key] && p.carry) reason='請先放下手中家具';
@@ -122,9 +125,11 @@ export function quote(s,key) {
 }
 // 配方和介面共用檢查條件。只有實際完成時才扣除庫存。
 export function craft(s,key) {
-  if(!Object.hasOwn(RECIPES,key) || quote(s,key).reason) return false;
+  if(!Object.hasOwn(RECIPES,key)) return false;
+  const {reason,cost}=quote(s,key);
+  if(reason) return false;
   const h=s.home,p=s.hero;
-  for(const [k,n] of Object.entries(quote(s,key).cost)) h[k]-=n;
+  for(const [k,n] of Object.entries(cost)) h[k]-=n;
   if(GOODS[key]) p.carry={type:key,id:'工坊-'+(++h.serial),x:GATE+1,crafted:true};
   else if(EQUIP[key]) {p.owned[key]=true;toggleGear(p,key);}
   else if(key==='kits') p.kits++;

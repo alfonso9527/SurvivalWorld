@@ -1,3 +1,4 @@
+import { menuCommand } from '../src/menus.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GOODS, STEP, monster } from '../src/data.js';
@@ -105,4 +106,25 @@ test('既有第 18 版存檔直接由家具得分，正常換樓及角色接替�
   successor(s,()=>.35);
   assert.equal(s.hero.needs.mood,50);
   assert.equal(rate(saved(s)),20);
+});
+
+test('向左、向上擴建都看實際幸福度，達標只扣材料，收納和讀檔不降級',()=>{
+  for(const cmd of ['make-tier','upper']) {
+    const s=happinessTrial(),before=structuredClone(s);
+    assert.match(happinessPanel(s),/還差 5 分/);
+    assert.equal(menuCommand(s,cmd),'');
+    assert.deepEqual(s,before);
+    move(s);
+    assert.match(happinessPanel(s),/需幸福度 20 · 已達標/);
+    assert.ok(menuCommand(s,cmd));
+    assert.equal(s.home.gear,0);assert.equal(s.home.wood,3);
+    assert.equal(rate(s),20);assert.equal(s.elevator.tier,4);
+    assert.ok(putAway(s,3));
+    const copy=saved(s);
+    assert.equal(copy.elevator.tier,4);assert.equal(rate(copy),15);
+    copy.home.gear=6;
+    assert.match(happinessPanel(copy),/還差 10 分/);
+    assert.equal(menuCommand(copy,cmd),'');
+    assert.equal(copy.home.gear,6);
+  }
 });

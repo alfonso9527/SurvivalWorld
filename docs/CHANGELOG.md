@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-22 | v0.34.0 | 接續 [fb8eb4d](https://github.com/alfonso9527/SurvivalWorld/commit/fb8eb4d56b9266d784c7cfaf0496eddface2a31d)。電梯擴建需達幸福度門檻，心情提高角色暴擊率並與幸運合計珍稀開箱率，補上機率預覽。 | 496 項測試、重複建置、舊檔及四種 WebKit 畫面尺寸通過。未測實體手機。部署見本次提交的 Pages 紀錄。 |
 | 2026-12-22 | v0.33.1 | 接續 [98f0cdb](https://github.com/alfonso9527/SurvivalWorld/commit/98f0cdb876b22495a479818f5100cfe684fc9531)。飽足、水分、心情移到頭像區，更新補給提示並保留轉階試煉的戰鬥量條。 | 492 項測試、223 份語法檢查與兩次一致建置通過。部署見本次提交的 Pages 工作流程。 |
 | 2026-12-22 | v0.33.0 | 接續 [2977ee5](https://github.com/alfonso9527/SurvivalWorld/commit/2977ee517ef8f8f4996dfcb80d01db3d0232d49c)。新增電梯幸福度、家具計分與安置預覽、放鬆加成及獨立試演。 | 492 項測試、223 份語法檢查及兩次一致建置通過。部署見本次提交的 Pages 工作流程。 |
 | 2026-12-22 | v0.32.0 | 接續 [790458f](https://github.com/alfonso9527/SurvivalWorld/commit/790458fe28641bfb727cf4da43d2d56e02677757)。新增 24 種可搬物件、場所配置、艙內休閒、功能捷徑與家具試搬場。 | 487 項測試、220 份語法檢查及兩次一致建置通過。部署見本次提交的 Pages 工作流程。 |

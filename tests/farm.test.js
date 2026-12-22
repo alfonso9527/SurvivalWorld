@@ -6,7 +6,8 @@ import { step, successor, start } from '../src/game.js';
 import { travelBenefits } from '../src/disaster.js';
 import { menuCommand } from '../src/menus.js';
 import { prepareRecreation } from '../src/routes.js';
-import { layouts, reshape, widths, DECK, arrange, deckLeft } from '../src/building.js';
+import { happinessGroups } from '../src/happiness.js';
+import { putAway, BAY, layouts, reshape, widths, DECK, arrange, deckLeft } from '../src/building.js';
 import { quote } from '../src/workshop.js';
 import { advanceFarm, farmSpace, validFarm, farmCapacity } from '../src/farm.js';
 import { trialStore } from '../src/contract-trial.js';
@@ -22,9 +23,19 @@ function reload(s) {
 function tick(s,input={},frames=1) {
   for(let i=0;i<frames;i++) step(s,input,STEP,()=>{},()=>.25);
 }
+// 每間放一件不同家具，五類各取四種，之後沿用滿分布置。
+function furnish(s) {
+  const c=s.elevator,i=c.tier;
+  if(i>=20) return;
+  const type=happinessGroups[i%5].types[Math.floor(i/5)];
+  s.home.packed.push({type,id:'布置-'+type,x:0});
+  const row=i%2?0:c.decks.length;
+  assert.ok(arrange(s,'packed',s.home.packed.length-1,deckLeft(c,row)+BAY/2,row*DECK));
+}
 test('向上和向左各擴建 30 次，材料逐次核扣，能在高層行走、擺放與讀檔',()=>{
   const s=fieldTrial('outbreak'),c=s.elevator;
   for(let i=0;i<60;i++) {
+    furnish(s);
     const cmd=i%2?'upper':'make-tier';
     Object.assign(s.home,{gear:i+1,wood:2});
     assert.equal(menuCommand(s,cmd),'');
@@ -34,6 +45,8 @@ test('向上和向左各擴建 30 次，材料逐次核扣，能在高層行走�
     assert.ok(menuCommand(s,cmd));
     assert.equal(s.home.gear+s.home.wood,0);
   }
+  reload(s);
+  while(c.items.length) assert.ok(putAway(s,0));
   assert.equal(widths(c)[0],31);
   assert.equal(c.decks.length,30);
   assert.ok(reshape(s,[31,20,10]));
@@ -42,7 +55,7 @@ test('向上和向左各擴建 30 次，材料逐次核扣，能在高層行走�
   tick(s,{jump:true});tick(s,{},80);
   assert.equal(s.hero.y,BASE-60*DECK);
   s.home.packed.push({type:'box',x:20,id:'高樓'});
-  assert.ok(arrange(s,'packed',0,100,60*DECK));
+  assert.ok(arrange(s,'packed',s.home.packed.length-1,100,60*DECK));
   assert.ok(!reshape(s,[61]));
   reload(s);
 });
@@ -59,6 +72,9 @@ test('萬間電梯重排不窮舉，最左邊界能放家具，上層不可比�
   reload(s);
 });
 function expandCabin(s,cmd='make-tier') {
+  const type=['box','radio','plant'][s.elevator.tier];
+  s.home.packed.push({type,id:'主艙-'+type,x:0});
+  assert.ok(arrange(s,'packed',s.home.packed.length-1,45+50*s.elevator.tier,0));
   Object.assign(s.home,quote(s,'tier').cost);
   assert.ok(menuCommand(s,cmd));
   assert.equal(s.home.wood+s.home.gear,0);

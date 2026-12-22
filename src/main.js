@@ -606,7 +606,7 @@ function frame(now) {
 view.sync(state);
 persist();
 if(promotionDemo) display('promotion');
-else if(happinessDemo) ui.note('按 F 放下沙發，幸福度升到 20 · 按 X 放鬆，按 T 看明細');
+else if(happinessDemo) ui.note('按 F 安置沙發，幸福度達 20 · 按 X 放鬆，按 T 擴建');
 else if(furnitureDemo) ui.note('按 X 搜索沙發，按 F 搬起 · 往左回電梯或點上方回艙');
 else if(tastingDemo) display('provisions','試吃看看 · 漢堡和可樂都能提升心情，試演不寫入正式存檔');
 else if(haulDemo) ui.note('按 F 搬起泡麵箱，往左回電梯 · 按 B 查看補給');

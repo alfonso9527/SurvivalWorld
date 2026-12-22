@@ -1,6 +1,6 @@
 import { statIcons } from '../assets/stat-icons.js';
 import { abilityKeys, abilityNames, attributeValue, luckOf, pointsLeft, pointBudget } from './attributes.js';
-import { chanceFromLuck, criticalFactor } from './luck.js';
+import { chanceText, criticalFactor } from './luck.js';
 
 function statButton(key,op,label,verb,off) {
   return '<button type="button" data-act="attr-'+op+'-'+key+'" aria-label="'+verb+abilityNames[key]+'"'+(off?' disabled':'')+'>'+label+'</button>';
@@ -21,8 +21,8 @@ export function attributeEditor(p,draft=p.attributes) {
     '<div class="statHead"><div>可用點數　<strong aria-live="polite">'+left+'</strong> / '+total+
     '</div><button data-act="attr-reset"'+(left===available?' disabled':'')+'>重設本次配點</button></div>'+
     '<div class="statGrid">'+cards+'</div>'+
-    '<div class="statEffect"><b>幸運 '+luckOf(preview)+'</b>　暴擊率 '+(chanceFromLuck(preview,'critical')/100).toFixed(2)+'%　暴擊傷害 ×'+criticalFactor+
-    '<div>提升高階天賦、稀有掉落、珍稀寶箱、隱藏事件及特殊樓層的機率。</div></div>'+
+    '<div class="statEffect"><b>幸運 '+luckOf(preview)+' ＋ 心情 '+p.needs.mood+'</b>　珍稀開箱率 '+chanceText(preview,'chest')+'　暴擊率 '+chanceText(preview,'critical')+'　暴擊傷害 ×'+criticalFactor+
+    '<div>心情超過起始值時提高角色暴擊率。幸運也會提高高階天賦、稀有掉落、隱藏事件及特殊樓層的機率。</div></div>'+
     '<div class="statTip">幸運影響通用機率。召喚師的智力增加魔力，精神提升回魔並降低維持消耗，夥伴繼承各項屬性。未用點數可留到之後。'+
     (birth?'抽取後鎖定已分配的點數。天賦為 D ～ SSS，可連鎖追加。':'確認後無法收回已分配的點數。')+'</div></div>';
 }

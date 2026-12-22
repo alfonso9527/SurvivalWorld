@@ -87,6 +87,10 @@ test('經營路線隨倉庫、擴建、建地、成長與成熟狀態改變',()=
   toggleTrack(s,'path-home');
   assert.equal(journeyAdvice(s).control,'door');
   s.home.gear=s.home.wood=2;
+  assert.equal(journeyAdvice(s).control,'door');
+  s.home.packed.push({type:'box',id:'木箱',x:80});
+  assert.match(journeyAdvice(s).text,/安置/);
+  s.elevator.items.push(s.home.packed.pop());
   assert.equal(journeyAdvice(s).page,'home');
   s.elevator.tier=1;
   assert.match(journeyAdvice(s).text,/土地/);

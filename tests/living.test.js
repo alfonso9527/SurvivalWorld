@@ -156,3 +156,19 @@ test('第 15 版已解鎖壁爐補發實體且保留火力、飽足及原始備�
   assert.ok(save.write(next));assert.equal(db.getItem(key+':backup-v15'),original);
   assert.equal(reload(next).elevator.items.filter(o=>o.type==='stove').length,1);
 });
+
+test('搜索箱類保留基本物資，珍稀獎勵與搜索紀錄一起存檔，其他家具不抽取',()=>{
+  for(const type of ['box','suitcase','safe','trunk','shelf']) {
+    const s=outside();s.hero.x=390;
+    s.floor.objects=[{id:'物件-'+type,type,x:390}];
+    const before=structuredClone(s),random=type==='shelf'?assert.fail:()=>0;
+    assert.equal(contextAction(s,'search',()=>false,random),'');
+    assert.deepEqual(s,before);
+    const result=contextAction(s,'search',yes,random);
+    assert.ok(result);
+    assert.equal(result.includes('珍稀'),type!=='shelf');
+    assert.equal(s.hero.gem-before.hero.gem,type==='shelf'?0:2);
+    if(type==='box') assert.equal(s.hero.wood,before.hero.wood+1);
+    assert.equal(contextAction(reload(s),'search',assert.fail,assert.fail),'');
+  }
+});

@@ -110,8 +110,8 @@ test('死亡後新角色重新抽獎，保留樓層擴建和家園家具',()=>{
 });
 test('相同平面座標能上下堆疊，重疊與越界拒絕，跨層搬放與收納不複製',()=>{
   const s=create();s.home.wood=8;s.home.gear=5;
-  assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.elevator),[1,1]);
   assert.ok(craft(s,'box'));assert.ok(arrange(s,'hand',0,100,0));
+  assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.elevator),[1,1]);
   assert.ok(craft(s,'box'));assert.ok(!arrange(s,'hand',0,100,33));assert.ok(s.hero.carry);
   assert.ok(arrange(s,'hand',0,100,34));assert.ok(!arrange(s,'room',0,GATE,80));
   assert.ok(!arrange(s,'room',0,100,-1));assert.ok(!arrange(s,'room',0,100,DECK+99));
@@ -122,7 +122,9 @@ test('相同平面座標能上下堆疊，重疊與越界拒絕，跨層搬放�
 });
 test('多層電梯實跳上下樓、落在上層家具、上層不能穿牆，樓板可以穿下',()=>{
   const s=create();s.home.gear=12;s.home.wood=6;
-  assert.ok(routeAction(s,'upper'));assert.ok(routeAction(s,'upper'));assert.deepEqual(widths(s.elevator),[1,1,1]);
+  s.elevator.items=[{type:'box',id:'箱',x:54},{type:'plant',id:'盆栽',x:132}];
+  assert.ok(routeAction(s,'upper'));assert.ok(routeAction(s,'upper'));
+  assert.ok(putAway(s,1));assert.ok(putAway(s,0));assert.deepEqual(widths(s.elevator),[1,1,1]);
   s.floor.open=true;s.floor.aperture=1;
   run(s,{jump:true});run(s,{},80);assert.equal(s.hero.y,BASE-DECK);
   run(s,{jump:true});run(s,{},80);assert.equal(s.hero.y,BASE-DECK*2);

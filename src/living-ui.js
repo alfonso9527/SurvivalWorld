@@ -1,10 +1,11 @@
+import { chanceText, rareGems } from './luck.js';
 import { cabinHappiness, happinessPreview } from './happiness.js';
 import { placementBenefit } from './happiness-ui.js';
 import { furnishings, furnishingUse } from './furnishings.js';
 import { moodGain } from './survival.js';
 import { nearestItem } from './game.js';
 import { contextTarget } from './living.js';
-import { restGain, rainYield } from './living-data.js';
+import { searchableChests, restGain, rainYield } from './living-data.js';
 import { ingredients, pantryText } from './pantry.js';
 import { GATE } from './data.js';
 
@@ -18,6 +19,7 @@ export function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) 
   const title=sectionTitle(name),d=furnishings[o.type];
   const preview=!cabin && !fixed?happinessPreview(s.elevator,o.type):null;
   if(!cabin) return title+intro(done?'已搜過這件家具。':'電梯幣直接入帳，其他物資返艙入庫。每件只能搜索一次。')+
+    (!done && searchableChests.has(o.type)?intro('珍稀開箱率 '+chanceText(s.hero,'chest')+' · 額外晶石 +'+rareGems):'')+
     (preview?intro(placementBenefit(preview)):'')+
     (d?intro('搬回電梯安置後可'+furnishingUse(d,preview?.mood)+'。'):'')+
     '<div class="quick">'+(!done?action('site-search','搜索'+name):'')+

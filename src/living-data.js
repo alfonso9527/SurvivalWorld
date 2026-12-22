@@ -1,12 +1,13 @@
 import { furnishings } from './furnishings.js';
 import { atHaven } from './haven-data.js';
-// 探索物資、設施與每層產量暫供試玩，與戰鬥掉落和幸運判定分開。
+// 探索物資、設施與每層產量暫供試玩，箱類在固定物資外另判定珍稀獎勵。
 export const housewares={
   stove:{name:'壁爐',w:48,h:36,page:'kitchen'},
   bed:{name:'床鋪',w:60,h:30},
   barrel:{name:'集雨儲水桶',w:36,h:44}
 };
 export const restGain=30, rainYield=2;
+export const searchableChests=new Set(['box','safe','suitcase','trunk']);
 export const searchKinds={
   ...furnishings,
   bin:{name:'垃圾桶',loot:{wood:1,raw:1}},

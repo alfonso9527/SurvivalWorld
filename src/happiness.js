@@ -24,6 +24,12 @@ export function cabinHappiness(c,extraType) {
   return {score,groups,bonus,label:happinessLevels[bonus],mood:leisureMood.mood+bonus};
 }
 
+// 暫定每次擴建多需 5 分。門檻封頂後仍可繼續擴建，不回收既有艙房。
+export function expansionGoal(c,score=cabinHappiness(c).score) {
+  const level=c.tier+2,required=Math.min(happinessMax,(level-1)*5);
+  return {level,required,missing:Math.max(0,required-score)};
+}
+
 export function happinessPreview(c,type) {
   const current=cabinHappiness(c),group=current.groups.find(g=>g.types.includes(type));
   if(!group) return null;

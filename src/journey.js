@@ -1,3 +1,4 @@
+import { expansionGoal } from './happiness.js';
 import { isSupplyCase } from './supplies.js';
 import { guildTarget } from './guild.js';
 import { guildTitle, guildDesk } from './guild-data.js';
@@ -119,6 +120,11 @@ export function journeyPlan(s,prefs,touch=false) {
   if(path==='home') {
     if(!s.elevator.tier) {
       const {cost}=quote(s,'tier'),missing=Object.keys(cost).filter(k=>h[k]<cost[k]);
+      if(!missing.length && expansionGoal(s.elevator).missing) {
+        if((p.carry && !isSupplyCase(p.carry)) || h.packed.length)
+          return cabin?tip('提高幸福度','用自由建造安置一件家具','home',undefined,'home'):back('回艙安置家具');
+        return locked?open('尋找家具'):tip('提高幸福度','搬一件家具回電梯安置');
+      }
       if(!missing.length) return cabin?tip('擴建電梯','點電梯，向左或向上擴建','home',undefined,'home'):back('回艙擴建');
       if(missing.some(k=>p[k]>0 && !p.keep[k]) && !cabin) return back('材料入庫');
       const o=closestVisible(p,f.loot,item=>missing.includes(item.type));

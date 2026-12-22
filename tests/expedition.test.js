@@ -38,9 +38,11 @@ test('取得職業後實走第一段，取材擴建、走進新艙放下家具�
   const s=employed(fresh());open(s);
   walk(s,338);run(s,{attack:true},110);walk(s,645);walk(s,130);
   assert.equal(s.home.gear,2);assert.equal(s.home.wood,2);
+  assert.equal(menuCommand(s,'make-tier'),'');
+  walk(s,350);run(s,{moveItem:true});walk(s,130);run(s,{moveItem:true});
   assert.ok(menuCommand(s,'make-tier'));assert.equal(s.elevator.tier,1);
   assert.equal(s.home.gear+s.home.wood,0);assert.equal(craft(s,'tier'),false);
-  walk(s,350);run(s,{moveItem:true});walk(s,-90);
+  run(s,{moveItem:true});walk(s,-90);
   run(s,{moveItem:true});assert.ok(s.elevator.items[0].x<0);
   run(s,{door:true});run(s,{},25);s.floor.stay.elapsed=s.floor.stay.required;run(s,{next:true});run(s,{},85);
   assert.equal(s.floor.n,2);assert.equal(s.elevator.tier,1);assert.ok(s.elevator.items[0].x<0);

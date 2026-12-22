@@ -6,7 +6,8 @@ import { storage } from '../src/save.js';
 import { newArrival, prepareRecreation, routeAction } from '../src/routes.js';
 import { rollAttributes, pointsLeft, luckOf, validAttributes, adjustAttributes, commitAttributes } from '../src/attributes.js';
 import { attributeEditor } from '../src/attribute-ui.js';
-import { chanceFromLuck, luckyRoll } from '../src/luck.js';
+import { promptFor } from '../src/hud.js';
+import { effectiveChance, chanceFromLuck, luckyRoll } from '../src/luck.js';
 import { drawGrade, spendDraw } from '../src/talents.js';
 import { ROLLS } from '../src/talent-data.js';
 import { interact, expeditionTick } from '../src/expedition.js';
@@ -150,6 +151,7 @@ test('結晶、每日、獻祭及分支首獎共用幸運，種類、代價與�
 });
 test('各機率逐點增加，僅在達到百分之百時停止增加',()=>{
   const p=start(zero).hero;
+  p.needs.mood=0;
   for(const kind of ['critical','drop','chest','event','floor']) {
     p.rank=1;p.attributes.spent.luk=0;
     const rate=chanceFromLuck(p,kind);
@@ -266,5 +268,46 @@ test('第十版拒絕缺欄、越界或超支的配點，禁止覆蓋原檔',()=
     const file=open();assert.equal(file.read(),null);
     assert.equal(file.write(start(zero)),false);
     assert.equal(files.get(key),raw);assert.equal(errors.length,1);
+  }
+});
+
+test('心情與幸運相加計算開箱，暴擊單獨加成，其他幸運機率不變',()=>{
+  const p=start(zero).hero;
+  p.attributes.base.luk=10;
+  assert.equal(effectiveChance(p,'chest'),1500);
+  assert.equal(effectiveChance(p,'critical'),120);
+  assert.match(attributeEditor(p),/珍稀開箱率 15.00%/);
+  const draft=structuredClone(p.attributes);draft.spent.luk++;
+  assert.match(attributeEditor(p,draft),/珍稀開箱率 15.25%/);
+  p.needs.mood=100;
+  assert.equal(effectiveChance(p,'critical'),620);
+  assert.equal(effectiveChance(p,'chest'),2750);
+  assert.equal(luckOf(p),10);
+  for(const k of ['drop','floor','event']) assert.equal(effectiveChance(p,k),chanceFromLuck(p,k));
+  p.attributes.spent.luk=380;
+  assert.equal(effectiveChance(p,'chest'),10000);
+  assert.ok(luckyRoll(p,'chest',high));
+  p.attributes.spent.luk=800;
+  assert.equal(effectiveChance(p,'critical'),10000);
+});
+
+test('相同攻擊與亂數，心情提升使角色暴擊，箱子與寶庫額外發放晶石',()=>{
+  for(const mood of [50,51]) {
+    const s=employed(start(zero)),p=s.hero;
+    p.needs.mood=mood;p.x=400;
+    const target=monster(435,true);
+    s.floor.enemies=[target];s.floor.blocks=[];
+    step(s,{attack:true},STEP,noop,()=>.0012);
+    assert.equal(target.hp,8-attackPower(p)*(mood===51?2:1));
+    for(const vault of [false,true]) {
+      const f=s.floor=floorState(1,zero),site=vault?f.sites.at(-1):f.rooms[0].sites[1];
+      if(!vault) f.room=0;
+      f.enemies=[];p.x=site.x;
+      const before=p.gem;
+      assert.ok(promptFor(s,site)[2].includes(mood===51?'13.00%':'12.75%'));
+      interact(s,site,noop,()=>.1275);
+      interact(s,site,noop,assert.fail);
+      assert.equal(p.gem-before,(vault?4:1)+(mood===51?2:0));
+    }
   }
 });

@@ -104,7 +104,7 @@ function elevator(s) {
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
     entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
-    intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'向上、向左首次擴建都需要 2 木材、2 零件。可在第一道路障前湊齊。')+
+    intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'首次擴建先安置一種家具，再備妥 2 木材、2 零件。')+
     transport(s)+carrying(s)+sectionTitle('已安置')+
     row('家具',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     row('材料倉',stored(h)+' / '+capacity(h))+
@@ -139,7 +139,7 @@ function recreationPage(s) {
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
 }
 function character(p) {
-  const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'目前只有幸運生效',action('tab-attributes','屬性配點'));
+  const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'心情與幸運會影響暴擊和開箱',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
     stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層自選職業')+
     intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能自選職業。':'擊倒練習怪，回到電梯關妥門即可換樓，首趟免等。')+

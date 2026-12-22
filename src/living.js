@@ -1,7 +1,8 @@
+import { luckyRoll, rareGems } from './luck.js';
 import { cabinHappiness } from './happiness.js';
 import { furnishings } from './furnishings.js';
 import { atHaven } from './haven-data.js';
-import { housewares, searchKinds, searchSpots, fixtureTypes, regionalFinds, restGain, rainYield } from './living-data.js';
+import { housewares, searchableChests, searchKinds, searchSpots, fixtureTypes, regionalFinds, restGain, rainYield } from './living-data.js';
 import { ingredients, storeIngredient } from './pantry.js';
 import { mealSlots } from './provision-data.js';
 import { fitsCabin, bottom, fieldCargo, deckLeft, DECK } from './building.js';
@@ -66,7 +67,7 @@ export function contextTarget(s) {
   if(!cabin) for(const o of searchSpots(f)) consider(o,true);
   return best;
 }
-function performContext(s,cmd) {
+function performContext(s,cmd,random) {
   const target=contextTarget(s);
   if(!target) return '';
   const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);
@@ -96,6 +97,8 @@ function performContext(s,cmd) {
   }
   if(cmd!=='search' || done) return '';
   const drops={...searchKinds[o.type].loot};
+  const rare=searchableChests.has(o.type) && luckyRoll(p,'chest',random);
+  if(rare) drops.gem=(drops.gem??0)+rareGems;
   const extra=regionalFinds[f.world.id];
   if(extra && !fixed) drops[extra]=(drops[extra]??0)+1;
   const result=[];
@@ -113,13 +116,13 @@ function performContext(s,cmd) {
   if(o.type==='locker' && f.world.id==='outbreak' && f.room>=0 && !f.rescued && !p.escort) {
     f.rescued=true;p.escort=true;result.push('找到倖存者，請護送回艙');
   }
-  return result.join(' · ');
+  return (rare?'珍稀開箱 · ':'')+result.join(' · ');
 }
 // 先在副本完成搜索、拆解或使用設施，寫入失敗時保留原物件及原進度。
-export function contextAction(s,cmd,write) {
+export function contextAction(s,cmd,write,random=Math.random) {
   if(!contextTarget(s)) return '';
   const next=structuredClone(s);
-  const message=performContext(next,cmd);
+  const message=performContext(next,cmd,random);
   if(!message || !write(next)) return '';
   Object.assign(s.hero,next.hero);
   Object.assign(s.floor,next.floor);

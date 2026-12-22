@@ -3,7 +3,7 @@ import { asHunter } from './enemy-types.js';
 import { regroupPack } from './contract.js';
 import { collapseDuration, worldFrontier, passageSeconds, collapsing } from './world.js';
 import { levelNotice } from './attributes.js';
-import { luckyRoll } from './luck.js';
+import { luckyRoll, rareGems } from './luck.js';
 import { visitTalentRoom, talentChest } from './talent-events.js';
 import { progressMission } from './careers.js';
 import { BASE, GATE, LENGTH, monster, drop } from './data.js';
@@ -80,11 +80,11 @@ export function interact(s,o,emit,random=Math.random) {
   }
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
   const vault=o.type==='vault',rare=luckyRoll(p,'chest',random);
-  const gems=(vault?4:1)+(rare?2:0),gear=vault?6:2;
+  const gems=(vault?4:1)+(rare?rareGems:0),gear=vault?6:2;
   p.gear+=gear;p.gem+=gems;p.wood+=2;
   emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +2');
   o.done=true;
-  const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +2　'+text):emit;
+  const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +'+rareGems+'　'+text):emit;
   if(award(p,2)) report('bank','角色'+levelNotice(p));
   if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',report);
 }
