@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.33.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.33.1</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=b5b3ea3e5ce5">
+  <link rel="stylesheet" href="style.css?v=ba14390b64f3">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -23,9 +23,16 @@
       <button data-menu="pause">暫停</button>
     </section>
     <header>
-      <button class="status panel" aria-describedby="vitals" data-menu="character" aria-label="角色資訊 (C)">
-        <canvas id="face" width="64" height="64"></canvas><b id="player"></b>
-      </button>
+      <div id="portraitHUD">
+        <button class="status panel" aria-describedby="vitals" data-menu="character" aria-label="角色資訊 (C)">
+          <canvas id="face" width="64" height="64"></canvas><b id="player"></b>
+        </button>
+        <button id="needs" data-menu="provisions" hidden title="飽足、水分與心情 · 點此吃喝、準備口糧或前往壁爐">
+          <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffbd6a" d="M2 3h2V1h8v2h2v2h1v5h-2v4H3v-4H1V5h1z"/><path fill="#fff0c0" d="M3 5h2V3h6v2h2v3h-2v4H5V8H3z"/></svg><em>飽足</em> <b id="need-full"></b></span>
+          <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#5fc9fa" d="M7 1h2v3h2v2h2v2h1v5h-2v2H4v-2H2V8h1V6h2V4h2z"/><path fill="#d9faff" d="M4 9h2v2h2v2H5v-1H4z"/></svg><em>水分</em> <b id="need-drink"></b></span>
+          <span class="mood"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ff99b8" d="M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v5h-2v2h-2v2h-2v2H6v-2H4v-2H2V9H0V4h1V3h1z"/><path fill="#fff3ed" d="M2 4h3v1H3v2H2z"/><path fill="#6a2849" d="M5 6h1v2H5zm5 0h1v2h-1zM6 9h1v1h2V9h1v2H6z"/></svg><em>心情</em> <b id="need-mood"></b></span>
+        </button>
+      </div>
       <div class="floor">
         <button id="worldTitle" class="panel location" data-menu="map" aria-label="查看世界規則與路線"><span id="number"></span><strong id="place"></strong><span id="region"></span></button>
         <div id="clock"><button type="button" id="stayClock" data-key="next" disabled></button><span id="worldClock"></span></div>
@@ -86,11 +93,6 @@
       </div>
     </div>
     <span class="stats" id="vitals">
-      <button id="needs" data-menu="provisions" hidden title="飽足、水分與心情 · 點此吃喝、準備口糧或前往壁爐">
-        <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffbd6a" d="M2 3h2V1h8v2h2v2h1v5h-2v4H3v-4H1V5h1z"/><path fill="#fff0c0" d="M3 5h2V3h6v2h2v3h-2v4H5V8H3z"/></svg><em>飽足</em> <b id="need-full"></b></span>
-        <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#5fc9fa" d="M7 1h2v3h2v2h2v2h1v5h-2v2H4v-2H2V8h1V6h2V4h2z"/><path fill="#d9faff" d="M4 9h2v2h2v2H5v-1H4z"/></svg><em>水分</em> <b id="need-drink"></b></span>
-        <span class="mood"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ff99b8" d="M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v5h-2v2h-2v2h-2v2H6v-2H4v-2H2V9H0V4h1V3h1z"/><path fill="#fff3ed" d="M2 4h3v1H3v2H2z"/><path fill="#6a2849" d="M5 6h1v2H5zm5 0h1v2h-1zM6 9h1v1h2V9h1v2H6z"/></svg><em>心情</em> <b id="need-mood"></b></span>
-      </button>
             <span class="vital hp"><i id="health"></i><b>HP</b><span id="life"></span></span>
             <span class="vital mp" id="mana" hidden><i id="manaFill"></i><b>MP</b><span id="manaValue"></span><small id="manaRate"></small></span>
             <span class="resource" id="specialResource" hidden><b id="resourceName"></b><span><i id="resourceFill"></i></span><span id="resourceValue"></span></span>
@@ -236,7 +238,7 @@
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=5237f6962bdc",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=3a320565db09",
+    "./src/data.js": "./src/data.js?v=2dda06b8e275",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -262,7 +264,7 @@
     "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
     "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=df1288514332",
-    "./src/field-guide.js": "./src/field-guide.js?v=a46c6ecb4aee",
+    "./src/field-guide.js": "./src/field-guide.js?v=9bb67ad6c23d",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
     "./src/furnishings.js": "./src/furnishings.js?v=799ff8f19990",
     "./src/game.js": "./src/game.js?v=e217e5cf5bf3",
@@ -325,7 +327,7 @@
     "./src/summon-ui.js": "./src/summon-ui.js?v=e75a13b7b259",
     "./src/summons.js": "./src/summons.js?v=faf4b4c00e2c",
     "./src/supplies.js": "./src/supplies.js?v=df71efb30f05",
-    "./src/survival.js": "./src/survival.js?v=bfa2e36e07fa",
+    "./src/survival.js": "./src/survival.js?v=1d4657f20afe",
     "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",
     "./src/talent-data.js": "./src/talent-data.js?v=0bfc5dfc5ecc",
     "./src/talent-events.js": "./src/talent-events.js?v=29f7dc079d06",
@@ -339,6 +341,6 @@
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=c214e00c5bf4"></script>
+  <script type="module" src="src/main.js?v=5436ef34628f"></script>
 </body>
 </html>

@@ -258,6 +258,8 @@ modal.addEventListener('click',event=>{
   if(cmd==='realm-start' && !match && (page==='promotion'||page==='verdict')) {
     match=beginPromotion(state);
     if(!match) return display('promotion');
+    // 神域對戰隱藏探索頭像，將同一個補給按鈕暫時移回戰鬥量條。
+    el('vitals').prepend(el('needs'));
     tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
     display('');ui.note('萬靈神域　·　擊倒試煉師');sound.play('arrive');
     return;
@@ -487,6 +489,7 @@ function finishPromotion(result) {
     if(verdict==='settled') sound.play('arrive');
   }
   match=null;tick=0;contractRequest='';
+  el('portraitHUD').append(el('needs'));
   el('game').classList.remove('inRealm');el('realmHUD').hidden=true;
   view.sync(state);
   display(result==='leave'?'':'verdict');

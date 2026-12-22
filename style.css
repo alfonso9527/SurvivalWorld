@@ -1032,9 +1032,9 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   #tasks{line-height:1.32}
   #taskName,#tasks{font-size:max(11px,1em)}
   #skipField{min-width:34px;font-size:1em}
-  #dockToggle{display:flex;align-items:center;gap:.36em;position:absolute;left:max(.85rem,env(safe-area-inset-left));top:calc(max(.8rem,env(safe-area-inset-top)) + 4.2rem);padding:.45em .78em;background:var(--glass);border:var(--trim);border-radius:6px;min-height:36px;z-index:3;font-size:max(12px,1rem)}
+  #dockToggle{display:flex;align-items:center;gap:.36em;position:absolute;left:max(.85rem,env(safe-area-inset-left));top:calc(max(.8rem,env(safe-area-inset-top)) + var(--profile-space,4.2rem));padding:.45em .78em;background:var(--glass);border:var(--trim);border-radius:6px;min-height:36px;z-index:3;font-size:max(12px,1rem)}
   #dockToggle svg{fill:#ffda89;width:1.18em}
-  #dock{display:none;z-index:4;bottom:auto;top:calc(max(.8rem,env(safe-area-inset-top)) + 4.2rem + 39px);padding:.45rem;background:#071427f7;border:var(--trim);border-radius:8px;--size:clamp(42px,7vw,60px)}
+  #dock{display:none;z-index:4;bottom:auto;top:calc(max(.8rem,env(safe-area-inset-top)) + var(--profile-space,4.2rem) + 39px);padding:.45rem;background:#071427f7;border:var(--trim);border-radius:8px;--size:clamp(42px,7vw,60px)}
   #dock.expanded,#dock.required:has(.guided){display:block}
   #dock.required:has(.guided){top:calc(max(.8rem,env(safe-area-inset-top)) + 4rem)}
   #dock.required:has(.guided) :is(.pockets,button:not(.guided)){display:none}
@@ -1050,7 +1050,7 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   #radar{--size:31px}
 }
 @media(max-aspect-ratio:1/1){
-  header .floor{top:4.65rem;left:0;transform:none;text-align:left;max-width:42vw}
+  header .floor{top:var(--profile-space,4.65rem);left:0;transform:none;text-align:left;max-width:42vw}
   #worldTitle{margin:0;gap:.34em;padding:.36em .45em;font-size:1em}
   #worldTitle #number{font-size:1.05em;padding-right:.35em}
   #worldTitle #place{font-size:1.04em;white-space:normal}
@@ -1130,7 +1130,39 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .journeyPicker summary{padding:.6em .3em .1em;color:var(--mint);cursor:pointer}
 .journeyPicker p{margin:.35em .8em;color:#c1d6e2;font-size:.9em}
 
-/* 飲食合併成一個可點擊的短列，避免擠壓職業量條。 */
+/* 頭像與飲食列是兩個獨立按鈕。未就職或運行中維持原本的頭像大小。 */
+#portraitHUD:has(#needs:not([hidden])){
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);
+  width:min(30vw,22rem);padding:.2rem .36rem .28rem 3.95rem;
+  border:var(--trim);border-radius:2rem .55rem .55rem 2rem;background:var(--glass);
+  box-shadow:0 3px #040914b0;container-type:inline-size;
+}
+#portraitHUD:has(#needs:not([hidden])) .status{
+  padding:0 .18em;min-height:1.5em;background:none;border:0;box-shadow:none;
+  border-radius:.3em;transform:none;
+}
+#portraitHUD:has(#needs:not([hidden])) #face{position:absolute;left:.3rem;top:50%;transform:translateY(-50%)}
+#portraitHUD .status:enabled:hover{color:var(--gold)}
+#player{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#portraitHUD #needs{min-height:2em}
+#portraitHUD #needs span{min-width:0}
+#portraitHUD #needs svg{flex:none}
+#game:has(#portraitHUD #needs:not([hidden])){--profile-space:max(4.9rem,59px)}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+  #portraitHUD #needs{min-height:28px}
+}
+@media(orientation:portrait){
+  #portraitHUD:has(#needs:not([hidden])){width:45vw}
+}
+@media(orientation:portrait) and (max-width:365px){
+  #portraitHUD:has(#needs:not([hidden])){width:42vw}
+}
+/* 手機窄版利用頭像下方的全寬空間，三項數值都能顯示到三位數。 */
+@media (orientation:portrait) and (max-width:440px),(orientation:landscape) and (max-width:615px){
+  #game:has(#portraitHUD #needs:not([hidden])){--profile-space:calc(3.2rem + 40px)}
+  #portraitHUD:has(#needs:not([hidden])){padding:.25rem;border-radius:.55rem;gap:3px}
+  #portraitHUD:has(#needs:not([hidden])) #face{position:static;transform:none;width:2.7rem;height:2.7rem}
+}
 #needs{display:flex;pointer-events:auto;gap:4px;font-size:clamp(11px,.81rem,17px);font-variant-numeric:tabular-nums}
 #needs span{flex:1;display:flex;gap:.35em;align-items:center;justify-content:center;min-height:2em;border-radius:.35em;background:#362c26;color:#ffd396}
 #needs span+span{background:#102f47;color:#8bdeff}

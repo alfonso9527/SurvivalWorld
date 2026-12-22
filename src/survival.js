@@ -58,6 +58,6 @@ export function advanceNeeds(s,dt,emit) {
     n.exposure=Math.max(0,n.exposure-damage*r.damageSeconds);
     if(damage && p.hp>1) p.hp=Math.max(1,p.hp-damage);
   } else if(before>r.low && low<=r.low) {
-    emit('note',(n.drink<=r.low?'口渴了':'肚子餓了')+' · 點下方飲食列補給');
+    emit('note',(n.drink<=r.low?'口渴了':'肚子餓了')+' · 點頭像旁的飲食列補給');
   }
 }

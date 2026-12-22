@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電梯求生 · 頭像區版面檢查</title>
+<style>
+  body{font:16px system-ui;background:#0b1928;color:#eafaff}
+  iframe{border:0;display:block}
+  section{overflow:auto}
+  output{color:#8af6d4}
+</style>
+<h1>頭像區版面檢查</h1>
+<p>使用獨立試演檢查頭像與補給按鈕、三位數及周圍的介面。可選擇尺寸重新檢查。</p>
+<label>視窗尺寸 <select disabled></select></label>
+<output>載入試演中</output>
+<section><iframe title="試演畫面" width="1366" height="768"></iframe></section>
+<ol></ol>
+<script type="module">
+const frame=document.querySelector('iframe'),list=document.querySelector('select');
+const output=document.querySelector('output'),log=document.querySelector('ol');
+const sizes=['1920×1080','1366×768','1024×650','800×600','768×1024','844×390','667×375','616×340','568×320','480×320','430×932','390×844','365×812','320×640'];
+for(const size of sizes) list.add(new Option(size,size));
+const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+async function check(size) {
+  [frame.width,frame.height]=size.split('×');
+  list.value=size;
+  await paint();
+  const d=frame.contentDocument,el=q=>d.querySelector(q),rect=q=>el(q).getBoundingClientRect();
+  const failures=[],card=rect('#portraitHUD');
+  for(const sel of ['#worldTitle','#clock','#dockToggle','#radar nav','#tracker','#route']) {
+    const b=rect(sel);
+    if(b.width && b.left<card.right && b.right>card.left && b.top<card.bottom && b.bottom>card.top) failures.push('重疊 '+sel);
+  }
+  for(const [sel,menu] of [['#face','character'],['#need-full','provisions'],['#need-drink','provisions'],['#need-mood','provisions']]) {
+    const b=rect(sel),target=d.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
+    if(!b.width || target?.closest('button')?.dataset.menu!==menu || b.bottom>card.bottom || b.right>card.right) failures.push('點擊區 '+sel);
+  }
+  // 僅在量測這一幀替換文字，隨即復原，不改動角色資料。
+  for(const span of el('#needs').children) {
+    const number=span.querySelector('b'),before=number.textContent;
+    number.textContent='100';
+    if(span.scrollWidth>span.clientWidth+1) failures.push('數字溢出 '+span.textContent);
+    number.textContent=before;
+  }
+  return failures.join('、');
+}
+frame.addEventListener('load',async()=>{
+  const d=frame.contentDocument;
+  await d.fonts.ready;
+  await paint();
+  if(!d.querySelector('#portraitHUD #needs:not([hidden])')) {
+    output.textContent='無法顯示頭像補給列，請確認試演版本。';return;
+  }
+  let passed=0;
+  for(const size of sizes) {
+    const problem=await check(size);
+    if(!problem) passed++;
+    const row=document.createElement('li');
+    row.textContent=size+' '+(problem||'通過');log.append(row);
+  }
+  output.textContent='通過 '+passed+' / '+sizes.length;
+  list.disabled=false;
+  list.onchange=async()=>{output.textContent=await check(list.value)||'通過';};
+},{once:true});
+frame.src='../index.html?training=living&start=happiness';
+</script>
+</html>
