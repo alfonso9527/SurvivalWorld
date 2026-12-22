@@ -1,3 +1,4 @@
+import { furnishings, leisureMood } from './furnishings.js';
 import { atHaven } from './haven-data.js';
 import { housewares, searchKinds, searchSpots, fixtureTypes, regionalFinds, restGain, rainYield } from './living-data.js';
 import { ingredients, storeIngredient } from './pantry.js';
@@ -6,7 +7,7 @@ import { fitsCabin, bottom, fieldCargo, deckLeft, DECK } from './building.js';
 import { GOODS, GATE } from './data.js';
 import { area } from './regions.js';
 import { inProfession } from './progression.js';
-import { inCabin } from './survival.js';
+import { inCabin, moodGain } from './survival.js';
 import { MATERIALS, salvage } from './workshop.js';
 import { coinBalance } from './coins.js';
 import { collapsing } from './world.js';
@@ -39,7 +40,7 @@ export function upgradeLiving(s) {
 export function validLiving(f) {
   const flags=z=>z.searched===undefined || Array.isArray(z.searched) &&
     new Set(z.searched).size===z.searched.length && z.searched.every(k=>fixtureTypes.includes(k));
-  return flags(f) && f.rooms.every(flags) && ['rested','collected','rescued'].every(k=>f[k]===undefined || typeof f[k]==='boolean');
+  return flags(f) && f.rooms.every(flags) && ['relaxed','rested','collected','rescued'].every(k=>f[k]===undefined || typeof f[k]==='boolean');
 }
 export function contextTarget(s) {
   const {floor:f,hero:p}=s;
@@ -56,7 +57,7 @@ export function contextTarget(s) {
     const name=fixed?searchKinds[o.type].name:GOODS[o.type].name;
     const done=fixed?a.searched?.includes(o.type):o.searched;
     if(!cabin && fixed && done) return;
-    if(cabin && !['bed','stove','barrel','fridge','bench'].includes(o.type)) return;
+    if(cabin && !Object.hasOwn(furnishings,o.type) && !['bed','stove','barrel','fridge','bench'].includes(o.type)) return;
     best={o,name,cabin,fixed,done:!!done,label:(cabin?'使用':done?'拆解或搬運':'搜索')+name};
     distance=dx;
   }
@@ -69,6 +70,13 @@ function performContext(s,cmd) {
   if(!target) return '';
   const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);
   if(cabin) {
+    if(cmd==='relax' && furnishings[o.type]?.relax && !f.relaxed) {
+      const gain=moodGain(p.needs,leisureMood);
+      if(!gain) return '';
+      p.needs.mood+=gain;
+      f.relaxed=true;
+      return furnishings[o.type].relax+' · 心情 +'+gain;
+    }
     if(cmd==='rest' && o.type==='bed' && !f.rested && !f.open && !f.aperture && p.hp<p.max && !f.enemies.some(m=>m.x<GATE)) {
       const n=Math.min(restGain,p.max-p.hp);
       f.rested=true;p.hp+=n;

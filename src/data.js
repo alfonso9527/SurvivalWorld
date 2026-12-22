@@ -1,3 +1,4 @@
+import { furnishings, scatterFurnishings } from './furnishings.js';
 import { supplyCases, scatterSupplies } from './supplies.js';
 import { havenProfile } from './haven-data.js';
 import { housewares } from './living-data.js';
@@ -11,14 +12,14 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor, emptyStreet } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.31.0';
+export const VERSION = '0.32.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
 export const ARMOR = { cost:3, max:3, reduction:5 };
 export const STEP = 1 / 60;
 export const GOODS = {
-  ...housewares, ...supplyCases,
+  ...furnishings, ...housewares, ...supplyCases,
   bench: { name:'工作台', w:46, h:36 },
   generator: { name:'發電機', w:44, h:44 },
   beacon: { name:'回程信標', w:32, h:58 },
@@ -102,5 +103,6 @@ export function floorState(n, random=Math.random, context={}, policy) {
   // 固定水源不消耗亂數，不干擾原有樓層生成及首趟教學。
   if(!f.tutorial) f.loot.push(drop(380,BASE,'water'),drop(1010,BASE,'water'));
   if(!f.tutorial) scatterSupplies(f,BASE);
+  if(n>=2 && !f.tutorial) scatterFurnishings(f);
   return f;
 }

@@ -1,3 +1,4 @@
+import { furnishings } from './furnishings.js';
 import { atHaven } from './haven-data.js';
 // 探索物資、設施與每層產量暫供試玩，與戰鬥掉落和幸運判定分開。
 export const housewares={
@@ -7,6 +8,7 @@ export const housewares={
 };
 export const restGain=30, rainYield=2;
 export const searchKinds={
+  ...furnishings,
   bin:{name:'垃圾桶',loot:{wood:1,raw:1}},
   till:{name:'收銀機',loot:{coins:2}},
   locker:{name:'置物櫃',loot:{egg:1,water:1}},

@@ -139,7 +139,7 @@ export function salvage(s) {
   if(!p.carry || isSupplyCase(p.carry) || s.dead || s.travel) return false;
   const k=p.carry.type,made=workshopMade(p.carry);
   p.carry=null;
-  if(k==='box'||k==='shelf') p.wood++;
+  if(k==='box'||k==='shelf'||GOODS[k].wood) p.wood++;
   else p.gear++;
   if(k==='shelf'||k==='bench') p.gear++;
   if(!made) {

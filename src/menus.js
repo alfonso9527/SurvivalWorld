@@ -1,3 +1,4 @@
+import { furnishings, furnishingUse } from './furnishings.js';
 import { snacks, isSupplyCase, caseSize } from './supplies.js';
 import { awaitingTrial } from './summon-data.js';
 import { shopAtHero } from './haven.js';
@@ -83,7 +84,8 @@ function carrying(s) {
   const item=s.hero.carry;
   if(!item) return '';
   if(isSupplyCase(item)) return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro('搬回電梯自動入庫 '+caseSize+' 份。途中可按 F 放下。');
-  return sectionTitle('搬運中　·　'+GOODS[item.type].name)+(inside(s.hero)?action('tab-build','拖曳擺放'):'')+
+  const d=furnishings[item.type];
+  return sectionTitle('搬運中　·　'+GOODS[item.type].name)+(d?intro('艙內安置後按 X · '+furnishingUse(d)):'')+(inside(s.hero)?action('tab-build','拖曳擺放'):'')+
     '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
     intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));
 }

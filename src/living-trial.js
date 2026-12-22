@@ -1,5 +1,7 @@
+import { fitsCabin, deckLeft } from './building.js';
+import { furnishings } from './furnishings.js';
 import { isSupplyCase, snacks } from './supplies.js';
-import { BASE } from './data.js';
+import { BASE, GATE, GOODS, floorState } from './data.js';
 import { kitchenTrial } from './kitchen-trial.js';
 import { farmCommand, advanceFarm } from './farm.js';
 
@@ -41,6 +43,56 @@ export function setupLivingBar(open) {
   const retry=()=>location.reload();
   farm.onclick=()=>open('farm');
   fire.onclick=()=>open('kitchen');
+  reset.onclick=retry;
+  document.body.prepend(bar);
+  return {retry};
+}
+
+// 試搬場沿用正式操作和物品，便捷移動只供這個獨立試演使用。
+export function furnitureTrial() {
+  const s=kitchenTrial();
+  s.elevator.tier=8;
+  s.elevator.logbook=['market','twilight'];
+  const f=floorState(2,()=>.33,{destination:{id:'twilight',visit:2,region:1}});
+  const objects=Object.keys(furnishings).map((type,i)=>({
+    type,id:'試搬-'+type,x:343+86*i+(i>=4?70:0)+(i>=5?150:0)+(i>=18?175:0)+(i===23?100:0)
+  }));
+  s.floor=Object.assign(f,{started:true,open:true,aperture:1,rich:false,objects,loot:[],blocks:[],ledges:[],enemies:[],events:[]});
+  s.hero.x=objects[0].x;
+  return s;
+}
+export function setupFurnitureBar(s,note) {
+  const bar=document.createElement('section');
+  bar.id='trialBar';bar.className='farmTrial';
+  bar.setAttribute('aria-label','家具試搬');
+  bar.innerHTML='<strong>家具試搬<small>不存檔</small></strong><select aria-label="前往家具"><option value="">前往家具</option></select><button>回艙</button><button>重播</button>';
+  const list=bar.querySelector('select'),[home,reset]=bar.querySelectorAll('button');
+  const scene=s.floor;
+  for(const o of scene.objects) list.add(new Option(furnishings[o.type].name,o.id));
+  function move(x) {
+    if(s.floor!==scene || s.travel || s.dead || scene.room>=0 || s.duel) return note('請回到試搬主街或重播');
+    Object.assign(s.hero,{x,y:BASE,vx:0,vy:0,grounded:true});
+    note(x<200?'在空位按 F 安置，按 B 可收納':'按 X 搜索 · 按 F 搬走');
+  }
+  list.onchange=()=>{
+    const o=scene.objects.find(o=>o.id===list.value);
+    list.value='';
+    list.blur();
+    if(s.hero.carry) return note('先放下或收納手中物件');
+    if(o) move(o.x);
+    else note('這件家具已搬回或拆解');
+  };
+  home.onclick=()=>{
+    const item=s.hero.carry;
+    if(item) {
+      const half=GOODS[item.type].w/2;
+      for(let x=GATE-14-half;x>=deckLeft(s.elevator)+20+half;x-=2) {
+        if(fitsCabin(s.elevator,{type:item.type,x})) return move(x);
+      }
+    }
+    move(130);
+  };
+  const retry=()=>location.reload();
   reset.onclick=retry;
   document.body.prepend(bar);
   return {retry};

@@ -19,7 +19,7 @@ export const isSupplyCase=o=>!!o && Object.hasOwn(supplyCases,o.type);
 export function scatterSupplies(f,base) {
   const add=(a,id,x,tag)=>a.objects.push({type:id+'Case',x,id:f.n+'-補給-'+tag});
   for(const [i,x] of [501,762,1200,1360].entries()) add(f,snackIds[i],x,i);
-  for(const [i,x] of [248,425,855,1110].entries()) {
+  for(const [i,x] of [248,f.n>=2 && !f.disaster?.city?405:425,855,1110].entries()) {
     f.loot.push({type:snackIds[(f.n+i)%4],x,y:base});
     f.loot.push({type:snackIds[4+(f.n+i)%4],x:f.zones[i].left+165,y:base});
   }

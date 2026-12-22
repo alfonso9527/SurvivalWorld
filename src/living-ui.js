@@ -1,3 +1,6 @@
+import { furnishings, furnishingUse, leisureMood } from './furnishings.js';
+import { moodGain } from './survival.js';
+import { nearestItem } from './game.js';
 import { contextTarget } from './living.js';
 import { restGain, rainYield } from './living-data.js';
 import { ingredients, pantryText } from './pantry.js';
@@ -10,11 +13,18 @@ export function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) 
   const target=contextTarget(s);
   if(!target) return intro('請站穩並靠近設施或帶放大鏡的物件。');
   const {o,cabin,name,done,fixed}=target,f=s.floor;
-  const title=sectionTitle(name);
+  const title=sectionTitle(name),d=furnishings[o.type];
   if(!cabin) return title+intro(done?'已搜過這件家具。':'電梯幣直接入帳，其他物資返艙入庫。每件只能搜索一次。')+
-    (!done?action('site-search','搜索'+name):'')+
-    (!fixed?entry('家具回收','按 F 可整件搬走。拆解會失去家具和未搜出的內容。',action(confirm?'site-break':'site-confirm',confirm?'確定拆解':'拆解','', 'warn')):'')+
+    (d?intro('搬回電梯安置後可'+furnishingUse(d)+'。'):'')+
+    '<div class="quick">'+(!done?action('site-search','搜索'+name):'')+
+    (!fixed && nearestItem(s)===o?action('site-lift','整件搬走 F'):'')+'</div>'+
+    (!fixed?entry('家具回收','在底部按 F 整件搬走，建議先搜索。拆解會失去家具和未搜出的內容。',action(confirm?'site-break':'site-confirm',confirm?'確定拆解':'拆解','', 'warn')):'')+
     (s.hero.escort?intro('倖存者跟著你，請先回電梯。'):'');
+  if(d) {
+    if(d.page) return title+action('tab-'+d.page,furnishingUse(d));
+    const lock=f.relaxed?'本層已放鬆過':!moodGain(s.hero.needs,leisureMood)?'心情已滿':'';
+    return title+intro('每層可選一件休閒家具放鬆一次。')+action('site-relax',lock||furnishingUse(d),!!lock);
+  }
   if(o.type==='bed') {
     const lock=f.rested?'本層已休息':f.open || f.aperture?'請先關門':f.enemies.some(m=>m.x<GATE)?'先清除艙內威脅':s.hero.hp>=s.hero.max?'生命已滿':'';
     return title+intro('關門後可休息一次，恢復 '+restGain+' 點生命。換樓後可再休息。')+action('site-rest',lock||'躺下休息',!!lock);
