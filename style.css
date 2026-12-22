@@ -1270,3 +1270,41 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .joyGroup span{background:#102330;padding:.1em .48em;border-radius:.3em;color:#bdd1df}
 .joyGroup .placed{background:#22564f;color:#aaffde}
 .joyEdit{font-size:.93em;text-align:center;margin-top:.4em}
+
+/* 電梯布置。預覽與明細共用一張展示卡，窄螢幕可在選單內捲動。 */
+.studioBar,.studioModes,.studioSides,.studioBuy,.studioView>div{display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.studioBar,.studioView>div{justify-content:space-between}
+.studioBar{margin-bottom:.6em}
+.studioBar b,.studioBuy b{color:var(--gold);overflow-wrap:anywhere}
+.studioModes button,.studioSides button,.studioView button,.studioBuy button{background:#253d52;color:#dbeeff;min-height:36px;padding:.5em .75em;border-radius:6px;font-size:.92em}
+.studioModes button[aria-pressed=true],.studioSides button[aria-pressed=true]{color:#abffee;box-shadow:inset 0 0 0 1px #62d7c8;background:#11484c}
+.studioStage{display:grid;grid-template-columns:minmax(0,46%) 1fr;gap:.9em;padding:.75em;align-items:center;background:linear-gradient(130deg,#081321,#192c3f);border:1px solid #465873;border-radius:10px}
+.studioView canvas,.studioGallery canvas{image-rendering:pixelated;display:block;width:100%;object-fit:contain;background:#060f1c}
+.studioView canvas{height:clamp(120px,26vh,208px);border:1px solid #506077;border-radius:6px}
+.studioView>div{margin-top:.35em;font-size:.88em;color:#b9d4de}
+.studioOffer strong{display:block;font-size:1.25em;color:#ffda88}
+.studioOffer small{display:inline;color:#9ae7de;font-size:.75em;white-space:nowrap}
+.studioOffer p,.studioCaption,.studioOffer [role=status]{font-size:.9em;color:#c5d7e3;margin:.55em 0;line-height:1.5}
+.studioOffer .studioMove,.studioOffer [role=status]{color:#82e8da}
+.studioSides,.studioBuy{margin-top:.6em}
+.studioBuy b{margin-right:auto}
+.studioBuy button:last-child:enabled{background:var(--gold);color:#192230;font-weight:900}
+.studioGallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:.55em}
+.studioGallery button{position:relative;display:grid;gap:.35em;justify-items:center;min-width:0;padding:4px 4px 6px;border:1px solid #395065;border-radius:7px;background:#102236;color:#e0ebf5;font-size:.9em}
+.studioGallery button:hover,.studioGallery button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}
+.studioGallery canvas{height:66px}
+.studioGallery i{position:absolute;right:3px;top:3px;background:#12524a;color:#acffdc;width:1.5em;border-radius:0 4px 0 4px;font-style:normal}
+@media(max-height:500px){
+  .studioStage{grid-template-columns:38% 1fr;gap:.55em;padding:.5em}
+  .studioView canvas{height:110px}
+  .studioView button,.studioModes button{padding:.4em}
+  .studioGallery{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+}
+@media(max-width:500px){
+  .studioStage{grid-template-columns:1fr;padding:.55em;gap:.5em}
+  .studioView canvas{height:146px}
+  .studioModes{width:100%;flex-wrap:nowrap}
+  .studioModes button{flex:auto;padding:.4em .2em}
+  .studioGallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #shopTabs button{padding:0 .2em}
+}

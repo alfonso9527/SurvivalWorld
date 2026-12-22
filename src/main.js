@@ -5,7 +5,7 @@ import { guildTarget } from './guild.js';
 import { drawForgeShelf } from './haven-ui.js';
 import { havenTrial, setupHavenBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
-import { livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
+import { studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
 import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
 import { kitchenTrial, setupKitchenBar } from './kitchen-trial.js';
@@ -38,6 +38,7 @@ import { setupEquipment } from './equipment-ui.js';
 import { EQUIP, saveGear } from './workshop.js';
 import { shopSections } from './shop-data.js';
 import { shopTabs, setupSupplyShop } from './shop-ui.js';
+import { setupStudio } from './interior-ui.js';
 import { setupFashion } from './fashion-ui.js';
 import { exploring } from './progression.js';
 import { previewTalent, applyTalent } from './talent-actions.js';
@@ -64,6 +65,7 @@ const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
+const studioDemo=livingDemo && params.get('start')==='studio';
 const tastingDemo=livingDemo && params.get('start')==='mood';
 const happinessDemo=livingDemo && params.get('start')==='happiness';
 const furnitureDemo=livingDemo && params.get('start')==='furniture';
@@ -74,7 +76,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -178,6 +180,7 @@ function display(name,message='',review=null) {
     persist();refreshPanel(page,message,review?.plan??(livingDemo && page==='farm'?2:null));
     if(!modal.open) modal.showModal();
     if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
+    if(page==='studio') supplyAction=setupStudio(state,el('content'),save.write,()=>sound.play('bank'));
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout);
@@ -549,7 +552,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -606,6 +609,7 @@ function frame(now) {
 view.sync(state);
 persist();
 if(promotionDemo) display('promotion');
+else if(studioDemo) display('studio');
 else if(happinessDemo) ui.note('按 F 安置沙發，幸福度達 20 · 按 X 放鬆，按 T 擴建');
 else if(furnitureDemo) ui.note('按 X 搜索沙發，按 F 搬起 · 往左回電梯或點上方回艙');
 else if(tastingDemo) display('provisions','試吃看看 · 漢堡和可樂都能提升心情，試演不寫入正式存檔');

@@ -46,7 +46,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -100,7 +100,8 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+(c.decks.length+1)+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
-    happinessPanel(s)+entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
+    happinessPanel(s)+entry('電梯布置','更換背景、搭配掛飾或套用整套家具',action('tab-studio','前往商店'))+
+    entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
     entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
@@ -215,7 +216,7 @@ export function panel(s,page,message='',plan=null) {
   byId('content').innerHTML=shop?counterPanel(s,shop,{sectionTitle,action,entry,intro}):gift?talentPage(s,page,escapeText):
     page==='contract'?contractPage(p,plan||''):page==='tree'?skillTreePage(p):page==='feeding'?feedingPage(p):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
-    page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='fashion' || page==='gear'?'':
+    page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='studio' || page==='fashion' || page==='gear'?'':
     death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+
     sectionTitle('保留倉庫　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):

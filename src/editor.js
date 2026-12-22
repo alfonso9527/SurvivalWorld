@@ -1,3 +1,4 @@
+import { paintInterior } from '../assets/interior.js';
 import { cabinHappiness, happinessPreview } from './happiness.js';
 import { placementBenefit } from './happiness-ui.js';
 import { drawFarmBay, drawFarmTile } from '../assets/farm-scene.js';
@@ -70,6 +71,11 @@ export function setupEditor(s,persist,farmLayout) {
     const ok=()=>pick && fitsCabin(h,draft(),pick.kind==='room'?pick.index:-1);
     function paint() {
       fade(c,0,0,field,board.height,'#0c1b2a','#1b3242');
+      if(h.interior) {
+        c.save();c.globalAlpha=.6;
+        for(let i=0;i<span;i++) paintInterior(c,h.interior,23+i*BAY,ground);
+        c.restore();
+      }
       for(let x=20;x<field;x+=10) rect(c,x,20,1,CLEAR,'#8dcbda24');
       for(let y=ground;y>=20;y-=10) rect(c,20,y,field-38,1,'#8dcbda24');
       for(let i=0;i<span;i++) {

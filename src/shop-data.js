@@ -1,6 +1,6 @@
 // 商店以電梯幣計價，單價均為暫定試玩值。時裝另可使用原有試玩券兌換。
 export const outfitCoinPrice=20;
-export const shopSections={shop:'道具',fashion:'時裝',materials:'素材'};
+export const shopSections={shop:'道具',fashion:'時裝',materials:'素材',studio:'電梯'};
 export const supplies={
   food:{page:'shop',price:2,tip:'補充飽足與生命，也能當食材。從倉庫取出即可帶走。',color:'#ffbd70'},
   water:{page:'shop',price:1,tip:'補充水分，也可煮燉湯。出發前記得帶上。',color:'#78dcff'},

@@ -171,7 +171,7 @@ function storeFront(c,x,theme,r,index,sign) {
     rect(c,u,260-r()*4,3+r()*9,3,'#0a1c2a');
   }
 }
-function lift(c,r) {
+export function lift(c,r) {
   const n='#091324';
   rect(c,0,0,224,265,n);
   for(let x=3;x<210;x+=27) {

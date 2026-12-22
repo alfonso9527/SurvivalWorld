@@ -1,3 +1,4 @@
+import { paintInterior } from './interior.js';
 import { drawFarmBay } from './farm-scene.js';
 import { baseWidth, BAY } from '../src/building.js';
 import { cityDoor, cityInterior } from './outbreak.js';
@@ -179,12 +180,16 @@ export function extension(c,h,cam,width,scene) {
     }
     rect(c,x+8,203,176,7,'#211c24');rect(c,x+8,202,176,2,'#c68b50');
     rect(c,x+48,122,96,3,'#fff3bd');glow(c,x+96,125,85,'#ffbd5659');
-    const labelY=152;
+    const labelY=h.interior?.wall?117:152;
     rect(c,x+60,labelY-9,72,17,'#201922');
     textAt(c,'艙房  '+String(n+1).padStart(2,'0'),x+96,labelY,12,'#ffd786');
     stripe(c,x+6,91,182,6);
     rect(c,x,BASE,192,15,'#574435');rect(c,x,BASE,192,2,'#f8c678');
     stripe(c,x,BASE+15,192,6);
+  }
+  if(h.interior) {
+    for(let n=first;n<=last;n++) paintInterior(c,h.interior,23-BAY*n,BASE);
+    paintInterior(c,h.interior,23,BASE);
   }
   if(scene) for(let n=first;n<=last;n++) drawFarmBay(c,scene,0,n,BASE,h.items);
 }

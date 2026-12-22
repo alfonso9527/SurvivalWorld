@@ -17,11 +17,11 @@ function shopper(coins=30) {
   return s;
 }
 
-test('商店三個分類互斥，道具與素材只顯示各自的品項和入庫位置',()=>{
+test('商店四個分類互斥，道具與素材只顯示各自的品項和入庫位置',()=>{
   const s=shopper();
-  for(const id of ['shop','fashion','materials']) {
+  for(const id of ['shop','fashion','materials','studio']) {
     const html=shopTabs(id);
-    assert.match(html,/道具.*時裝.*素材/);
+    assert.match(html,/道具.*時裝.*素材.*電梯/);
     assert.equal(html.match(/aria-pressed="true"/g).length,1);
     assert.ok(html.includes('shop-tab-'+id+'" aria-pressed="true"'));
   }

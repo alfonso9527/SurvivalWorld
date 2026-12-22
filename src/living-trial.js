@@ -34,14 +34,26 @@ export function livingTrial(haul=false,tasting=false) {
   }
   return s;
 }
-export function setupLivingBar(open) {
+export function studioTrial() {
+  const s=kitchenTrial();
+  s.home.elevatorCoins=300;
+  s.elevator.tier=1;
+  s.elevator.items=[{type:'box',x:58,id:'試演木箱'}];
+  return s;
+}
+
+export function setupLivingBar(open,studio=false) {
   const bar=document.createElement('section');
   bar.id='trialBar';bar.className='farmTrial';
   bar.setAttribute('aria-label','電梯生活試演');
   bar.innerHTML='<strong>生活試演<small>不存檔</small></strong><button>農牧場</button><button>壁爐</button><button>重播</button>';
   const [farm,fire,reset]=bar.querySelectorAll('button');
   const retry=()=>location.reload();
-  farm.onclick=()=>open('farm');
+  if(studio) {
+    bar.querySelector('strong').innerHTML='布置試演<small>不存檔</small>';
+    farm.textContent='電梯布置';
+  }
+  farm.onclick=()=>open(studio?'studio':'farm');
   fire.onclick=()=>open('kitchen');
   reset.onclick=retry;
   document.body.prepend(bar);

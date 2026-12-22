@@ -1,3 +1,4 @@
+import { paintInterior } from './interior.js';
 import { bayKey } from '../src/farm-bays.js';
 import { drawFarmBay } from './farm-scene.js';
 import { pactColor } from './pact-cast.js';
@@ -28,11 +29,12 @@ export function upstairs(c,h,cam,width,lift,scene) {
       }
       rect(c,x+6,y-49,174,6,'#081524');rect(c,x+6,y-48,174,1,'#5688a2');
       rect(c,x+28,y-142,119,3,'#a1f8ff');glow(c,x+86,y-140,80,'#64e2ff52');
-      const labelY=y-114;
+      const labelY=y-(h.interior?.wall?140:114);
       rect(c,x+49,labelY-8,78,16,'#0c1725');
       textAt(c,(j+1)+' 層　'+(i+1)+' 號',x+88,labelY,10,'#b4effd');
       rect(c,x,y,192,6,'#233749');stripe(c,x,y,192,4,'#78b3be');
     }
+    if(h.interior) for(let i=from;i<=to;i++) paintInterior(c,h.interior,23-i*BAY,y);
     if(scene) for(let i=from;i<=to;i++) drawFarmBay(c,scene,j,i,y,h.items);
     rect(c,GATE-7,y-162,7,167,'#243c51');
   }
