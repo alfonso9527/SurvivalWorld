@@ -61,11 +61,23 @@ export function furnitureTrial() {
   s.hero.x=objects[0].x;
   return s;
 }
-export function setupFurnitureBar(s,note) {
+// 已安置三種家具，手中的沙發可跨過第一個幸福度門檻。
+export function happinessTrial() {
+  const s=furnitureTrial();
+  s.elevator.items=['box','fridge','bench'].map((type,i)=>({type,id:'幸福試演-'+type,x:-85+65*i}));
+  s.hero.carry=s.floor.objects.shift();
+  s.hero.x=130;
+  return s;
+}
+export function setupFurnitureBar(s,note,joy=false) {
   const bar=document.createElement('section');
   bar.id='trialBar';bar.className='farmTrial';
   bar.setAttribute('aria-label','家具試搬');
   bar.innerHTML='<strong>家具試搬<small>不存檔</small></strong><select aria-label="前往家具"><option value="">前往家具</option></select><button>回艙</button><button>重播</button>';
+  if(joy) {
+    bar.setAttribute('aria-label','幸福度試演');
+    bar.querySelector('strong').innerHTML='幸福度試演<small>不存檔</small>';
+  }
   const list=bar.querySelector('select'),[home,reset]=bar.querySelectorAll('button');
   const scene=s.floor;
   for(const o of scene.objects) list.add(new Option(furnishings[o.type].name,o.id));

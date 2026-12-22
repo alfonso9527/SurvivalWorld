@@ -1,3 +1,4 @@
+import { cabinHappiness } from './happiness.js';
 import { awaitingTrial } from './summon-data.js';
 import { guildTarget } from './guild.js';
 import { guildHall } from './guild-data.js';
@@ -116,6 +117,7 @@ function goal(s,touch) {
 export function hud(avatar) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
+  let lastJoy=-Infinity;
   let mapMode=null,folded=false,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
@@ -190,6 +192,10 @@ export function hud(avatar) {
       lastRadar=-Infinity;
     }
     const now=performance.now();
+    if(now-lastJoy>=200) {
+      put('cabinJoy',cabinHappiness(s.elevator).score);
+      lastJoy=now;
+    }
     if(mode!=='off' && now-lastRadar>=80) {
       drawRadar(map,radarModel(s,guide,mode==='large'));lastRadar=now;
     }

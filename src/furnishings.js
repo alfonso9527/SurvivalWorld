@@ -30,8 +30,8 @@ export const furnishings={
   rack:{name:'裝備架',w:48,h:58,loot:{gear:1},wood:true,page:'gear'},
   trunk:{name:'皮革旅行大箱',w:52,h:32,loot:{hotdog:1},wood:true,page:'warehouse'}
 };
-export function furnishingUse(d) {
-  return d.relax?d.relax+' · 心情 +'+leisureMood.mood:furnishingPages[d.page];
+export function furnishingUse(d,mood=leisureMood.mood) {
+  return d.relax?d.relax+' · 心情 +'+mood:furnishingPages[d.page];
 }
 
 // 入口跟著世界輪替，街區和側室各自依場景選物。只在新樓層執行，不消耗地圖亂數。

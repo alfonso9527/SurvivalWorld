@@ -1,3 +1,4 @@
+import { cabinHappiness } from './happiness.js';
 import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
 import { isSupplyCase, caseSize } from './supplies.js';
 import { climbGuild, useGuild } from './guild.js';
@@ -79,16 +80,20 @@ function moveItem(s, emit) {
     const list=inside(p)?s.elevator.items:area(s.floor).objects;
     list.splice(list.indexOf(item),1);
     p.carry=item;
-    emit('pickup','搬起'+GOODS[item.type].name+(isSupplyCase(item)?' · 回艙自動入庫 '+caseSize+' 份':'，放下後可攻擊'));
+    const score=inside(p) && !s.floor.tutorial?' · 幸福度 '+cabinHappiness(s.elevator).score:'';
+    emit('pickup','搬起'+GOODS[item.type].name+(isSupplyCase(item)?' · 回艙自動入庫 '+caseSize+' 份':'，放下後可攻擊')+score);
   } else {
     const item=placement(s);
     if(!item) return emit('note','請回到地面空位再放下');
     const home=inside(p);
+    const before=home?cabinHappiness(s.elevator).score:0;
     (home?s.elevator.items:area(s.floor).objects).push(item);
     const delivered=home && finishDelivery(s,p.carry);
     p.carry=null;
     const note=practiceTarget(s.floor)?'已交貨 · 按住攻擊練習':'已搬回電梯 · 下一層自選職業';
-    emit('place',GOODS[item.type].name+(delivered?note:home?'已安置在電梯':'已放下'));
+    const gain=home?cabinHappiness(s.elevator).score-before:0;
+    const change=home && !delivered?' · 幸福度'+(gain?' +'+gain:'不變'):'';
+    emit('place',GOODS[item.type].name+(delivered?note:home?'已安置在電梯':'已放下')+change);
   }
 }
 export function canDoor(s) {

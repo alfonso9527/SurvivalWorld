@@ -1,3 +1,5 @@
+import { cabinHappiness, happinessPreview } from './happiness.js';
+import { placementBenefit } from './happiness-ui.js';
 import { drawFarmBay, drawFarmTile } from '../assets/farm-scene.js';
 import { GOODS, GATE } from './data.js';
 import { prop } from '../assets/props.js';
@@ -25,6 +27,12 @@ export function setupEditor(s,persist,farmLayout) {
   else if(h.items.length) choose('room',0);
   else if(s.home.packed.length) choose('packed',0);
   function render(notice='') {
+    const score=cabinHappiness(h).score;
+    let detail='';
+    if(pick?.kind==='room') {
+      const after=cabinHappiness({items:h.items.filter(o=>o!==pick.src)}).score;
+      detail=' · 收納後 '+after;
+    } else if(pick) detail=' · '+placementBenefit(happinessPreview(h,pick.src.type));
     const plans=layouts(h.tier+1),plan=widths(h);
     // 固定畫布大小，長艙以重疊視窗分段編輯，座標仍是原本的世界座標。
     const span=Math.min(plan[level],6),maxOffset=plan[level]-span;
@@ -43,7 +51,7 @@ export function setupEditor(s,persist,farmLayout) {
       '</div>'+pages+'<div class="draftWindow"><canvas id="board" tabindex="0" aria-label="家具擺放預覽，可拖曳或用方向鍵移動"></canvas></div>'+
       '<div class="editrow" id="editTools">'+control('left','←')+control('right','→')+control('up','↑')+control('down','↓')+
       control('floor','落地')+control('place','套用位置')+control('store','收納')+'</div>'+
-      '<p id="editNote"></p><div class="editrow">'+(s.hero.carry?control('hand-0','手中 · '+GOODS[s.hero.carry.type].name,pick?.kind==='hand'):'')+
+      '<div class="joyEdit">電梯幸福度 '+score+detail+'</div><p id="editNote"></p><div class="editrow">'+(s.hero.carry?control('hand-0','手中 · '+GOODS[s.hero.carry.type].name,pick?.kind==='hand'):'')+
       bank(h.items,'room')+'</div>'+(s.home.packed.length?'<h2>收納家具</h2><div class="editrow">'+bank(s.home.packed,'packed')+'</div>':'')+
       '<h2>重排艙房　·　數字由底層往上排列</h2><div class="editrow">'+plans.map((q,i)=>control('shape-'+i,q.join(' + '),q.join()===plan.join())).join('')+'</div>'+
       (h.tier>=10?'<div class="editrow"><label>共 '+(h.tier+1)+' 間 <input id="customPlan" aria-label="由底往上每層間數，以加號分隔" value="'+plan.join('+')+'"></label>'+control('custom','套用排列')+'</div><p>由底往上填入各層間數，用 + 分隔。上層不能比下層寬，總間數須相同。</p>':'')+

@@ -1,3 +1,5 @@
+import { happinessPanel, placementBenefit } from './happiness-ui.js';
+import { happinessPreview } from './happiness.js';
 import { furnishings, furnishingUse } from './furnishings.js';
 import { snacks, isSupplyCase, caseSize } from './supplies.js';
 import { awaitingTrial } from './summon-data.js';
@@ -84,19 +86,21 @@ function carrying(s) {
   const item=s.hero.carry;
   if(!item) return '';
   if(isSupplyCase(item)) return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro('搬回電梯自動入庫 '+caseSize+' 份。途中可按 F 放下。');
-  const d=furnishings[item.type];
-  return sectionTitle('搬運中　·　'+GOODS[item.type].name)+(d?intro('艙內安置後按 X · '+furnishingUse(d)):'')+(inside(s.hero)?action('tab-build','拖曳擺放'):'')+
+  const d=furnishings[item.type],preview=happinessPreview(s.elevator,item.type);
+  return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro(placementBenefit(preview))+
+    (d?intro('艙內安置後按 X · '+furnishingUse(d,preview?.mood)):'')+
+    (inside(s.hero)?action('tab-build','拖曳擺放'):'')+
     '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
     intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));
 }
 function elevator(s) {
   const h=s.home,c=s.elevator,p=s.hero;
-  if(firstTrip(p)) return sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　門板耐久 '+c.door+'%')+stockSummary(h)+
+  if(firstTrip(p)) return sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　門板耐久 '+c.door+'%')+happinessPanel(s)+stockSummary(h)+
     carrying(s)+intro('搬回的家具可以直接放下，也可以先收納。要指定擺放位置，請在電梯內使用自由建造。')+
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+(c.decks.length+1)+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
-    entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
+    happinessPanel(s)+entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
     entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
@@ -108,7 +112,9 @@ function elevator(s) {
     sectionTitle('收納的家具')+packedList(s);
 }
 function packedList(s) {
-  return s.home.packed.map((item,i)=>entry(GOODS[item.type].name,'取出後按 F 放下',
+  const hints=new Map();
+  for(const {type} of s.home.packed) if(!hints.has(type)) hints.set(type,placementBenefit(happinessPreview(s.elevator,type)));
+  return s.home.packed.map((item,i)=>entry(GOODS[item.type].name,'取出後按 F 放下 · '+hints.get(item.type),
     action('take-'+i,'取出',!!s.hero.carry||!inside(s.hero)))).join('')||intro('目前沒有收納的家具。');
 }
 function workshop(s) {

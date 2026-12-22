@@ -1,10 +1,12 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.32.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.33.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+[試玩電梯幸福度](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=happiness) · 按 **F** 放下沙發，幸福度從 15 升到 20。按 **X** 選擇放鬆，心情可增加 6 點。按 **T** 或點幸福度看各類家具得分。試演不讀寫正式進度。
 
 [試搬 24 種家具](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=furniture) · 起點有雙人沙發。先按 **X** 搜索，再按 **F** 搬起，往左走或點「回艙」，按 **F** 安置後按 **X** 使用。上方選單可直達各件物品。試演不讀寫正式進度。
 

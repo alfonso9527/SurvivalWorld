@@ -1,4 +1,5 @@
-import { furnishings, leisureMood } from './furnishings.js';
+import { cabinHappiness } from './happiness.js';
+import { furnishings } from './furnishings.js';
 import { atHaven } from './haven-data.js';
 import { housewares, searchKinds, searchSpots, fixtureTypes, regionalFinds, restGain, rainYield } from './living-data.js';
 import { ingredients, storeIngredient } from './pantry.js';
@@ -71,7 +72,7 @@ function performContext(s,cmd) {
   const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);
   if(cabin) {
     if(cmd==='relax' && furnishings[o.type]?.relax && !f.relaxed) {
-      const gain=moodGain(p.needs,leisureMood);
+      const gain=moodGain(p.needs,cabinHappiness(s.elevator));
       if(!gain) return '';
       p.needs.mood+=gain;
       f.relaxed=true;
