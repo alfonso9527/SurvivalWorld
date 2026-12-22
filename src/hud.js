@@ -197,6 +197,7 @@ export function hud(avatar) {
     const needs=el('needs');
     needs.hidden=!skilled || !!s.dead || !!s.travel;
     if(!needs.hidden) {
+      put('need-mood',p.needs.mood);
       for(const key of ['full','drink']) {
         put('need-'+key,p.needs[key]);
         el('need-'+key).parentElement.classList.toggle('low',p.needs[key]<=needRules.low);

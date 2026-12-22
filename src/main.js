@@ -64,6 +64,7 @@ const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
+const tastingDemo=livingDemo && params.get('start')==='mood';
 const kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
 const trial=promotionDemo || havenDemo || livingDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
@@ -71,7 +72,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):livingDemo?livingTrial(haulDemo):kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):livingDemo?livingTrial(haulDemo,tastingDemo):kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -594,6 +595,7 @@ function frame(now) {
 view.sync(state);
 persist();
 if(promotionDemo) display('promotion');
+else if(tastingDemo) display('provisions','試吃看看 · 漢堡和可樂都能提升心情，試演不寫入正式存檔');
 else if(haulDemo) ui.note('按 F 搬起泡麵箱，往左回電梯 · 按 B 查看補給');
 else if(livingDemo) ui.note('點頭頂提示或按 X 取水 · 左側有床鋪與冰箱，開門往右可搜索');
 else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');

@@ -54,7 +54,7 @@ const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/ma
 const stockSummary=h=>'<div class="stock">'+RESOURCES.filter(k=>(!Object.hasOwn(freshMeals,k) && !Object.hasOwn(snacks,k)) || h[k]).map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
 function inventory(s) {
   const {hero:p,home:h}=s;
-  return carrying(s)+(firstTrip(p)?'':entry('飲食補給','飽足 '+p.needs.full+'　水分 '+p.needs.drink,action('tab-provisions','吃喝與備糧')))+sectionTitle('隨身物資')+stockSummary(p)+(p.finds?intro('採集物 · '+findsText(p)+'，返艙自動入庫'):'')+(p.escort?intro('同行倖存者 · 返艙安置'):'')+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
+  return carrying(s)+(firstTrip(p)?'':entry('飲食補給','飽足 '+p.needs.full+'　水分 '+p.needs.drink+'　心情 '+p.needs.mood,action('tab-provisions','吃喝與備糧')))+sectionTitle('隨身物資')+stockSummary(p)+(p.finds?intro('採集物 · '+findsText(p)+'，返艙自動入庫'):'')+(p.escort?intro('同行倖存者 · 返艙安置'):'')+row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
     entry('永久倉庫','材料 '+stored(h)+' / '+capacity(h)+'　·　'+(inside(p)?'可存入或取出':'回到電梯才能存取'),action('tab-warehouse','開啟倉庫'))+
     meter(stored(h),capacity(h))+transport(s);
 }

@@ -1,11 +1,16 @@
 import { ingredients, pantryText, chilled } from './pantry.js';
 import { provisions, hearthCost, needRules, woodHeat } from './provision-data.js';
-import { inCabin } from './survival.js';
+import { inCabin, moodGain } from './survival.js';
 import { provisionReason } from './kitchen.js';
 import { MATERIALS } from './workshop.js';
 import { healing } from './game.js';
 
-const dishEffect=item=>[item.full && '飽足 +'+item.full,item.drink && '水分 +'+item.drink].filter(Boolean).join('　');
+function dishEffect(item,needs) {
+  const joy=needs?moodGain(needs,item):item.mood;
+  return [item.full && '飽足 +'+item.full,item.drink && '水分 +'+item.drink,
+    item.mood && (joy?'心情 +'+joy:'心情已滿')].filter(Boolean).join('　');
+}
+const moodLabel=value=>value>=85?'喜悅':value>=60?'開心':'平靜';
 const dishCost=cost=>Object.entries(cost).map(([id,n])=>(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
 function kitchenButton(s,action,cmd,label) {
   const reason=provisionReason(s,cmd);
@@ -19,11 +24,11 @@ export function provisionPanel(s,{action,entry,intro}) {
   const table=Object.entries(provisions).filter(([id])=>['food','water','roast','stew'].includes(id)||p[id]||h[id]).map(([id,item])=>{
     const use=kitchenButton(s,action,'use-'+id,id==='water'?'喝水':item.beverage?'飲用':item.drink?'享用':'食用');
     const take=inCabin(s)?kitchenButton(s,action,'take-'+id,'帶走 1'):'';
-    return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item)+(id==='food'?'　生命 +'+healing(s):''),
+    return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item,n)+(id==='food'?'　生命 +'+healing(s):''),
       '<div class="quick">'+use+take+'</div>');
   }).join('');
-  return '<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+'</div>'+
-    intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」把庫存裝進背包，出發前記得帶水。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
+  return '<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+gauge('mood','心情 · '+moodLabel(n.mood))+'</div>'+
+    intro(inCabin(s)?'吃飽了也能享用美食提升心情。優先吃喝隨身物資。點「帶走 1」把庫存裝進背包，出發前記得帶水。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
     '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-warehouse','倉庫')+'</div>'+table+
     intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。');
 }

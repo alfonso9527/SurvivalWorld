@@ -3,7 +3,7 @@ import { isGearDrop } from './gear-loot.js';
 import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
 import { upgradeLiving, validLiving } from './living.js';
-import { upgradeNeeds, validNeeds } from './survival.js';
+import { upgradeNeeds, upgradeMood, validNeeds } from './survival.js';
 import { validCoins } from './coins.js';
 import { validPatrol } from './patrol.js';
 import { validDisaster } from './disaster-save.js';
@@ -33,7 +33,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=17;
+const SAVE_VERSION=18;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -187,6 +187,7 @@ export function storage(getStore,notify) {
       if(data.version<15) upgradeNeeds(data.state);
       if(data.version<16) upgradeLiving(data.state);
       if(data.version<17) upgradeSnacks(data.state);
+      if(data.version<18) upgradeMood(data.state);
       if(data.version===13 && !migratePack(data.state.hero)) {
         stop('契約資料異常，已保留原檔。');return null;
       }

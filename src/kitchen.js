@@ -1,7 +1,7 @@
 import { installStove } from './living.js';
 import { ingredients, stockOf, spendIngredient } from './pantry.js';
 import { provisions, hearthCost, woodHeat, needRules } from './provision-data.js';
-import { inCabin, replenish } from './survival.js';
+import { inCabin, replenish, moodGain } from './survival.js';
 import { inProfession } from './progression.js';
 import { MATERIALS, transferAmount } from './workshop.js';
 import { healing } from './game.js';
@@ -13,7 +13,7 @@ export function provisionReason(s,cmd) {
   const [op,id]=cmd.split('-'),item=Object.hasOwn(provisions,id)?provisions[id]:null;
   if(op==='use' && item) {
     if(!p[id] && !(inCabin(s) && h[id])) return h[id]?'回艙取用':'缺貨';
-    if(item.full && p.needs.full<needRules.max || item.drink && p.needs.drink<needRules.max ||
+    if(moodGain(p.needs,item) || item.full && p.needs.full<needRules.max || item.drink && p.needs.drink<needRules.max ||
       id==='food' && p.hp<p.max) return '';
     return '已滿';
   }
@@ -39,9 +39,9 @@ export function provisionAction(s,cmd,write) {
     const bag=p[id]?p:h;
     bag[id]--;
     if(bag===p && p.keep[id]) p.keep[id]--;
-    replenish(p,id);
+    const gain=replenish(p,id);
     if(id==='food') p.hp=Math.min(p.max,p.hp+healing(s));
-    message='已享用'+MATERIALS[id];
+    message='已享用'+MATERIALS[id]+(gain?' · 心情 +'+gain+'（'+p.needs.mood+' / '+needRules.max+'）':'');
   } else if(op==='take') {
     if(!transferAmount(next,id,true)) return '';
     message=MATERIALS[id]+' × 1 已放入背包';

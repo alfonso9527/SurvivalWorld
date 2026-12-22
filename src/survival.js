@@ -1,5 +1,5 @@
 import { atHaven } from './haven-data.js';
-import { freshNeeds, emptyPantry, needRules, woodHeat, provisions } from './provision-data.js';
+import { startingMood, freshNeeds, emptyPantry, needRules, woodHeat, provisions } from './provision-data.js';
 import { inside } from './physics.js';
 import { inProfession } from './progression.js';
 
@@ -10,19 +10,29 @@ export function upgradeNeeds(s) {
     if(bag[key]===undefined) bag[key]=0;
   }
 }
+export function upgradeMood(s) {
+  const n=s?.hero?.needs;
+  if(n && n.mood===undefined) n.mood=startingMood;
+}
 export function validNeeds(p,h) {
   const n=p.needs,r=needRules;
   const clock=(v,limit)=>Number.isFinite(v) && v>=0 && v<limit;
-  return !!n && ['full','drink'].every(k=>Number.isInteger(n[k]) && n[k]>=0 && n[k]<=r.max) &&
+  return !!n && ['full','drink','mood'].every(k=>Number.isInteger(n[k]) && n[k]>=0 && n[k]<=r.max) &&
     clock(n.foodTime,r.foodSeconds) && clock(n.waterTime,r.waterSeconds) && clock(n.exposure,r.damageSeconds) &&
     (h.hearth===undefined || Number.isInteger(h.hearth) && h.hearth>=0 && h.hearth<=woodHeat);
 }
 export const inCabin=s=>s.floor.room<0 && inside(s.hero);
-export function replenish(p,id) {
-  const n=p.needs,item=provisions[id];
+export const moodGain=(n,item)=>Math.min(needRules.max-n.mood,item.mood??0);
+export function enjoyMeal(n,item) {
+  const gain=moodGain(n,item);
+  n.mood+=gain;
   n.full=Math.min(needRules.max,n.full+item.full);
   n.drink=Math.min(needRules.max,n.drink+item.drink);
   if(n.full && n.drink) n.exposure=0;
+  return gain;
+}
+export function replenish(p,id) {
+  return enjoyMeal(p.needs,provisions[id]);
 }
 
 // 僅計遊戲中的出艙時間。存下未滿一個週期的秒數，返艙、存讀檔和換樓不重置進度。

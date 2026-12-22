@@ -1136,6 +1136,12 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 #needs span+span{background:#102f47;color:#8bdeff}
 #needs svg{width:1.15em;height:1.15em}
 #needs b{color:#fff}
+#needs span.mood{background:#46243c;color:#ffb3cc}
+#needs em{font-style:normal;white-space:nowrap}
+@container (max-width:255px){
+  #needs span{gap:.2em}
+  #needs em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 #needs span.low,.needGauge.low{box-shadow:inset 0 0 0 1px #fb8c66;color:#ffc3a5;background:#562a29}
 #needs:hover span{box-shadow:inset 0 0 0 1px var(--gold)}
 .stock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1143,6 +1149,9 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .needPair{display:grid;grid-template-columns:1fr 1fr;gap:.55em}
 .needGauge{--tint:#ffbd6a;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.32em;color:var(--tint);padding:.65em;background:#1b2938;border-radius:.45em}
 .needGauge.drink{--tint:#65cdfa}
+.needGauge.mood{--tint:#ff9fc4;background:#352338;grid-column:1/-1}
+.needGauge.mood i{height:.6em}
+.needGauge.mood b::before{content:"♥";margin-right:.35em}
 .needGauge i{width:100%;height:.45em;border-radius:1em;background:linear-gradient(90deg,var(--tint) var(--amount),#0b1624 var(--amount))}
 .needGauge strong{color:white}
 .hearthScene{display:flex;gap:.6em;align-items:center;padding:.75em;background:linear-gradient(105deg,#24354b,#112334);border:1px solid #49596e;border-radius:.55em}
