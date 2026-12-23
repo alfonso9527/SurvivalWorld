@@ -2,7 +2,8 @@ import { courseTrial } from './course-trial.js';
 import { storyScenes } from './story-data.js';
 import { currentTask, performTask } from './course-drills.js';
 import { courseLock, saveDrill, resumeDrill, canStudy, canVisitLesson, courseFor, currentCourse, courseScene, completeLesson, pendingLesson } from './course.js';
-import { visitTip } from './course-ui.js';
+import { guideName } from './guide-talk.js';
+import { guideAnswer, visitTip } from './course-ui.js';
 import { commitChest } from './inventory.js';
 import { paintBag, setupBag } from './inventory-ui.js';
 import { startCalendar } from './calendar.js';
@@ -42,7 +43,7 @@ import { setupSpiritDemo } from './summon-ui.js';
 import { lessonAvailable, markLesson, nextLesson } from './field-guide.js';
 import { finishFieldStep, muteFieldTips } from './field-progress.js';
 import { showLessonTip, showLessonCompletion } from './field-guide-ui.js';
-import { currentStory } from './story.js';
+import { currentStory, turnStory } from './story.js';
 import { setupStory } from './story-ui.js';
 import { resumePractice } from './practice.js';
 import { adjustAttributes, commitAttributes, pointsLeft } from './attributes.js';
@@ -119,20 +120,30 @@ const study={unit:null,step:null,feedback:'',lab:null,locked:false};
 function lockedCourse() {
   return study.locked && (page==='course' || studyVisit()) && courseLock(state) && el('storage').hidden;
 }
-const story=setupStory(state,(scene,direction)=>{
+const story=setupStory(state,()=>{
   persist();
-  if(!syncStory() && direction===1 && scene.id.startsWith('brief')) launchCourse(state.floor.n);
+  syncStory();
 },()=>{
   controls.clear();tick=0;sound.play('pickup');
 },()=>{controls.clear();tick=0;});
+const asides=new Set(['search','returnCargo','combat','seal','depart']);
 function syncStory() {
   if(match || save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
-  const scene=currentStory(state,openingGuide(state)) ??
-    (courseEnabled && !page?courseScene(state,storyScenes):null);
+  const scene=currentStory(state,openingGuide(state));
+  const aside=el('guideAside'),inline=scene && asides.has(scene.id);
+  aside.hidden=!inline;
+  if(inline) {
+    story.close();
+    if(aside.dataset.scene!==scene.id) {
+      aside.dataset.scene=scene.id;
+      aside.textContent=guideName+'　'+scene.lines.slice(scene.index).join('');
+    }
+    return false;
+  }
   if(scene) {story.show(scene);return true;}
   story.close();
-  // 已看過開場對話但還沒做完時，讀檔直接接續當前課程。
-  if(!page && courseEnabled && courseLock(state) && el('storage').hidden) {
+  // 開場和第一個動作合成同一段對話。已看過對話的舊檔從尚未完成的動作開始。
+  if(!page && courseEnabled && el('storage').hidden && (courseScene(state,storyScenes) || courseLock(state))) {
     launchCourse(state.floor.n);
     return page==='course';
   }
@@ -195,6 +206,8 @@ function refreshPanel(...args) {
   }
   if(page==='course') {
     el('featureTip').hidden=true;
+    el('heading').textContent=study.unit.n+'F · '+study.unit.title+(courseDemo?'（試演不存檔）':'');
+
     el('secondary').hidden=!parents.length || !!lockedCourse();
     el('confirm').hidden=!!lockedCourse() || !study.step;
     const root=el('content');
@@ -232,11 +245,11 @@ function showPractice() {
   if(page==='fashion') fitting=setupFashion(copy,ignore,ignore);
   if(page==='gear') setupEquipment(copy,ignore,ignore);
   if(page==='build') setupEditor(copy,ignore,view.farmLayout);
-  el('editionText').textContent='教學練習 · 不扣個人物資';
+  el('editionText').textContent='模擬操作 · 不扣個人物資';
   el('clearAccount').hidden=!!trial;
   el('shopTabs').hidden=true;
   el('secondary').hidden=false;
-  el('secondary').textContent='重看說明';
+  el('secondary').textContent='再跟小叮聊聊';
   el('confirm').hidden=true;
   visitTip(root,el('featureTip'),unit,step,lab);
 }
@@ -257,12 +270,14 @@ function studyCommand(cmd) {
     }
     if(!step || step.id!==id) return;
     if(op==='visit' && canVisitLesson(state,step)) {
+      const intro=courseScene(state,storyScenes);
+      if(intro?.id==='brief'+unit.n) {turnStory(state.hero,intro,1);persist();}
       study.lab=resumeDrill(state,id);
       return openSubpage(step.page);
     }
     if(op!=='pick' || !step.choices || !['0','1'].includes(value)) return;
     if(choice!==step.answer) {
-      el('feedback').textContent='再試一次 · '+step.why;
+      guideAnswer(el('content'),step.explain);
       return;
     }
     result=step.why;
@@ -270,7 +285,8 @@ function studyCommand(cmd) {
     if(op!=='do' || !studyVisit() || id!==step.id || Number(value)!==study.lab.index) return;
     const lab=structuredClone(study.lab),task=currentTask(lab);
     if(!performTask(lab,Number(value),answer===undefined?undefined:Number(answer))) {
-      el('feedback').textContent=task.why?'再試一次 · '+task.why:'操作未成功，請重看說明。';
+      if(task.choices) guideAnswer(el('featureTip'),task.explain);
+      else el('feedback').textContent='這一步沒成功，先回去看看小叮的筆記。';
       return;
     }
     if(currentTask(lab)) {
@@ -283,7 +299,7 @@ function studyCommand(cmd) {
   }
   if(!completeLesson(state,unit.n,id,page,choice,save.write)) return studyWriteError();
   sound.play('pickup');
-  study.feedback='✓ '+result;
+  study.feedback=result;
   study.lab=null;
   study.step=pendingLesson(state.hero,unit);
   if(page==='course') refreshPanel(page);
@@ -843,7 +859,7 @@ function frame(now) {
   button.hidden=!unit;
   if(unit && button.dataset.floor!==String(unit.n)) {
     button.dataset.floor=unit.n;
-    button.textContent=unit.n+'F 教學 · '+unit.title+'　›';
+    button.textContent='和小叮聊聊 · '+unit.title+'　›';
   }
   const realNow=Date.now();
   refreshCalendar(state,el,realNow);

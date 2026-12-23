@@ -1,3 +1,4 @@
+import { guideMeet, guideNudge, guideFarewell, guideReply } from '../src/guide-talk.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseTrial } from '../src/course-trial.js';
@@ -189,4 +190,54 @@ test('六個職業依自己的技能示範換鍵和還原，不修改原技能�
     assert.ok(performTask(lab,1));
     assert.deepEqual(lab.s.hero.career.slots,slots);
   });
+});
+test('每個現有主題都有對話與操作，詳細說明可展開，所有階段能走到結尾',()=>{
+  for(const unit of floorCourses.slice(1)) {
+    const s=example(unit.n);
+    assert.equal(unit.intro,guideMeet[unit.steps[0].id][0]);
+    for(const t of unit.steps) {
+      const html=coursePage(s,unit,t);
+      assert.match(html,/小叮/);
+      assert.ok(html.includes(t.text) && html.includes('<details'));
+      assert.doesNotMatch(html,/開始練習|看過了|undefined|下一課/);
+      if(!t.page) {
+        assert.ok(html.includes(t.question) && html.includes(t.choices[t.answer]) && t.explain);
+        continue;
+      }
+      assert.ok(html.includes(guideMeet[t.id][1]));
+      const lab=resumeDrill(s,t.id);
+      while(currentTask(lab)) {
+        const a=currentTask(lab);
+        assert.ok(a.choices?a.explain && a.question:guideNudge[t.id]?.[lab.index],t.id);
+        assert.ok(performTask(lab,lab.index,a.answer));
+      }
+    }
+    assert.ok(guideFarewell[unit.n] && coursePage(s,unit,null).includes(guideFarewell[unit.n]));
+  }
+  for(const [key,replies] of Object.entries(guideReply)) assert.equal(replies.length,storyScenes[key].lines.length);
+});
+test('玩家先追問時不耗物資、不跳步，接著仍能照原順序採取行動',()=>{
+  const s=example(3),unit=currentCourse(s),lab=resumeDrill(s,'cold');
+  const snapshot=structuredClone(lab),task=currentTask(lab);
+  assert.equal(performTask(lab,0,1-task.answer),false);
+  assert.deepEqual(lab,snapshot);
+  assert.ok(performTask(lab,0,task.answer));
+  assert.equal(currentTask(lab).cmd,'meal-use-sandwich');
+  s.hero.course=['pack','rations','scavenge'];
+  const last=pendingLesson(s.hero,unit),before=structuredClone(s);
+  assert.equal(completeLesson(s,3,last.id,'course',1-last.answer,assert.fail),false);
+  assert.deepEqual(s,before);
+  assert.ok(completeLesson(s,3,last.id,'course',last.answer,ok));
+  assert.equal(currentCourse(s),null);
+});
+test('讀檔接續時小叮辨識正在進行的操作，不再先播整段開場',()=>{
+  const s=example(6),unit=currentCourse(s),lab=resumeDrill(s,'farm');
+  const db=trialStore(),save=storage(()=>db,assert.fail);
+  assert.ok(turnStory(s.hero,courseScene(s,storyScenes),1));
+  assert.ok(performTask(lab,0));
+  assert.ok(saveDrill(s,unit,lab,save.write));
+  const loaded=storage(()=>db,assert.fail).read();
+  assert.equal(courseScene(loaded,storyScenes),null);
+  assert.match(coursePage(loaded,unit,unit.steps[0]),/接著剛才/);
+  assert.equal(currentTask(resumeDrill(loaded,'farm')).cmd,'farm-start-carrot');
 });

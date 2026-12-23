@@ -1,4 +1,5 @@
-import { currentTask, drillCount } from './course-drills.js';
+import { guideName, guideMeet, guideFarewell, guideNudge } from './guide-talk.js';
+import { currentTask } from './course-drills.js';
 import { floorCourses } from './course-data.js';
 import { canStudy, canVisitLesson, courseFor, studied, pendingLesson } from './course.js';
 
@@ -16,40 +17,40 @@ export function courseIndex(s) {
     '<details'+(unit?'':' open')+'><summary>前十層教學　'+floorCourses.filter(c=>!pendingLesson(p,c)).length+' / 10</summary><nav>'+rows+'</nav></details></section>';
 }
 
+const guideFace=tone=>'<span class="storyPortrait" data-tone="'+tone+'" aria-hidden="true"><span class="storyAntenna"></span><span class="storyFace"><i></i><i></i><b></b></span></span>';
+const guideSpeech=(line,tone)=>'<div class="talkLine">'+guideFace(tone)+'<div><b>'+guideName+' · 引導機</b><p class="talkText" aria-live="polite">'+line+'</p></div></div>';
+const noteBook=(step,extra='')=>'<details class="talkBook"><summary>隨身筆記 · '+step.title+'</summary><p>'+step.text+'</p>'+extra+'</details>';
+
 export function coursePage(s,unit,step,feedback='') {
-  const done=t=>studied(s.hero,unit,t);
-  const count=unit.steps.filter(done).length;
-  const nav=unit.n===1?'':pendingLesson(s.hero,unit)?
-    unit.steps.map((t,i)=>'<span class="'+(t===step?'now':done(t)?'past':'')+'">'+(done(t)?'✓':i+1)+'</span>').join(''):
-    unit.steps.map(t=>studyButton('step-'+t.id,'✓ '+t.title,t===step?'now':'')).join('');
-  const title='<div class="studyHead"><b>'+floorCode(unit.n)+'　'+unit.title+'</b><span>'+count+' / '+unit.steps.length+'</span></div>';
-  let body='';
-  if(unit.n===1) body=unit.steps.map(t=>'<strong>'+t.title+'</strong><p>'+t.text+'</p>').join('');
-  else if(step) {
-    const practice=step.page?(canVisitLesson(s,step)?studyButton('visit-'+step.id,'開始練習　›','studyGo'):'<p>回到電梯後可開啟建造畫面。</p>'):
-      '<strong>'+step.question+'</strong><div class="studyChoices">'+step.choices.map((v,i)=>studyButton('pick-'+step.id+'-'+i,v)).join('')+'</div>';
-    const link=step.demo?'<a class="studyDemo" target="_blank" rel="noopener" href="?training='+step.demo[0].replaceAll('&','&amp;')+'">'+step.demo[1]+' ↗（獨立試演，不存檔）</a>':'';
-    body='<h2>'+step.title+'</h2><p>'+step.text+'</p>'+practice+link;
-  } else {
-    const next=courseFor(unit.n+1);
-    body='<strong>✓ 本層教學完成</strong><p>'+(next?'下一課 · '+floorCode(next.n)+' '+next.title:'前十層課程到這裡。可在「嚮導」補課或重溫，安全層從 11F 起每十層一次。')+'</p>'+
-      studyButton('exit','返回遊戲','studyGo');
+  const pending=pendingLesson(s.hero,unit);
+  if(unit.n===1) return '<section class="studyCard">'+unit.steps.map(t=>'<strong>'+t.title+'</strong><p>'+t.text+'</p>').join('')+'</section>';
+  const returning=step && s.hero.drillSteps?.[step.id];
+  const nav=pending || !step?'':'<div class="studyRail">'+unit.steps.map(t=>studyButton('step-'+t.id,t.title,t===step?'now':'')).join('')+'</div>';
+  if(!step) {
+    return guideSpeech(guideFarewell[unit.n],'happy')+
+      '<div class="talkOptions">'+studyButton('exit',unit.n===10?'星野，我們下一站見！':'走吧，小叮。','studyGo')+'</div>'+
+      '<details class="talkBook"><summary>重溫這段旅程</summary><div class="studyRail">'+unit.steps.map(t=>studyButton('step-'+t.id,t.title)).join('')+'</div></details>';
   }
-  return title+'<div class="studyRail">'+nav+'</div><section class="studyCard">'+
-    (feedback?'<div class="studyAnswer" role="status">'+feedback+'</div>':'')+body+'</section>'+
-    '<p class="studyFoot">每次只練一個動作。教材由電梯提供，練習物資與成果不會帶回，也不會扣除你的庫存。</p>';
+  const link=step.demo?'<a class="studyDemo" target="_blank" rel="noopener" href="?training='+step.demo[0].replaceAll('&','&amp;')+'">'+step.demo[1]+' ↗（獨立試演，不存檔）</a>':'';
+  const [line,reply]=guideMeet[step.id]??[step.question];
+  const response=step.page?(canVisitLesson(s,step)?studyButton('visit-'+step.id,returning?'接著剛才的地方繼續。':reply,'studyGo'):'<p>回到電梯後就能一起動手。</p>'):
+    step.choices.map((v,i)=>studyButton('pick-'+step.id+'-'+i,v,i===step.answer?'studyGo':'askGuide')).join('');
+  const tone=['escape','deadline','boss','conditions','power'].includes(step.id)?'worried':feedback?'happy':'listen';
+  return nav+guideSpeech(returning?'剛才做到一半，我把東西都留在原位了。要接著來嗎？':line,tone)+
+    '<div class="talkOptions">'+response+'</div>'+noteBook(step,(feedback?'<p>剛才 · '+feedback+'</p>':'')+link);
+}
+
+export function guideAnswer(root,answer) {
+  const text=root.querySelector('.talkText');
+  text.textContent=answer;
+  root.querySelector('.storyPortrait').dataset.tone='listen';
+  root.querySelector('.askGuide').hidden=true;
+  root.scrollTop=0;
+  root.querySelector('.studyGo').focus({preventScroll:true});
 }
 
 export function visitTip(root,tip,unit,step,lab) {
   const task=currentTask(lab),op='do-'+step.id+'-'+lab.index;
-  const label=task.question||task.label;
-  const controls=task.choices?task.choices.map((v,i)=>studyButton(op+'-'+i,v)).join(''):
-    studyButton(op,task.label,'studyGo');
-  tip.hidden=false;
-  tip.innerHTML='<div><strong>'+floorCode(unit.n)+' · '+step.title+'　'+(lab.index+1)+' / '+drillCount(step.id)+'</strong>'+
-    '<p>'+(lab.feedback?'✓ '+lab.feedback:lab.kit?'已提供 '+lab.kit:'依畫面線索作答')+'</p>'+
-    (task.question?'<b>'+label+'</b>':'')+'</div><section>'+controls+'</section>';
-  tip.scrollTop=0;
   const target=task.cmd && root.querySelector('button[data-act="'+task.cmd+'"]:enabled');
   const hint=target || (step.target && root.querySelector(step.target));
   for(const item of root.querySelectorAll('button,input,select,textarea')) item.disabled=item!==target;
@@ -60,10 +61,28 @@ export function visitTip(root,tip,unit,step,lab) {
     for(let node=target.parentElement;node && node!==root;node=node.parentElement) if(node.tagName==='DETAILS') node.open=true;
     target.dataset.act='study-'+op;
     target.removeAttribute('data-movable');
+    target.classList.add('studyTarget');
   }
-  if(hint) {
-    hint.classList.add('studyTarget');
-    hint.scrollIntoView({block:'nearest'});
+  const side=task.choices;
+  const nudge=side?task.question:guideNudge[step.id][lab.index];
+  const choices=side?task.choices.map((v,i)=>studyButton(op+'-'+i,v,i===task.answer?'studyGo':'askGuide')).join(''):'';
+  tip.hidden=false;
+  tip.innerHTML=guideSpeech(nudge,lab.index?'happy':'listen')+
+    '<section class="talkOptions">'+choices+'</section><small class="giftNote"></small>';
+  const note=tip.querySelector('.giftNote');
+  note.textContent=lab.feedback || (lab.kit?'借你用 · '+lab.kit:'');
+  note.hidden=!note.textContent;
+  tip.scrollTop=0;
+
+  // 只有沒有可操作的原生按鈕時，才補上模擬動作。保留鍵盤與窄螢幕入口。
+  const direct=target && target.getClientRects().length && !target.closest('[inert]');
+  if(!direct && !side) tip.querySelector('section').innerHTML=studyButton(op,task.label,'studyGo');
+  if(direct) {
+    const prompt=document.createElement('small');
+    prompt.className='talkTarget';
+    prompt.textContent='▸ '+task.label;
+    tip.querySelector('section').append(prompt);
   }
-  tip.querySelector('button')?.focus({preventScroll:true});
+  if(hint) hint.scrollIntoView({block:'nearest'});
+  (direct?target:tip.querySelector('.studyGo'))?.focus({preventScroll:true});
 }

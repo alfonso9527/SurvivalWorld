@@ -1,3 +1,4 @@
+import { guideName, guideReply } from './guide-talk.js';
 import { turnStory } from './story.js';
 
 // 原生模態對話支援鍵盤、觸控與焦點隔離；不在畫面模組中推進遊戲邏輯。
@@ -17,9 +18,12 @@ export function setupStory(state,onTurn,onOpen,onClose) {
     if(scene?.id===value.id && scene.index===value.index && dialog.open) return;
     scene=value;full=value.lines[value.index];started=performance.now();shown=0;
     title.textContent=value.title;
+    document.getElementById('storySpeaker').textContent=guideName+' · 引導機';
+    dialog.setAttribute('data-tone',value.id==='wake' && !value.index?'worried':'happy');
+    back.hidden=value.index===0;
     count.textContent=(value.index+1)+' / '+value.lines.length;
     back.disabled=value.index===0;
-    next.textContent=value.index===value.lines.length-1?(value.id.startsWith('brief')?'開始本層教學':'繼續'):'下一句';
+    next.textContent=guideReply[value.id]?.[value.index]??'接著呢？';
     text.setAttribute('aria-label',full);
     render(started);
     if(!dialog.open) {onOpen();dialog.showModal();}

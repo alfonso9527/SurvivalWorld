@@ -1,3 +1,4 @@
+import { guideSide, conversationOptions } from './guide-talk.js';
 // 每個練習使用自己的試演資料，直接呼叫遊戲邏輯。永遠不將試演角色或物資交給正式存檔。
 import { fieldTrial } from './disaster-trial.js';
 import { emergencyTrial, domesticTrial } from './living-trial.js';
@@ -23,25 +24,23 @@ import { interiorQuote, applyInterior } from './interior.js';
 
 const drillOK=()=>true;
 const doTask=(label,cmd,run)=>({label,cmd,run});
-const identify=(question,yes,no,why,reverse=false)=>({
-  question,choices:reverse?[no,yes]:[yes,no],answer:reverse?1:0,why,run:()=>why
-});
+const identify=(id,why,answer=0)=>({...conversationOptions(guideSide[id],answer),why,run:()=>why});
 const farmTask=(cmd,label)=>doTask(label,'farm-'+cmd,s=>farmCommand(s,'farm-'+cmd));
 const mealTask=(cmd,label)=>doTask(label,'meal-'+cmd,s=>provisionAction(s,cmd,drillOK));
 const drillPlan={
-  role:[identify('從頭像打開角色資訊。哪一項會隨角色陣亡而消失？','職業與等級','電梯箱','角色成長會重置，家園與電梯箱會保留。',true)],
+  role:[identify('role','角色成長會重置，家園與電梯箱會保留。',1)],
   keys:[
     doTask('把 L 的技能換到 K','',s=>routeAction(s,'equip-0-'+s.hero.career.slots[1])),
     doTask('套用本職預設','jobDefaults',s=>routeAction(s,'jobDefaults'))
   ],
   branch:[doTask('切換到探勘分支','route-1',s=>routeAction(s,'route-1')),
-    identify('切換後要怎麼完成探勘委託？','進入兩個不同的室內區域','拆除兩道路障','回艙後在分支頁領獎。')],
+    identify('branch','回艙後在分支頁領獎。')],
   pack:[
     doTask('點背包裡的木材，存入電梯箱','in-wood',s=>chestAction(s,'in-wood')),
     doTask('點電梯箱的水，取出一瓶','out-water',s=>chestAction(s,'out-water'))
   ],
   rations:[mealTask('use-food','吃一份罐頭'),mealTask('use-water','喝一瓶水')],
-  scavenge:[identify('地圖上哪個記號能帶你回電梯？','綠門','紫冠','綠門是電梯，紫冠是首領。',true)],
+  scavenge:[identify('scavenge','綠門是電梯，紫冠是首領。',1)],
   cabin:[doTask('幸福度達標，向左擴建','make-tier',s=>craft(s,'tier') && '已多一間艙房，可以安置農場。')],
   layout:[
     doTask('把手中的木箱安置在左艙','',s=>arrange(s,'hand',0,-85,0) && '木箱已放入左艙。'),
@@ -64,7 +63,7 @@ const drillPlan={
     farmTask('fresh-carrot','鮮收胡蘿蔔，送到壁爐')
   ],
   cooking:[mealTask('unlock','解鎖壁爐'),mealTask('light','添柴生火'),mealTask('cook-soup','煮一碗胡蘿蔔湯')],
-  cold:[identify('哪一份應該優先吃掉？','剩一趟的三明治','剩三趟的漢堡','易腐餐點先吃即將到期的那份。',true),
+  cold:[identify('cold','易腐餐點先吃即將到期的那份。',1),
     mealTask('use-sandwich','吃掉快過期的三明治')],
   luck:[doTask('幸運加 1 點','attr-more-luk',s=>{
     const p=s.hero,draft=adjustAttributes(p,p.attributes,'luk','more');
@@ -72,19 +71,19 @@ const drillPlan={
     p.attributes=draft;return '練習角色的幸運為 '+luckOf(p)+'，正式配點仍要按確認分配。';
   })],
   genes:[doTask('使用一枚天賦結晶抽取','review-crystal',s=>spendDraw(s.hero,'crystal',()=>.31))],
-  fusion:[identify('融合前要先確認哪項代價？','會失去兩個原天賦','會重置職業','預覽結果，確認願意消耗素材再融合。'),
+  fusion:[identify('fusion','預覽結果，確認願意消耗素材再融合。'),
     doTask('融合健步與巧手','review-fuse-0-1-16',s=>fuseGenes(s.hero,0,1,16))],
   clinic:[doTask('在艙內接受診所試煉','review-join',s=>joinTrial(s))],
-  rules:[identify('關門再打開，哪個倒數會重置？','兩個都不會','最低停留','開門後最低停留與世界崩塌各自計時。',true)],
+  rules:[identify('rules','開門後最低停留與世界崩塌各自計時。',1)],
   navigation:[doTask('花 1 份研究資料開啟偵測','research',s=>fieldCommand(s,'research')),
     doTask('再花 3 份資料解鎖重訪','research',s=>fieldCommand(s,'research'))],
-  signals:[identify('想追蹤世界事件，要找哪個記號？','星號','紅點','星號標示事件，紅點代表敵人。')],
+  signals:[identify('signals','星號標示事件，紅點代表敵人。')],
   gear:[doTask('穿戴鋼鋒短劍','gear-wear-blade',s=>toggleGear(s.hero,'blade') && '短劍已裝入武器欄。')],
   store:[doTask('花 1 電梯幣買水','shop-buy-water',s=>buySupply(s,'shop','water',drillOK) && '已買入飲用水，記得從電梯箱取出。')],
   style:[doTask('用試玩券兌換緋狐燈祭','style-pick-fox',s=>saveFashion(s,purchaseFashion(s,'fox'),drillOK) && '已加入練習衣櫃。'),
     doTask('穿上整套緋狐燈祭','',s=>saveFashion(s,changeLook(s,makeLook('fox')),drillOK) && '已穿上整套，技能頁可以配置套裝技能。')],
   studio:[doTask('套用朱樓月影背景','',s=>applyInterior(s,interiorQuote(s,'wall','palace'),drillOK) && '已換上朱樓月影。背景不會搬動家具。')],
-  haven:[identify('下一次電梯會停在哪裡？','11F 星燈商街','指定的災變世界','每逢安全層都會優先停靠。',true)]
+  haven:[identify('haven','每逢安全層都會優先停靠。',1)]
 };
 export const drillCount=id=>drillPlan[id]?.length??0;
 

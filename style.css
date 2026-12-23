@@ -1502,3 +1502,68 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #modal.practicing #featureTip section{flex:1 1 100%}
   #modal.practicing #featureTip section button{flex:1}
 }
+
+/* 對話停在畫面下方，保留門外的景色。 */
+#modal[open][data-page=course],#storyDialog[open]{
+  position:fixed;inset:auto 0 max(4dvh,env(safe-area-inset-bottom));margin:0 auto;width:min(94vw,720px);
+  padding:1em 1.25em;max-height:88dvh;border-radius:16px;border:1px solid #70939a;
+  background:radial-gradient(ellipse at 10% 8%,#26515a77,transparent 55%),linear-gradient(130deg,#132d3b,#111f32 70%);
+  box-shadow:0 14px 42px #0008,inset 0 0 0 4px #82d3da0b,inset 0 2px #ecfefc23
+}
+#modal[data-page=course]::backdrop,#storyDialog::backdrop{background:linear-gradient(transparent 12%,#070f1c21 52%,#040b1390);backdrop-filter:none}
+#modal[data-page=course] #edition{display:none}
+#modal[data-page=course] .menuHeading{padding-bottom:.52em;margin-bottom:.7em;border-bottom:1px solid #80abb236}
+#modal[data-page=course] h1{font-size:.92em;color:#f9d491;margin:0;letter-spacing:.04em}
+#modal[data-page=course] #clearAccount,#storyDialog #storyAccount{color:#e7baac;background:transparent;border:0;font-size:.83em;padding:.35em .4em;min-height:2em}
+#modal[data-page=course] footer:not(:has(button:not([hidden]))){display:none}
+.talkLine{display:flex;gap:1em;align-items:center;min-width:0}
+.talkLine>div{min-width:0}
+.talkLine b,#storySpeaker{font-size:1em;color:#95f6db}
+#content .talkText,#storyText{font-size:1.08em;font-weight:500;line-height:1.66;color:#fff5df;overflow-wrap:anywhere;margin:.35em 0;min-height:0}
+.storyBody{min-height:94px;align-items:center}
+.storyPortrait{border-radius:50%;background:radial-gradient(ellipse at 50% 45%,#4d989a88,#32677a33 73%);border:1px solid #70c6ce55}
+.storyFace{border:3px solid #b8e5df;background:linear-gradient(#142233,#0b3035);box-shadow:0 3px #4c8381,0 0 10px #89ffe340}
+.storyFace:before,.storyFace:after{content:'';position:absolute;top:13px;width:6px;height:14px;border-radius:3px;background:#f7c670}
+.storyFace:before{left:-8px}
+.storyFace:after{right:-8px}
+[data-tone=happy] .storyFace i{background:transparent;border:solid #adffe6;border-width:3px 3px 0 0;width:10px;height:10px;transform:rotate(-45deg);box-shadow:none}
+[data-tone=happy] .storyFace b{border-radius:0 0 8px 8px;height:5px}
+[data-tone=worried] .storyFace i{height:15px;width:7px;background:#ffd79b}
+[data-tone=worried] .storyFace b{width:6px;height:6px;border-radius:50%;background:#fad8ad}
+.talkOptions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:.55em;margin-top:.65em}
+.talkOptions .do,#storyNext{font-weight:700;white-space:normal;border-radius:8px;min-height:42px;padding:.6em 1em}
+#modal .talkOptions .studyGo,#storyNext{background:linear-gradient(#ffdf95,#efbb60);border-color:#ffdc8e;color:#292215;box-shadow:inset 0 -2px #ab672457;animation:none}
+.talkOptions .studyGo::after,#storyNext::after{content:' ›';margin-left:.4em}
+.talkOptions .askGuide{background:#172e40;color:#bce8ec;border-color:#497481}
+.talkBook{margin-top:.6em;font-size:.88em;color:#b9d3d8}
+.talkBook summary{cursor:pointer;width:fit-content;padding:.4em 0}
+.talkBook p{font-weight:500;line-height:1.65;margin:.5em 0}
+#guideAside{margin:0 .6em .6em;padding:.44em .55em;border-radius:6px;background:#23454fbc;color:#b7f7e4;font-size:.92em}
+#modal.practicing #featureTip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25em .65em;background:#122f39;border-radius:10px;border-left:3px solid var(--mint)}
+#featureTip .talkLine{gap:.7em}
+#featureTip .talkLine .storyPortrait{flex:0 0 48px;height:48px}
+#featureTip .storyFace{transform:scale(.58);position:absolute}
+#featureTip .storyAntenna{top:2px;height:11px}
+#featureTip .talkLine b{font-size:.81em}
+#featureTip .talkText{font-size:.95em;font-weight:500;color:#fff3d8;line-height:1.48}
+#featureTip .talkOptions{margin:0;justify-content:flex-end;max-width:21em}
+#featureTip .talkOptions:has(button){grid-column:1/-1;max-width:none}
+#featureTip .talkTarget{color:var(--gold);font-size:.9em}
+#featureTip .giftNote{grid-column:1/-1;color:#aac9d2;font-weight:500;font-size:.81em}
+#modal.practicing #content button.studyTarget{outline:3px solid var(--gold);outline-offset:-3px;background-color:#433520;color:#ffe9b1}
+@media(prefers-reduced-motion:no-preference){
+  .storyPortrait .storyFace{animation:guideHover 2.4s ease-in-out infinite}
+  .talkLine,#guideAside{animation:guideArrive .18s ease-out}
+}
+@keyframes guideHover{50%{translate:0 -3px}}
+@keyframes guideArrive{from{translate:0 3px;opacity:.55}}
+@media(max-width:620px),(max-height:510px){
+  #modal[open][data-page=course],#storyDialog[open]{padding:.75em .9em;bottom:max(2dvh,env(safe-area-inset-bottom));max-height:96dvh}
+  #modal.practicing #featureTip{display:flex;flex-wrap:wrap;max-height:38dvh}
+  #featureTip .talkOptions{max-width:none}
+  #featureTip .talkLine .storyPortrait{display:none}
+  .talkLine{gap:.65em}
+  #content .talkText,#storyText{font-size:1em;line-height:1.5}
+  .talkOptions .do{flex:1 1 auto;font-size:.93em}
+  #storyDialog .storyFooter{flex-wrap:wrap;gap:.32em}
+}

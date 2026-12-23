@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.42.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.43.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=97e421592f94">
+  <link rel="stylesheet" href="style.css?v=dd6040d72947">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -57,6 +57,7 @@
           <button id="fold" aria-expanded="true" aria-controls="tasks"><b id="taskName"></b><span id="taskCount"></span></button>
           <div id="tasks">
             <div id="cue"></div>
+            <div id="guideAside" role="status" hidden></div>
             <button type="button" id="resumeCourse" hidden></button>
             <div id="fieldCoach" hidden>
               <button id="fieldInstruction"></button><button id="skipField" type="button" aria-label="略過提示與引導機" title="可從生存嚮導恢復提示與引導機">略過</button>
@@ -247,13 +248,13 @@
     "./src/contract-ui.js": "./src/contract-ui.js?v=be1c72a0375a",
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=5237f6962bdc",
-    "./src/course-data.js": "./src/course-data.js?v=5765013a5f1e",
-    "./src/course-drills.js": "./src/course-drills.js?v=b772e790b1be",
+    "./src/course-data.js": "./src/course-data.js?v=ff24acd11cef",
+    "./src/course-drills.js": "./src/course-drills.js?v=17d32ee6fed0",
     "./src/course-trial.js": "./src/course-trial.js?v=a6b29ec0b3f3",
-    "./src/course-ui.js": "./src/course-ui.js?v=1628e3853b1c",
+    "./src/course-ui.js": "./src/course-ui.js?v=b7ac90e9f88e",
     "./src/course.js": "./src/course.js?v=38a042ca866a",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=4994a866a74f",
+    "./src/data.js": "./src/data.js?v=fb684fa2d916",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -291,6 +292,7 @@
     "./src/game.js": "./src/game.js?v=63cd4fe36bd5",
     "./src/gear-loot.js": "./src/gear-loot.js?v=7dfe4c91b80e",
     "./src/grid.js": "./src/grid.js?v=bf93c49be41d",
+    "./src/guide-talk.js": "./src/guide-talk.js?v=f7cce21453c0",
     "./src/guide.js": "./src/guide.js?v=53f6b23cbb2a",
     "./src/guild-data.js": "./src/guild-data.js?v=6b67a8a50dc6",
     "./src/guild.js": "./src/guild.js?v=23a17aef380f",
@@ -348,8 +350,8 @@
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
-    "./src/story-data.js": "./src/story-data.js?v=3b0a5e6de680",
-    "./src/story-ui.js": "./src/story-ui.js?v=eba759492038",
+    "./src/story-data.js": "./src/story-data.js?v=c34bcbfffebb",
+    "./src/story-ui.js": "./src/story-ui.js?v=85fed3aa88c5",
     "./src/story.js": "./src/story.js?v=7d6e6d8d4889",
     "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
     "./src/summon-data.js": "./src/summon-data.js?v=3682c2ea4447",
@@ -373,6 +375,6 @@
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=86cc8d7a3015"></script>
+  <script type="module" src="src/main.js?v=b755e75f8972"></script>
 </body>
 </html>
