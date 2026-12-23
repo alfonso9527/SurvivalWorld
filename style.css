@@ -1444,3 +1444,37 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 }
 
 .bagGhost{position:fixed;z-index:10;pointer-events:none;transform:translate(-50%,-125%);color:#e6fff9;background:#103543f5;box-shadow:0 4px 14px #02091480;border:1px solid var(--mint);border-radius:5px;padding:.38em .72em}
+
+/* 前十層教學共用原有對話、選單和實際操作頁。 */
+#resumeCourse{display:block;width:100%;min-height:2.35em;text-align:left;padding:.35em .62em;color:#ffe3a0;margin:.2em 0;border:1px solid #d7ae57;background:#382f24;border-radius:5px;font-size:.92em}
+.studyIndex,.studyCard{border:1px solid #345566;background:linear-gradient(115deg,#112c3a,#101f31);padding:.9em;border-radius:9px;margin-bottom:.8em}
+.studyIndex>div,.studyHead{display:flex;align-items:center;justify-content:space-between;gap:.65em;color:var(--gold)}
+.studyIndex>div{margin-bottom:.6em}
+.studyIndex summary{cursor:pointer;color:#bcebe6}
+.studyIndex nav,.studyChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em;margin-top:.7em}
+.studyIndex .do,.studyRail .do,.studyChoices .do{white-space:normal;background:#172e42;border-color:#40596f;color:#d9e1eb;min-height:42px}
+.studyIndex nav button{display:flex;align-items:center;gap:.55em;text-align:left;font-size:.85em}
+.studyIndex nav b{color:#8ee6d4}
+.studyIndex nav em{font-style:normal;font-size:.92em;color:#a5c3db;margin-left:auto;white-space:nowrap}
+.studyIndex .now,.studyRail .now{border-color:var(--gold);color:var(--gold);background:#372d21}
+.studyHead{padding:.25em 0 .6em;font-size:1.16em}
+.studyHead span{font-size:.82em;font-variant-numeric:tabular-nums;color:var(--mint)}
+.studyRail{display:flex;gap:.38em;flex-wrap:wrap;margin-bottom:.85em}
+.studyRail .do{font-size:.82em;padding:.5em .72em}
+#content .studyCard p{line-height:1.7;font-size:1em;color:#e5ecf4}
+#content .studyCard h2{color:var(--mint);font-size:1.1em}
+.studyAnswer{color:#99efd8;border-bottom:1px solid #34646b;padding-bottom:.72em;margin-bottom:.85em}
+.studyGo{background:#95ead1;color:#102c36;min-height:44px}
+.studyGo:enabled:hover{color:#081522}
+.studyTarget{outline:2px solid var(--gold);outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+  #resumeCourse,.studyTarget{animation:studyPulse 1.55s ease-in-out infinite}
+}
+@keyframes studyPulse{50%{box-shadow:inset 0 0 0 2px #ffd071,0 0 .55em #ffd07152}}
+@media(max-width:520px){
+  .studyIndex nav,.studyChoices{grid-template-columns:1fr}
+  .studyRail .do{flex:1 1 42%}
+  #featureTip:has(.studyGo){flex-wrap:wrap;max-height:32dvh}
+  #featureTip:has(.studyGo) div{flex-basis:100%}
+}
+.studyDemo{display:inline-block;padding:.85em 0;color:var(--mint);text-underline-offset:3px}

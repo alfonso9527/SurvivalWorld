@@ -19,15 +19,15 @@ function fixture() {
   s.home.wood=7;
   s.home.wardrobe.tickets=1;
   assert.ok(db().write(s));
-  for(let i=1;i<=21;i++) data.set(backup(i),'舊進度'+i);
+  for(let i=1;i<=22;i++) data.set(backup(i),'舊進度'+i);
   const active=db();
   assert.deepEqual(active.read(),s);
   return {data,db,active,store,s,messages};
 }
 
-test('清除主存檔與第 1～21 版備份，保留同來源其他資料與相似鍵',()=>{
+test('清除主存檔與第 1～22 版備份，保留同來源其他資料與相似鍵',()=>{
   const {active,data,s}=fixture();
-  const unrelated=new Map([['other-game','不動'],[key+':notes','不動'],[backup('1-extra'),'不動'],[backup(22),'未使用的鍵']]);
+  const unrelated=new Map([['other-game','不動'],[key+':notes','不動'],[backup('1-extra'),'不動'],[backup(23),'未使用的鍵']]);
   for(const [k,v] of unrelated) data.set(k,v);
   assert.equal(active.clearAccount().ok,true);
   assert.deepEqual(data,unrelated);

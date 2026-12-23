@@ -19,7 +19,7 @@ export function setupStory(state,onTurn,onOpen,onClose) {
     title.textContent=value.title;
     count.textContent=(value.index+1)+' / '+value.lines.length;
     back.disabled=value.index===0;
-    next.textContent=value.index===value.lines.length-1?'繼續':'下一句';
+    next.textContent=value.index===value.lines.length-1?(value.id.startsWith('brief')?'開始本層教學':'繼續'):'下一句';
     text.setAttribute('aria-label',full);
     render(started);
     if(!dialog.open) {onOpen();dialog.showModal();}
@@ -32,7 +32,7 @@ export function setupStory(state,onTurn,onOpen,onClose) {
   function move(direction) {
     if(!dialog.open || !scene) return;
     if(direction===1 && text.textContent!==full) {shown=full.length;render(performance.now());return;}
-    if(turnStory(state.hero,scene,direction)) onTurn();
+    if(turnStory(state.hero,scene,direction)) onTurn(scene,direction);
   }
   next.onclick=()=>move(1);
   back.onclick=()=>move(-1);

@@ -1,3 +1,4 @@
+import { courseIndex } from './course-ui.js';
 import { atHaven } from './haven-data.js';
 import { journeyPaths, journeyChecklist } from './journey.js';
 import { nextAction, tracking } from './navigation.js';
@@ -69,7 +70,7 @@ export function fieldGuidePage(s) {
         '<button class="do" aria-pressed="'+pinned+'" data-act="track-'+id+'">'+(pinned?'取消釘選':'釘選')+'</button>'+
         '<button class="do" data-act="lesson-open-'+id+'"'+(open?'':' disabled')+'>'+(open?'前往':'回電梯')+'</button></div>';
     }).join('')+'</details>';
-  return intro+(atHaven(s.floor)?'':journeyPicker(s,prefs)+branch+fieldReview(s))+links+'<div class="guideStudy"><b>已讀生存指南 '+done+' / '+lessons.length+'</b>'+
+  return courseIndex(s)+intro+(atHaven(s.floor)?'':journeyPicker(s,prefs)+branch+fieldReview(s))+links+'<div class="guideStudy"><b>已讀生存指南 '+done+' / '+lessons.length+'</b>'+
     (next?'<button class="do" data-act="lesson-open-'+next.id+'">下一項：'+next.title+' →</button>':'')+
     '</div>'+guideChapters.map(chapter).join('')+'<p class="guideFoot">選擇路線與釘選功能僅本次遊玩有效。已讀紀錄與實地操作分開計算。</p>';
 }

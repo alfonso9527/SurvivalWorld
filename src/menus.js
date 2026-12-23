@@ -1,3 +1,4 @@
+import { coursePage } from './course-ui.js';
 import { chestAction } from './inventory.js';
 import { bagPanel } from './inventory-ui.js';
 import { aidPanel } from './first-aid-ui.js';
@@ -51,7 +52,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={course:'前十層生存教學',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -212,7 +213,7 @@ export function panel(s,page,message='',plan=null) {
   byId('content').innerHTML=shop?counterPanel(s,shop,{sectionTitle,action,entry,intro}):gift?talentPage(s,page,escapeText):
     page==='contract'?contractPage(p,plan||''):page==='tree'?skillTreePage(p):page==='feeding'?feedingPage(p):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
-    page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='studio' || page==='fashion' || page==='gear'?'':
+    page==='course'?coursePage(s,plan.unit,plan.step,plan.feedback):page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='studio' || page==='fashion' || page==='gear'?'':
     death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+
     sectionTitle('保留電梯箱　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):

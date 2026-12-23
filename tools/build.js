@@ -39,7 +39,8 @@ const online=index.replace(cssTag,'<link rel="stylesheet" href="'+urlFor('style.
   .replace(jsTag,mapTag+'\n  <script type="module" src="'+urlFor('src/main.js')+'"></script>');
 const html=online.replace(cssTag,()=>'<style>\n'+read('style.css')+'</style>')
   .replace(jsTag,()=>'<script>\n'+script+'\n</script>');
-if(/(?:src|href)="(?!data:|\?training=monsters")/.test(html)) throw Error('仍有外部依賴');
+// 試演僅切換同一份 HTML 的查詢參數，仍可完全離線使用。
+if(/src="(?!data:)|href="(?!data:|\?training=)/.test(html)) throw Error('仍有外部依賴');
 if(online!==index) {
   writeFileSync('index.html',online);
   console.log('已同步 index.html 的公開站資源網址，請一併提交。');

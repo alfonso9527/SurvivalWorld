@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.40.1</title>
+  <title>SurvivalWorld · 電梯求生 v0.41.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=35941286150e">
+  <link rel="stylesheet" href="style.css?v=54123d4fbca7">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -57,6 +57,7 @@
           <button id="fold" aria-expanded="true" aria-controls="tasks"><b id="taskName"></b><span id="taskCount"></span></button>
           <div id="tasks">
             <div id="cue"></div>
+            <button type="button" id="resumeCourse" hidden></button>
             <div id="fieldCoach" hidden>
               <button id="fieldInstruction"></button><button id="skipField" type="button" aria-label="略過提示與引導機" title="可從生存嚮導恢復提示與引導機">略過</button>
             </div>
@@ -244,8 +245,12 @@
     "./src/contract-ui.js": "./src/contract-ui.js?v=be1c72a0375a",
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=5237f6962bdc",
+    "./src/course-data.js": "./src/course-data.js?v=1488d1da50ca",
+    "./src/course-trial.js": "./src/course-trial.js?v=a6b29ec0b3f3",
+    "./src/course-ui.js": "./src/course-ui.js?v=bbd45af6f0b9",
+    "./src/course.js": "./src/course.js?v=5fbbfd935744",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=2d13461e552f",
+    "./src/data.js": "./src/data.js?v=a06a02431694",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -274,7 +279,7 @@
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=9c3e1993b7c6",
     "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
     "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
-    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=30efc36f6406",
+    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=58eae527af7d",
     "./src/field-guide.js": "./src/field-guide.js?v=ab8980408196",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
     "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=777f12be3828",
@@ -312,7 +317,7 @@
     "./src/living-ui.js": "./src/living-ui.js?v=cdd04f2f1e6b",
     "./src/living.js": "./src/living.js?v=ffb090f55ba9",
     "./src/luck.js": "./src/luck.js?v=7ad80fdbab51",
-    "./src/menus.js": "./src/menus.js?v=6cf96635b09d",
+    "./src/menus.js": "./src/menus.js?v=3241dee96548",
     "./src/mission-guide.js": "./src/mission-guide.js?v=f5803c18953a",
     "./src/monster-packs.js": "./src/monster-packs.js?v=e610d947f038",
     "./src/motion.js": "./src/motion.js?v=2a202e9d6439",
@@ -333,15 +338,15 @@
     "./src/regions.js": "./src/regions.js?v=98a2cd805d2d",
     "./src/role-ui.js": "./src/role-ui.js?v=fa9f3d25bd92",
     "./src/routes.js": "./src/routes.js?v=7206938f63fe",
-    "./src/save.js": "./src/save.js?v=e56782f5a655",
+    "./src/save.js": "./src/save.js?v=f066d564a4b7",
     "./src/shop-data.js": "./src/shop-data.js?v=3954afe49a81",
     "./src/shop-ui.js": "./src/shop-ui.js?v=c07a6f8241a0",
     "./src/shop.js": "./src/shop.js?v=91bb9a8d30dd",
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
-    "./src/story-data.js": "./src/story-data.js?v=311525878099",
-    "./src/story-ui.js": "./src/story-ui.js?v=0e080afd22d2",
+    "./src/story-data.js": "./src/story-data.js?v=3b0a5e6de680",
+    "./src/story-ui.js": "./src/story-ui.js?v=c8d5fc29da85",
     "./src/story.js": "./src/story.js?v=7d6e6d8d4889",
     "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
     "./src/summon-data.js": "./src/summon-data.js?v=3682c2ea4447",
@@ -365,6 +370,6 @@
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=89545a01f1c6"></script>
+  <script type="module" src="src/main.js?v=619d5c3b3de0"></script>
 </body>
 </html>

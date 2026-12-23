@@ -1,3 +1,4 @@
+import { validCourse } from './course.js';
 import { validGrid, validUnit, newGrid } from './grid.js';
 import { freshHealth } from './domestic-data.js';
 import { validHealth } from './health.js';
@@ -40,7 +41,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=22;
+const SAVE_VERSION=23;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -163,7 +164,7 @@ function valid(s,version=SAVE_VERSION) {
     && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
-    && validStory(p) && validLessons(p) && validGear(p)
+    && validStory(p) && validLessons(p) && validCourse(p) && validGear(p)
     && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
     && list(f.events,e=>count(e) && e<EVENTS.length)
     && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])

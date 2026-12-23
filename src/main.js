@@ -1,3 +1,7 @@
+import { courseTrial } from './course-trial.js';
+import { storyScenes } from './story-data.js';
+import { canStudy, canVisitLesson, courseFor, currentCourse, courseScene, completeLesson, pendingLesson } from './course.js';
+import { visitTip } from './course-ui.js';
 import { commitChest } from './inventory.js';
 import { paintBag, setupBag } from './inventory-ui.js';
 import { startCalendar } from './calendar.js';
@@ -70,6 +74,7 @@ const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);
 const training=params.get('training');
+const courseDemo=training==='course';
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
@@ -83,12 +88,12 @@ const happinessDemo=livingDemo && params.get('start')==='happiness';
 const furnitureDemo=livingDemo && params.get('start')==='furniture';
 const survivalDemo=training==='survival',kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
-const trial=promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const trial=courseDemo || promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=courseDemo?courseTrial(params.get('floor')):promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -104,12 +109,18 @@ const controls=input(toggleMenu,key=>{
   return !guide || key===guide.control;
 },sound);
 function persist() { save.write(state);dirty=false; }
-const story=setupStory(state,()=>{persist();syncStory();},()=>{
+const courseEnabled=!trial || courseDemo;
+const study={unit:null,step:null,feedback:''};
+const story=setupStory(state,(scene,direction)=>{
+  persist();
+  if(!syncStory() && direction===1 && scene.id.startsWith('brief')) launchCourse(state.floor.n);
+},()=>{
   controls.clear();tick=0;sound.play('pickup');
 },()=>{controls.clear();tick=0;});
 function syncStory() {
   if(match || save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
-  const scene=currentStory(state,openingGuide(state));
+  const scene=currentStory(state,openingGuide(state)) ??
+    (courseEnabled && !page?courseScene(state,storyScenes):null);
   if(scene) {story.show(scene);return true;}
   story.close();
   return false;
@@ -132,7 +143,8 @@ function moveBag(cmd,size) {
 setupBag(el('content'),moveBag);
 function refreshPanel(...args) {
   const special=['promotion','duelPause','verdict'].includes(page);
-  panel(activeState(),special?'pause':args[0],args[1],args[2]);
+  panel(activeState(),special?'pause':args[0],args[1],page==='course'?study:args[2]);
+  if(courseDemo) el('editionText').textContent+=' · 教學試演，不存檔';
   if(emergencyDemo && ['aid','domestic'].includes(page)) {
     el('content').insertAdjacentHTML('afterbegin','<div class="quick drillControls"><b>試演專用</b><button class="do" data-act="drill-hour">快轉 1 小時（遊戲 1 天）</button><button class="do" data-act="drill-three">快轉 3 小時（遊戲 3 天）</button><button class="do" data-act="drill-haven">模擬抵達安全層</button></div>');
   }
@@ -162,12 +174,60 @@ function refreshPanel(...args) {
   }
   if(page==='contract') drawContractFaces(el('content'));
   spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
-  if(!special && !match) showLessonTip(state,page,parents.at(-1)?.page==='help');
+  if(studyVisit()) visitTip(el('content'),el('featureTip'),study.unit,study.step);
+  else if(!special && !match) showLessonTip(state,page,parents.at(-1)?.page==='help');
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
     const parent=parents.at(-1).page;
     el('secondary').textContent=parent==='pause'?'返回暫停選單':'返回'+titles[parent];
   }
+}
+function studyVisit() {
+  return parents.at(-1)?.page==='course' && study.step?.page===page;
+}
+function launchCourse(n) {
+  const unit=courseFor(n);
+  if(!unit || !canStudy(state) || match || story.open || openingGuide(state)) return;
+  study.unit=unit;
+  study.step=pendingLesson(state.hero,unit)??unit.steps[0];
+  study.feedback='';
+  if(page==='help') openSubpage('course');
+  else display('course');
+}
+el('resumeCourse').onclick=()=>{
+  if(!page && currentCourse(state)) launchCourse(state.floor.n);
+};
+function studyCommand(cmd) {
+  if(!canStudy(state) || match || save.retired) return;
+  const [,op,id,value]=cmd.split('-');
+  if(op==='unit' && page==='help') return launchCourse(Number(id));
+  const {unit,step}=study;
+  if(!unit) return;
+  if(page==='course') {
+    if(op==='exit') return display('');
+    if(op==='step') {
+      const target=unit.steps.find(t=>t.id===id);
+      if(!target) return;
+      study.step=target;study.feedback='';
+      return refreshPanel(page);
+    }
+    if(!step || step.id!==id) return;
+    if(op==='visit' && canVisitLesson(state,step)) return openSubpage(step.page);
+    if(op!=='pick' || !step.choices || !['0','1'].includes(value)) return;
+    if(Number(value)!==step.answer) {
+      el('feedback').textContent='再試一次 · '+step.why;
+      return;
+    }
+  } else if(op!=='found' || !studyVisit() || id!==step.id) return;
+  if(!completeLesson(state,unit.n,id,page,Number(value),save.write)) {
+    el('feedback').textContent='無法儲存這一步，請檢查存檔狀態。';
+    return;
+  }
+  sound.play('pickup');
+  study.feedback=step.why || '✓ 已查看「'+step.title+'」';
+  study.step=pendingLesson(state.hero,unit);
+  if(page==='course') refreshPanel(page);
+  else returnToParent();
 }
 function openSubpage(name) {
   if(name===page || !guideMenu(openingGuide(state),name)) return;
@@ -215,8 +275,9 @@ function display(name,message='',review=null) {
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout);
+    if(studyVisit() && ['build','shop','materials','gear','studio','fashion'].includes(page)) visitTip(el('content'),el('featureTip'),study.unit,study.step);
     // 尚未選職業或分支時，先聚焦可選項目，避免 Enter 開啟清除帳號。
-    const focus=page==='arrival' && el('confirm').disabled?
+    const focus=page==='course'?el('content').querySelector('.studyGo,.studyChoices button'):page==='arrival' && el('confirm').disabled?
       el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');
     focus?.focus({preventScroll:true});
   } else {
@@ -322,6 +383,7 @@ modal.addEventListener('click',event=>{
     if(event.detail<=1) moveBag(cmd,event.shiftKey?'all':bagSize);
     return;
   }
+  if(cmd.startsWith('study-')) return studyCommand(cmd);
   if(emergencyDemo && ['aid','domestic'].includes(page) && cmd.startsWith('drill-')) {
     if(event.detail>1 || !advanceEmergencyTrial(state,cmd.slice(6))) return;
     if(!checkDeadline()) refreshPanel(page,cmd==='drill-haven'?'已抵達安全層 · 可以呼叫醫師':'已快轉日曆與病症時間');
@@ -625,7 +687,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=courseDemo?{retry:()=>location.reload()}:promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 // 即使開著選單、劇情、神域或剛從休眠恢復，也先結算現實時限。
 function checkDeadline() {
   if(save.retired || !settleHealth(state,Date.now(),emit)) return false;
@@ -690,6 +752,13 @@ function frame(now) {
   story.render(now);
   trialBar?.sync?.();
   ui.update(activeState(),point,guide);
+  const unit=courseEnabled && !match && !guide && !story.open?currentCourse(state):null;
+  const button=el('resumeCourse');
+  button.hidden=!unit;
+  if(unit && button.dataset.floor!==String(unit.n)) {
+    button.dataset.floor=unit.n;
+    button.textContent=unit.n+'F 教學 · '+unit.title+'　›';
+  }
   const realNow=Date.now();
   refreshCalendar(state,el,realNow);
   refreshHealth(state,el,realNow,!!(page || story.open || match));
