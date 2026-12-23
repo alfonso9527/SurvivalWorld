@@ -20,7 +20,7 @@ import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
 import { fieldUrgent } from './field-coach.js';
 import { fieldSteps } from './field-progress.js';
-import { errandLines } from './errand-data.js';
+import { errandStories } from './errand-data.js';
 import { nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
@@ -152,7 +152,8 @@ export function hud(avatar) {
     if(!text) return;
     put('notice',text);until=performance.now()+1450;
   }
-  function update(s,point,guide) {
+  function update(s,point,guide,mission=null) {
+    const quest=mission??(guide?.phase?guide:null);
     const p=s.hero,f=s.floor;
     if(color!==p.color || hat!==p.look.hat || hair!==p.look.hair || face!==p.look.face) {
       color=p.color;hat=p.look.hat;hair=p.look.hair;face=p.look.face;
@@ -204,7 +205,7 @@ export function hud(avatar) {
       lastJoy=now;
     }
     if(mode!=='off' && now-lastRadar>=80) {
-      drawRadar(map,radarModel(s,guide,mode==='large'));lastRadar=now;
+      drawRadar(map,radarModel(s,guide??mission,mode==='large'));lastRadar=now;
     }
     updateVitals(p,el,put);
     const needs=el('needs');
@@ -222,8 +223,8 @@ export function hud(avatar) {
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||
       f.room<0 && f.enemies.some(m=>m.kind==='king' && near(m,p,320));
-    const coach=showTools && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
-    const lesson=showTools && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
+    const coach=showTools && !mission && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
+    const lesson=showTools && !mission && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
     if(book.hidden===showTools) book.hidden=!showTools;
     book.classList.toggle('learnTarget',!!lesson || !!coach?.id);
     if(el('tools').hidden===showTools) el('tools').hidden=!showTools;
@@ -254,12 +255,12 @@ export function hud(avatar) {
     el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
     const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';
-    const tip=touch && guide?.step===6?manualDepartureTip(s,true):
+    const tip=mission?mission.text:touch && guide?.step===6?manualDepartureTip(s,true):
       direction && !touch?'按住 '+direction+'　'+guide.text:guide?.text;
     const index=coach?fieldSteps.findIndex(item=>item.id===coach.id):-1;
-    const name=guide?.phase?errandLines[guide.unit.n][0]:guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
+    const name=quest?quest.title??errandStories[quest.n].title:guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
       coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
-    const count=guide?.phase?guide.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
+    const count=quest?quest.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
     const compact=folded && !guide && !urgent && !claim;
     tracker.hidden=s.dead || !!s.travel;
@@ -303,15 +304,15 @@ export function hud(avatar) {
       button.classList.toggle('guided',ready && (button.id!=='stayClock' || !!guide));
     }
     const site=portal(s);
-    const enabled=guide?guide.control==='door':interactionEnabled(s,site);
+    const enabled=mission?.close || (guide?guide.control==='door':interactionEnabled(s,site));
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
-    const hint=el('hint'), action=guide?(guide.action??guide.preview):promptFor(s,site);
+    const hint=el('hint'), action=mission?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
     if(hint.disabled!==waiting) hint.disabled=waiting;
     if(waiting) hint.style.setProperty('--stay-progress',String(f.stay.elapsed/f.stay.required));
     hint.classList.toggle('departure',action?.[1]==='next');
-    hint.classList.toggle('guided',!!guide?.action);
+    hint.classList.toggle('guided',!!(guide?.action || mission?.action));
     const signature=action?.join('|');
     if(signature!==last) {
       last=signature;
@@ -331,7 +332,7 @@ export function hud(avatar) {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const door=guide?.phase?(guide.phase==='work'?'操作':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
+    const door=quest?.close?(quest.phase==='take'?'互動':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);
     for(const [i,id] of bindingInputs.entries()) {

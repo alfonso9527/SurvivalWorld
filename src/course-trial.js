@@ -1,7 +1,7 @@
 import { start } from './game.js';
 import { floorState } from './data.js';
 import { fieldTrial } from './disaster-trial.js';
-import { courseFor } from './course.js';
+import { courseFor } from './course-progress.js';
 
 // 試演和正式帳號完全分開。任意跳層只存在獨立試演連結中。
 export function courseTrial(raw) {

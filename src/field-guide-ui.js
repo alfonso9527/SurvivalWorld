@@ -1,4 +1,4 @@
-import { courseIndex } from './course-ui.js';
+import { courseIndex } from './quest-ui.js';
 import { atHaven } from './haven-data.js';
 import { journeyPaths, journeyChecklist } from './journey.js';
 import { nextAction, tracking } from './navigation.js';

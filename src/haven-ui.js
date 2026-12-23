@@ -27,7 +27,12 @@ export function drawForgeShelf(content) {
 }
 
 export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
-  return '<div class="havenHost" style="--shop:'+shop.color+'"><b>'+shop.name+'　·　'+shop.job+' '+shop.host+'</b><p>'+shop.greeting+'</p></div>'+
+  const book=s.hero.quests,letter=book?.[10];
+  const greeting=shop.id==='guild' && letter?.done?
+    (letter.marks.includes('registered')?'歡迎回來。青岫一直替你留著燈。':'青岫的介紹信！最後一位隊員也回來了。過來登記吧。')+
+    (book[3]?.marks.includes('note')?'小禾和哥哥在塔裡團聚了。':'')+
+    (book[8]?.marks.includes('photo')?'謝謝你留下搜救隊唯一的合照。':''):shop.greeting;
+  return '<div class="havenHost" style="--shop:'+shop.color+'"><b>'+shop.name+'　·　'+shop.job+' '+shop.host+'</b><p>'+greeting+'</p></div>'+
     sectionTitle('電梯幣 × '+coinBalance(s.home))+
     shop.offers.map(id=>{
       const q=havenQuote(s,id);

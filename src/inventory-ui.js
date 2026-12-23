@@ -1,3 +1,4 @@
+import { activeQuest } from './quest-record.js';
 import { drawBagItem } from '../assets/bag-items.js';
 import { MATERIALS, RESOURCES, capacity, stored } from './workshop.js';
 import { canOpenChest, chestSpace } from './inventory.js';
@@ -34,7 +35,11 @@ export function bagPanel(s,action) {
   const options=aboard?'<div class="bagTools"><div class="bagSizes" role="group" aria-label="每次移動數量">'+
     [['one','單件'],['half','半組'],['all','整組']].map(([id,name])=>'<button type="button" data-size="'+id+'" aria-pressed="'+(id==='one')+'">'+name+'</button>').join('')+
     '</div>'+action('bag-store','全部存入',!canStore)+action('bag-auto','回艙自動存入 '+(s.home.manualStorage?'關':'開'),false,s.home.manualStorage?'':'autoOn')+'</div>':'';
-  return options+'<div class="bagHint">'+(aboard?'點背包存入，點電梯箱取出。<span>拖到另一側或按住 Shift 點擊可移動整組。</span>':
+  const marks=activeQuest(s.hero)?.marks??[];
+  const supplies=marks.includes('parcel')?['小禾的補給袋']:['food','water'].filter(k=>marks.includes(k)).map(k=>k==='food'?'任務罐頭':'任務飲用水');
+  if(marks.includes('note')) supplies.push('家書');
+  const satchel=supplies.length?'<div class="bagHint">委託物品　'+supplies.join('、')+'（交付時取出）</div>':'';
+  return satchel+options+'<div class="bagHint">'+(aboard?'點背包存入，點電梯箱取出。<span>拖到另一側或按住 Shift 點擊可移動整組。</span>':
     (inProfession(s.hero)?'點餐飲直接吃喝。':'')+'回到電梯按 B 即可存取物資。')+'</div>'+
     '<div class="bagPair">'+slotGrid(s,false,aboard)+(aboard?slotGrid(s,true,true):'')+'</div>'+
     (inProfession(s.hero)?'<div class="bagLinks"><span>飽足 '+n.full+'　水分 '+n.drink+'　心情 '+n.mood+'</span>'+

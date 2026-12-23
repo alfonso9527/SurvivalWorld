@@ -1,3 +1,5 @@
+import { questDefeat, questSkill } from './quest-record.js';
+import { prepareQuestFloor, escortTick } from './quest-field.js';
 import { afflict, groundedByIllness, immobile, lethalCondition, missRate, walkFactor } from './health.js';
 import { drawDrive, gridPower, unitInfo, deviceGrades } from './grid.js';
 import { CABIN_RIGHT } from './physics.js';
@@ -190,6 +192,7 @@ function arrive(s, random, emit) {
   s.elevator.door=Math.min(100,s.elevator.door+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
   if(!s.dead) arriveForJob(s.hero);
+  prepareQuestFloor(s);
   regroupPack(s.hero);
   s.hero.x=140;
   s.hero.y=BASE;
@@ -263,6 +266,7 @@ function finishEnemy(s,f,m,emit,random) {
     const id=rollGear(p,m,random);
     if(id) f.loot.push(drop(m.x,BASE,id));
   }
+  if(questDefeat(s,m)) prepareQuestFloor(s,m.x);
   emit('break','',m.x,m.y-22);
   trialKill(s,m,emit);
   bossPrize(s,m,emit);
@@ -596,6 +600,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     expeditionTick(s,dt,emit,random);
   }
   const art=fighterStep(s,i,dt,emit,random);
+  if(art && !inCabin(s) && f.room===-1 && !s.duel) questSkill(p);
   // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。
   if(p.guild) {
     const hall=guildHall(p.guild.level);
@@ -626,6 +631,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     return false;
   });
   bank(s,emit);
+  escortTick(s,dt);
   f.seen=Math.max(p.x,f.seen);
   if(!inside(p) && p.x>edge(f)) {
     die(s,emit,'被崩塌的樓層吞沒');

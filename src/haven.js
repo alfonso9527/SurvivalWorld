@@ -73,7 +73,14 @@ export function havenAction(s,id,write) {
     }
     else if(id==='repair') {c.door=100;f.repair=0;}
     else if(id==='parts') {h.wood-=2;h.gear++;}
-    else if(id==='register') {f.registered=true;h.research=(h.research??0)+1;}
+    else if(id==='register') {
+      f.registered=true;h.research=(h.research??0)+1;
+      if(p.quests?.[10]?.done && !p.quests[10].marks.includes('registered')) {
+        p.quests=structuredClone(p.quests);
+        p.quests[10].marks.push('registered');
+        received='星野收下了介紹信 · 研究資料 +1';
+      }
+    }
     else if(q.gain) {h[id==='sellWood'?'wood':'gem']--;h.elevatorCoins=coinBalance(h)+q.gain;}
     else return '';
     if(!write(next)) return '';

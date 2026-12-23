@@ -1570,3 +1570,13 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .errandGoal{padding:.55em .8em;background:#0e2036;border-left:3px solid var(--gold);color:#ffe5a9;line-height:1.55}
 #scene #approach{position:absolute;transform:translate(-50%,-50%);height:25%;width:max(44px,14dvh);background:transparent;border:0;border-radius:.7em;box-shadow:none;cursor:pointer}
 #scene #approach:is(:hover,:focus-visible){outline:2px dashed #ffdc83;outline-offset:-2px;background:#ffdc8310}
+/* 關卡委託與正式功能頁共用任務提醒。 */
+.questFace{flex:0 0 auto;width:clamp(54px,12vw,84px);height:auto;background:radial-gradient(#56858f66,#0a203433);border-radius:50%;border:1px solid #6ca9a766;image-rendering:pixelated}
+.questTabs{display:flex;gap:.32em;flex-wrap:wrap;margin:0 0 .8em}
+.questTabs button.do{font-size:.82em;min-height:36px;padding:.4em .65em;flex:1 0 auto}
+.questTabs button.studyGo,#featureTip .studyGo,#questAction{color:#14232b;background:#ffd786;border:1px solid #ffe6b4;font-weight:700}
+.questLog{font-size:.94em;line-height:1.55;color:#e2ece9;padding:.7em .9em;border-left:3px solid #f0c777;background:#0919258c;margin:.6em 0}
+.questLog p{margin:.3em 0}.questLog strong{color:var(--mint)}.questLog b{color:var(--gold)}
+#questAction{width:100%;padding:.4em .55em;margin:.28em 0;border-radius:6px;min-height:36px}
+#featureTip .studyGo{white-space:normal;max-width:38%}
+#modal[data-page=course] .talkBook a{color:#9ad8fb}

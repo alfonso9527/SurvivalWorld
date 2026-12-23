@@ -1,4 +1,4 @@
-import { validCourse } from './course.js';
+import { validCourse } from './course-progress.js';
 import { validGrid, validUnit, newGrid } from './grid.js';
 import { freshHealth } from './domestic-data.js';
 import { validHealth } from './health.js';
@@ -48,7 +48,7 @@ const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
 const furnitureOK=o=>Number.isFinite(o?.x) && validUnit(o) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
-const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
+const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && (o.trail===undefined || [2,9,10].includes(o.trail)) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
   return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && (RESOURCES.includes(o.type) || typeof o.type==='string' && isGearDrop(o.type)))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
