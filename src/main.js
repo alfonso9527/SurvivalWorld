@@ -1,3 +1,4 @@
+import { startCalendar } from './calendar.js';
 import { beginPromotion, advancePromotion, settlePromotion } from './promotion.js';
 import { promotionTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
@@ -60,7 +61,7 @@ import { setupAccount } from './account-ui.js';
 import { input, audio } from './controls.js';
 import { panel, menuCommand, titles } from './menus.js';
 import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
-import { hud, el } from './hud.js';
+import { hud, el, refreshCalendar } from './hud.js';
 
 const ui=hud(avatar);
 const view=makeView(el('screen'));
@@ -85,6 +86,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').textContent=msg;
 });
 const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -117,7 +119,7 @@ function refreshPanel(...args) {
   const special=['promotion','duelPause','verdict'].includes(page);
   panel(activeState(),special?'pause':args[0],args[1],args[2]);
   if(emergencyDemo && ['aid','domestic'].includes(page)) {
-    el('content').insertAdjacentHTML('afterbegin','<div class="quick drillControls"><b>試演專用</b><button class="do" data-act="drill-hour">快轉 1 小時</button><button class="do" data-act="drill-three">快轉 3 小時</button><button class="do" data-act="drill-haven">模擬抵達安全層</button></div>');
+    el('content').insertAdjacentHTML('afterbegin','<div class="quick drillControls"><b>試演專用</b><button class="do" data-act="drill-hour">快轉 1 小時（遊戲 1 天）</button><button class="do" data-act="drill-three">快轉 3 小時（遊戲 3 天）</button><button class="do" data-act="drill-haven">模擬抵達安全層</button></div>');
   }
   if(page==='domestic' || page==='inspect') drawDevices(el('content'));
   if(page==='inspect') drawForgeShelf(el('content'));
@@ -295,7 +297,7 @@ modal.addEventListener('click',event=>{
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
   if(emergencyDemo && ['aid','domestic'].includes(page) && cmd.startsWith('drill-')) {
     if(event.detail>1 || !advanceEmergencyTrial(state,cmd.slice(6))) return;
-    if(!checkDeadline()) refreshPanel(page,cmd==='drill-haven'?'已抵達安全層 · 可以呼叫醫師':'已快轉病症時間');
+    if(!checkDeadline()) refreshPanel(page,cmd==='drill-haven'?'已抵達安全層 · 可以呼叫醫師':'已快轉日曆與病症時間');
     return;
   }
   if(['aid','domestic'].includes(page) && cmd.startsWith('aid-')) {
@@ -590,6 +592,7 @@ function restartTrial(choice) {
   } else if(worldDemo) resetFieldTrial(state,choice);
   else if(practiceKind) resetHunterTrial(state,choice);
   else replaceTrial(state,choice);
+  startCalendar(state);
   tick=time=0;
   display('');
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
@@ -660,7 +663,9 @@ function frame(now) {
   story.render(now);
   trialBar?.sync?.();
   ui.update(activeState(),point,guide);
-  refreshHealth(state,el,Date.now(),!!(page || story.open || match));
+  const realNow=Date.now();
+  refreshCalendar(state,el,realNow);
+  refreshHealth(state,el,realNow,!!(page || story.open || match));
   if(match) refreshRealm(match);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);

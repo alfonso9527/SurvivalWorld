@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startCalendar, calendarAt, calendarLabel, gameDayMs, gameHourMs, gameMinuteMs } from '../src/calendar.js';
+import { start, successor } from '../src/game.js';
+import { trialStore } from '../src/contract-trial.js';
+import { storage } from '../src/save.js';
+import { emergencyTrial, advanceEmergencyTrial } from '../src/living-trial.js';
+import { firstAid } from '../src/first-aid.js';
+import { immobile } from '../src/health.js';
+
+const key='survivalworld:prototype:v1';
+test('現實一小時為一天，跨分、跨時及午夜邊界精確到毫秒',()=>{
+  const s=start();startCalendar(s,1000000);const t=s.calendarStart;
+  assert.equal(gameDayMs,3600000);
+  assert.equal(gameHourMs,150000);
+  assert.equal(gameMinuteMs,2500);
+  assert.equal(calendarLabel(s,t-1),'第 1 天 00:00');
+  assert.equal(calendarLabel(s,t+2499),'第 1 天 00:00');
+  assert.equal(calendarLabel(s,t+2500),'第 1 天 00:01');
+  assert.equal(calendarLabel(s,t+150000),'第 1 天 01:00');
+  assert.equal(calendarLabel(s,t+3599999),'第 1 天 23:59');
+  assert.equal(calendarLabel(s,t+3600000),'第 2 天 00:00');
+});
+test('離線跨日與角色繼承保留日曆，不推進世界崩塌或最低停留',()=>{
+  const s=start(),db=trialStore();startCalendar(s);const t=s.calendarStart;
+  assert.ok(storage(()=>db,assert.fail).write(s));
+  const loaded=storage(()=>db,assert.fail).read();
+  startCalendar(loaded,t+7*3600000);
+  assert.deepEqual(calendarAt(loaded,t+7*3600000+155000),{day:8,hour:1,minute:2});
+  assert.equal(loaded.floor.elapsed,s.floor.elapsed);
+  assert.deepEqual(loaded.floor.stay,s.floor.stay);
+  loaded.dead='測試';
+  successor(loaded);
+  assert.equal(loaded.calendarStart,t);
+});
+test('第 20 版沿用原病症期限，首次讀取建立日曆並備份原檔',()=>{
+  const db=trialStore(),s=emergencyTrial(),t=Date.now();
+  delete s.calendarStart;
+  const raw=JSON.stringify({version:20,state:s});
+  db.setItem(key,raw);
+  const file=storage(()=>db,assert.fail),old=file.read();
+  assert.ok(old.calendarStart>=t && old.calendarStart<=Date.now());
+  assert.deepEqual(old.hero.health,s.hero.health);
+  assert.ok(file.write(old));
+  assert.equal(db.getItem(key+':backup-v20'),raw);
+  assert.equal(storage(()=>db,assert.fail).read().calendarStart,old.calendarStart);
+});
+test('新版日曆時間損壞時保留原檔',()=>{
+  const db=trialStore(),s=start();
+  s.calendarStart=-1;
+  const raw=JSON.stringify({version:21,state:s});
+  db.setItem(key,raw);
+  const file=storage(()=>db,()=>{});
+  assert.equal(file.read(),null);
+  assert.equal(file.write(start()),false);
+  assert.equal(db.getItem(key),raw);
+});
+test('急救試演同步快轉遊戲日與現實期限，保留當下時分',()=>{
+  const t=Date.now(),s=emergencyTrial(t);
+  assert.equal(s.hero.health.infection,t+gameDayMs);
+  assert.equal(s.hero.health.poison,t+gameDayMs);
+  assert.equal(s.hero.health.fracture,t+3*gameDayMs);
+  for(const id of ['infection','poison']) assert.ok(firstAid(s,id,()=>true,t));
+  assert.ok(advanceEmergencyTrial(s,'hour'));
+  assert.equal(calendarLabel(s,t+300000),'第 2 天 02:00');
+  assert.ok(!immobile(s.hero,t));
+  assert.ok(advanceEmergencyTrial(s,'three'));
+  assert.equal(calendarLabel(s,t+300000),'第 5 天 02:00');
+  assert.ok(immobile(s.hero,t));
+});

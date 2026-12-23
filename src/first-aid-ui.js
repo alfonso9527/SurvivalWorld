@@ -21,8 +21,8 @@ export function aidPanel(s,action) {
     '<div data-health-clock>'+ailmentText(p)+'</div>'+
     '<p>'+air+' '+bodyTemp(s)+'°C　走速 <span data-walk>'+mobility+'%</span>　清醒 '+Math.floor(a.awake/60)+' 分　'+
     (gridPower(c)?'驅動可用 '+gridPower(c)+'（內建 '+g.reserve+'）':'停電 · 禁止主動換樓')+'　污染水 '+g.dirtyWater+(f.protectedTrip?'　防護生效中':'')+'</p>'+
-    (a.infection || a.poison?'<p class="urgent">現實時間倒數，選單與離線都不暫停。感染逾時屍變，中毒逾時死亡。每劑解除一種。</p>':'')+
-    (a.fracture?'<p>骨折逐漸減速，三小時後無法行動。抵達安全層可呼叫醫師，下一站為 '+(f.world.id==='haven'?'本站':(Math.floor((f.n-1)/10)+1)*10+1+'F')+'。</p>':'')+
+    (a.infection || a.poison?'<p class="urgent">解毒期限為現實時間 1 小時（遊戲 1 天），選單與離線仍倒數。感染逾時屍變，中毒逾時死亡。每劑解除一種。</p>':'')+
+    (a.fracture?'<p>骨折逐漸減速，現實 3 小時（遊戲 3 天）後無法行動。抵達安全層可呼叫醫師，下一站為 '+(f.world.id==='haven'?'本站':(Math.floor((f.n-1)/10)+1)*10+1+'F')+'。</p>':'')+
     '<div class="aidActions">'+ops.filter(o=>!repair.includes(o) && o.id!=='trade').map(row).join('')+'</div>'+
     (radio?'<details><summary>收到廣播 · '+radio.speaker+'</summary><p>「'+radio.line+'」</p>'+ops.filter(o=>o.id==='trade').map(row).join('')+'</details>':'')+
     (repair.length?'<details'+(c.items.some(o=>o.life===0)?' open':'')+'><summary>設備維修 · '+repair.length+' 件</summary><div class="aidActions">'+repair.map(row).join('')+'</div></details>':'')+

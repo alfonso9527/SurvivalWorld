@@ -1,9 +1,10 @@
+import { realHourMs } from './calendar.js';
 import { ambientTemps } from './domestic-data.js';
 import { inCabin } from './survival.js';
 import { cabinStatus } from './wellness.js';
 
 // 毫秒期限使用裝置時間，睡眠只累積實際遊玩秒數。除一小時與三小時外均為試玩值。
-export const hourMs=3600000;
+export const hourMs=realHourMs;
 export const illnessNames={infection:'感染',poison:'中毒',fracture:'骨折'};
 export function validHealth(a) {
   return !!a && Number.isFinite(a.awake) && a.awake>=0 && Number.isSafeInteger(a.antidotes) && a.antidotes>=0 &&

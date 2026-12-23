@@ -139,13 +139,16 @@ export function advanceEmergencyTrial(s,cmd) {
     return true;
   }
   if(cmd!=='hour' && cmd!=='three') return false;
+  const elapsed=(cmd==='three'?3:1)*hourMs;
+  s.calendarStart-=elapsed;
   for(const key of ['infection','poison','fracture']) {
-    if(s.hero.health[key]!==null) s.hero.health[key]=Math.max(0,s.hero.health[key]-(cmd==='three'?3:1)*hourMs);
+    if(s.hero.health[key]!==null) s.hero.health[key]=Math.max(0,s.hero.health[key]-elapsed);
   }
   return true;
 }
 export function emergencyTrial(now=Date.now()) {
   const s=domesticTrial();
+  s.calendarStart=now;
   s.elevator.grid={reserve:0,dirtyWater:1,auto:false};
   s.hero.health={awake:1800,antidotes:2,infection:now+hourMs,poison:now+hourMs,fracture:now+3*hourMs};
   s.elevator.items.find(o=>o.type==='washer').life=0;

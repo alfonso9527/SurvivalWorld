@@ -146,7 +146,7 @@ test('第 18 版遷移備份、非法用量拒寫，接替者只繼承電梯儲�
   const file=storage(()=>db,assert.fail),next=file.read();
   assert.deepEqual(next.hero.condition,freshCondition());assert.deepEqual(next.elevator.utilities,emptyUtilities());
   assert.ok(file.write(next));assert.equal(db.getItem(key+':backup-v18'),raw);
-  const good=db.getItem(key);assert.equal(JSON.parse(good).version,20);
+  const good=db.getItem(key);assert.equal(JSON.parse(good).version,21);
   for(const bad of [s=>s.elevator.utilities.tank=-1,s=>s.elevator.utilities.battery=9,s=>s.elevator.utilities.supply=4.5,
     s=>s.hero.condition.body=101,s=>s.hero.condition.seconds=30,s=>s.hero.condition.ill=1,s=>s.floor.movie='是']) {
     const v=structuredClone(next);bad(v);assert.equal(storage(()=>db,()=>{}).write(v),false);assert.equal(db.getItem(key),good);

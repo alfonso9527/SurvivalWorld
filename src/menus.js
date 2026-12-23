@@ -208,7 +208,7 @@ function directions(s) {
 export function panel(s,page,message='',plan=null) {
   const p=s.hero,h=s.home,f=s.floor,death=page==='dead';
   const byId=id=>document.getElementById(id);
-  byId('edition').textContent='SURVIVALWORLD   /   V'+VERSION+'  試玩版';
+  byId('editionText').textContent='SURVIVALWORLD   /   V'+VERSION+'  試玩版';
   const draft=page==='arrival',stage=p.career.stage,gift=Object.hasOwn(talentPages,page);
   const guide=openingGuide(s),command=guideCommand(s,guide);
   const shop=page==='inspect' && shopAtHero(s);

@@ -1394,3 +1394,7 @@ dialog[open][data-page=domestic]{width:min(95vw,54em);max-width:95vw;max-height:
 .aidActions .do{flex:1 1 13rem;min-height:2.65em;white-space:normal}
 .aidLine strong{color:#f7dca3}
 @media(max-height:520px){#aidAlarm{font-size:11px;max-height:15dvh;overflow:auto}}
+
+#gameClock,#menuClock{color:#f6d598;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+#gameClock{font-size:.94em}
+#menuClock{display:inline-block;margin-left:1.2em}

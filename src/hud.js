@@ -1,3 +1,4 @@
+import { calendarLabel } from './calendar.js';
 import { survivalAlert } from './survival-ui.js';
 import { chanceText } from './luck.js';
 import { cabinHappiness, expansionGoal } from './happiness.js';
@@ -353,4 +354,11 @@ export function hud(avatar) {
     label('moveItem',p.carry?'放下':'搬起');
   }
   return {note,update};
+}
+
+export function refreshCalendar(s,byId,now) {
+  const clock=byId('gameClock'),label=calendarLabel(s,now);
+  if(clock.textContent===label) return;
+  clock.textContent=label;
+  byId('menuClock').textContent=label+' · 遊戲 1 天＝現實 1 小時';
 }

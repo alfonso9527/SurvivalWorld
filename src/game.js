@@ -43,7 +43,7 @@ import { ARMOR, BASE, GATE, GOODS, drop, floorState, newHero } from './data.js';
 import { bound, furniture, inside, near, sealed, obstacles, integrate, edges } from './physics.js';
 
 export function start(random=Math.random,interactive=false) {
-  return { hero:newHero(1,random,interactive), floor:floorState(1,random,{tutorial:true}),
+  return { calendarStart:null, hero:newHero(1,random,interactive), floor:floorState(1,random,{tutorial:true}),
     elevator:newElevator(), home:{...baseCamp(),food:0,gear:0}, dead:false, travel:0 };
 }
 export function nearestItem(s) {
