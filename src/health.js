@@ -36,15 +36,21 @@ export function walkFactor(s,now=Date.now()) {
   const thermal=(temp<=12 || temp>=32) && !s.floor.protectedTrip ? .75:1;
   return thermal*(a?.fracture==null?1:Math.min(1,Math.max(0,(a.fracture-now)/(3*hourMs))));
 }
-export function ailmentText(p,now=Date.now()) {
+// 頭像列優先顯示最早到期的致命病症，詳細面板沿用相同讀秒。
+export function ailmentNotes(p,now=Date.now()) {
   const a=p.health,notes=[];
-  if(p.condition?.ill) notes.push('感冒 · 禁止外出');
-  for(const [key,name] of Object.entries(illnessNames)) {
+  const urgent=(a?.poison??Infinity)<(a?.infection??Infinity)?['poison','infection']:['infection','poison'];
+  for(const key of [...urgent,'fracture']) {
+    const name=illnessNames[key];
     if(a?.[key]==null) continue;
     const t=Math.max(0,Math.ceil((a[key]-now)/1000));
     const clock=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
     notes.push(name+' '+(key==='fracture'&&!t?'無法行動':clock));
   }
+  if(p.condition?.ill) notes.push('感冒 · 禁止外出');
   if(missRate(p)) notes.push('缺眠 · MISS '+Math.round(missRate(p)*100)+'%');
-  return notes.join('　');
+  return notes;
+}
+export function ailmentText(p,now=Date.now()) {
+  return ailmentNotes(p,now).join('　');
 }

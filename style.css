@@ -1032,9 +1032,9 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   #tasks{line-height:1.32}
   #taskName,#tasks{font-size:max(11px,1em)}
   #skipField{min-width:34px;font-size:1em}
-  #dockToggle{display:flex;align-items:center;gap:.36em;position:absolute;left:max(.85rem,env(safe-area-inset-left));top:calc(max(.8rem,env(safe-area-inset-top)) + var(--profile-space,4.2rem));padding:.45em .78em;background:var(--glass);border:var(--trim);border-radius:6px;min-height:36px;z-index:3;font-size:max(12px,1rem)}
+  #dockToggle{display:flex;align-items:center;gap:.36em;position:absolute;left:max(.85rem,env(safe-area-inset-left));top:calc(max(.8rem,env(safe-area-inset-top)) + var(--profile-space,4.2rem) + var(--aid-space,0px));padding:.45em .78em;background:var(--glass);border:var(--trim);border-radius:6px;min-height:36px;z-index:3;font-size:max(12px,1rem)}
   #dockToggle svg{fill:#ffda89;width:1.18em}
-  #dock{display:none;z-index:4;bottom:auto;top:calc(max(.8rem,env(safe-area-inset-top)) + var(--profile-space,4.2rem) + 39px);padding:.45rem;background:#071427f7;border:var(--trim);border-radius:8px;--size:clamp(42px,7vw,60px)}
+  #dock{display:none;z-index:4;bottom:auto;top:calc(max(.8rem,env(safe-area-inset-top)) + var(--profile-space,4.2rem) + var(--aid-space,0px) + 39px);padding:.45rem;background:#071427f7;border:var(--trim);border-radius:8px;--size:clamp(42px,7vw,60px)}
   #dock.expanded,#dock.required:has(.guided){display:block}
   #dock.required:has(.guided){top:calc(max(.8rem,env(safe-area-inset-top)) + 4rem)}
   #dock.required:has(.guided) :is(.pockets,button:not(.guided)){display:none}
@@ -1050,7 +1050,7 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   #radar{--size:31px}
 }
 @media(max-aspect-ratio:1/1){
-  header .floor{top:var(--profile-space,4.65rem);left:0;transform:none;text-align:left;max-width:42vw}
+  header .floor{top:calc(var(--profile-space,4.65rem) + var(--aid-space,0px));left:0;transform:none;text-align:left;max-width:42vw}
   #worldTitle{margin:0;gap:.34em;padding:.36em .45em;font-size:1em}
   #worldTitle #number{font-size:1.05em;padding-right:.35em}
   #worldTitle #place{font-size:1.04em;white-space:normal}
@@ -1131,8 +1131,9 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .journeyPicker p{margin:.35em .8em;color:#c1d6e2;font-size:.9em}
 
 /* 頭像與飲食列是兩個獨立按鈕。未就職或運行中維持原本的頭像大小。 */
+#portraitHUD{position:relative}
 #portraitHUD:has(#needs:not([hidden])){
-  position:relative;display:grid;grid-template-columns:minmax(0,1fr);
+  display:grid;grid-template-columns:minmax(0,1fr);
   width:min(30vw,22rem);padding:.2rem .36rem .28rem 3.95rem;
   border:var(--trim);border-radius:2rem .55rem .55rem 2rem;background:var(--glass);
   box-shadow:0 3px #040914b0;container-type:inline-size;
@@ -1368,7 +1369,21 @@ dialog[open][data-page=domestic]{width:min(95vw,54em);max-width:95vw;max-height:
 /* 急救預警與生活設備共用。長倒數可換行，選單保持局部捲動。 */
 #aidAlert,#aidAlarm,.aidBoard [data-health-clock]{font-variant-numeric:tabular-nums;color:#ffd7a2}
 #aidAlert,#aidAlarm{background:#351f26f5;padding:.45em .7em;border:1px solid #ed9964;border-radius:.45rem;line-height:1.35}
-#aidAlert{position:absolute;z-index:4;top:30%;left:var(--rim,12px);max-width:min(46vw,24rem);text-align:left;pointer-events:auto}
+/* 異常欄跟隨頭像卡片。獨立定位，避免改變頭像和飲食列的高度。 */
+#aidAlert{position:absolute;top:calc(100% + 5px);left:0;width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:.18em .75em;padding:.4em 1.25em .4em .6em;font-size:clamp(12px,.86rem,16px);text-align:left}
+#aidAlert::after{content:"›";position:absolute;right:.5em;color:#ffc16f}
+#aidAlert:enabled:hover{border-color:var(--gold)}
+#aidPrimary{color:#fff1ce;white-space:nowrap}
+#aidExtra{display:contents}
+#aidExtra span{white-space:nowrap}
+#aidExtra:empty,#aidCount{display:none}
+@media(pointer:coarse),(max-width:900px),(max-height:540px),(max-aspect-ratio:1/1){
+  #game:has(#aidAlert:not([hidden])){--aid-space:38px}
+  #aidAlert{height:32px;flex-wrap:nowrap;gap:.3em;padding:0 1.1em 0 .45em;font-size:clamp(11px,1.65vw,14px)}
+  #aidPrimary{overflow:hidden;text-overflow:ellipsis}
+  #aidExtra{display:none}
+  #aidCount:not(:empty){display:block;margin-left:auto;color:#ffbc83}
+}
 #aidAlarm{flex:none;margin:.25rem 0;font-size:.9em}
 #modal[data-page=aid]{width:min(92vw,44rem)}
 .aidBoard{background:#142538;border:1px solid #405774;padding:.75em;border-radius:.55rem;margin:.5em 0;line-height:1.55}
@@ -1378,4 +1393,4 @@ dialog[open][data-page=domestic]{width:min(95vw,54em);max-width:95vw;max-height:
 .aidLine,.aidActions{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;justify-content:space-between}
 .aidActions .do{flex:1 1 13rem;min-height:2.65em;white-space:normal}
 .aidLine strong{color:#f7dca3}
-@media(max-height:520px){#aidAlert,#aidAlarm{font-size:11px;max-height:15dvh;overflow:auto}}
+@media(max-height:520px){#aidAlarm{font-size:11px;max-height:15dvh;overflow:auto}}

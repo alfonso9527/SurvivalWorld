@@ -1,6 +1,6 @@
 import { radioOffer } from './life-events.js';
 import { aidOptions } from './first-aid.js';
-import { ailmentText, walkFactor, bodyTemp } from './health.js';
+import { ailmentNotes, ailmentText, walkFactor, bodyTemp } from './health.js';
 import { gridPower, deviceGrades, deviceLife, maxLife, installedUnit } from './grid.js';
 import { cooling, mealDates } from './expiry.js';
 import { inCabin } from './survival.js';
@@ -32,14 +32,32 @@ export function aidPanel(s,action) {
     '<p>感冒或中毒不能出艙。殭屍咬傷會感染，輻射超標會中毒，重擊可能骨折。防護用品降低本層環境危害，防止溫差減速與接觸染疫。開門後清醒每 15 分鐘增加 15% 落空機率，最高 60%，睡眠重置。</p></details></section>';
 }
 export function refreshHealth(s,el,now,hidden) {
-  const p=s.hero,banner=el('aidAlert'),alarm=el('aidAlarm'),message=ailmentText(p,now);
-  const urgent=!!(p.health?.infection || p.health?.poison);
-  const info=[!gridPower(s.elevator)?'停電 · 手搖復電':'',message].filter(Boolean).join('　') || (
-    s.floor.world.id==='twilight' && !s.floor.protectedTrip && !inCabin(s)?'永夜 · 回艙製作頭燈':walkFactor(s,now)<1?bodyTemp(s)+'°C · 走速 '+Math.round(walkFactor(s,now)*100)+'%':'');
-  banner.hidden=!info || hidden || !!s.dead || !!s.travel;
+  const p=s.hero,banner=el('aidAlert'),alarm=el('aidAlarm');
+  const notes=ailmentNotes(p,now),message=notes.join('　');
+  const urgent=p.health?.infection!=null || p.health?.poison!=null;
+  if(!gridPower(s.elevator)) notes.push('停電 · 手搖復電');
+  if(!notes.length) {
+    if(s.floor.world.id==='twilight' && !s.floor.protectedTrip && !inCabin(s)) notes.push('永夜 · 回艙製作頭燈');
+    else if(walkFactor(s,now)<1) notes.push(bodyTemp(s)+'°C · 走速 '+Math.round(walkFactor(s,now)*100)+'%');
+  }
+  banner.hidden=!notes.length || hidden || !!s.dead || !!s.travel;
   alarm.hidden=!urgent || !!s.dead;
   const update=(node,value)=>{if(node && node.textContent!==value) node.textContent=value;};
-  update(banner,info+' ›');update(alarm,message+' · 現實時間，離線仍倒數');
+  if(!banner.hidden) {
+    update(el('aidPrimary'),notes[0]);
+    const extra=el('aidExtra');
+    if(extra.children.length!==notes.length-1) {
+      extra.replaceChildren(...notes.slice(1).map(()=>extra.ownerDocument.createElement('span')));
+    }
+    for(let i=1;i<notes.length;i++) update(extra.children[i-1],notes[i]);
+    update(el('aidCount'),notes.length>1?'+'+(notes.length-1):'');
+    const title='急救與維護 · '+notes.join('、');
+    if(banner.title!==title) {
+      banner.title=title;
+      banner.setAttribute('aria-label',title);
+    }
+  }
+  update(alarm,message+' · 現實時間，離線仍倒數');
   update(el('content').querySelector('[data-health-clock]'),message);
   update(el('content').querySelector('[data-walk]'),Math.round(100*walkFactor(s,now))+'%');
 }

@@ -4,16 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.38.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.38.1</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=52c5ee4dc442">
+  <link rel="stylesheet" href="style.css?v=fbf7d83d2d1d">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
     <div id="scene">
       <canvas id="screen" tabindex="-1" aria-label="橫向卷軸電梯求生遊戲"></canvas>
 
-      <button id="aidAlert" data-menu="aid" hidden></button>
       <button id="hint" hidden></button>
       <output id="notice" aria-live="polite"></output>
     </div>
@@ -32,6 +31,9 @@
           <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffbd6a" d="M2 3h2V1h8v2h2v2h1v5h-2v4H3v-4H1V5h1z"/><path fill="#fff0c0" d="M3 5h2V3h6v2h2v3h-2v4H5V8H3z"/></svg><em>飽足</em> <b id="need-full"></b></span>
           <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#5fc9fa" d="M7 1h2v3h2v2h2v2h1v5h-2v2H4v-2H2V8h1V6h2V4h2z"/><path fill="#d9faff" d="M4 9h2v2h2v2H5v-1H4z"/></svg><em>水分</em> <b id="need-drink"></b></span>
           <span class="mood"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ff99b8" d="M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v5h-2v2h-2v2h-2v2H6v-2H4v-2H2V9H0V4h1V3h1z"/><path fill="#fff3ed" d="M2 4h3v1H3v2H2z"/><path fill="#6a2849" d="M5 6h1v2H5zm5 0h1v2h-1zM6 9h1v1h2V9h1v2H6z"/></svg><em>心情</em> <b id="need-mood"></b></span>
+        </button>
+        <button id="aidAlert" data-menu="aid" hidden aria-haspopup="dialog">
+          <span id="aidPrimary"></span><span id="aidExtra"></span><b id="aidCount" aria-hidden="true"></b>
         </button>
       </div>
       <div class="floor">
@@ -241,7 +243,7 @@
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=5237f6962bdc",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=6e7d63e01336",
+    "./src/data.js": "./src/data.js?v=713d68c5ef1c",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -273,7 +275,7 @@
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=9996852dd95e",
     "./src/field-guide.js": "./src/field-guide.js?v=af49d4bb8181",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
-    "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=8a9fe4cc664d",
+    "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=f576fb2055fa",
     "./src/first-aid.js": "./src/first-aid.js?v=57f03c28f42d",
     "./src/furnishings.js": "./src/furnishings.js?v=fa225c5d5595",
     "./src/game.js": "./src/game.js?v=6a5c2eae1694",
@@ -288,7 +290,7 @@
     "./src/haven-trial.js": "./src/haven-trial.js?v=2354cd9ea17a",
     "./src/haven-ui.js": "./src/haven-ui.js?v=3c058c9e91a9",
     "./src/haven.js": "./src/haven.js?v=dc73334948f8",
-    "./src/health.js": "./src/health.js?v=a840535a3250",
+    "./src/health.js": "./src/health.js?v=aed106dd692a",
     "./src/hud.js": "./src/hud.js?v=710d1e70083a",
     "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=9edbce9d90cd",

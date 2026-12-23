@@ -10,7 +10,7 @@
   output{color:#8af6d4}
 </style>
 <h1>頭像區版面檢查</h1>
-<p>使用獨立試演檢查頭像與補給按鈕、三位數、失血倒數及周圍的介面。可選擇尺寸重新檢查。</p>
+<p>使用獨立試演檢查頭像與補給按鈕、三位數、失血倒數、異常狀態欄及周圍的介面。可選擇尺寸重新檢查。</p>
 <label>視窗尺寸 <select disabled></select></label>
 <output>載入試演中</output>
 <section><iframe title="試演畫面" width="1366" height="768"></iframe></section>
@@ -26,10 +26,13 @@ async function check(size) {
   list.value=size;
   await paint();
   const d=frame.contentDocument,el=q=>d.querySelector(q),rect=q=>el(q).getBoundingClientRect();
-  const failures=[],card=rect('#portraitHUD');
+  const failures=[],card=rect('#portraitHUD'),bar=rect('#aidAlert');
+  if(!bar.width || bar.top<card.bottom || bar.top-card.bottom>8 || bar.left<card.left-1 || bar.right>card.right+1) failures.push('異常欄位置');
+  if(el('#aidPrimary').scrollWidth>el('#aidPrimary').clientWidth || el('#aidAlert').scrollWidth>el('#aidAlert').clientWidth) failures.push('異常欄溢出');
+  if(d.elementFromPoint(bar.left+bar.width/2,bar.top+bar.height/2)?.closest('button')!==el('#aidAlert')) failures.push('急救點擊區');
   for(const sel of ['#worldTitle','#clock','#dockToggle','#radar nav','#tracker','#route']) {
     const b=rect(sel);
-    if(b.width && b.left<card.right && b.right>card.left && b.top<card.bottom && b.bottom>card.top) failures.push('重疊 '+sel);
+    if(b.width && [card,bar].some(area=>b.left<area.right && b.right>area.left && b.top<area.bottom && b.bottom>area.top)) failures.push('重疊 '+sel);
   }
   for(const [sel,menu] of [['#face','character'],['#need-full','provisions'],['#need-drink','provisions'],['#need-mood','provisions']]) {
     const b=rect(sel),target=d.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
@@ -51,6 +54,7 @@ async function check(size) {
 frame.addEventListener('load',async()=>{
   const d=frame.contentDocument;
   await d.fonts.ready;
+  if(d.querySelector('#modal')?.open) d.querySelector('#confirm').click();
   await paint();
   if(!d.querySelector('#portraitHUD #needs:not([hidden])')) {
     output.textContent='無法顯示頭像補給列，請確認試演版本。';return;
@@ -66,6 +70,6 @@ frame.addEventListener('load',async()=>{
   list.disabled=false;
   list.onchange=async()=>{output.textContent=await check(list.value)||'通過';};
 },{once:true});
-frame.src='../index.html?training=living&start=happiness';
+frame.src='../index.html?training=living&start=emergency';
 </script>
 </html>

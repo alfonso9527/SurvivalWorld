@@ -18,7 +18,7 @@ import { arrange, putAway } from '../src/building.js';
 import { travelBenefits } from '../src/disaster.js';
 import { storage } from '../src/save.js';
 import { trialStore } from '../src/contract-trial.js';
-import { aidPanel } from '../src/first-aid-ui.js';
+import { aidPanel, refreshHealth } from '../src/first-aid-ui.js';
 
 const ok=()=>true,key='survivalworld:prototype:v1';
 function reload(s) {
@@ -225,4 +225,48 @@ test('獨立試演快轉可分別驗證屍變、中毒身亡與骨折送醫',()=
       assert.ok(settleHealth(s));assert.equal(!!s.hero.health.zombie,mode==='infection');
     }
   }
+});
+
+function mockAidHud() {
+  const nodes={aidExtra:{children:[],ownerDocument:{createElement:()=>({})},replaceChildren(...items){this.children=items;}}};
+  return id=>nodes[id]??={querySelector:()=>null,setAttribute(k,v){this[k]=v;}};
+}
+
+test('頭像異常欄先顯示較早到期的致命病症，急救後更新摘要及其餘項數',()=>{
+  const now=1_000_000,s=emergencyTrial(now),el=mockAidHud();
+  s.hero.health.poison=now+65000;
+  refreshHealth(s,el,now,false);
+  assert.equal(el('aidAlert').hidden,false);
+  assert.equal(el('aidPrimary').textContent,'中毒 00:01:05');
+  assert.equal(el('aidCount').textContent,'+5');
+  assert.match(el('aidAlert')['aria-label'],/中毒.*感染.*骨折.*感冒.*缺眠.*停電/);
+  assert.ok(firstAid(s,'poison',ok,now));
+  refreshHealth(s,el,now+1000,false);
+  assert.equal(el('aidPrimary').textContent,'感染 00:59:59');
+  assert.equal(el('aidCount').textContent,'+4');
+  assert.equal(el('aidExtra').children[0].textContent,'骨折 02:59:59');
+  assert.doesNotMatch(el('aidAlert').title,/中毒/);
+  refreshHealth(s,el,now+2000,true);
+  assert.equal(el('aidAlert').hidden,true);
+  assert.equal(el('aidAlarm').hidden,false);
+  assert.match(el('aidAlarm').textContent,/感染 00:59:58/);
+});
+
+test('僅停電時保留手搖復電入口，換樓、死亡或恢復正常時隱藏異常欄',()=>{
+  const now=1_000_000,s=emergencyTrial(now),el=mockAidHud();
+  Object.assign(s.hero.health,{awake:0,infection:null,poison:null,fracture:null});
+  s.hero.condition.ill=false;
+  refreshHealth(s,el,now,false);
+  assert.equal(el('aidPrimary').textContent,'停電 · 手搖復電');
+  assert.equal(el('aidCount').textContent,'');
+  assert.equal(el('aidAlarm').hidden,true);
+  for(const key of ['travel','dead']) {
+    s[key]=true;
+    refreshHealth(s,el,now,false);
+    assert.equal(el('aidAlert').hidden,true);
+    delete s[key];
+  }
+  assert.ok(firstAid(s,'crank',ok,now));
+  refreshHealth(s,el,now,false);
+  assert.equal(el('aidAlert').hidden,true);
 });
