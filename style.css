@@ -1422,7 +1422,7 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .bagSlot b{font-size:.84em;text-wrap:balance}
 .bagSlot span{color:var(--accent);font-size:.82em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
 .bagSlot:enabled:hover,.bagSlot:focus-visible{border-color:var(--accent);filter:brightness(1.2)}
-.bagSlot[draggable]{cursor:grab}
+.bagSlot[data-movable]{cursor:grab}
 .bagSlot:disabled{cursor:default}
 .bagNote{margin-bottom:0}
 .bagLinks{margin:.85em 0 .25em;color:#c0d6e5}
@@ -1442,3 +1442,5 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   .bagSizes button{padding:.38em .55em;min-height:32px}
   .bagSlot canvas{width:2em;height:2em}
 }
+
+.bagGhost{position:fixed;z-index:10;pointer-events:none;transform:translate(-50%,-125%);color:#e6fff9;background:#103543f5;box-shadow:0 4px 14px #02091480;border:1px solid var(--mint);border-radius:5px;padding:.38em .72em}

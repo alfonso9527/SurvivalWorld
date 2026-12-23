@@ -16,7 +16,7 @@ function slotGrid(s,out,aboard) {
     const cmd=aboard?(out?'out-':'in-')+k:'meal-use-'+k;
     const label=verb+' '+name+'，現有 '+n;
     return '<button type="button" class="bagSlot" data-item="'+k+'" title="'+label+'" aria-label="'+label+'" '+
-      (reason?'disabled':'data-act="'+cmd+'"'+(aboard?' draggable="true"':''))+'>'+
+      (reason?'disabled':'data-act="'+cmd+'"'+(aboard?' data-movable':''))+'>'+
       '<canvas width="32" height="32" aria-hidden="true"></canvas><b>'+name+'</b><span>×'+n+'</span></button>';
   });
   const empty='<i aria-hidden="true"></i>'.repeat(Math.max(0,8-cells.length));
@@ -46,31 +46,58 @@ export function paintBag(root,size) {
   for(const b of root.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed',String(b.dataset.size===size));
 }
 
-// 只接受本頁物品格發起的跨區拖曳，不讀取外部拖入的資料。
+// 觸控保留滑動和點選。滑鼠與筆跨過拖曳門檻後才接管點擊。
 export function setupBag(root,move) {
-  let source=null;
-  const reset=()=>{
-    root.querySelector('.bagDrop')?.classList.remove('bagDrop');
-    source=null;
-  };
-  root.addEventListener('dragstart',e=>{
-    source=e.target.closest('.bagSlot[draggable=true]');
-    if(!source) return;
-    e.dataTransfer.effectAllowed='move';
-    e.dataTransfer.setData('text/plain',source.dataset.item);
+  let drag=null,suppress=null;
+  function clear() {
+    if(!drag) return;
+    drag.side?.classList.remove('bagDrop');
+    drag.label?.remove();
+    drag=null;
+  }
+  root.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || !e.isPrimary) return;
+    clear();
+    suppress=null;
+    const slot=e.target.closest('.bagSlot[data-movable]');
+    if(!slot || e.pointerType==='touch') return;
+    drag={slot,id:e.pointerId,x:e.clientX,y:e.clientY};
+    slot.setPointerCapture(e.pointerId);
   });
-  const target=e=>source && root.contains(source) && e.target.closest('[data-side]')!==source.closest('[data-side]') && e.target.closest('[data-side]');
-  root.addEventListener('dragover',e=>{
-    const side=target(e);
-    if(side) {e.preventDefault();side.classList.add('bagDrop');}
-    else root.querySelector('.bagDrop')?.classList.remove('bagDrop');
-  });
-  root.addEventListener('dragend',reset);
-  root.addEventListener('drop',e=>{
-    if(!source) return;
-    e.preventDefault();
-    const cmd=target(e) && source.dataset.act;
-    reset();
+  function locate(e) {
+    const d=drag;
+    if(!d || d.id!==e.pointerId) return;
+    if(!root.contains(d.slot)) return clear();
+    if(!d.label) {
+      if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6) return;
+      suppress=d.slot;
+      d.label=root.ownerDocument.createElement('div');
+      d.label.className='bagGhost';
+      d.label.textContent=d.slot.textContent;
+      root.append(d.label);
+    }
+    d.label.style.left=e.clientX+'px';
+    d.label.style.top=e.clientY+'px';
+    const side=root.ownerDocument.elementFromPoint(e.clientX,e.clientY)?.closest('.bagSide');
+    d.side?.classList.remove('bagDrop');
+    d.side=side && root.contains(side) && !side.contains(d.slot)?side:null;
+    d.side?.classList.add('bagDrop');
+  }
+  root.addEventListener('pointermove',locate);
+  root.addEventListener('pointerup',e=>{
+    if(drag?.id!==e.pointerId) return;
+    locate(e);
+    const cmd=drag?.side && drag.slot.dataset.act;
+    clear();
     if(cmd) move(cmd,'all');
   });
+  for(const name of ['pointercancel','lostpointercapture']) root.addEventListener(name,e=>{
+    if(drag?.id===e.pointerId) clear();
+  });
+  root.addEventListener('click',e=>{
+    if(e.detail && suppress?.contains(e.target)) {
+      e.preventDefault();e.stopPropagation();
+    }
+    suppress=null;
+  },true);
 }

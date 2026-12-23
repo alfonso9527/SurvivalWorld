@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chestAction, commitChest } from '../src/inventory.js';
-import { bagPanel } from '../src/inventory-ui.js';
+import { bagPanel, setupBag } from '../src/inventory-ui.js';
 import { bagTrial } from '../src/living-trial.js';
 import { capacity, deposit, RESOURCES, transferAmount } from '../src/workshop.js';
 import { start, settleHealth, successor } from '../src/game.js';
@@ -94,4 +94,21 @@ test('死亡只失去未存入的物資，繼承仍可使用原電梯箱',()=>{
   assert.equal(s.hero.burger,0);assert.equal(s.home.burger,0);
   successor(s);
   assert.equal(s.home.juice,1);assert.equal(s.home.manualStorage,true);
+});
+test('快速跨欄拖放整組只送出一次，原地放開、取消或觸控捲動不會誤存',()=>{
+  const handlers={},moves=[];
+  const slot={dataset:{act:'in-wood'},textContent:'木材 ×5',setPointerCapture(){},contains:o=>o===slot,closest:()=>slot};
+  const side=own=>({classList:{add(){},remove(){}},contains:()=>own});
+  const root={addEventListener:(name,fn)=>handlers[name]=fn,contains:()=>true,append(){},
+    ownerDocument:{createElement:()=>({style:{},remove(){}}),elementFromPoint:x=>({closest:()=>side(x<100)})}};
+  setupBag(root,(...args)=>moves.push(args));
+  const e={button:0,pointerId:1,isPrimary:true,clientX:10,clientY:10,target:slot};
+  handlers.pointerdown(e);handlers.pointerup({...e,clientX:120});handlers.pointerup(e);
+  handlers.pointerdown(e);handlers.pointermove({...e,clientX:130});handlers.pointerup(e);
+  let blocked=false;
+  handlers.click({target:slot,detail:1,preventDefault(){},stopPropagation(){blocked=true;}});
+  assert.ok(blocked);
+  handlers.pointerdown(e);handlers.pointercancel(e);handlers.pointerup({...e,clientX:120});
+  handlers.pointerdown({...e,pointerType:'touch'});handlers.pointerup({...e,clientX:120});
+  assert.deepEqual(moves,[['in-wood','all']]);
 });
