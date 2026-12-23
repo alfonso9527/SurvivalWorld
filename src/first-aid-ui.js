@@ -28,7 +28,7 @@ export function aidPanel(s,action) {
     (repair.length?'<details'+(c.items.some(o=>o.life===0)?' open':'')+'><summary>設備維修 · '+repair.length+' 件</summary><div class="aidActions">'+repair.map(row).join('')+'</div></details>':'')+
     '<details><summary>保存期限與生存說明 · 待處理腐敗物 '+(h.spoiled??0)+'</summary><p>'+mealDates(s)+'</p>'+
     '<p>生鮮與易腐餐點常溫 3 趟。冰箱優先保護最早到期的庫存餐點，隨身食物按常溫計。'+(cold.cold?'目前可冷藏 '+cold.space+' 份餐點。':'目前沒有冷藏。')+'罐頭、乾糧和密封飲料耐放。</p>'+
-    '<p>主動換樓扣 1 電，先用內建電池。啟用自動補給後，主動抵達時先儲電，缺電可燒 1 木材，水箱從倉庫補滿。設備耐久歸零需修理。污染水可用木材煮沸。</p>'+
+    '<p>主動換樓扣 1 電，先用內建電池。啟用自動補給後，主動抵達時先儲電，缺電可燒 1 木材，水箱從電梯箱補滿。設備耐久歸零需修理。污染水可用木材煮沸。</p>'+
     '<p>感冒或中毒不能出艙。殭屍咬傷會感染，輻射超標會中毒，重擊可能骨折。防護用品降低本層環境危害，防止溫差減速與接觸染疫。開門後清醒每 15 分鐘增加 15% 落空機率，最高 60%，睡眠重置。</p></details></section>';
 }
 export function refreshHealth(s,el,now,hidden) {

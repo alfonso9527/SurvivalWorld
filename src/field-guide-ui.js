@@ -14,7 +14,7 @@ function journeyPicker(s,prefs) {
     '<button class="do" aria-pressed="'+(prefs.path===id)+'" data-act="track-path-'+id+'">'+label+'</button>');
   const path=prefs.path==='auto'?(s.floor.mission.claimed || s.floor.disaster && fieldCoach(s)?'world':'mission'):prefs.path;
   const steps=journeyChecklist(s,path);
-  const note=path==='home'?'用倉庫的零件與木材擴建。土地和養殖場可分開蓋，只有主動換樓抵達才算成長一趟。':
+  const note=path==='home'?'用電梯箱的零件與木材擴建。土地和養殖場可分開蓋，只有主動換樓抵達才算成長一趟。':
     path==='mission'?'跟著金色箭頭行動。進度只計入目前分支，達標後先回電梯領獎，再換樓。':
     s.floor.disaster?'取樣後先回艙保存，再出門尋找訪客。挑戰晶冠王前，先看剩餘時間和退路。':
     '進入發光入口，留意補給箱的風險。從中央出口回主街，擊倒守衛才能開寶庫。';

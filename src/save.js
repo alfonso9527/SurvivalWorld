@@ -40,7 +40,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=21;
+const SAVE_VERSION=22;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -143,6 +143,7 @@ function validRole(p,c,f,version) {
 }
 function valid(s,version=SAVE_VERSION) {
   if(s?.duel || s?.hero?.duel || !basic(s) || !validGuild(s)) return false;
+  if(typeof s.home.manualStorage!=='boolean') return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
@@ -194,6 +195,7 @@ export function storage(getStore,notify) {
       observed=true;
       if(old===null) return null;
       const data=JSON.parse(old);
+      if(data.version<22) data.state.home.manualStorage??=false;
       if(data.version<21 && data.state.calendarStart===undefined) data.state.calendarStart=Date.now();
       if(data.version<15) upgradeNeeds(data.state);
       if(data.version<16) upgradeLiving(data.state);

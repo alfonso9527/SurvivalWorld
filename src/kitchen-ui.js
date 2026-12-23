@@ -33,8 +33,8 @@ export function provisionPanel(s,{action,entry,intro}) {
   return survivalPanel(s,action)+'<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+gauge('mood','心情 · '+moodLabel(n.mood))+'</div>'+
     intro('易腐餐點 · '+mealDates(s))+
     intro('角色暴擊率 '+chanceText(p,'critical')+'　珍稀開箱率 '+chanceText(p,'chest')+'（心情＋幸運）')+
-    intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」自行選擇口糧，回艙後剩餘物資自動入庫。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
-    '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-aid','生存急救')+action('tab-warehouse','倉庫')+'</div>'+table+
+    intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」自行選擇口糧，回艙後從背包存取物資。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
+    '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-aid','生存急救')+action('tab-inventory','背包')+'</div>'+table+
     (inCabin(s)?intro(rationHint):'')+
     intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分，沙漠未防護時耗水加快五成。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。');
 }
@@ -50,10 +50,10 @@ export function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
   return '<div class="hearthScene'+(h.hearth?' burning':'')+'"><canvas id="fireplace" width="100" height="72" aria-hidden="true"></canvas>'+
     '<div><b>'+status+'</b><p>'+heat+'</p></div>'+ (locked?button('unlock','解鎖壁爐'):button('light','添柴生火'))+'</div>'+
     (locked?'':entry('現煮藥草雞湯','雞肉、藥草、飲用水及火力各一。緩解感冒、疲勞 −20、飽足 +40、水分 +30。',action('tab-aid','前往急救料理')))+
-    sectionTitle('倉庫　零件 '+h.gear+'　木材 '+h.wood+'　罐頭 '+h.food+'　水 '+h.water)+
+    sectionTitle('電梯箱　零件 '+h.gear+'　木材 '+h.wood+'　罐頭 '+h.food+'　水 '+h.water)+
     '<div class="pantryInfo"><b>'+(chilled(s)?'冰箱保鮮':'常溫保存')+' · 最早到期</b><p>'+pantryText(s)+'</p>'+
     '<small>生鮮可存 3 趟，冰箱延長為 6 趟。主動換樓才計算，先用即將到期的食材。已腐敗 '+(h.spoiled??0)+' 份。</small></div>'+
     '<div class="quick">'+action('tab-farm','農牧收成',!inCabin(s))+action('tab-provisions','吃喝備糧')+'</div>'+
-    recipe+intro('試玩配方 · 回電梯使用倉庫材料。每道料理消耗 1 次火力，成品自動入庫。剩餘火力可留到下次。')+
-    '<div class="quick">'+action('tab-warehouse','倉庫')+action('tab-shop','購買補給')+action('tab-materials','購買木材')+'</div>';
+    recipe+intro('試玩配方 · 回電梯使用電梯箱材料。每道料理消耗 1 次火力，成品自動入庫。剩餘火力可留到下次。')+
+    '<div class="quick">'+action('tab-inventory','背包')+action('tab-shop','購買補給')+action('tab-materials','購買木材')+'</div>';
 }

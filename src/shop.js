@@ -8,12 +8,12 @@ export function supplyQuote(s,page,id) {
   const item=supplies[id],h=s.home;
   const name=id==='kits'?RECIPES.kits[0]:MATERIALS[id];
   const count=id==='kits'?s.hero.kits:h[id];
-  const destination=id==='kits'?'隨身背包':page==='materials'?'材料倉':'永久倉庫';
+  const destination=id==='kits'?'隨身背包':page==='materials'?'電梯箱材料格':'電梯箱';
   let reason='';
   if(s.dead || s.travel) reason='暫時無法購買';
   else if(!inProfession(s.hero)) reason='就職後開放';
   else if(!Number.isSafeInteger(count) || count<0 || count>=Number.MAX_SAFE_INTEGER) reason='數量已達上限';
-  else if(page==='materials' && stored(h)>=capacity(h)) reason='材料倉已滿';
+  else if(page==='materials' && stored(h)>=capacity(h)) reason='電梯箱材料格已滿';
   else if(!validCoins(h) || coinBalance(h)<item.price) reason='電梯幣不足';
   return {...item,name,count,destination,reason};
 }

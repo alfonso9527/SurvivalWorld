@@ -28,9 +28,9 @@ test('商店四個分類互斥，道具與素材只顯示各自的品項和入�
   const items=supplyShelf(s,'shop'),materials=supplyShelf(s,'materials');
   assert.doesNotMatch(items+materials,/零件/);
   assert.match(items,/電梯幣 × 30/);
-  assert.match(items,/罐頭.*永久倉庫.*隨身藥包.*隨身背包/);
+  assert.match(items,/罐頭.*電梯箱.*隨身藥包.*隨身背包/);
   assert.doesNotMatch(items,/shop-buy-(wood|herb|gem)/);
-  assert.match(materials,/材料倉 0 \/ 12.*木材.*藥草.*晶石/);
+  assert.match(materials,/電梯箱材料格 0 \/ 12.*木材.*藥草.*晶石/);
   assert.doesNotMatch(materials,/shop-buy-(food|kits)/);
 });
 
@@ -71,7 +71,7 @@ test('倉容、餘額與持有上限逐單驗證，不動用身上零件或試�
   assert.equal(buySupply(s,'shop','food',assert.fail),false);
   s.home.elevatorCoins=20;s.home.wood=capacity(s.home)-1;
   assert.ok(buySupply(s,'materials','herb',()=>true));
-  assert.equal(supplyQuote(s,'materials','gem').reason,'材料倉已滿');
+  assert.equal(supplyQuote(s,'materials','gem').reason,'電梯箱材料格已滿');
   assert.equal(buySupply(s,'materials','gem',assert.fail),false);
   assert.ok(buySupply(s,'shop','food',()=>true));
   s.hero.kits=Number.MAX_SAFE_INTEGER;

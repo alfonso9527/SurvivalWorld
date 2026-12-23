@@ -54,7 +54,7 @@ test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫�
   const db=storage(()=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}),assert.fail);
   const data=db.read();assert.equal(data.hero.career.stage,'job');assert.ok(!newArrival(data,'birth'));
   assert.ok(newArrival(data,'job-1'));db.write(data);
-  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,21);
+  assert.equal(m.get(key+':backup-v2'),raw);assert.equal(JSON.parse(m.get(key)).version,22);
   const after=db.read();assert.deepEqual(after.hero.traits,s.hero.traits);
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.elevator.items,s.elevator.items);assert.deepEqual(widths(after.elevator),[3]);
@@ -269,7 +269,7 @@ test('頭像只提供角色操作，技能頁獨立配置六鍵並保留讀檔�
   assert.equal(record(restored).hero.career.slots[2],null);
 });
 
-test('功能頁沒有共用分頁，背包、倉庫、電梯和工坊各有獨立內容',t=>{
+test('背包同頁存取電梯箱，電梯管理與工坊保留各自內容',t=>{
   const s=create(),nodes=menuNodes(t);
   const show=page=>{
     panel(s,page);
@@ -277,14 +277,15 @@ test('功能頁沒有共用分頁，背包、倉庫、電梯和工坊各有獨�
     assert.ok(nodes.heading.textContent);
     return nodes.content.innerHTML;
   };
+  s.hero.gear=3;s.home.gear=2;
   const inventory=show('inventory');
   assert.match(inventory,/隨身物資/);
-  assert.match(inventory,/data-act="tab-warehouse"/);
-  assert.doesNotMatch(inventory,/out-gear|in-gear|門板耐久/);
-  const warehouse=show('warehouse');
-  assert.match(warehouse,/data-act="out-gear-all"/);
-  assert.match(warehouse,/data-act="in-gear-all"/);
-  assert.doesNotMatch(warehouse,/回程信標/);
+  assert.match(inventory,/電梯箱/);
+  assert.match(inventory,/data-act="out-gear"/);
+  assert.match(inventory,/data-act="in-gear"/);
+  assert.match(inventory,/data-act="bag-store"/);
+  assert.match(inventory,/回程信標/);
+  assert.doesNotMatch(inventory,/tab-warehouse|門板耐久/);
   assert.match(show('home'),/data-act="tab-craft"/);
   assert.match(show('craft'),/data-act="make-bench"/);
   for(const page of ['routes','map','help','gear','fashion','build']) show(page);
@@ -294,5 +295,5 @@ test('功能頁沒有共用分頁，背包、倉庫、電梯和工坊各有獨�
     assert.doesNotMatch(show(page),/giftNav|data-act="tab-(fusion|trials|journal)"/);
   }
   s.hero.x=600;
-  assert.doesNotMatch(show('warehouse'),/data-act="(in|out)-/);
+  assert.doesNotMatch(show('inventory'),/data-act="(in|out|bag)-/);
 });

@@ -55,7 +55,7 @@ export function domesticPanel(s,action,onlyType) {
     '<details class="careHelp"><summary>生活指南 · 供水、供電與舒適條件</summary>'+
     '<p>出艙每 30 秒累積疲勞和壓力，降低清潔度。疲勞達 60 後壓力加快。任一清潔度降到 30 或以下會生病，先清洗再使用醫藥櫃。</p>'+
     '<p>出艙累積一輪後，回艙保持健康、疲勞與壓力各不超過 40、兩種清潔度都達 60，艙溫 20～28°C，可增加心情。</p>'+
-    '<p>用木材發電，再轉存到蓄電池。先用發電機再用備用電力。洗衣、淋浴先用水箱再用倉庫飲用水。收起設備會保留存量，重新安置才能使用。</p></details>'+
+    '<p>用木材發電，再轉存到蓄電池。先用發電機再用備用電力。洗衣、淋浴先用水箱再用電梯箱飲用水。收起設備會保留存量，重新安置才能使用。</p></details>'+
     '<div class="deviceTabs"><button type="button" data-group="all" aria-pressed="true">全部</button>'+
     Object.entries(deviceGroups).map(([k,[name]])=>'<button type="button" data-group="'+k+'" aria-pressed="false">'+name+'</button>').join('')+'</div>'+
     '<div class="deviceGrid">'+types.filter(t=>deviceTag(s.elevator,t)).map(card).join('')+'</div>'+

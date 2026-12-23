@@ -109,13 +109,14 @@ function goal(s,touch) {
   const guidance=fieldGuideText(s);
   if(guidance) return guidance;
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
-  if(inside(p) && stored(s.home)>=capacity(s.home)) return '材料倉已滿，可在電梯頁擴建';
+  if(inside(p) && stored(s.home)>=capacity(s.home)) return '電梯箱材料格已滿，可在電梯頁擴建';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
   if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return expansionGoal(s.elevator).missing?'安置一件家具，提升幸福度後擴建':'材料已足夠，點「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';
   if(inside(p) && f.started && !f.open) return f.aperture>0?'正在關門…':manualDepartureTip(s,touch);
+  if(inside(p) && s.home.manualStorage && RESOURCES.some(k=>p[k]>0)) return '物資在背包 · '+(touch?'點背包':'按 B')+' 存入電梯箱';
   if(inside(p) && f.banked) return '物資已入庫 · '+stayLabel(f);
-  if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return '帶回電梯自動入庫  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
+  if(f.seen>GATE && RESOURCES.some(k=>p[k]>0) && !inside(p)) return (s.home.manualStorage?'回艙按 B 存入電梯箱':'回艙自動存入')+'  ·  ← '+Math.max(1,Math.ceil((p.x-GATE)/10))+' m';
   if(p.career.branch!==null && !f.mission.claimed && tracking(p).branch) return BRANCHES[p.career.branch].hint;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }

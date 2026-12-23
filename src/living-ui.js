@@ -23,7 +23,7 @@ export function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) 
   const d=furnishings[o.type],device=Object.hasOwn(homeDevices,o.type);
   const title=cabin && device?domesticPanel(s,action,o.type):sectionTitle(name);
   const preview=!cabin && !fixed?happinessPreview(s.elevator,o.type):null;
-  if(!cabin) return title+intro(done?'已搜過這件家具。':'電梯幣直接入帳，其他物資返艙入庫。每件只能搜索一次。')+
+  if(!cabin) return title+intro(done?'已搜過這件家具。':'電梯幣直接入帳，散裝物資放入背包。每件只能搜索一次。')+
     (!done && searchableChests.has(o.type)?intro('珍稀開箱率 '+chanceText(s.hero,'chest')+' · 額外晶石 +'+rareGems):'')+
     (preview?intro(placementBenefit(preview)):'')+
     (device?intro(deviceGrades[o.grade??1]+' · 耐久 '+deviceLife(o)+' · 安置後 · '+homeDevices[o.type]):d?intro('搬回電梯安置後可'+furnishingUse(d,preview?.mood)+'。'):'')+
@@ -41,6 +41,6 @@ export function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) 
   if(o.type==='barrel') return title+intro('全艙每層可接取 '+rainYield+' 份生水，送入壁爐煮沸後才能飲用。')+
     '<div class="quick">'+action('site-rain',f.collected?'本層已取水':'接取生水',!!f.collected)+action('tab-kitchen','前往煮沸')+'</div>';
   if(o.type==='bench') return title+action('tab-craft','開啟製作工坊');
-  return title+intro(o.type==='fridge'?(cooling(s).cold?'冰箱運轉中，括號表示最早到期的趟數。':'未冷藏，請確認電力及耐久。'):'使用倉庫中的木材添柴，將鮮食煮成可攜口糧。')+
+  return title+intro(o.type==='fridge'?(cooling(s).cold?'冰箱運轉中，括號表示最早到期的趟數。':'未冷藏，請確認電力及耐久。'):'使用電梯箱中的木材添柴，將鮮食煮成可攜口糧。')+
     intro(pantryText(s))+'<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-provisions','飲食補給')+'</div>';
 }

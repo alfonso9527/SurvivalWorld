@@ -47,7 +47,7 @@ export function farmPanel(s,{sectionTitle,action,intro},index) {
           ' · '+spec.trips+' 趟後 '+output+(spec.item && spec.fresh?' 或罐頭 × '+spec.yield:'')+'</span>'+
           (wait?'<span>'+wait+'</span>':'')+(ready?'<em>成熟 '+ready+' 格'+(Math.max(harvest,fresh)<ready?' · 倉位不足的留在原處':'')+'</em>':'')+
           '</div><div class="farmTools">'+(ready && spec.fresh?action('farm-fresh-'+id,'鮮收 × '+fresh,locked || !fresh,'ripe'):'')+
-          (ready && spec.item?action('farm-collect-'+id,harvest?(spec.fresh?'製罐':'收成')+' × '+harvest:'倉庫已滿',locked || !harvest,'ripe'):'')+
+          (ready && spec.item?action('farm-collect-'+id,harvest?(spec.fresh?'製罐':'收成')+' × '+harvest:'電梯箱已滿',locked || !harvest,'ripe'):'')+
           (free || !ready?action('farm-start-'+id,label,locked || !amount):'')+
           (amount>1?action('farm-start-'+id+'-all','全部 × '+amount,locked):'')+'</div></div>';
       }).join('');
@@ -57,7 +57,7 @@ export function farmPanel(s,{sectionTitle,action,intro},index) {
     (farmLocked(s)?intro('就職後回電梯內操作。'):'')+
     (legacy?intro('原有批次可繼續成長與收成。使用格數低於已建格數後才能開始下一批。'):'');
   if(!s.elevator.tier && !legacy) return header;
-  return header+'<div class="farmStock">倉庫　罐頭 '+h.food+'　藥草 '+h.herb+'　材料 '+stored(h)+' / '+capacity(h)+'</div>'+
+  return header+'<div class="farmStock">電梯箱　罐頭 '+h.food+'　藥草 '+h.herb+'　材料 '+stored(h)+' / '+capacity(h)+'</div>'+
     Object.entries(farmSites).map(groupPanel).join('')+
     action('tab-kitchen','查看食材與料理')+
     intro('鮮收與製罐擇一。鮮收送入壁爐食材庫，製罐沿用原產量。主動換樓抵達後成長一次，收成後空出場地。投餵消耗罐頭，週期與產量為暫定試玩值。');

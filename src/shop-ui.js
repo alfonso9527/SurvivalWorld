@@ -28,7 +28,7 @@ export function supplyShelf(s,page,review='',note='') {
       '<div class="supplyPrice">'+price+' 電梯幣</div><div class="supplyActions">'+action+'</div></article>';
   }).join('');
   return '<div class="shopBalance"><b>電梯幣 × '+coins+'</b><span>'+
-    (page==='materials'?'材料倉 '+stored(h)+' / '+capacity(h)+'　·　':'')+'試玩單價</span></div>'+
+    (page==='materials'?'電梯箱材料格 '+stored(h)+' / '+capacity(h)+'　·　':'')+'試玩單價</span></div>'+
     '<div class="supplyShelf">'+cards+'</div><div class="shopNotice" role="status">'+
     (note || (review?'確認後才會扣除電梯幣。':'擊倒一般怪 +'+coinRewards.enemy+'、晶冠守衛或首領 +'+coinRewards.king+' 電梯幣。陣亡也會保留。'))+'</div>';
 }

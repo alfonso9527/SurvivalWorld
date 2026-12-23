@@ -140,6 +140,7 @@ export function journeyPlan(s,prefs,touch=false) {
         return locked?open('尋找家具'):tip('提高幸福度','搬一件家具回電梯安置');
       }
       if(!missing.length) return cabin?tip('擴建電梯','點電梯，向左或向上擴建','home',undefined,'home'):back('回艙擴建');
+      if(cabin && missing.some(k=>p[k]>0)) return tip('存入擴建材料','打開背包，把材料存入電梯箱','inventory');
       if(missing.some(k=>p[k]>0 && !p.keep[k]) && !cabin) return back('材料入庫');
       const o=closestVisible(p,f.loot,item=>missing.includes(item.type));
       if(locked) return f.started?depart():open('收集擴建材料',o?.x);
@@ -170,7 +171,7 @@ export function journeyPlan(s,prefs,touch=false) {
       return tip('流浪商人','用 1 份罐頭換 2 份樣本，點頭頂交易','map',signal.x);
     if(signal.index===1 && f.disaster.visitor===1 && !p.food) {
       const food=closestVisible(p,f.loot,o=>o.type==='food');
-      return food?walk('交易需隨身罐頭','罐頭',food.x):tip('交易需隨身罐頭','回電梯從倉庫取出 1 份','inventory',GATE);
+      return food?walk('交易需隨身罐頭','罐頭',food.x):tip('交易需隨身罐頭','回艙按 B 從電梯箱取出 1 份','inventory',GATE);
     }
     return useSite(signal.index?'接觸訊號':'前往補給站',signal.name,signal);
   }

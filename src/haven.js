@@ -38,9 +38,9 @@ export function havenQuote(s,id) {
       p.needs.full===needRules.max && p.needs.drink===needRules.max && !joy?'已滿':''],
     treat:['接受治療','生命 '+p.hp+' / '+p.max+'，恢復至全滿並治療感冒與骨折',3,p.hp>=p.max && p.health.fracture===null && !p.condition.ill?'生命已滿':''],
     repair:['整修電梯門','門板耐久 '+c.door+' / 100，修復至全滿',2,c.door>=100?'門板完好':''],
-    parts:['加工零件','倉庫木材 2 換零件 1　·　木材 '+h.wood,0,h.wood<2?'木材不足':full(h.gear)?'零件已滿':''],
-    sellWood:['出售木材','交出倉庫木材 1　·　庫存 '+h.wood,0,!h.wood?'沒有木材':full(coinBalance(h))?'電梯幣已滿':'',1],
-    sellGem:['出售晶石','交出倉庫晶石 1　·　庫存 '+h.gem,0,!h.gem?'沒有晶石':!Number.isSafeInteger(coinBalance(h)+3)?'電梯幣已滿':'',3],
+    parts:['加工零件','電梯箱木材 2 換零件 1　·　木材 '+h.wood,0,h.wood<2?'木材不足':full(h.gear)?'零件已滿':''],
+    sellWood:['出售木材','交出電梯箱木材 1　·　庫存 '+h.wood,0,!h.wood?'沒有木材':full(coinBalance(h))?'電梯幣已滿':'',1],
+    sellGem:['出售晶石','交出電梯箱晶石 1　·　庫存 '+h.gem,0,!h.gem?'沒有晶石':!Number.isSafeInteger(coinBalance(h)+3)?'電梯幣已滿':'',3],
     register:['登記到站','領取研究資料 1　·　每座安全層一次',0,f.registered?'本層已登記':full(h.research)?'研究資料已滿':'']
   };
   const [label,detail,price,reason,gain]=offers[id];

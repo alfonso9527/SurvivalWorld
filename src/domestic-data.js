@@ -10,7 +10,7 @@ export const emptyUtilities=()=>({supply:0,battery:0,tank:0});
 export const homeDevices={
   generator:'用木材發電，原有換樓修門和信標供電照常。',
   battery:'把發電機餘電存起來，收起發電機仍能供電。',
-  cooler:'從倉庫注入飲用水，可直接喝或供清洗使用。',
+  cooler:'從電梯箱注入飲用水，可直接喝或供清洗使用。',
   climate:'本層調至 24°C，回艙後可享受舒適加成。',
   bed:'關門且艙內安全時睡眠。每層一次。',
   sofa:'坐下歇息緩解壓力，不占用放鬆次數。',

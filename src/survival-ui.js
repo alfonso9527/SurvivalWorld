@@ -33,7 +33,7 @@ function reserveRow(s,action) {
   const {take,missing}=packPlan(s);
   const preview=take.map(k=>provisions[k].name+' × 1').join('、');
   const deficit=missing.map(k=>k==='full'?'餐食':'飲品').join('、');
-  const status=preview?'從倉庫帶走 '+preview:missing.length?'倉庫補給不足':'背包已備妥餐食和飲品';
+  const status=preview?'從電梯箱帶走 '+preview:missing.length?'電梯箱補給不足':'背包已備妥餐食和飲品';
   return '<div><span>'+status+(deficit?'<small>還缺'+deficit+'，可到商店購買或用壁爐料理。</small>':'')+
     '</span>'+(preview?action('meal-pack','一鍵備糧'):'')+'</div>';
 }

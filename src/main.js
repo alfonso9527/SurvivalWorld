@@ -1,3 +1,5 @@
+import { commitChest } from './inventory.js';
+import { paintBag, setupBag } from './inventory-ui.js';
 import { startCalendar } from './calendar.js';
 import { beginPromotion, advancePromotion, settlePromotion } from './promotion.js';
 import { promotionTrial } from './promotion-trial.js';
@@ -12,7 +14,7 @@ import { refreshHealth } from './first-aid-ui.js';
 import { gridPower } from './grid.js';
 import { drawDevices, filterDevices } from './domestic-ui.js';
 import { useDevice } from './domestic.js';
-import { advanceEmergencyTrial, emergencyTrial, domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
+import { bagTrial, advanceEmergencyTrial, emergencyTrial, domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
 import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
 import { kitchenTrial, setupKitchenBar, survivalTrial, setupSurvivalBar } from './kitchen-trial.js';
@@ -72,6 +74,7 @@ const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
+const bagDemo=livingDemo && params.get('start')==='bag';
 const emergencyDemo=livingDemo && params.get('start')==='emergency';
 const domesticDemo=emergencyDemo || livingDemo && params.get('start')==='domestic';
 const studioDemo=livingDemo && params.get('start')==='studio';
@@ -85,7 +88,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -115,6 +118,18 @@ let farmPreview=null,spiritDemo=null,contractRequest='';
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
+let bagSize='one';
+function moveBag(cmd,size) {
+  if(page!=='inventory' || match || openingGuide(state) || save.retired || checkDeadline()) return;
+  const root=el('content'),scroll=root.scrollTop;
+  const suffix=cmd.startsWith('bag-') || size==='one'?'':'-'+size;
+  const message=commitChest(state,cmd+suffix,save.write);
+  if(message) sound.play('bank');
+  refreshPanel(page,message || '無法轉移，物資仍在原處。');
+  root.scrollTop=scroll;
+  root.querySelector('[data-act="'+cmd+'"]:enabled')?.focus({preventScroll:true});
+}
+setupBag(el('content'),moveBag);
 function refreshPanel(...args) {
   const special=['promotion','duelPause','verdict'].includes(page);
   panel(activeState(),special?'pause':args[0],args[1],args[2]);
@@ -122,6 +137,7 @@ function refreshPanel(...args) {
     el('content').insertAdjacentHTML('afterbegin','<div class="quick drillControls"><b>試演專用</b><button class="do" data-act="drill-hour">快轉 1 小時（遊戲 1 天）</button><button class="do" data-act="drill-three">快轉 3 小時（遊戲 3 天）</button><button class="do" data-act="drill-haven">模擬抵達安全層</button></div>');
   }
   if(page==='domestic' || page==='inspect') drawDevices(el('content'));
+  if(page==='inventory') paintBag(el('content'),bagSize);
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
     const [heading,body,ok]=promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
@@ -184,6 +200,7 @@ function display(name,message='',review=null) {
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
+  if(!name) bagSize='one';
   page=name; controls.clear();farmPreview=null;
   if(page!=='contract') contractRequest='';
   if(!page || page==='arrival' || page==='dead') parents.length=0;
@@ -273,6 +290,12 @@ el('skipField').onclick=()=>{
   ui.note('引導機已休息，可在「生存嚮導」恢復');
 };
 modal.addEventListener('click',event=>{
+  const size=event.target.closest('.bagSizes [data-size]');
+  if(page==='inventory' && size) {
+    bagSize=size.dataset.size;
+    for(const b of size.parentElement.children) b.setAttribute('aria-pressed',String(b===size));
+    return;
+  }
   const group=event.target.closest('[data-group]');
   if(page==='domestic' && group) return filterDevices(el('content'),group.dataset.group);
   const button=event.target.closest('[data-act]');
@@ -295,6 +318,10 @@ modal.addEventListener('click',event=>{
   if(match && (page!=='contract' || cmd.startsWith('tab-'))) return;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
+  if(/^(bag|in|out)-/.test(cmd)) {
+    if(event.detail<=1) moveBag(cmd,event.shiftKey?'all':bagSize);
+    return;
+  }
   if(emergencyDemo && ['aid','domestic'].includes(page) && cmd.startsWith('drill-')) {
     if(event.detail>1 || !advanceEmergencyTrial(state,cmd.slice(6))) return;
     if(!checkDeadline()) refreshPanel(page,cmd==='drill-haven'?'已抵達安全層 · 可以呼叫醫師':'已快轉日曆與病症時間');
@@ -482,7 +509,7 @@ modal.addEventListener('click',event=>{
     return;
   }
   if(cmd.startsWith('meal-')) {
-    if(event.detail>1 || !['provisions','kitchen'].includes(page)) return;
+    if(event.detail>1 || !(page==='inventory' && cmd.startsWith('meal-use-') || ['provisions','kitchen'].includes(page)) || checkDeadline()) return;
     const message=provisionAction(state,cmd.slice(5),save.write);
     if(!message) return;
     if(!save.retired) sound.play('bank');
@@ -676,6 +703,7 @@ function frame(now) {
 view.sync(state);
 persist();
 if(state.dead) display('dead');
+else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(promotionDemo) display('promotion');
 else if(domesticDemo) display('domestic','試演不存檔 · 先用木材發電、替飲水機注水，再試試洗衣和淋浴。');

@@ -58,7 +58,7 @@ export function deposit(s,onlyMaterials=false) {
     delete p.escort;total++;
   }
   if(!onlyMaterials) total+=secureSamples(s)+depositFinds(p,h);
-  for(const k of RESOURCES) {
+  if(!h.manualStorage) for(const k of RESOURCES) {
     if(onlyMaterials && !usesMaterialSpace(k)) continue;
     const available=p[k]-(p.keep[k] || 0);
     const n=Math.min(available,Number.MAX_SAFE_INTEGER-h[k],usesMaterialSpace(k)?Math.max(0,capacity(h)-stored(h)):Infinity);
@@ -73,7 +73,7 @@ export function deposit(s,onlyMaterials=false) {
 // 手動提領的物品保留到走出門口，避免下一幀立即存回。
 export function transferAmount(s,k,out,amount=1) {
   const p=s.hero,h=s.home;
-  if(!RESOURCES.includes(k) || !inside(p) || s.dead || s.travel || !Number.isSafeInteger(amount) || amount<1) return 0;
+  if(!RESOURCES.includes(k) || s.floor.room!==-1 || s.duel || p.duel || !inside(p) || s.dead || s.travel || !Number.isSafeInteger(amount) || amount<1) return 0;
   const source=out?h:p,target=out?p:h;
   const free=out || !usesMaterialSpace(k)?Number.MAX_SAFE_INTEGER:Math.max(0,capacity(h)-stored(h));
   const n=Math.min(amount,source[k],free,Number.MAX_SAFE_INTEGER-target[k]);
@@ -87,7 +87,7 @@ export function transferAmount(s,k,out,amount=1) {
 export function transfer(s,k,out) {return transferAmount(s,k,out)===1;}
 export const RECIPES={
   tier:['擴建電梯','向左增加一間可走入的艙房',{gear:2,wood:2}],
-  store:['擴建材料倉','新增 12 格，罐頭與零件不限量',{gear:2,wood:2}],
+  store:['擴建電梯箱','新增 12 格，罐頭與零件不限量',{gear:2,wood:2}],
   armor:['強化門板','每階降低 '+ARMOR.reduction+' 點撞擊傷害',{gear:ARMOR.cost}],
   bench:['工作台','解鎖裝備、發電機與回程信標',{wood:2,gear:2}],
   generator:['發電機','木材發電、供電給信標，每次換樓修復 20 點耐久',{gear:3,gem:1},'bench'],

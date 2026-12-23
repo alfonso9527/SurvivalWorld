@@ -721,16 +721,10 @@ dialog:has(.statEditor) #content{padding:0 .18em 0 0}
 #featureTip div{min-width:0;flex:1}
 #featureTip p{font-size:.83em;line-height:1.4;margin:.2em 0 0;color:#d3e1e7}
 #featureTip button{flex:none;font-size:.82em;min-height:36px}
-.transferActions{flex-wrap:wrap;justify-content:flex-end}
-.transferActions button{min-width:3.25em;padding:.5em .62em}
-[data-page=warehouse] .entry span{white-space:nowrap}
-[data-page=warehouse] .entry{flex-wrap:wrap}
-[data-page=warehouse] .entry .do{min-height:40px}
 @media(max-width:480px),(max-height:430px){
   #featureTip{max-height:25dvh;overflow:auto;align-items:flex-start;padding:.4em .55em}
   #featureTip p{font-size:.79em}
   #featureTip button{min-height:44px}
-  .transferActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){#guideBook.learnTarget::after{animation:none}}
 
@@ -1398,3 +1392,53 @@ dialog[open][data-page=domestic]{width:min(95vw,54em);max-width:95vw;max-height:
 #gameClock,#menuClock{color:#f6d598;font-variant-numeric:tabular-nums;letter-spacing:.03em}
 #gameClock{font-size:.94em}
 #menuClock{display:inline-block;margin-left:1.2em}
+
+/* 背包與電梯箱共用物品格，空格只作拖放提示，不限制堆疊數量。 */
+dialog[open][data-page=inventory]{width:min(95vw,900px)}
+.bagTools,.bagSizes,.bagLinks,.bagHeading{display:flex;align-items:center;gap:.48em;flex-wrap:wrap}
+.bagTools,.bagLinks{font-size:.92em}
+.bagSizes{border-radius:7px;background:#081523;border:1px solid #3a576d;padding:3px;gap:2px;margin-right:auto}
+.bagSizes button{color:#bbccdc;padding:.47em .95em;border-radius:4px}
+.bagSizes [aria-pressed=true]{background:#7be3d1;color:#0a2831}
+.bagTools .autoOn{box-shadow:inset 0 -3px var(--mint)}
+.bagTools [data-act=bag-auto]:not(.autoOn){color:#bdcad9;border-color:#465b71;background:#192c40}
+.bagHint,.bagNote{font-size:.85em;color:#b1c5d6;line-height:1.5;margin:.62em 0}
+.bagHint span{margin-left:.45em}
+.bagPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.78em}
+.bagSide{--accent:var(--mint);min-width:0;background:#0a1927;border:1px solid #345863;border-radius:9px;padding:.74em}
+.bagSide:only-child{grid-column:1/-1}
+.bagSide[data-side=chest]{--accent:var(--gold);border-color:#645746;background:#201f23}
+.bagSide.bagDrop{outline:2px solid var(--accent);outline-offset:-2px}
+.bagHeading{justify-content:space-between;color:var(--accent);margin-bottom:.65em}
+.bagHeading strong{font-size:1.08em}
+.bagHeading span{font-size:.86em}
+.bagGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em}
+.bagSide:only-child .bagGrid{grid-template-columns:repeat(8,minmax(0,1fr))}
+.bagSlot,.bagGrid i{border-radius:6px;min-width:0;min-height:5.25em}
+.bagGrid i{border:1px dashed #34495a;background:#070e173d}
+.bagSlot{display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#233e53,#14273a);border:1px solid #3b566d;padding:.25em .08em;line-height:1.28;touch-action:pan-y}
+[data-side=chest] .bagSlot{background:linear-gradient(#423b32,#29272b);border-color:#705f48}
+.bagSlot canvas{width:2.55em;height:2.55em;image-rendering:pixelated;pointer-events:none}
+.bagSlot b{font-size:.84em;text-wrap:balance}
+.bagSlot span{color:var(--accent);font-size:.82em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+.bagSlot:enabled:hover,.bagSlot:focus-visible{border-color:var(--accent);filter:brightness(1.2)}
+.bagSlot[draggable]{cursor:grab}
+.bagSlot:disabled{cursor:default}
+.bagNote{margin-bottom:0}
+.bagLinks{margin:.85em 0 .25em;color:#c0d6e5}
+.bagLinks span{margin-right:auto}
+@media(max-width:720px){
+  .bagPair{grid-template-columns:1fr}
+  .bagSide:only-child .bagGrid,.bagGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .bagSizes{flex:1 0 100%}
+  .bagSizes button,.bagTools .do,.bagLinks .do{flex:1;min-height:42px}
+  .bagLinks span{flex:1 0 100%}
+  .bagSide{padding:.55em}
+  .bagHint span{display:none}
+}
+@media(max-height:450px) and (min-width:545px){
+  .bagPair{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bagSizes{flex:0 1 auto}
+  .bagSizes button{padding:.38em .55em;min-height:32px}
+  .bagSlot canvas{width:2em;height:2em}
+}

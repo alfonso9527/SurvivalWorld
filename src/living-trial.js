@@ -164,3 +164,11 @@ export function domesticTrial() {
   s.floor.outing=true;
   return s;
 }
+
+// 試演只使用獨立記憶體，收納與取出仍走正式交易。
+export function bagTrial() {
+  const s=kitchenTrial();
+  Object.assign(s.home,{manualStorage:true,water:6,food:4,gear:8,cola:2,herb:2,noodles:3});
+  Object.assign(s.hero,{wood:5,gear:3,burger:2,sandwich:3,juice:1,gem:1});
+  return s;
+}

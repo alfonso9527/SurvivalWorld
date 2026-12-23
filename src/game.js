@@ -44,7 +44,7 @@ import { bound, furniture, inside, near, sealed, obstacles, integrate, edges } f
 
 export function start(random=Math.random,interactive=false) {
   return { calendarStart:null, hero:newHero(1,random,interactive), floor:floorState(1,random,{tutorial:true}),
-    elevator:newElevator(), home:{...baseCamp(),food:0,gear:0}, dead:false, travel:0 };
+    elevator:newElevator(), home:{...baseCamp(),food:0,gear:0,manualStorage:interactive}, dead:false, travel:0 };
 }
 export function nearestItem(s) {
   const p=s.hero;
@@ -130,7 +130,7 @@ function toggleDoor(s,emit,random) {
 function bank(s,emit) {
   const hand=s.hero.carry,total=deposit(s);
   if(isSupplyCase(hand) && !s.hero.carry) emit('bank',GOODS[hand.type].name+'已拆封 · '+caseSize+' 份入庫');
-  else if(total) emit('bank','存入倉庫  +'+total);
+  else if(total) emit('bank','存入電梯箱  +'+total);
 }
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }

@@ -1,6 +1,6 @@
 // 尺寸、搜索收穫、回收材質與休閒效果皆為試玩設定。用途沿用既有介面與資源判定。
 export const leisureMood={mood:5};
-export const furnishingPages={domestic:'管理電梯生活',warehouse:'開啟倉庫',fashion:'更換時裝',map:'查看地圖',provisions:'飲食補給',kitchen:'壁爐料理',craft:'製作工坊',gear:'整理裝備'};
+export const furnishingPages={domestic:'管理電梯生活',inventory:'打開背包與電梯箱',fashion:'更換時裝',map:'查看地圖',provisions:'飲食補給',kitchen:'壁爐料理',craft:'製作工坊',gear:'整理裝備'};
 export const furnishings={
   sofa:{name:'雙人沙發',w:64,h:35,loot:{coins:1},wood:true,relax:'靠著抱枕休息'},
   chair:{name:'單人扶手椅',w:38,h:38,loot:{food:1},wood:true,relax:'坐下歇一會'},
@@ -21,17 +21,17 @@ export const furnishings={
   cooler:{name:'飲水機',w:30,h:61,loot:{water:1},page:'provisions'},
   vending:{name:'飲料販賣機',w:42,h:64,loot:{cola:1,juice:1},page:'provisions'},
   washer:{name:'滾筒洗衣機',w:42,h:46,loot:{coins:1},page:'fashion'},
-  cart:{name:'購物車',w:54,h:40,loot:{noodles:1},page:'warehouse'},
+  cart:{name:'購物車',w:54,h:40,loot:{noodles:1},page:'inventory'},
 
   medicine:{name:'醫藥櫃',w:40,h:54,loot:{herb:2},page:'craft'},
   toolbox:{name:'工具車',w:46,h:40,loot:{gear:1},page:'craft'},
-  suitcase:{name:'旅行箱',w:32,h:43,loot:{sports:1},page:'warehouse'},
-  safe:{name:'保險箱',w:40,h:40,loot:{coins:2},page:'warehouse'},
+  suitcase:{name:'旅行箱',w:32,h:43,loot:{sports:1},page:'inventory'},
+  safe:{name:'保險箱',w:40,h:40,loot:{coins:2},page:'inventory'},
   rack:{name:'裝備架',w:48,h:58,loot:{gear:1},wood:true,page:'gear'},
   climate:{name:'冷氣',w:38,h:62,loot:{gear:1},page:'domestic'},
   battery:{name:'蓄電池',w:38,h:34,loot:{gear:1},page:'domestic'},
   shower:{name:'淋浴間',w:48,h:78,loot:{raw:1},page:'domestic'},
-  trunk:{name:'皮革旅行大箱',w:52,h:32,loot:{hotdog:1},wood:true,page:'warehouse'}
+  trunk:{name:'皮革旅行大箱',w:52,h:32,loot:{hotdog:1},wood:true,page:'inventory'}
 };
 export function furnishingUse(d,mood=leisureMood.mood) {
   return d.relax?d.relax+' · 心情 +'+mood:furnishingPages[d.page];
