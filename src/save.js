@@ -1,3 +1,4 @@
+import { upgradeCondition, validCondition } from './wellness.js';
 import { validInterior } from './interior.js';
 import { isSupplyCase, upgradeSnacks } from './supplies.js';
 import { isGearDrop } from './gear-loot.js';
@@ -34,7 +35,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=18;
+const SAVE_VERSION=19;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -150,7 +151,7 @@ function valid(s,version=SAVE_VERSION) {
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
+    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && validStory(p) && validLessons(p) && validGear(p)
@@ -189,6 +190,7 @@ export function storage(getStore,notify) {
       if(data.version<16) upgradeLiving(data.state);
       if(data.version<17) upgradeSnacks(data.state);
       if(data.version<18) upgradeMood(data.state);
+      if(data.version<19) upgradeCondition(data.state);
       if(data.version===13 && !migratePack(data.state.hero)) {
         stop('契約資料異常，已保留原檔。');return null;
       }

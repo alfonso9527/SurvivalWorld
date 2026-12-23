@@ -153,7 +153,7 @@ test('第 16 版先備份再補零，保留地圖、裝備與電梯幣，拒絕�
   assert.equal(next.home.elevatorCoins,s.home.elevatorCoins);
   assert.deepEqual(next.floor,s.floor);
   assert.ok(save.write(next));assert.equal(store.getItem(key+':backup-v16'),raw);
-  assert.equal(JSON.parse(store.getItem(key)).version,18);
+  assert.equal(JSON.parse(store.getItem(key)).version,19);
   const invalid=()=>storage(()=>trialStore(),()=>{}).write(next);
   next.home.cola=-1;assert.equal(invalid(),false);next.home.cola=0;
   next.floor.loot.push({type:'invalid',x:500,y:BASE});assert.equal(invalid(),false);

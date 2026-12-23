@@ -35,7 +35,25 @@ export function drawFurnishing(c,type,cx,y,t=0) {
     l(x+4,y+b-5,x+a/2,y+4,sky);l(x+10,y+b-4,x+a/2+6,y+4,silver,1);
     r(x+4,y+4,3,3,white);
   }
-  if(type==='sofa'||type==='chair') {
+  if(type==='climate') {
+    panel(0,0,w,h,steel,white);panel(2,2,34,55,silver,white);
+    panel(5,6,28,17,shade);r(7,9,12,2,sky);r(25,9,4,3,mint);
+    for(let j=0;j<3;j++) r(7,14+j*3,24,1,steel);
+    for(let j=0;j<5;j++) r(6,31+j*4,26,2,steel);
+    r(6,52,26,2,white);r(5,58,28,2,ink);
+  } else if(type==='battery') {
+    for(const x of [5,25]) panel(x,0,8,7,x===5?red:steel);
+    panel(0,5,w,29,shade,steel);panel(4,11,30,18,ink);
+    for(let j=0;j<4;j++) r(7+j*6,15,4,10,j===3?green:mint);
+    r(6,7,6,2,pink);r(26,7,6,2,silver);
+  } else if(type==='shower') {
+    panel(0,0,w,h,steel,silver);panel(3,3,42,68,blue,sky);
+    r(7,5,3,51,silver);r(7,8,16,3,white);r(17,11,12,4,silver);
+    for(let i=0;i<5;i++) for(let j=0;j<3;j++) r(14+i*4,18+j*10+i%2*3,2,5,sky);
+    r(5,46,8,4,red);r(5,52,8,4,sky);
+    r(32,5,3,64,silver);r(37,13,2,22,white);r(29,40,3,13,white);
+    panel(0,68,48,10,silver,white);
+  } else if(type==='sofa'||type==='chair') {
     const big=type==='sofa',fabric=big?red:green,light=big?pink:mint;
     legs();panel(4,0,w-8,h-9,fabric,light);
     if(big) r(31,3,2,20,dark);

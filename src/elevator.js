@@ -1,9 +1,10 @@
+import { emptyUtilities } from './domestic-data.js';
 import { practiceTarget } from './practice.js';
 
 // 電梯艙體與永久倉庫分開持有；角色、世界及運行狀態由各自系統結算。
-export const CABIN_FIELDS=['decks','tier','items','armor','door'];
+export const CABIN_FIELDS=['decks','tier','items','armor','door','utilities'];
 export function newElevator() {
-  return {decks:[],tier:0,items:[],armor:0,door:100};
+  return {utilities:emptyUtilities(),decks:[],tier:0,items:[],armor:0,door:100};
 }
 export function migrateElevator(s) {
   const cabin=s.elevator??newElevator();

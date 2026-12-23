@@ -1,3 +1,4 @@
+import { advanceCondition } from './wellness.js';
 import { cabinHappiness } from './happiness.js';
 import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
 import { isSupplyCase, caseSize } from './supplies.js';
@@ -584,6 +585,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     return;
   }
   advanceNeeds(s,dt,emit);
+  advanceCondition(s,dt,emit);
   if(fieldTick(s,dt,emit)) return die(s,emit,'未能避開環境危害');
   const walls=obstacles(s);
   for(const m of a.enemies) {

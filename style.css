@@ -1327,3 +1327,40 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   #trialBar.survivalTrial{font-size:12px;gap:4px}
   #trialBar.survivalTrial button,#trialBar.survivalTrial strong{flex:none}
 }
+
+/* 電梯生活沿用場上的設備圖樣。狀態和用量放在同一區，窄螢幕改為單欄。 */
+dialog[open][data-page=domestic]{width:min(95vw,54em);max-width:95vw;max-height:94dvh}
+.conditionPanel{padding:.78em .94em;background:linear-gradient(115deg,#1d3a48,#13243b);border:1px solid #426377;border-radius:.65em;font-variant-numeric:tabular-nums}
+.conditionPanel strong,.deviceCard strong{color:var(--gold)}
+.conditionBars{display:grid;grid-template-columns:repeat(4,1fr);gap:.72em;margin:.65em 0;font-size:.93em}
+.conditionBars>div{color:#d2e0ec;--tone:var(--mint)}
+.conditionBars .strained{--tone:#ffac78}
+.conditionBars b{float:right;color:var(--tone)}
+.conditionBars i{display:block;border-radius:2em;height:.42em;margin-top:.28em;background:linear-gradient(90deg,var(--tone) var(--value),#091729 var(--value))}
+.utilityStats,.comfortLine{display:flex;align-items:center;flex-wrap:wrap;gap:.35em .85em;font-size:.91em}
+.utilityStats b{color:#96dbff}
+.utilityStats span{margin-left:auto;color:#d6e4ed}
+.comfortLine{justify-content:space-between;color:var(--gold);margin:.56em 0}
+.careHelp summary,.deviceCard summary{cursor:pointer;color:var(--mint);padding:.4em 0}
+.deviceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;margin:.6em 0}
+.deviceGrid:empty{display:none}
+.deviceCard{min-width:0;display:flex;flex-direction:column;gap:.42em;padding:.72em;border-radius:.56em;background:#192f45;border:1px solid #39546d}
+.deviceCard>div{display:flex;align-items:center;gap:.65em;margin-bottom:auto}
+.deviceCard canvas{flex:none;width:3.5em;height:auto;background:#0d1e32;border-radius:.44em}
+.deviceCard small{display:block;font-size:.85em;color:#bfd1df;font-weight:500;margin-top:.15em;overflow-wrap:anywhere}
+.deviceCard.absent{background:#112033;border-style:dashed}
+.deviceCard.absent canvas{opacity:.68}
+.deviceCard .do,.comfortLine .do{white-space:normal;min-height:2.6em;padding:.46em .74em;font-size:.91em}
+.deviceCard details .do{width:100%;margin-top:.28em}
+.deviceCard .do:disabled{opacity:.82;color:#afbecd;background:#112337}
+[data-page=inspect] .deviceCard{margin:.72em 0}
+@media(max-width:650px){
+  .deviceGrid{grid-template-columns:1fr}
+  .conditionBars{grid-template-columns:1fr 1fr}
+  .utilityStats span{margin:0;width:100%}
+  .deviceCard .do{min-height:40px}
+}
+.deviceTabs{display:flex;gap:.34em;margin:.54em 0;flex-wrap:wrap}
+.deviceTabs button{flex:1;min-width:max-content;border-radius:.48em;font-size:.88em;border:1px solid #48637a;padding:.62em .42em;background:#122334;color:#bdd3df}
+.deviceTabs button[aria-pressed=true]{background:#23474a;border-color:var(--mint);color:var(--mint)}
+@media(max-width:460px){.deviceTabs{display:grid;grid-template-columns:1fr 1fr}}

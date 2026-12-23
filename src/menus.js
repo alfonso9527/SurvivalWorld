@@ -7,6 +7,8 @@ import { shopAtHero } from './haven.js';
 import { havenMap, counterPanel } from './haven-ui.js';
 import { atHaven } from './haven-data.js';
 import { pantryText } from './pantry.js';
+import { homeDevices } from './domestic-data.js';
+import { domesticPanel, careSummary } from './domestic-ui.js';
 import { freshMeals } from './provision-data.js';
 import { inspectPanel, findsText } from './living-ui.js';
 import { kitchenPanel, provisionPanel } from './kitchen-ui.js';
@@ -46,7 +48,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',warehouse:'永久倉庫',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -88,7 +90,7 @@ function carrying(s) {
   if(isSupplyCase(item)) return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro('搬回電梯自動入庫 '+caseSize+' 份。途中可按 F 放下。');
   const d=furnishings[item.type],preview=happinessPreview(s.elevator,item.type);
   return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro(placementBenefit(preview))+
-    (d?intro('艙內安置後按 X · '+furnishingUse(d,preview?.mood)):'')+
+    (homeDevices[item.type]?intro('安置後按 X · '+homeDevices[item.type]):d?intro('艙內安置後按 X · '+furnishingUse(d,preview?.mood)):'')+
     (inside(s.hero)?action('tab-build','拖曳擺放'):'')+
     '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
     intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));
@@ -100,6 +102,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+(c.decks.length+1)+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
+    entry('電梯生活',careSummary(s),action('tab-domestic','使用生活設備'))+
     happinessPanel(s)+entry('電梯布置','更換背景、搭配掛飾或套用整套家具',action('tab-studio','前往商店'))+
     entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
@@ -121,7 +124,7 @@ function packedList(s) {
 function workshop(s) {
   return sectionTitle('使用倉庫材料')+stockSummary(s.home)+carrying(s)+
     intro('製作家具後會直接搬起。在空位放下才有效果。裝備和藥包跟隨目前角色。')+
-    sectionTitle('設施與家具')+['bench','bed','barrel','stove','generator','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
+    sectionTitle('設施與家具')+['bench','bed','barrel','stove','generator','battery','climate','shower','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
     sectionTitle('補給與裝備')+recipe(s,'kits')+
     entry('六欄裝備','武器、防具、鞋靴、手套、護符與戒指',action('tab-gear','裝備管理'))+
     Object.keys(EQUIP).map(k=>recipe(s,k)).join('');
@@ -222,7 +225,7 @@ export function panel(s,page,message='',plan=null) {
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s):page==='warehouse'?warehouse(s):
-    page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
+    page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;

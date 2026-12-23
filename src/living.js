@@ -1,8 +1,9 @@
+import { sleepInBed } from './wellness.js';
 import { luckyRoll, rareGems } from './luck.js';
 import { cabinHappiness } from './happiness.js';
 import { furnishings } from './furnishings.js';
 import { atHaven } from './haven-data.js';
-import { housewares, searchableChests, searchKinds, searchSpots, fixtureTypes, regionalFinds, restGain, rainYield } from './living-data.js';
+import { housewares, searchableChests, searchKinds, searchSpots, fixtureTypes, regionalFinds, rainYield } from './living-data.js';
 import { ingredients, storeIngredient } from './pantry.js';
 import { mealSlots } from './provision-data.js';
 import { fitsCabin, bottom, fieldCargo, deckLeft, DECK } from './building.js';
@@ -59,7 +60,7 @@ export function contextTarget(s) {
     const name=fixed?searchKinds[o.type].name:GOODS[o.type].name;
     const done=fixed?a.searched?.includes(o.type):o.searched;
     if(!cabin && fixed && done) return;
-    if(cabin && !Object.hasOwn(furnishings,o.type) && !['bed','stove','barrel','fridge','bench'].includes(o.type)) return;
+    if(cabin && !Object.hasOwn(furnishings,o.type) && !['bed','stove','barrel','fridge','bench','generator'].includes(o.type)) return;
     best={o,name,cabin,fixed,done:!!done,label:(cabin?'使用':done?'拆解或搬運':'搜索')+name};
     distance=dx;
   }
@@ -79,11 +80,7 @@ function performContext(s,cmd,random) {
       f.relaxed=true;
       return furnishings[o.type].relax+' · 心情 +'+gain;
     }
-    if(cmd==='rest' && o.type==='bed' && !f.rested && !f.open && !f.aperture && p.hp<p.max && !f.enemies.some(m=>m.x<GATE)) {
-      const n=Math.min(restGain,p.max-p.hp);
-      f.rested=true;p.hp+=n;
-      return '休息完成 · 生命 +'+n;
-    }
+    if(cmd==='rest' && o.type==='bed') return sleepInBed(s);
     if(cmd==='rain' && o.type==='barrel' && !f.collected && storeIngredient(h,'raw',rainYield)) {
       f.collected=true;
       return '生水 +'+rainYield+' 已入庫 · 請先煮沸';

@@ -40,7 +40,7 @@ test('八個世界按區域放置家具，避開門、路障及既有物件，�
       }
     }
   }
-  assert.equal(kinds.size,24);
+  assert.equal(kinds.size,27);
   assert.ok(!start().floor.objects.some(fresh));
   assert.ok(!floorState(2,mapRandom(2),{tutorial:true}).objects.some(fresh));
   assert.ok(!floorState(11).objects.some(fresh));
@@ -119,5 +119,5 @@ test('每種家具都有獨立繪製，畫面在對應尺寸內且平衡畫布�
     assert.equal(depth,0);assert.ok(pixels.length>5,type);
     designs.add(JSON.stringify(pixels));
   }
-  assert.equal(designs.size,24);
+  assert.equal(designs.size,27);
 });

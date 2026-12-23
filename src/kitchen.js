@@ -31,6 +31,16 @@ export function provisionReason(s,cmd) {
   return missing(item.cost);
 }
 
+// 一般進食與微波加熱共用扣貨、隨身保留量和罐頭治療。呼叫端先驗證，再於副本上結算。
+export function eatDish(s,id) {
+  const p=s.hero,bag=p[id]?p:s.home;
+  bag[id]--;
+  if(bag===p && p.keep[id]) p.keep[id]--;
+  const gain=replenish(p,id);
+  if(id==='food') p.hp=Math.min(p.max,p.hp+healing(s));
+  return gain;
+}
+
 export function provisionAction(s,cmd,write) {
   if(!/^(pack|unlock|light|(?:use|take|cook)-[a-z]+)$/.test(cmd) || provisionReason(s,cmd)) return '';
   const p={...s.hero,needs:{...s.hero.needs},keep:{...s.hero.keep}},h={...s.home};
@@ -38,11 +48,7 @@ export function provisionAction(s,cmd,write) {
   const next={...s,hero:p,home:h,elevator:{...s.elevator}},[op,id]=cmd.split('-');
   let message;
   if(op==='use') {
-    const bag=p[id]?p:h;
-    bag[id]--;
-    if(bag===p && p.keep[id]) p.keep[id]--;
-    const gain=replenish(p,id);
-    if(id==='food') p.hp=Math.min(p.max,p.hp+healing(s));
+    const gain=eatDish(next,id);
     message='已享用'+MATERIALS[id]+(gain?' · 心情 +'+gain+'（'+p.needs.mood+' / '+needRules.max+'）':'');
   } else if(op==='pack') {
     const {take}=packPlan(next);

@@ -2,11 +2,11 @@ import { leisureMood } from './furnishings.js';
 
 // 分類、配分、階段及放鬆加成均為試玩值。只讀取電梯中已安置的家具。
 export const happinessGroups=[
-  {name:'舒適',types:['bed','sofa','chair','fan','plant','washer','wardrobe']},
+  {name:'舒適',types:['bed','sofa','chair','fan','plant','washer','wardrobe','climate','shower']},
   {name:'飲食',types:['fridge','barrel','stove','microwave','cooker','cooler','vending']},
   {name:'娛樂',types:['radio','tv','bookcase','aquarium','guitar','computer']},
   {name:'收納',types:['box','shelf','cart','suitcase','safe','trunk']},
-  {name:'工作',types:['bench','toolbox','desk','generator','beacon','medicine','rack']}
+  {name:'工作',types:['bench','toolbox','desk','generator','beacon','medicine','rack','battery']}
 ];
 export const happinessPoints=5, happinessCap=20, happinessMax=happinessCap*happinessGroups.length;
 const happinessLevels=['起居簡單','初具規模','舒適宜居','溫馨滿屋','幸福洋溢','理想家園'];

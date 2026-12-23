@@ -1,6 +1,6 @@
 // 尺寸、搜索收穫、回收材質與休閒效果皆為試玩設定。用途沿用既有介面與資源判定。
 export const leisureMood={mood:5};
-export const furnishingPages={warehouse:'開啟倉庫',fashion:'更換時裝',map:'查看地圖',provisions:'飲食補給',kitchen:'壁爐料理',craft:'製作工坊',gear:'整理裝備'};
+export const furnishingPages={domestic:'管理電梯生活',warehouse:'開啟倉庫',fashion:'更換時裝',map:'查看地圖',provisions:'飲食補給',kitchen:'壁爐料理',craft:'製作工坊',gear:'整理裝備'};
 export const furnishings={
   sofa:{name:'雙人沙發',w:64,h:35,loot:{coins:1},wood:true,relax:'靠著抱枕休息'},
   chair:{name:'單人扶手椅',w:38,h:38,loot:{food:1},wood:true,relax:'坐下歇一會'},
@@ -28,6 +28,9 @@ export const furnishings={
   suitcase:{name:'旅行箱',w:32,h:43,loot:{sports:1},page:'warehouse'},
   safe:{name:'保險箱',w:40,h:40,loot:{coins:2},page:'warehouse'},
   rack:{name:'裝備架',w:48,h:58,loot:{gear:1},wood:true,page:'gear'},
+  climate:{name:'冷氣',w:38,h:62,loot:{gear:1},page:'domestic'},
+  battery:{name:'蓄電池',w:38,h:34,loot:{gear:1},page:'domestic'},
+  shower:{name:'淋浴間',w:48,h:78,loot:{raw:1},page:'domestic'},
   trunk:{name:'皮革旅行大箱',w:52,h:32,loot:{hotdog:1},wood:true,page:'warehouse'}
 };
 export function furnishingUse(d,mood=leisureMood.mood) {
@@ -38,14 +41,14 @@ export function furnishingUse(d,mood=leisureMood.mood) {
 const storefronts={
   market:['cart','microwave','vending','cooker'],warehouse:['toolbox','washer','rack','trunk'],
   twilight:['sofa','tv','guitar','aquarium'],outbreak:['medicine','computer','radio','suitcase'],
-  fallout:['safe','toolbox','computer','washer'],frost:['chair','cooker','bookcase','wardrobe'],
-  flood:['aquarium','trunk','cooler','plant'],dunes:['fan','cooler','desk','vending']
+  fallout:['safe','toolbox','computer','washer','battery'],frost:['chair','cooker','bookcase','wardrobe'],
+  flood:['aquarium','trunk','cooler','plant','shower'],dunes:['fan','cooler','desk','vending','climate']
 };
 const districtGoods=[
   ['plant','radio','trunk','medicine','guitar','chair'],
   ['bookcase','plant','desk','cooker','chair','aquarium'],
-  ['wardrobe','safe','guitar','desk','sofa','bookcase'],
-  ['toolbox','computer','rack','washer','fan','microwave'],
+  ['wardrobe','safe','guitar','desk','sofa','bookcase','shower'],
+  ['toolbox','computer','rack','washer','fan','microwave','battery','climate'],
   ['suitcase','vending','cart','cooler','tv','sofa']
 ];
 const roomGoods={

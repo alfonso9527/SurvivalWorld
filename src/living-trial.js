@@ -1,3 +1,4 @@
+import { homeDevices } from './domestic-data.js';
 import { fitsCabin, deckLeft } from './building.js';
 import { furnishings } from './furnishings.js';
 import { isSupplyCase, snacks } from './supplies.js';
@@ -42,7 +43,7 @@ export function studioTrial() {
   return s;
 }
 
-export function setupLivingBar(open,studio=false) {
+export function setupLivingBar(open,studio=false,domestic=false) {
   const bar=document.createElement('section');
   bar.id='trialBar';bar.className='farmTrial';
   bar.setAttribute('aria-label','電梯生活試演');
@@ -53,7 +54,11 @@ export function setupLivingBar(open,studio=false) {
     bar.querySelector('strong').innerHTML='布置試演<small>不存檔</small>';
     farm.textContent='電梯布置';
   }
-  farm.onclick=()=>open(studio?'studio':'farm');
+  if(domestic) {
+    bar.querySelector('strong').innerHTML='電梯生活<small>不存檔</small>';
+    farm.textContent='生活設備';
+  }
+  farm.onclick=()=>open(domestic?'domestic':studio?'studio':'farm');
   fire.onclick=()=>open('kitchen');
   reset.onclick=retry;
   document.body.prepend(bar);
@@ -67,7 +72,7 @@ export function furnitureTrial() {
   s.elevator.logbook=['market','twilight'];
   const f=floorState(2,()=>.33,{destination:{id:'twilight',visit:2,region:1}});
   const objects=Object.keys(furnishings).map((type,i)=>({
-    type,id:'試搬-'+type,x:343+86*i+(i>=4?70:0)+(i>=5?150:0)+(i>=18?175:0)+(i===23?100:0)
+    type,id:'試搬-'+type,x:343+86*i+(i>=4?70:0)+(i>=5?150:0)+(i>=18?175:0)+(i>=23?100:0)
   }));
   s.floor=Object.assign(f,{started:true,open:true,aperture:1,rich:false,objects,loot:[],blocks:[],ledges:[],enemies:[],events:[]});
   s.hero.x=objects[0].x;
@@ -121,4 +126,16 @@ export function setupFurnitureBar(s,note,joy=false) {
   reset.onclick=retry;
   document.body.prepend(bar);
   return {retry};
+}
+
+// 艙內設備全部為已安置的實物，使用正式扣帳與回復流程。只在獨立試演建立。
+export function domesticTrial() {
+  const s=kitchenTrial();
+  s.elevator.tier=4;
+  s.elevator.items=Object.keys(homeDevices).map((type,i)=>({type,x:140-i*65,id:'生活試演-'+type}));
+  s.home.wood=6;s.home.water=8;s.home.herb=3;s.home.sandwich=2;
+  s.hero.hp=45;
+  Object.assign(s.hero.condition,{fatigue:86,stress:71,body:23,clothes:29,ill:true});
+  s.floor.outing=true;
+  return s;
 }
