@@ -183,14 +183,15 @@ function chart(s) {
 function directions(s) {
   const f=s.floor;
   if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
-    intro('跟著閃爍的金色圖示操作。每次只開放目前的目標，暫停時不計時。')+
+    intro('點「！」或靠近小叮按 E 接任務。跟著閃爍的金色圖示操作。每次只開放目前的目標，暫停時不計時。')+
     row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
     row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
-    row('⑤ 關門　⑥ 換樓','擊倒練習怪後關妥門，立即點「換樓」或按 R')+
+    row('⑤ 關門　⑥ 換樓','關妥門後找「？」交任務，再點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
   return intro(worldById(f.world.id).tip+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
+    row('前十層委託','靠近小叮按 E 接任務，完成後回到「？」交付。也可以直接點小叮和操作台。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
     row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('使用設施、搜索或拆解','靠近按 X 或點頭頂提示')+row('補血，罐頭優先','Q')+
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
@@ -213,7 +214,7 @@ export function panel(s,page,message='',plan=null) {
   byId('content').innerHTML=shop?counterPanel(s,shop,{sectionTitle,action,entry,intro}):gift?talentPage(s,page,escapeText):
     page==='contract'?contractPage(p,plan||''):page==='tree'?skillTreePage(p):page==='feeding'?feedingPage(p):
     page==='attributes'?attributeEditor(p):recreate?recreationPage(s):page==='review'?talentPreview(plan):draft?arrivalPage(s):
-    page==='course'?coursePage(s,plan.unit,plan.step,plan.feedback):page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='studio' || page==='fashion' || page==='gear'?'':
+    page==='course'?coursePage(s,plan.unit,plan.step,plan.feedback,plan.phase):page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p):page==='build' || page==='shop' || page==='materials' || page==='studio' || page==='fashion' || page==='gear'?'':
     death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+
     sectionTitle('保留電梯箱　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
     intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):

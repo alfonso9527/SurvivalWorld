@@ -20,6 +20,7 @@ import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
 import { fieldUrgent } from './field-coach.js';
 import { fieldSteps } from './field-progress.js';
+import { errandLines } from './errand-data.js';
 import { nextLesson } from './field-guide.js';
 import { missionGuide } from './mission-guide.js';
 import { guideMenu, manualDepartureTip } from './guide.js';
@@ -256,9 +257,9 @@ export function hud(avatar) {
     const tip=touch && guide?.step===6?manualDepartureTip(s,true):
       direction && !touch?'按住 '+direction+'　'+guide.text:guide?.text;
     const index=coach?fieldSteps.findIndex(item=>item.id===coach.id):-1;
-    const name=guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
+    const name=guide?.phase?errandLines[guide.unit.n][0]:guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
       coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
-    const count=guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
+    const count=guide?.phase?guide.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
     const compact=folded && !guide && !urgent && !claim;
     tracker.hidden=s.dead || !!s.travel;
@@ -330,7 +331,7 @@ export function hud(avatar) {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const door=guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
+    const door=guide?.phase?(guide.phase==='work'?'操作':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);
     for(const [i,id] of bindingInputs.entries()) {

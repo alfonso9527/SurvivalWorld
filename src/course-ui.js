@@ -1,3 +1,4 @@
+import { errandLines } from './errand-data.js';
 import { guideName, guideMeet, guideFarewell, guideNudge } from './guide-talk.js';
 import { currentTask } from './course-drills.js';
 import { floorCourses } from './course-data.js';
@@ -21,7 +22,15 @@ const guideFace=tone=>'<span class="storyPortrait" data-tone="'+tone+'" aria-hid
 const guideSpeech=(line,tone)=>'<div class="talkLine">'+guideFace(tone)+'<div><b>'+guideName+' · 引導機</b><p class="talkText" aria-live="polite">'+line+'</p></div></div>';
 const noteBook=(step,extra='')=>'<details class="talkBook"><summary>隨身筆記 · '+step.title+'</summary><p>'+step.text+'</p>'+extra+'</details>';
 
-export function coursePage(s,unit,step,feedback='') {
+export function coursePage(s,unit,step,feedback='',phase='') {
+  if(phase==='offer' || phase==='finish') {
+    const n=unit.n,[title,line,goal,end]=errandLines[n],offer=phase==='offer';
+    const action=offer?'接下任務':'交付任務';
+    const note=offer?goal:'已完成 · '+title;
+    return guideSpeech(offer?line:end??guideFarewell[n],offer?'listen':'happy')+
+      '<p class="errandGoal">'+note+'</p><div class="talkOptions">'+
+      studyButton(phase+'-'+n,action,'studyGo')+studyButton('later','等我一下。')+'</div>';
+  }
   const pending=pendingLesson(s.hero,unit);
   if(unit.n===1) return '<section class="studyCard">'+unit.steps.map(t=>'<strong>'+t.title+'</strong><p>'+t.text+'</p>').join('')+'</section>';
   const returning=step && s.hero.drillSteps?.[step.id];

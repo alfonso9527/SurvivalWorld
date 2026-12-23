@@ -12,8 +12,8 @@ const caseLesson=(id,title,text,answer,why)=>({id,title,text,...conversationOpti
 export const floorCourses=[
   {n:1,title:'第一次穿越',intro:'聽見門外的腳步了嗎？我會照亮你下一步要用的按鍵。',steps:[
     {id:'birth',title:'甦醒與天賦',text:'檢查初始屬性，自由點數可以保留。確認後免費抽取出生天賦，查看效果再開始探索。'},
-    {id:'haul',title:'搬回第一件家具',text:'按 E 開門，A、D 左右移動，空白鍵跳躍，S 下穿平台。到木箱旁按 F 搬起，往左回艙再按 F 放下。沒空位時按 B 收納。'},
-    {id:'departure',title:'擊退入侵者',text:'空手長按 J 擊倒練習怪。回艙按 E 關妥門，再按 R 換樓。首趟免等停留，交貨並抵達下一層才可選職業。'}
+    {id:'haul',title:'搬回第一件家具',text:'走近「！」小叮按 E 接任務。按 E 開門，A、D 左右移動，空白鍵跳躍，S 下穿平台。到木箱旁按 F 搬起，往左回艙再按 F 放下。沒空位時按 B 收納。'},
+    {id:'departure',title:'擊退入侵者',text:'空手長按 J 擊倒練習怪。回艙按 E 關妥門，找「？」小叮交任務，再按 R 換樓。首趟免等停留，交貨並抵達下一層才可選職業。'}
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
     visitLesson('role','認識自己的職業','character','按 C 或點頭像，找出職業、等級與升級所需經驗。就職後職業固定，分支仍能更換。角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),

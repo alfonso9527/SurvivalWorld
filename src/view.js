@@ -5,6 +5,7 @@ import { havenCrowd } from '../assets/haven.js';
 import { atHaven } from './haven-data.js';
 import { searchSpots, searchKinds } from './living-data.js';
 import { drawSearchSpot, searchIcon } from '../assets/living.js';
+import { paintErrand } from '../assets/errand.js';
 import { guideDrone } from '../assets/navigation.js';
 import { guidePoint, companionPose } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
@@ -144,7 +145,7 @@ export function makeView(canvas) {
     if(!lit && a===f && !s.duel && !p.guild && cam<GATE) {
       rect(c,cam,-lift,GATE-cam+10,BASE+lift,'#020b1bc9');
     }
-    if(guide && a===f) {
+    if(guide && !guide.phase && a===f) {
       const tx=guidePoint(s,guide),target=guide.target;
       const top=target?bottom(target)-GOODS[target.type].h-30:BASE-(guide.step===4?100:112);
       if(tx!=null) guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
@@ -244,6 +245,7 @@ export function makeView(canvas) {
       glow(c,x,150,37,'#fc2e6a91',7);
     }
     const drone=!guide && companionPose(s,x,y,cam,w,lift);
+    if(guide?.phase) paintErrand(c,guide,cam,w,t);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
     if(feedback.numbers.length) drawDamage(c,feedback.numbers,cam,w,lift);
     feedback.advance(dt);
@@ -257,7 +259,8 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    return {x:(p.x-cam)/w*100,y:((p.y+lift-hint)/360)*100};
+    return {post:guide?.phase?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
+      x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.phase?130:hint))/360)*100};
   }
   return { sync,advance,draw,effect,farmLayout };
 }

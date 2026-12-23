@@ -49,6 +49,7 @@ export function trackedLesson(s) {
 }
 export function guidePoint(s,g) {
   if(g && s.floor.room>=0) return nextAction(s).x;
+  if(g?.phase) return g.x;
   if(g?.target) return g.target.x;
   if(g?.step===4) return practiceTarget(s.floor)?.x;
   if(g) return GATE;

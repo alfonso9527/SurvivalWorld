@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-24 | v0.44.0 | 接續 [2802f72](https://github.com/alfonso9527/SurvivalWorld/commit/2802f72127d4f593cf1f10510b0cdc43e5fc1607)。前十層場景接取委託、操作台、回報及交付，點目標自動走近，保留舊檔。 | 587 項測試通過，建置兩次一致。部署見本次 Pages 工作紀錄。 |
 | 2026-12-23 | v0.43.0 | 接續 [70a03f6](https://github.com/alfonso9527/SurvivalWorld/commit/70a03f6f4fcca3fe852c75231c2c53d75df90007)。小叮的旅途筆記、首趟同行提示、回話與追問、操作目標指引。 | 沿用第 24 版存檔 |
 | 2026-12-23 | v0.42.0 | 接續 [6328a18](https://github.com/alfonso9527/SurvivalWorld/commit/6328a18c85c87396787d7a3160b65bd98527fb3e)。逐步操作、練習物資、讀檔續做及刪除帳號入口。 | 第 24 版存檔，保留既有課程進度 |
 | 2026-12-23 | v0.41.0 | 接續 [56f1d03](https://github.com/alfonso9527/SurvivalWorld/commit/56f1d03de73e9de6c17bbb04f3ea0ea11bccb5cf)。前十層分段教學、情境演練、分層試演與存檔續課。正式版前新功能同步納入教學，另行指定者除外。 | 第 23 版存檔，保留舊進度 |

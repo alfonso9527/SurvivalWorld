@@ -6,6 +6,7 @@ import { fieldUrgent } from './field-coach.js';
 
 const courseIds=new Set(floorCourses.slice(1).flatMap(c=>c.steps.map(t=>t.id)));
 export function validCourse(p) {
+  if(p.commission!==undefined && !courseFor(p.commission)) return false;
   const done=p.course;
   const progress=p.drillSteps;
   if(progress!==undefined && (!progress || typeof progress!=='object' || Array.isArray(progress) ||
