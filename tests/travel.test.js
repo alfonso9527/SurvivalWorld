@@ -1,3 +1,4 @@
+import { firstAid } from '../src/first-aid.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor, edge } from '../src/game.js';
@@ -105,6 +106,7 @@ test('完全崩塌時主街、門縫及室內的角色永久死亡，電梯只�
 test('無每日穿越限制：連續十二次符合條件的主動換樓',()=>{
   const s=quiet(start(rng));
   for(let n=1;n<=12;n++) {
+    if(!s.elevator.grid.reserve) assert.ok(firstAid(s,'crank',()=>true));
     quiet(s);run(s,{door:true});run(s,{},Math.ceil(TRIAL_STAY/STEP)+2);
     close(s);run(s,{next:true});run(s,{},85);
     assert.equal(s.floor.n,n+1);assert.equal(s.floor.started,false);

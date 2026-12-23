@@ -1,3 +1,4 @@
+import { unitInfo } from './grid.js';
 import { interiorModes, interiorPrices, interiorThemes, suiteSpec } from './interior-data.js';
 import { coinBalance, payCoins, validCoins } from './coins.js';
 import { inProfession } from './progression.js';
@@ -49,7 +50,7 @@ function arrangeSuite(s,rows,owned) {
       if(!Number.isSafeInteger(++serial)) return {reason:'家具編號已滿'};
       src={type,id:'工坊-'+serial};
     }
-    const item={type,id:src.id,x:pos.x+cell.left-20,rise:cell.rise};
+    const item={type,id:src.id,x:pos.x+cell.left-20,rise:cell.rise,...unitInfo(src)};
     if(!fitsCabin(room,item)) return {reason:'請先移開跨艙家具'};
     items.push(item);
   }

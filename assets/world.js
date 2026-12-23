@@ -167,7 +167,7 @@ export function landscape(zone,indoor) {
   return c.canvas;
 }
 
-export function extension(c,h,cam,width,scene) {
+export function extension(c,h,cam,width,scene,lit=true) {
   const last=Math.min(baseWidth(h)-1,Math.floor((192-cam)/BAY));
   const first=Math.max(1,Math.ceil(-(cam+width)/BAY));
   for(let n=first;n<=last;n++) {
@@ -179,7 +179,7 @@ export function extension(c,h,cam,width,scene) {
       rect(c,x+14+j*34,106,2,157,'#171a26');rect(c,x+17+j*34,106,1,157,'#8c5d3f');
     }
     rect(c,x+8,203,176,7,'#211c24');rect(c,x+8,202,176,2,'#c68b50');
-    rect(c,x+48,122,96,3,'#fff3bd');glow(c,x+96,125,85,'#ffbd5659');
+    if(lit) {rect(c,x+48,122,96,3,'#fff3bd');glow(c,x+96,125,85,'#ffbd5659');}
     const labelY=h.interior?.wall?117:152;
     rect(c,x+60,labelY-9,72,17,'#201922');
     textAt(c,'艙房  '+String(n+1).padStart(2,'0'),x+96,labelY,12,'#ffd786');

@@ -76,11 +76,12 @@ export function sourceItem(s,kind,index) {
   if(kind==='room') return s.elevator.items[index];
   if(kind==='packed') return s.home.packed[index];
 }
+import { unitInfo } from './grid.js';
 export function arrange(s,kind,index,x,rise) {
   if(!buildAllowed(s)) return false;
   const h=s.elevator,src=sourceItem(s,kind,index);
   if(!src) return false;
-  const item={type:src.type,id:src.id,x,rise};
+  const item={type:src.type,id:src.id,x,rise,...unitInfo(src)};
   if(!fitsCabin(h,item,kind==='room'?index:-1)) return false;
   if(kind==='room') h.items[index]=item;
   else {

@@ -1364,3 +1364,18 @@ dialog[open][data-page=domestic]{width:min(95vw,54em);max-width:95vw;max-height:
 .deviceTabs button{flex:1;min-width:max-content;border-radius:.48em;font-size:.88em;border:1px solid #48637a;padding:.62em .42em;background:#122334;color:#bdd3df}
 .deviceTabs button[aria-pressed=true]{background:#23474a;border-color:var(--mint);color:var(--mint)}
 @media(max-width:460px){.deviceTabs{display:grid;grid-template-columns:1fr 1fr}}
+
+/* 急救預警與生活設備共用。長倒數可換行，選單保持局部捲動。 */
+#aidAlert,#aidAlarm,.aidBoard [data-health-clock]{font-variant-numeric:tabular-nums;color:#ffd7a2}
+#aidAlert,#aidAlarm{background:#351f26f5;padding:.45em .7em;border:1px solid #ed9964;border-radius:.45rem;line-height:1.35}
+#aidAlert{position:absolute;z-index:4;top:30%;left:var(--rim,12px);max-width:min(46vw,24rem);text-align:left;pointer-events:auto}
+#aidAlarm{flex:none;margin:.25rem 0;font-size:.9em}
+#modal[data-page=aid]{width:min(92vw,44rem)}
+.aidBoard{background:#142538;border:1px solid #405774;padding:.75em;border-radius:.55rem;margin:.5em 0;line-height:1.55}
+.aidBoard p{margin:.3em 0;color:#bed0e5;font-size:.93em}
+.aidBoard .urgent{color:#ffba99}
+.aidBoard summary{cursor:pointer;color:#99e4da;margin-top:.45rem}
+.aidLine,.aidActions{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;justify-content:space-between}
+.aidActions .do{flex:1 1 13rem;min-height:2.65em;white-space:normal}
+.aidLine strong{color:#f7dca3}
+@media(max-height:520px){#aidAlert,#aidAlarm{font-size:11px;max-height:15dvh;overflow:auto}}

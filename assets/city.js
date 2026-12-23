@@ -171,7 +171,7 @@ function storeFront(c,x,theme,r,index,sign) {
     rect(c,u,260-r()*4,3+r()*9,3,'#0a1c2a');
   }
 }
-export function lift(c,r) {
+export function lift(c,r,lit=true) {
   const n='#091324';
   rect(c,0,0,224,265,n);
   for(let x=3;x<210;x+=27) {
@@ -212,17 +212,19 @@ export function lift(c,r) {
     const a=j?152:23;
     rect(c,a,104,42,21,'#2d3841');
     for(let i=0;i<5;i++) rect(c,a+4,107+i*3,34,2,'#101724');
-    rect(c,a+7,132,32,3,'#ffce6e');
+    if(lit) rect(c,a+7,132,32,3,'#ffce6e');
   }
   rect(c,67,99,83,28,'#675144');rect(c,69,100,79,25,'#101522');
   for(let i=0;i<3;i++) {
     line(c,85,113-i*3,89,109-i*3,'#ffbd53');line(c,89,109-i*3,93,113-i*3,'#ffbd53');
   }
   stripe(c,19,87,188,6,'#b68042');
+  if(lit) {
   rect(c,56,132,106,4,'#fff1b4');
   poly(c,[[57,137],[161,137],[201,264],[21,264]],'#ffb85912');
   glow(c,107,135,105,'#ffae424d',.9);
   glow(c,107,135,89,'#ffad43a1',.28);
+  }
   rect(c,33,165,29,36,'#172132');
   rect(c,34,166,27,34,'#5f574b');
   rect(c,36,168,23,29,'#182333');
@@ -277,7 +279,7 @@ function street(c,r) {
   }
   fade(c,0,285,w,75,'#02091800','#030914');
 }
-export function district(theme,profile,region) {
+export function district(theme,profile,region,lit=true) {
   const c=surface(LENGTH+(profile.id==='haven'?660:60),360),r=seed(131+theme+17*(region-1));
   if(profile.id!=='haven') for(let i=0;i<4;i++){
     const x=218+i*366;
@@ -295,7 +297,7 @@ export function district(theme,profile,region) {
   }
   street(c,r);
   if(profile.id==='haven') havenBackdrop(c);
-  lift(c,r);
+  lift(c,r,lit);
   if(profile.id==='haven') havenTerrace(c,LENGTH);
   else rect(c,LENGTH,91,36,172,'#081421');
   return c.canvas;

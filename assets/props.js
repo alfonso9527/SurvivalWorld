@@ -9,11 +9,11 @@ import { rect, line, poly, glow, textAt } from './paint.js';
 import { stripe } from './city.js';
 import { BASE, GATE, GOODS } from '../src/data.js';
 
-export function gate(c,f,h,t) {
-  textAt(c,String(f.n).padStart(2,'0')+' F',117,112,17,'#ffcd74');
-  glow(c,115,112,29,'#ffb63c4a',.6);
+export function gate(c,f,h,t,lit=true) {
+  if(lit) textAt(c,String(f.n).padStart(2,'0')+' F',117,112,17,'#ffcd74');
+  if(lit) glow(c,115,112,29,'#ffb63c4a',.6);
   const x=GATE-5, y=109, height=Math.round((BASE-y)*(1-f.aperture));
-  const light=h.door===0?'#ff473d':f.open?'#6bffcc':'#ffb33b';
+  const light=!lit?'#1a2530':h.door===0?'#ff473d':f.open?'#6bffcc':'#ffb33b';
   c.save(); c.beginPath();c.rect(x,y,15,height);c.clip();
   rect(c,x,y,15,height,'#0d1522');
   for(let j=0;j<height;j+=11) {
@@ -26,21 +26,21 @@ export function gate(c,f,h,t) {
   rect(c,x+2,y+height-3,11,2,light);
   c.restore();
   rect(c,x-3,y-5,20,3,light);
-  glow(c,GATE,y-3,21,light+'aa');
+  if(lit) glow(c,GATE,y-3,21,light+'aa');
   rect(c,187,191,16,24,'#0c1727');
   rect(c,189,193,12,20,'#58616a');
   rect(c,190,194,10,12,'#15202b');
-  const flash= Math.sin(t*5)>.15?'#fff8c9':light;
+  const flash=lit && Math.sin(t*5)>.15?'#fff8c9':light;
   for(let i=0;i<4;i++) {
     rect(c,193+i,197+i,2,1,flash);
     rect(c,193+i,203-i,2,1,flash);
   }
   rect(c,191,208,8,3,light);
-  glow(c,194,205,17,light+'62');
+  if(lit) glow(c,194,205,17,light+'62');
   if(h.door<100) {
     rect(c,174,89,45,5,'#210e1b');rect(c,175,90,43*h.door/100,3,'#ff6439');
   }
-  if(f.open) glow(c,208,263,40,'#65fcc551',.24);
+  if(lit && f.open) glow(c,208,263,40,'#65fcc551',.24);
 }
 export function platform(c,o) {
   const x=o.x-o.w/2, y=BASE-o.h;

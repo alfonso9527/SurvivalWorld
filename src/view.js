@@ -1,3 +1,4 @@
+import { gridPower } from './grid.js';
 import { realmBackdrop, drawRealm, realmLabel } from '../assets/realm.js';
 import { guildBackdrop, drawGuild } from '../assets/guild.js';
 import { havenCrowd } from '../assets/haven.js';
@@ -44,7 +45,7 @@ export function makeView(canvas) {
   const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
-  let realm,tower,sky, street, streetWorld, floor, shake=0, particles=[];
+  let realm,tower,sky, street, streetWorld, streetLit, floor, shake=0, particles=[];
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
   let shot;
@@ -76,9 +77,11 @@ export function makeView(canvas) {
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   function draw(s,t,dt,alpha=1,guide=null) {
     const f=s.floor, w=canvas.width;
-    if(streetWorld!==f.world) {
+    const lit=!!gridPower(s.elevator);
+    if(streetWorld!==f.world || streetLit!==lit) {
+      streetLit=lit;
       streetWorld=f.world;
-      street=district(f.theme,worldById(f.world.id),f.world.region);
+      street=district(f.theme,worldById(f.world.id),f.world.region,lit);
       sky=skyline(f.theme);
     }
     const a=area(f);
@@ -108,10 +111,10 @@ export function makeView(canvas) {
       if(atHaven(f) && skyX+sky.width<cam+w) c.drawImage(sky,skyX+sky.width,0);
       c.drawImage(street,0,0);
       const farm=s.home.farmSites?{layout:farmLayout(s.home),paint,time:t}:null;
-      extension(c,s.elevator,cam,w,farm);
-      gate(c,f,s.elevator,t);
+      extension(c,s.elevator,cam,w,farm,lit);
+      gate(c,f,s.elevator,t,lit);
       drawFarm(c,s.home,t);
-      upstairs(c,s.elevator,cam,w,lift,farm);
+      upstairs(c,s.elevator,cam,w,lift,farm,lit);
     }
     for(const z of a===f?f.zones:[a]) {
       if(z.left>cam+w || z.right<cam) continue;
@@ -137,6 +140,9 @@ export function makeView(canvas) {
       prop(c,o.type,o.x,y,o.x<GATE && !!s.home.hearth,t);
       if(f.started && !f.tutorial && !f.arena && fieldCargo(o) && !o.searched && Object.hasOwn(searchKinds,o.type))
         searchIcon(c,o.x,y-GOODS[o.type].h-12,t);
+    }
+    if(!lit && a===f && !s.duel && !p.guild && cam<GATE) {
+      rect(c,cam,-lift,GATE-cam+10,BASE+lift,'#020b1bc9');
     }
     if(guide && a===f) {
       const tx=guidePoint(s,guide),target=guide.target;
@@ -201,7 +207,8 @@ export function makeView(canvas) {
       c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
     if(!p.swing || s.travel || s.dead) shot=null;
-    hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
+    if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
+    else hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     artEffect(c,p,t);
     if(s.duel) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
     for(const fx of feedback.casts) drawPactCast(c,fx,true);
@@ -222,6 +229,13 @@ export function makeView(canvas) {
     for(let i=0;i<33;i++){
       const a=(i*131+t*3)%w,b=258-((i*37+t*6)%144);
       rect(c,cam+a,b,1,1,a+cam<GATE?'#ffeaa69a':'#89fff699');
+    }
+    if(!s.duel && f.world.id==='twilight' && !f.protectedTrip && !f.tutorial && f.started) {
+      const shade=c.createRadialGradient(x,y-24,60,x,y-24,185);
+      shade.addColorStop(0,'#02092000');shade.addColorStop(1,'#020920b0');
+      c.fillStyle=shade;
+      const left=a===f?Math.max(cam,GATE+10):cam;
+      if(cam+w>left) c.fillRect(left,-lift,cam+w-left,360);
     }
     const border=edge(f);
     if(border<cam+w && collapsing(f)) {

@@ -1,10 +1,11 @@
+import { cooling } from './expiry.js';
 // 生鮮按剩餘保鮮刻度分批，常溫每趟消耗兩格，安置冰箱只消耗一格。試玩值。
 export const ingredients={
   carrot:'胡蘿蔔',egg:'雞蛋',chicken:'雞肉',fish:'生魚',flour:'麵粉',milk:'牛奶',meat:'生肉',raw:'生水'
 };
 export const shelfLife=6;
 export const perishable=id=>id!=='flour' && id!=='raw';
-export const chilled=s=>s.elevator.items.some(o=>o.type==='fridge');
+export const chilled=s=>cooling(s).cold;
 export const stockOf=(h,k)=>Object.hasOwn(ingredients,k)?(h.pantry?.[k]??[]).reduce((a,b)=>a+b,0):h[k];
 export function validPantry(p,h) {
   const valid=(obj,check)=>obj===undefined || !!obj && typeof obj==='object' && !Array.isArray(obj) &&
@@ -38,7 +39,7 @@ export function depositFinds(p,h) {
   return total;
 }
 export function agePantry(s) {
-  const loss=chilled(s)?1:2,h=s.home;
+  const loss=cooling(s).loss,h=s.home;
   let expired=0;
   for(const [id,batch] of Object.entries(h.pantry??{})) {
     if(!perishable(id)) continue;
@@ -48,12 +49,12 @@ export function agePantry(s) {
   return expired;
 }
 export function pantryText(s) {
-  const parts=[],h=s.home,loss=chilled(s)?1:2;
+  const parts=[],h=s.home,loss=cooling(s).loss;
   for(const [id,name] of Object.entries(ingredients)) {
     const n=stockOf(h,id);
     if(!n) continue;
     const turns=Math.ceil((h.pantry[id].findIndex(v=>v>0)+1)/loss);
-    parts.push(name+' × '+n+(perishable(id)?'（'+turns+' 趟）':''));
+    parts.push(name+' × '+n+(perishable(id)?loss?'（'+turns+' 趟）':'（凍結）':''));
   }
   return parts.join('　')||'尚無食材';
 }

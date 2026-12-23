@@ -1,3 +1,6 @@
+import { afflict, groundedByIllness, immobile, lethalCondition, missRate, walkFactor } from './health.js';
+import { drawDrive, gridPower, unitInfo, deviceGrades } from './grid.js';
+import { CABIN_RIGHT } from './physics.js';
 import { advanceCondition } from './wellness.js';
 import { cabinHappiness } from './happiness.js';
 import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
@@ -57,7 +60,7 @@ export function placement(s) {
     const d=GOODS[p.carry.type], rise=Math.round(BASE-p.y), i=Math.floor(rise/DECK);
     if(i>s.elevator.decks.length) return null;
     const x=bound(Math.round(p.x),deckLeft(s.elevator,i)+20+d.w/2,GATE-14-d.w/2);
-    const item={type:p.carry.type,id:p.carry.id,x,rise};
+    const item={type:p.carry.type,id:p.carry.id,x,rise,...unitInfo(p.carry)};
     return fitsCabin(s.elevator,item)?item:null;
   }
   const w=GOODS[p.carry.type].w;
@@ -65,7 +68,7 @@ export function placement(s) {
   const min=Math.max(lo+12,GATE+14)+w/2;
   const max=hi-10-w/2;
   const x=bound(Math.round(p.x),min,max);
-  const item={type:p.carry.type,id:p.carry.id,x};
+  const item={type:p.carry.type,id:p.carry.id,x,...unitInfo(p.carry)};
   if(p.carry.searched) item.searched=true;
   // 放到門外再搬回的家園物件仍是家產。
   if(!fieldCargo(p.carry)) item.fromHome=true;
@@ -82,7 +85,7 @@ function moveItem(s, emit) {
     list.splice(list.indexOf(item),1);
     p.carry=item;
     const score=inside(p) && !s.floor.tutorial?' · 幸福度 '+cabinHappiness(s.elevator).score:'';
-    emit('pickup','搬起'+GOODS[item.type].name+(isSupplyCase(item)?' · 回艙自動入庫 '+caseSize+' 份':'，放下後可攻擊')+score);
+    emit('pickup','搬起'+(item.grade===undefined?'':deviceGrades[item.grade])+GOODS[item.type].name+(isSupplyCase(item)?' · 回艙自動入庫 '+caseSize+' 份':'，放下後可攻擊')+score);
   } else {
     const item=placement(s);
     if(!item) return emit('note','請回到地面空位再放下');
@@ -132,7 +135,7 @@ function bank(s,emit) {
 export function canUpgrade(s) { return !quote(s,'armor').reason; }
 export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
-  return (s.elevator.items.some(o=>o.type==='fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
+  return (hasDevice(s.elevator,'fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
 export function eat(s,emit) {
   const p=s.hero;
@@ -153,6 +156,7 @@ export function eat(s,emit) {
 function depart(s,emit,random) {
   const reason=departureReason(s,s.floor.room===-1 && inside(s.hero));
   if(reason) return emit('note',reason);
+  if(!drawDrive(s.elevator)) return;
   bank(s,emit);
   s.destination=planDestination(s,random);
   if(s.elevator.target && s.destination.id===s.elevator.target) s.elevator.power--;
@@ -174,7 +178,9 @@ function arrive(s, random, emit) {
   const tutorial=s.hero.career.stage==='haul' || !!s.dead;
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   s.floor=nextFloor(s,random,tutorial);
+  const spoiled=s.home.spoiled??0;
   travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
+  const lost=(s.home.spoiled??0)-spoiled;
   if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
   for(const m of intruders) delete m.patrol;
   // 入站時清場，跟進電梯的敵人不帶入安全層，也不結算擊殺。
@@ -189,7 +195,8 @@ function arrive(s, random, emit) {
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
   s.hero.swing=0;
-  emit('arrive',!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world));
+  emit('arrive',(!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world))+
+    (lost?' · 食物腐敗 '+lost+' 份':'')+(!gridPower(s.elevator)?' · 停電，請手搖復電':''));
 }
 function die(s, emit, cause) {
   if(s.dead) return;
@@ -200,11 +207,23 @@ function die(s, emit, cause) {
   for(const k of RESOURCES) p[k]=0;
   delete p.salvage;
   delete p.finds;
+  delete p.dated;
   delete p.escort;
+  delete p.guild;
   p.hp=p.kits=0;p.keep={};
   withdrawPack(p);
   s.dead=cause;
   emit('dead');
+}
+// 所有現實時限先於操作結算，包含旅途中離線的存檔。死亡只結算一次。
+export function settleHealth(s,now=Date.now(),emit=()=>{}) {
+  if(s.dead) return false;
+  const cause=lethalCondition(s.hero,now);
+  if(!cause) return false;
+  if(s.travel) {s.travel=0;delete s.destination;}
+  if(cause==='infection') s.hero.health.zombie=true;
+  die(s,emit,cause==='infection'?'感染已滿一小時，角色已屍變為喪屍，永久死亡':'中毒一小時未解毒，角色永久死亡');
+  return true;
 }
 export function successor(s,random=Math.random,interactive=false) {
   if(!s.dead) return;
@@ -265,6 +284,10 @@ function strike(s,emit,art,random,ctx) {
   p.swing=.34/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
   const spirit=!art && p.career.job===SUMMONER;
   if(!spirit) emit('swing');
+  if(missRate(p) && random()<missRate(p)) {
+    emit('note','MISS · 長期缺眠，請回艙睡覺');
+    return;
+  }
   const range=spec?.range??(pulse?(art==='frost'?150:pulseRange(p)):fire?fire.range:art==='wave'?168:64);
   const inFront=o=>(radial || (o.x-p.x)*p.dir>=(fire?0:-13)) && near(p,o,range);
   const walls=obstacles(s);
@@ -343,6 +366,10 @@ function enemyHit(s,m,damage,emit,wave=false) {
   p.hurt=.72;
   emit('hurt','',p.x,p.y-26,null,{amount:net,source:'hurt'});
   if(!p.hp) die(s,emit,'遭怪物擊倒');
+  else if(net>0 && !s.floor.tutorial && !s.floor.arena && p.career.stage==='play') {
+    if((m.undead || m.infectedLook) && !s.floor.protectedTrip) afflict(p,'infection',emit);
+    else if(m.big && (wave || net>=15)) afflict(p,'fracture',emit);
+  }
 }
 function hunt(s,m,dt,walls,emit,random) {
   const f=s.floor,p=s.hero;
@@ -441,6 +468,10 @@ function evacuate(s,random,emit) {
 // 主街與公會試煉共用移動、技能、靈魂彈與契約。試煉改由雙方角色承傷，不進行怪物結算。
 export function fighterStep(s,i,dt,emit,random,receive) {
   const p=s.hero,f=s.floor,a=area(f);
+  const confined=!s.duel && groundedByIllness(p) && inCabin(s);
+  const still=immobile(p);
+  const startX=p.x;
+  if(still) {i={};p.jumpBuffer=p.vx=0;}
   advanceArts(p,dt);
   p.pulse=Math.max(0,p.pulse-dt);
   p.skill=Math.max(0,p.skill-dt);
@@ -465,7 +496,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   }
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
-  const speed=speedOf(p)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
+  const speed=speedOf(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const desired=axis*speed*wind*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
@@ -499,10 +530,12 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     if(!receive || a.enemies.length) updatePack(ctx,dt,emit,random);
     if(!receive) a.enemies=a.enemies.filter(m=>m.hp>0);
   }
+  if(confined && p.x>CABIN_RIGHT) {p.x=CABIN_RIGHT;p.vx=0;}
+  if(still) {p.x=startX;p.vx=0;}
   return art;
 }
 export function step(s,i,dt,emit=()=>{},random=Math.random) {
-  if(s.dead || !s.hero.traits.length) return;
+  if(s.dead || settleHealth(s,Date.now(),emit) || !s.hero.traits.length) return;
   if(s.travel>0) {
     s.travel-=dt;
     if(s.travel<=0) arrive(s,random,emit);
@@ -510,6 +543,12 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const p=s.hero, f=s.floor;
   if(!exploring(p)) return;
+  if(!f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
+    const before=missRate(p);
+    p.health.awake+=dt;
+    if(before<missRate(p)) emit('note','長期缺眠，攻擊可能落空 · 回艙睡覺');
+  }
+  if(immobile(p)) i={next:i.next,door:i.door && inCabin(s),eat:i.eat,moveItem:!!p.carry && i.moveItem};
   const wasStarted=f.started;
   if(wasStarted) {
     advanceStay(f,dt);
@@ -522,9 +561,16 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(collapsing(f)) f.enemies=f.enemies.filter(m=>!m.practice);
     else i=p.y<BASE-13?{down:i.down}:{attack:i.attack};
   }
-  if(p.guild?.to) {
+  if(p.guild?.to && !immobile(p)) {
     climbGuild(p,dt,emit);
     return;
+  }
+  const retiring=groundedByIllness(p) && !inCabin(s);
+  if(retiring) {
+    // 已在外面仍可沿原路撤回，不開新支線。
+    const retreat=f.room<0?-1:Math.sign(area(f).sites.find(o=>o.type==='exit')?.x-p.x);
+    if(!p.guild && p.vx*retreat<0) p.vx=0;
+    i={axis:i.axis===retreat?i.axis:0,jump:i.jump,down:i.down,eat:i.eat,door:i.door && (canDoor(s) || portal(s)?.type==='exit' || !!p.guild)};
   }
   if(i.door && useGuild(s,emit)) return;
   if(i.door && p.guild) emit('note','走近樓梯、出口或大廳中央再互動');
@@ -561,6 +607,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(20,p.career.branch===1?70:0)+extra;
   const height=pull?180:Math.max(30,p.career.branch===1?60:0)+extra;
   a.loot=a.loot.filter(o=>{
+    if(retiring || immobile(p)) return true;
     if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
     if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h))) return true;
     if(isGearDrop(o.type)) {

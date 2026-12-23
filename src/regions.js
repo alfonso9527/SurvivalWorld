@@ -1,4 +1,4 @@
-import { freshCondition } from './domestic-data.js';
+import { freshCondition, freshHealth } from './domestic-data.js';
 import { freshNeeds, emptyPantry } from './provision-data.js';
 import { gearFlags } from './equipment.js';
 import { makeLook, newWardrobe } from './fashion.js';
@@ -27,7 +27,7 @@ export function extras() {
   return {...emptyPantry(),wood:0,herb:0,gem:0};
 }
 export function adventure() {
-  return {...extras(),needs:freshNeeds(),condition:freshCondition(),xp:0,rank:1,kits:0,
+  return {...extras(),health:freshHealth(),needs:freshNeeds(),condition:freshCondition(),xp:0,rank:1,kits:0,
     wear:gearFlags(),owned:gearFlags(),
     look:makeLook(),color:0,skill:0,pulse:0,keep:{}};
 }

@@ -1,3 +1,4 @@
+import { installedUnit, worn, applianceCost } from './grid.js';
 import { lifeRules } from './domestic-data.js';
 import { cabinStatus, bedPlan, sleepInBed } from './wellness.js';
 import { inCabin, enjoyMeal } from './survival.js';
@@ -27,8 +28,13 @@ export function careOptions(s,status=cabinStatus(s)) {
     if(type && !installed.has(type)) return;
     list.push({type,cmd,label,reason:lock || reason || '',apply});
   }
-  const noPower=!power?'需要家電用電':'',noWater=!tank && !h.water?'缺飲用水':'';
-  const drawPower=()=>{if(supply) u.supply--;else u.battery--;};
+  const cost=type=>applianceCost(s.elevator,type);
+  const noPower=type=>power<cost(type)?'需要家電用電':'';
+  const noWater=!tank && !h.water?'缺飲用水':'';
+  const drawPower=type=>{
+    const direct=Math.min(supply,cost(type));
+    u.supply-=direct;u.battery-=cost(type)-direct;
+  };
   const drawWater=()=>{if(tank) u.tank--;else h.water--;};
   const joy=amount=>Math.min(needRules.max-p.needs.mood,amount);
   const watt=r.buffer-u.supply;
@@ -51,8 +57,8 @@ export function careOptions(s,status=cabinStatus(s)) {
   add('cooler','bottle','取回倉庫 1 份',!tank?'水箱空了':!Number.isSafeInteger(h.water+1)?'倉庫已滿':'',()=>{
     u.tank--;h.water++;return '已取回 1 份飲用水';
   });
-  add('climate','adjust','調至 '+r.climate+'°C · 電 1',temp===r.climate?'已達設定溫度':noPower,()=>{
-    drawPower();f.ventilated=true;return '本層已調至 '+r.climate+'°C';
+  add('climate','adjust','調至 '+r.climate+'°C · 電 '+cost('climate'),temp===r.climate?'已達設定溫度':noPower('climate'),()=>{
+    drawPower('climate');f.ventilated=true;return '本層已調至 '+r.climate+'°C';
   });
   const bed=bedPlan(s);
   add('bed','sleep','睡眠 · 生命 +'+bed.hp+' 疲勞 −'+bed.relief,bed.reason,()=>sleepInBed(s));
@@ -61,23 +67,23 @@ export function careOptions(s,status=cabinStatus(s)) {
     n.stress-=relax;f.couched=true;return '沙發休息 · 壓力 −'+relax;
   });
   const show=joy(r.showMood);
-  add('tv','watch','看電影 · 心情 +'+show+' · 電 1',f.movie?'本層已看過':!show?'心情已滿':noPower,()=>{
-    drawPower();p.needs.mood+=show;f.movie=true;return '電影散場 · 心情 +'+show;
+  add('tv','watch','看電影 · 心情 +'+show+' · 電 '+cost('tv'),f.movie?'本層已看過':!show?'心情已滿':noPower('tv'),()=>{
+    drawPower('tv');p.needs.mood+=show;f.movie=true;return '電影散場 · 心情 +'+show;
   });
   const dishes=availableDishes(s);
   for(const id of dishes) {
     const item=provisions[id],increase=joy((item.mood??0)+r.heatMood);
     const benefit=increase || p.needs.full<needRules.max || (item.drink && p.needs.drink<needRules.max) || (id==='food' && p.hp<p.max);
-    add('microwave','heat-'+id,item.name+' · 心情 +'+increase,!benefit?'已滿':noPower,()=>{
-      drawPower();
+    add('microwave','heat-'+id,item.name+' · 心情 +'+increase,!benefit?'已滿':noPower('microwave'),()=>{
+      drawPower('microwave');
       const gain=eatDish(s,id),extra=joy(r.heatMood);
       p.needs.mood+=extra;
       return '吃了熱騰騰的'+item.name+' · 心情 +'+(gain+extra)+'（含美味 +'+extra+'）';
     });
   }
   for(const [type,key,label,electric] of [['washer','clothes','洗衣',true],['shower','body','淋浴',false]]) {
-    add(type,key,label+' · 水 1'+(electric?' 電 1':''),n[key]===100?'已清潔':noWater || (electric && noPower),()=>{
-      drawWater();if(electric) drawPower();n[key]=100;
+    add(type,key,label+' · 水 1'+(electric?' 電 '+cost(type):''),n[key]===100?'已清潔':noWater || (electric && noPower(type)),()=>{
+      drawWater();if(electric) drawPower(type);n[key]=100;
       return label+'完成 · '+(electric?'衣物':'身體')+'清潔度 100';
     });
   }
@@ -88,7 +94,7 @@ export function careOptions(s,status=cabinStatus(s)) {
     return '已治療'+(cured?' · 病症解除':'')+' · 生命 +'+hp;
   });
   const bonus=joy(r.comfortMood);
-  const problem=f.comfort?'本層已享受舒適':!f.outing?'先完成一輪出艙活動':n.ill?'需要治療':
+  const problem=f.comfort?'本層已享受舒適':!f.outing?'先完成一輪出艙活動':n.ill || p.health.infection || p.health.poison || p.health.fracture?'需要治療':
     n.fatigue>40?'疲勞偏高':n.stress>40?'壓力偏高':n.body<60?'需要淋浴':n.clothes<60?'需要洗衣':
     temp<20 || temp>28?'艙溫不適':!bonus?'心情已滿':'';
   add(null,'comfort','享受舒適 · 心情 +'+bonus,problem,()=>{
@@ -103,9 +109,11 @@ export function useDevice(s,cmd,write,onlyType) {
   const op=careOptions(next).find(o=>o.cmd===cmd);
   if(!op || op.reason || (onlyType!==undefined && op.type!==onlyType)) return '';
   const result=op.apply();
+  if(result && op.type && op.type!=='bed') worn(installedUnit(next.elevator,op.type));
   if(!result || !write(next)) return '';
   Object.assign(s.hero,next.hero);
   s.elevator.utilities=next.elevator.utilities;
+  next.elevator.items.forEach((o,i)=>{if(o.life!==undefined) s.elevator.items[i].life=o.life;});
   s.home=next.home;
   for(const key of ['couched','movie','rested','ventilated','comfort']) {
     if(next.floor[key]) s.floor[key]=true;

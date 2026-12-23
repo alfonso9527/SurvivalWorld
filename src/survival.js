@@ -28,9 +28,10 @@ export function needsActive(s) {
     !atHaven(f) && !f.tutorial && !f.arena && !inCabin(s);
 }
 // 預估和結算共用尚未扣掉的零頭。這是純出艙消耗時間，不預測戰鬥或崩塌。
-export function needSeconds(n) {
+const thirstFactor=s=>s?.floor?.world?.id==='dunes' && !s.floor.protectedTrip?1.5:1;
+export function needSeconds(n,s) {
   return {full:Math.max(0,n.full*needRules.foodSeconds-n.foodTime),
-    drink:Math.max(0,n.drink*needRules.waterSeconds-n.waterTime)};
+    drink:Math.max(0,n.drink*needRules.waterSeconds-n.waterTime)/thirstFactor(s)};
 }
 export const moodGain=(n,item)=>Math.min(needRules.max-n.mood,item.mood??0);
 export function enjoyMeal(n,item) {
@@ -50,11 +51,12 @@ export function advanceNeeds(s,dt,emit) {
   if(!needsActive(s) || !Number.isFinite(dt) || dt<=0) return;
   const p=s.hero;
   const n=p.needs,r=needRules;
-  const time=needSeconds(n),toEmpty=Math.min(time.full,time.drink);
+  const thirst=thirstFactor(s);
+  const time=needSeconds(n),toEmpty=Math.min(time.full,time.drink/thirst);
   const {full,drink}=n;
   function drain(key,time,period) {
     if(!n[key]) return;
-    const elapsed=n[time]+dt,units=Math.floor((elapsed+1e-9)/period);
+    const elapsed=n[time]+dt*(key==='drink'?thirst:1),units=Math.floor((elapsed+1e-9)/period);
     n[key]=Math.max(0,n[key]-units);
     n[time]=n[key]?Math.max(0,elapsed-units*period):0;
   }

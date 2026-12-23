@@ -1,3 +1,4 @@
+import { works, installedUnit, worn, gridPower, applianceCost } from './grid.js';
 import { GATE } from './data.js';
 import { restGain } from './living-data.js';
 import { lifeRules, ambientTemps, emptyUtilities, freshCondition } from './domestic-data.js';
@@ -31,7 +32,7 @@ export function advanceCondition(s,dt,emit) {
     n.clothes=Math.max(0,n.clothes-r.laundry);
     if(!n.ill && Math.min(n.body,n.clothes)<=r.dirty) {
       n.ill=true;
-      emit('note','衛生偏低，角色生病了 · 回電梯清洗並使用醫藥櫃');
+      emit('note','衛生偏低，角色感冒了 · 回電梯清洗並使用醫藥櫃');
     }
     const tired=n.fatigue>=60;
     n.fatigue=Math.min(100,n.fatigue+r.fatigue*(n.ill?2:1));
@@ -41,12 +42,12 @@ export function advanceCondition(s,dt,emit) {
 }
 
 export function cabinStatus(s) {
-  const installed=new Set(s.elevator.items.map(o=>o.type));
+  const installed=new Set(s.elevator.items.filter(works).map(o=>o.type));
   const u=s.elevator.utilities;
   const supply=installed.has('generator')?u.supply:0;
   const battery=installed.has('battery')?u.battery:0;
   const tank=installed.has('cooler')?u.tank:0;
-  const temp=s.floor.ventilated && installed.has('climate')?lifeRules.climate:
+  const temp=s.floor.ventilated && installed.has('climate') && (gridPower(s.elevator) || !applianceCost(s.elevator,'climate'))?lifeRules.climate:
     ambientTemps[s.floor.world.id]??lifeRules.climate;
   return {installed,supply,battery,power:supply+battery,tank,temp};
 }
@@ -55,14 +56,16 @@ export function cabinStatus(s) {
 export function bedPlan(s) {
   const {hero:p,floor:f}=s;
   const hp=Math.min(restGain,p.max-p.hp),relief=Math.min(lifeRules.nap,p.condition.fatigue);
-  const reason=f.rested?'本層已睡過':f.open || f.aperture || !s.elevator.door?'請先修門並關妥':
-    f.enemies.some(m=>m.x<GATE)?'先清除艙內威脅':!hp && !relief?'已充分休息':'';
+  const reason=!installedUnit(s.elevator,'bed')?'床鋪需維修':f.rested?'本層已睡過':f.open || f.aperture || !s.elevator.door?'請先修門並關妥':
+    f.enemies.some(m=>m.x<GATE)?'先清除艙內威脅':!hp && !relief && !(p.health?.awake>=900)?'已充分休息':'';
   return {hp,relief,reason};
 }
 export function sleepInBed(s) {
   const {hp,relief,reason}=bedPlan(s);
   if(reason) return '';
   s.floor.rested=true;
+  worn(installedUnit(s.elevator,'bed'));
+  s.hero.health.awake=0;
   s.hero.hp+=hp;s.hero.condition.fatigue-=relief;
   return '睡眠完成 · 生命 +'+hp+' · 疲勞 −'+relief;
 }

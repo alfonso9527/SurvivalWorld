@@ -1,0 +1,45 @@
+import { radioOffer } from './life-events.js';
+import { aidOptions } from './first-aid.js';
+import { ailmentText, walkFactor, bodyTemp } from './health.js';
+import { gridPower, deviceGrades, deviceLife, maxLife, installedUnit } from './grid.js';
+import { cooling, mealDates } from './expiry.js';
+import { inCabin } from './survival.js';
+
+export function deviceTag(c,type) {
+  const o=installedUnit(c,type)??c.items.find(item=>item.type===type);
+  if(!o) return '';
+  return deviceGrades[o.grade??1]+' · '+(o.life===0?'故障':deviceLife(o)+'/'+maxLife(o));
+}
+export function aidPanel(s,action) {
+  const {hero:p,elevator:c,home:h,floor:f}=s,a=p.health,g=c.grid;
+  const ops=aidOptions(s),radio=radioOffer(s);
+  const row=op=>action('aid-'+op.id,op.label+(op.reason?' · '+op.reason:''),!!op.reason);
+  const repair=ops.filter(o=>o.id.startsWith('fix-')),cold=cooling(s);
+  const mobility=Math.round(walkFactor(s)*100);
+  const air=inCabin(s)?'艙內':'外界';
+  return '<section class="aidBoard"><div class="aidLine"><strong>急救與維護</strong><span>解毒劑 × '+a.antidotes+'　藥包 × '+p.kits+'　零件 × '+h.gear+'</span></div>'+
+    '<div data-health-clock>'+ailmentText(p)+'</div>'+
+    '<p>'+air+' '+bodyTemp(s)+'°C　走速 <span data-walk>'+mobility+'%</span>　清醒 '+Math.floor(a.awake/60)+' 分　'+
+    (gridPower(c)?'驅動可用 '+gridPower(c)+'（內建 '+g.reserve+'）':'停電 · 禁止主動換樓')+'　污染水 '+g.dirtyWater+(f.protectedTrip?'　防護生效中':'')+'</p>'+
+    (a.infection || a.poison?'<p class="urgent">現實時間倒數，選單與離線都不暫停。感染逾時屍變，中毒逾時死亡。每劑解除一種。</p>':'')+
+    (a.fracture?'<p>骨折逐漸減速，三小時後無法行動。抵達安全層可呼叫醫師，下一站為 '+(f.world.id==='haven'?'本站':(Math.floor((f.n-1)/10)+1)*10+1+'F')+'。</p>':'')+
+    '<div class="aidActions">'+ops.filter(o=>!repair.includes(o) && o.id!=='trade').map(row).join('')+'</div>'+
+    (radio?'<details><summary>收到廣播 · '+radio.speaker+'</summary><p>「'+radio.line+'」</p>'+ops.filter(o=>o.id==='trade').map(row).join('')+'</details>':'')+
+    (repair.length?'<details'+(c.items.some(o=>o.life===0)?' open':'')+'><summary>設備維修 · '+repair.length+' 件</summary><div class="aidActions">'+repair.map(row).join('')+'</div></details>':'')+
+    '<details><summary>保存期限與生存說明 · 待處理腐敗物 '+(h.spoiled??0)+'</summary><p>'+mealDates(s)+'</p>'+
+    '<p>生鮮與易腐餐點常溫 3 趟。冰箱優先保護最早到期的庫存餐點，隨身食物按常溫計。'+(cold.cold?'目前可冷藏 '+cold.space+' 份餐點。':'目前沒有冷藏。')+'罐頭、乾糧和密封飲料耐放。</p>'+
+    '<p>主動換樓扣 1 電，先用內建電池。啟用自動補給後，主動抵達時先儲電，缺電可燒 1 木材，水箱從倉庫補滿。設備耐久歸零需修理。污染水可用木材煮沸。</p>'+
+    '<p>感冒或中毒不能出艙。殭屍咬傷會感染，輻射超標會中毒，重擊可能骨折。防護用品降低本層環境危害，防止溫差減速與接觸染疫。開門後清醒每 15 分鐘增加 15% 落空機率，最高 60%，睡眠重置。</p></details></section>';
+}
+export function refreshHealth(s,el,now,hidden) {
+  const p=s.hero,banner=el('aidAlert'),alarm=el('aidAlarm'),message=ailmentText(p,now);
+  const urgent=!!(p.health?.infection || p.health?.poison);
+  const info=[!gridPower(s.elevator)?'停電 · 手搖復電':'',message].filter(Boolean).join('　') || (
+    s.floor.world.id==='twilight' && !s.floor.protectedTrip && !inCabin(s)?'永夜 · 回艙製作頭燈':walkFactor(s,now)<1?bodyTemp(s)+'°C · 走速 '+Math.round(walkFactor(s,now)*100)+'%':'');
+  banner.hidden=!info || hidden || !!s.dead || !!s.travel;
+  alarm.hidden=!urgent || !!s.dead;
+  const update=(node,value)=>{if(node && node.textContent!==value) node.textContent=value;};
+  update(banner,info+' ›');update(alarm,message+' · 現實時間，離線仍倒數');
+  update(el('content').querySelector('[data-health-clock]'),message);
+  update(el('content').querySelector('[data-walk]'),Math.round(100*walkFactor(s,now))+'%');
+}

@@ -17,8 +17,8 @@ function lossNotice(p) {
 export function survivalAlert(s) {
   const p=s.hero,n=p.needs;
   if(!needsActive(s) || Math.min(n.full,n.drink)>needRules.low) return '';
-  const key=needPriority(n);
-  return n[key]?needNames[key]+' '+supplyTime(needSeconds(n)[key]):lossNotice(p);
+  const key=needPriority(n,s);
+  return n[key]?needNames[key]+' '+supplyTime(needSeconds(n,s)[key]):lossNotice(p);
 }
 
 function findSupplyText(s) {
@@ -39,7 +39,7 @@ function reserveRow(s,action) {
 }
 export function survivalPanel(s,action) {
   if(s.duel || s.floor.arena || s.floor.tutorial) return '';
-  const p=s.hero,n=p.needs,t=needSeconds(n),cabin=inCabin(s),active=needsActive(s);
+  const p=s.hero,n=p.needs,t=needSeconds(n,s),cabin=inCabin(s),active=needsActive(s);
   const empty=!n.full || !n.drink,urgent=Math.min(n.full,n.drink)<=needRules.low;
   const heading=atHaven(s.floor)?'安全層 · 暫停消耗':cabin?'艙內整備 · 暫停消耗':active?'艙外探索':'整備中';
   const status=active && empty?lossNotice(p)+' · 回艙可暫停':heading;

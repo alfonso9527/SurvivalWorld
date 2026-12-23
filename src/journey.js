@@ -91,7 +91,7 @@ export function journeyPlan(s,prefs,touch=false) {
   }
   // 只有推薦路線會暫時引導補給。撤離、房間出口及玩家手選路線優先。
   if(auto && needsActive(s) && (f.room<0 || roomExit) && !p.carry && !p.salvage && task?.phase!=='return') {
-    const t=needSeconds(p.needs);
+    const t=needSeconds(p.needs,s);
     if(Math.min(t.full,t.drink)<=needRules.guideSeconds) {
       const meal=suggestedMeal(s);
       if(meal) return tip('緊急補給','點此查看'+provisions[meal.id].name,'provisions');

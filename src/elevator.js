@@ -1,10 +1,11 @@
+import { newGrid, gridPower } from './grid.js';
 import { emptyUtilities } from './domestic-data.js';
 import { practiceTarget } from './practice.js';
 
 // 電梯艙體與永久倉庫分開持有；角色、世界及運行狀態由各自系統結算。
-export const CABIN_FIELDS=['decks','tier','items','armor','door','utilities'];
+export const CABIN_FIELDS=['decks','tier','items','armor','door','utilities','grid'];
 export function newElevator() {
-  return {utilities:emptyUtilities(),decks:[],tier:0,items:[],armor:0,door:100};
+  return {grid:newGrid(),utilities:emptyUtilities(),decks:[],tier:0,items:[],armor:0,door:100};
 }
 export function migrateElevator(s) {
   const cabin=s.elevator??newElevator();
@@ -34,5 +35,6 @@ export function departureReason(s,inCabin) {
   if(!s.floor.started) return '首次開門後才開始計算最低停留時間';
   if(!meetsStay(s)) return '最低停留尚未結束，還需 '+Math.ceil(stayRemaining(s.floor))+' 秒';
   if(s.floor.open || s.floor.aperture>0) return '關好電梯門後再出發';
+  if(!gridPower(s.elevator)) return '電梯停電 · 點停電提示手搖復電';
   return '';
 }

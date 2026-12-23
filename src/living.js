@@ -1,3 +1,5 @@
+import { works, worn } from './grid.js';
+import { groundedByIllness, immobile } from './health.js';
 import { sleepInBed } from './wellness.js';
 import { luckyRoll, rareGems } from './luck.js';
 import { cabinHappiness } from './happiness.js';
@@ -49,7 +51,7 @@ export function contextTarget(s) {
   const {floor:f,hero:p}=s;
   if(!inProfession(p) || !p.grounded || p.carry || s.dead || s.travel || f.arena || f.tutorial || collapsing(f)) return null;
   const cabin=inCabin(s),a=area(f);
-  if(!cabin && (atHaven(f) || !f.started)) return null;
+  if(!cabin && (groundedByIllness(p) || immobile(p) || atHaven(f) || !f.started)) return null;
   let best=null,distance=Infinity;
   function consider(o,fixed) {
     const dx=Math.abs(o.x-p.x),dy=bottom(o)-p.y;
@@ -73,11 +75,11 @@ function performContext(s,cmd,random) {
   if(!target) return '';
   const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);
   if(cabin) {
-    if(cmd==='relax' && furnishings[o.type]?.relax && !f.relaxed) {
+    if(cmd==='relax' && works(o) && furnishings[o.type]?.relax && !f.relaxed) {
       const gain=moodGain(p.needs,cabinHappiness(s.elevator));
       if(!gain) return '';
       p.needs.mood+=gain;
-      f.relaxed=true;
+      f.relaxed=true;worn(o);
       return furnishings[o.type].relax+' · 心情 +'+gain;
     }
     if(cmd==='rest' && o.type==='bed') return sleepInBed(s);
@@ -123,6 +125,7 @@ export function contextAction(s,cmd,write,random=Math.random) {
   if(!message || !write(next)) return '';
   Object.assign(s.hero,next.hero);
   Object.assign(s.floor,next.floor);
+  Object.assign(s.elevator,next.elevator);
   s.home=next.home;
   return message;
 }

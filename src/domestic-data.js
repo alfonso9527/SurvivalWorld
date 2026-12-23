@@ -18,6 +18,7 @@ export const homeDevices={
   microwave:'選一份餐點加熱後吃下，美味加成另加心情。',
   washer:'清洗目前穿著的衣物，恢復衣物清潔度。',
   shower:'洗去身上髒污，恢復身體清潔度。',
-  medicine:'使用藥草包紮傷口，同時治療生病狀態。',
-  fridge:'生鮮保存由 3 趟延長至 6 趟，罐頭基礎回血提高到 50。'
+  medicine:'藥草治傷與感冒。感染、中毒必須使用解毒劑。',
+  fridge:'通電時延長保鮮，異界冰箱免電凍結期限，罐頭基礎回血提高到 50。'
 };
+export const freshHealth=()=>({awake:0,antidotes:1,infection:null,poison:null,fracture:null});

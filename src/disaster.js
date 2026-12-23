@@ -1,4 +1,7 @@
 import { havenNumber, havenProfile } from './haven-data.js';
+import { ageMeals } from './expiry.js';
+import { afflict } from './health.js';
+import { autoUtilities } from './grid.js';
 import { agePantry } from './pantry.js';
 import { advanceFarm } from './farm.js';
 import { finishFieldStep } from './field-progress.js';
@@ -21,6 +24,12 @@ export function travelBenefits(s,previous,manual) {
   if(s.dead || !manual || p.career.stage!=='play') return;
   advanceFarm(h);
   agePantry(s);
+  ageMeals(s);
+  autoUtilities(s);
+  // 洪水、核污染世界進站時，未淨化的水箱有一份水受污染。密封飲料不受影響。
+  if(['flood','fallout'].includes(s.floor.world.id) && c.utilities.tank && !(h.projects??[]).includes('flood') && c.grid.dirtyWater<Number.MAX_SAFE_INTEGER) {
+    c.utilities.tank--;c.grid.dirtyWater++;
+  }
   const built=h.projects??[];
   if(built.includes('outbreak')) p.kits++;
   if(built.includes('fallout') && c.radar===2) c.power=Math.min(3,c.power+1);
@@ -149,6 +158,7 @@ export function hazardRate(s) {
     if(p.swing) rate*=4;
   }
   if(w.id==='frost' && moving) rate*=.3;
+  if(f.protectedTrip) rate*=.5;
   return rate*(fieldRule(f)?.factor??1)*(p.survivalArt?.75:1);
 }
 export function fieldTick(s,dt,emit) {
@@ -170,6 +180,8 @@ export function fieldTick(s,dt,emit) {
     d.dose=60;
     const loss=Math.min(12,p.hp);
     p.hp-=loss;
+    if(p.hp && !f.protectedTrip && w.id==='fallout') afflict(p,'poison',emit);
+    if(p.hp && !f.protectedTrip && w.id==='frost') p.condition.ill=true;
     emit('hurt',w.meter+'過高 · 生命 −'+loss,p.x,p.y-26,null,{amount:loss,source:'hurt'});
   }
   return p.hp<=0;

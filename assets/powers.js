@@ -9,7 +9,7 @@ import { BASE, GATE } from '../src/data.js';
 import { rect, glow, fade, textAt, line } from './paint.js';
 import { stripe } from './city.js';
 
-export function upstairs(c,h,cam,width,lift,scene) {
+export function upstairs(c,h,cam,width,lift,scene,lit=true) {
   // 只畫進入鏡頭的樓層和艙房。
   const first=Math.max(0,Math.floor((BASE+lift-530)/DECK));
   const last=Math.min(h.decks.length,Math.ceil((BASE+lift)/DECK)+1);
@@ -28,7 +28,7 @@ export function upstairs(c,h,cam,width,lift,scene) {
         for(const b of [-132,-14]) rect(c,a+5,y+b,24,2,'#0d1f32');
       }
       rect(c,x+6,y-49,174,6,'#081524');rect(c,x+6,y-48,174,1,'#5688a2');
-      rect(c,x+28,y-142,119,3,'#a1f8ff');glow(c,x+86,y-140,80,'#64e2ff52');
+      if(lit) {rect(c,x+28,y-142,119,3,'#a1f8ff');glow(c,x+86,y-140,80,'#64e2ff52');}
       const labelY=y-(h.interior?.wall?140:114);
       rect(c,x+49,labelY-8,78,16,'#0c1725');
       textAt(c,(j+1)+' 層　'+(i+1)+' 號',x+88,labelY,10,'#b4effd');

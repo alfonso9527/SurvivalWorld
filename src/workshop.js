@@ -1,3 +1,5 @@
+import { moveBatch } from './expiry.js';
+import { works } from './grid.js';
 import { expansionGoal } from './happiness.js';
 import { isSupplyCase, unloadCase, caseSize } from './supplies.js';
 import { summonTierEnd } from './summon-data.js';
@@ -19,7 +21,7 @@ export const usesMaterialSpace=k=>k==='wood' || k==='herb' || k==='gem';
 export const RESOURCES=Object.keys(MATERIALS);
 export const EQUIP=Object.fromEntries(Object.entries(gearItems).map(([id,item])=>[id,item.name]));
 export const DYES=['琥珀','薄荷','星紫','櫻紅'];
-export const hasDevice=(h,type)=>h.items.some(o=>o.type===type);
+export const hasDevice=(h,type)=>h.items.some(o=>o.type===type && works(o));
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
@@ -60,6 +62,7 @@ export function deposit(s,onlyMaterials=false) {
     if(onlyMaterials && !usesMaterialSpace(k)) continue;
     const available=p[k]-(p.keep[k] || 0);
     const n=Math.min(available,Number.MAX_SAFE_INTEGER-h[k],usesMaterialSpace(k)?Math.max(0,capacity(h)-stored(h)):Infinity);
+    moveBatch(p,h,k,n);
     h[k]+=n;
     p[k]-=n;
     total+=n;
@@ -75,6 +78,7 @@ export function transferAmount(s,k,out,amount=1) {
   const free=out || !usesMaterialSpace(k)?Number.MAX_SAFE_INTEGER:Math.max(0,capacity(h)-stored(h));
   const n=Math.min(amount,source[k],free,Number.MAX_SAFE_INTEGER-target[k]);
   if(n<=0) return 0;
+  moveBatch(source,target,k,n);
   source[k]-=n;target[k]+=n;
   if(out) p.keep[k]=(p.keep[k]||0)+n;
   else if(p.keep[k]) p.keep[k]=Math.max(0,p.keep[k]-n);

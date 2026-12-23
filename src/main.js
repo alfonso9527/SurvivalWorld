@@ -5,9 +5,13 @@ import { guildTarget } from './guild.js';
 import { drawForgeShelf } from './haven-ui.js';
 import { havenTrial, setupHavenBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
+import { settleHealth } from './game.js';
+import { firstAid } from './first-aid.js';
+import { refreshHealth } from './first-aid-ui.js';
+import { gridPower } from './grid.js';
 import { drawDevices, filterDevices } from './domestic-ui.js';
 import { useDevice } from './domestic.js';
-import { domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
+import { advanceEmergencyTrial, emergencyTrial, domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
 import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
 import { kitchenTrial, setupKitchenBar, survivalTrial, setupSurvivalBar } from './kitchen-trial.js';
@@ -67,7 +71,8 @@ const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
-const domesticDemo=livingDemo && params.get('start')==='domestic';
+const emergencyDemo=livingDemo && params.get('start')==='emergency';
+const domesticDemo=emergencyDemo || livingDemo && params.get('start')==='domestic';
 const studioDemo=livingDemo && params.get('start')==='studio';
 const tastingDemo=livingDemo && params.get('start')==='mood';
 const happinessDemo=livingDemo && params.get('start')==='happiness';
@@ -79,7 +84,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 resumePractice(state);
 const modal=el('modal');
 if(trial) el('clearAccount').disabled=true;
@@ -111,6 +116,9 @@ const parents=[];
 function refreshPanel(...args) {
   const special=['promotion','duelPause','verdict'].includes(page);
   panel(activeState(),special?'pause':args[0],args[1],args[2]);
+  if(emergencyDemo && ['aid','domestic'].includes(page)) {
+    el('content').insertAdjacentHTML('afterbegin','<div class="quick drillControls"><b>試演專用</b><button class="do" data-act="drill-hour">快轉 1 小時</button><button class="do" data-act="drill-three">快轉 3 小時</button><button class="do" data-act="drill-haven">模擬抵達安全層</button></div>');
+  }
   if(page==='domestic' || page==='inspect') drawDevices(el('content'));
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
@@ -204,6 +212,10 @@ function toggleMenu(name) {
     if(!page && (name==='inventory'||name==='provisions')) return display('provisions');
     return;
   }
+  if(name==='aid' && openingGuide(state) && !gridPower(state.elevator)) {
+    const msg=firstAid(state,'crank',save.write);
+    return ui.note(msg || '先回到艙內手搖復電');
+  }
   if(name==='inspect') {
     if(!page && guildTarget(state)) return controls.tap('door');
     if(!shopAtHero(state) && !contextTarget(state)) return;
@@ -281,6 +293,18 @@ modal.addEventListener('click',event=>{
   if(match && (page!=='contract' || cmd.startsWith('tab-'))) return;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
+  if(emergencyDemo && ['aid','domestic'].includes(page) && cmd.startsWith('drill-')) {
+    if(event.detail>1 || !advanceEmergencyTrial(state,cmd.slice(6))) return;
+    if(!checkDeadline()) refreshPanel(page,cmd==='drill-haven'?'已抵達安全層 · 可以呼叫醫師':'已快轉病症時間');
+    return;
+  }
+  if(['aid','domestic'].includes(page) && cmd.startsWith('aid-')) {
+    if(event.detail>1) return;
+    const message=firstAid(state,cmd.slice(4),save.write);
+    if(message) sound.play('bank');
+    refreshPanel(page,message || '操作未完成，已保留原狀。');
+    return;
+  }
   if(page==='help' && cmd.startsWith('track-')) {
     const host=el('content'),scroll=host.scrollTop;
     const expanded=[...host.querySelectorAll('details')].map(d=>d.open);
@@ -572,9 +596,27 @@ function restartTrial(choice) {
   persist();
 }
 const trialBar=promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+// 即使開著選單、劇情、神域或剛從休眠恢復，也先結算現實時限。
+function checkDeadline() {
+  if(save.retired || !settleHealth(state,Date.now(),emit)) return false;
+  if(match) {
+    match=null;el('portraitHUD').append(el('needs'));
+    el('game').classList.remove('inRealm');el('realmHUD').hidden=true;
+  }
+  story.close();
+  if(el('accountDialog').open) el('accountDialog').close();
+  tick=0;display('dead');
+  return true;
+}
+document.addEventListener('click',event=>{
+  if(checkDeadline()) {event.preventDefault();event.stopImmediatePropagation();}
+},true);
+document.addEventListener('visibilitychange',checkDeadline);
+el('aidAlarm').onclick=()=>{if(page!=='aid' && page!=='domestic' && !match) openSubpage('aid');};
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
+  checkDeadline();
   const dt=Math.min((now-prev)/1000,.1);prev=now;
   const talking=syncStory();
   if(!page && !talking) {
@@ -618,6 +660,7 @@ function frame(now) {
   story.render(now);
   trialBar?.sync?.();
   ui.update(activeState(),point,guide);
+  refreshHealth(state,el,Date.now(),!!(page || story.open || match));
   if(match) refreshRealm(match);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);
@@ -627,7 +670,9 @@ function frame(now) {
 }
 view.sync(state);
 persist();
-if(promotionDemo) display('promotion');
+if(state.dead) display('dead');
+else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
+else if(promotionDemo) display('promotion');
 else if(domesticDemo) display('domestic','試演不存檔 · 先用木材發電、替飲水機注水，再試試洗衣和淋浴。');
 else if(studioDemo) display('studio');
 else if(happinessDemo) ui.note('按 F 安置沙發，幸福度達 20 · 按 X 放鬆，按 T 擴建');

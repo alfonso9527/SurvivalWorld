@@ -1,3 +1,8 @@
+import { validGrid, validUnit, newGrid } from './grid.js';
+import { freshHealth } from './domestic-data.js';
+import { validHealth } from './health.js';
+import { validBatches } from './expiry.js';
+import { settleHealth } from './game.js';
 import { upgradeCondition, validCondition } from './wellness.js';
 import { validInterior } from './interior.js';
 import { isSupplyCase, upgradeSnacks } from './supplies.js';
@@ -35,13 +40,13 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=19;
+const SAVE_VERSION=20;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
 const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
 const list=(a,check)=>Array.isArray(a) && a.every(check);
-const furnitureOK=o=>Number.isFinite(o?.x) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
+const furnitureOK=o=>Number.isFinite(o?.x) && validUnit(o) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
 const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
   return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && (RESOURCES.includes(o.type) || typeof o.type==='string' && isGearDrop(o.type)))
@@ -139,6 +144,8 @@ function validRole(p,c,f,version) {
 function valid(s,version=SAVE_VERSION) {
   if(s?.duel || s?.hero?.duel || !basic(s) || !validGuild(s)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
+  if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
+    (!!p.health.zombie && !s.dead))) return false;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
     && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
   const targets=f.enemies.filter(m=>m.practice);
@@ -190,6 +197,11 @@ export function storage(getStore,notify) {
       if(data.version<16) upgradeLiving(data.state);
       if(data.version<17) upgradeSnacks(data.state);
       if(data.version<18) upgradeMood(data.state);
+      if(data.version<20) {
+        const {hero,elevator}=data.state;
+        if(hero) hero.health??=freshHealth();
+        if(elevator) elevator.grid??=newGrid();
+      }
       if(data.version<19) upgradeCondition(data.state);
       if(data.version===13 && !migratePack(data.state.hero)) {
         stop('契約資料異常，已保留原檔。');return null;
@@ -226,6 +238,7 @@ export function storage(getStore,notify) {
           if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
           else expandSlots(data.state.hero.career);
           migrateElevator(data.state);
+          data.state.elevator.grid??=newGrid();
           migrateWorld(floor,LENGTH);
         }
         if(data.version<12) {
@@ -236,6 +249,8 @@ export function storage(getStore,notify) {
           }
         }
         if(data.version<13) fillJobArts(data.state.hero);
+        if(!valid(data.state)) {stop('生存資料異常，已保留原檔。');return null;}
+        settleHealth(data.state);
         return data.state;
       }
       stop('存檔格式不同，已保留原檔。本次僅暫存。');

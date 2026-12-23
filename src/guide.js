@@ -1,3 +1,4 @@
+import { gridPower } from './grid.js';
 import { isSupplyCase } from './supplies.js';
 import { practiceTarget } from './practice.js';
 import { firstTrip } from './progression.js';
@@ -12,6 +13,7 @@ import { GOODS, BASE } from './data.js';
 
 // 與實際出發共用停留判定，舊存檔在首趟倒數中也可直接出發。
 export function manualDepartureTip(s,touch=false) {
+  if(!gridPower(s.elevator)) return '停電 · 點停電提示手搖復電';
   if(!meetsStay(s)) {
     const seconds=Math.ceil(stayRemaining(s.floor));
     return '再等 '+seconds+(touch?' 秒，換樓鍵會亮起':' 秒可按 R 自行換樓');
@@ -58,6 +60,7 @@ export function firstTripGuide(s) {
     if(f.open) return guide(5,loaded?'關閉電梯門，準備換樓':'本層無家具，關門準備換樓',['E','door','關閉電梯門']);
     if(f.aperture>0) return guide(5,'正在關門…');
     if(!departureReason(s,home)) return guide(6,loaded?manualDepartureTip(s):'按 R 自行換樓，繼續搬運',['R','next','前往下一層']);
+    if(!gridPower(s.elevator)) return guide(6,'請點停電提示手搖復電');
     // 舊樓層沒有可搬家具且未交貨時，仍須等最低停留結束再去下一層搬運。
     const seconds=Math.ceil(stayRemaining(f));
     return {...guide(6,manualDepartureTip(s)),

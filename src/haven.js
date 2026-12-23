@@ -36,7 +36,7 @@ export function havenQuote(s,id) {
   const offers={
     supper:['享用'+dinerMeal.name,'補滿飽足與水分 · '+(joy?'心情 +'+joy:'心情已滿'),3,
       p.needs.full===needRules.max && p.needs.drink===needRules.max && !joy?'已滿':''],
-    treat:['接受治療','生命 '+p.hp+' / '+p.max+'，恢復至全滿',3,p.hp>=p.max?'生命已滿':''],
+    treat:['接受治療','生命 '+p.hp+' / '+p.max+'，恢復至全滿並治療感冒與骨折',3,p.hp>=p.max && p.health.fracture===null && !p.condition.ill?'生命已滿':''],
     repair:['整修電梯門','門板耐久 '+c.door+' / 100，修復至全滿',2,c.door>=100?'門板完好':''],
     parts:['加工零件','倉庫木材 2 換零件 1　·　木材 '+h.wood,0,h.wood<2?'木材不足':full(h.gear)?'零件已滿':''],
     sellWood:['出售木材','交出倉庫木材 1　·　庫存 '+h.wood,0,!h.wood?'沒有木材':full(coinBalance(h))?'電梯幣已滿':'',1],
@@ -68,7 +68,9 @@ export function havenAction(s,id,write) {
     } else if(id==='supper') {
       const gain=enjoyMeal(p.needs,dinerMeal);
       received='已享用'+dinerMeal.name+(gain?' · 心情 +'+gain:'');
-    } else if(id==='treat') p.hp=p.max;
+    } else if(id==='treat') {
+      p.hp=p.max;p.condition={...p.condition,ill:false};p.health={...p.health,fracture:null};
+    }
     else if(id==='repair') {c.door=100;f.repair=0;}
     else if(id==='parts') {h.wood-=2;h.gear++;}
     else if(id==='register') {f.registered=true;h.research=(h.research??0)+1;}

@@ -26,8 +26,8 @@ export function packPlan(s) {
   return {take,missing};
 }
 
-export function needPriority(n) {
-  const t=needSeconds(n);
+export function needPriority(n,s) {
+  const t=needSeconds(n,s);
   return t.drink<=t.full?'drink':'full';
 }
 
@@ -35,7 +35,7 @@ export function needPriority(n) {
 export function suggestedMeal(s) {
   const p=s.hero,n=p.needs;
   if(Math.min(n.full,n.drink)>needRules.low) return null;
-  const key=needPriority(n),both=!n.full && !n.drink;
+  const key=needPriority(n,s),both=!n.full && !n.drink;
   let best=null;
   for(const id of rationIds) {
     if(!p[id] && !(inCabin(s) && s.home[id])) continue;
@@ -43,7 +43,7 @@ export function suggestedMeal(s) {
     if(!item[key] && !(both && item.full)) continue;
     const after={...n};
     enjoyMeal(after,item);
-    const time=needSeconds(after),seconds=Math.min(time.full,time.drink);
+    const time=needSeconds(after,s),seconds=Math.min(time.full,time.drink);
     if(!best || seconds>best.seconds || (seconds===best.seconds && after[key]>best.after[key])) {
       best={id,after,seconds};
     }
@@ -53,7 +53,7 @@ export function suggestedMeal(s) {
 
 // 限定當前區域已掉落的食物，略過主街已崩塌的區段。只提供方位，不保證路線安全。
 export function localSupply(s) {
-  const f=s.floor,p=s.hero,key=needPriority(p.needs);
+  const f=s.floor,p=s.hero,key=needPriority(p.needs,s);
   const edgeX=f.room<0?frontier(f):Infinity;
   let best=null;
   for(const o of area(f).loot) {

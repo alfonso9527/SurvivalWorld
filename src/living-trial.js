@@ -1,3 +1,4 @@
+import { hourMs } from './health.js';
 import { homeDevices } from './domestic-data.js';
 import { fitsCabin, deckLeft } from './building.js';
 import { furnishings } from './furnishings.js';
@@ -129,6 +130,27 @@ export function setupFurnitureBar(s,note,joy=false) {
 }
 
 // 艙內設備全部為已安置的實物，使用正式扣帳與回復流程。只在獨立試演建立。
+export function advanceEmergencyTrial(s,cmd) {
+  if(s.dead || s.travel) return false;
+  if(cmd==='haven') {
+    s.floor=floorState(11);
+    Object.assign(s.hero,{x:140,y:BASE,vx:0,vy:0,grounded:true});
+    delete s.hero.guild;
+    return true;
+  }
+  if(cmd!=='hour' && cmd!=='three') return false;
+  for(const key of ['infection','poison','fracture']) {
+    if(s.hero.health[key]!==null) s.hero.health[key]=Math.max(0,s.hero.health[key]-(cmd==='three'?3:1)*hourMs);
+  }
+  return true;
+}
+export function emergencyTrial(now=Date.now()) {
+  const s=domesticTrial();
+  s.elevator.grid={reserve:0,dirtyWater:1,auto:false};
+  s.hero.health={awake:1800,antidotes:2,infection:now+hourMs,poison:now+hourMs,fracture:now+3*hourMs};
+  s.elevator.items.find(o=>o.type==='washer').life=0;
+  return s;
+}
 export function domesticTrial() {
   const s=kitchenTrial();
   s.elevator.tier=4;

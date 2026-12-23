@@ -1,3 +1,4 @@
+import { gradeFloor } from './grid.js';
 import { furnishings, scatterFurnishings } from './furnishings.js';
 import { supplyCases, scatterSupplies } from './supplies.js';
 import { havenProfile } from './haven-data.js';
@@ -12,7 +13,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor, emptyStreet } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.37.0';
+export const VERSION = '0.38.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -103,6 +104,6 @@ export function floorState(n, random=Math.random, context={}, policy) {
   // 固定水源不消耗亂數，不干擾原有樓層生成及首趟教學。
   if(!f.tutorial) f.loot.push(drop(380,BASE,'water'),drop(1010,BASE,'water'));
   if(!f.tutorial) scatterSupplies(f,BASE);
-  if(n>=2 && !f.tutorial) scatterFurnishings(f);
+  if(n>=2 && !f.tutorial) {scatterFurnishings(f);gradeFloor(f);}
   return f;
 }

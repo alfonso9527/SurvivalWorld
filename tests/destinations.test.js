@@ -1,3 +1,4 @@
+import { firstAid } from '../src/first-aid.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
@@ -168,6 +169,7 @@ test('運行快照缺失目的地、未知世界、越區或種子異常時不�
 test('讀回目的地時，世界規則只取自已知設定，連續多次穿越無每日上限',()=>{
   let s=start(rng);
   for(let i=0;i<36;i++) {
+    if(!s.elevator.grid.reserve) assert.ok(firstAid(s,'crank',()=>true));
     leave(s,(i%3+.5)/3);
     Object.assign(s.destination,{limit:1,theme:99,stay:0});
     s=reload(s);
