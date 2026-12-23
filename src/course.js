@@ -1,3 +1,4 @@
+import { currentTask, drillCount, newDrill, performTask } from './course-drills.js';
 import { floorCourses } from './course-data.js';
 import { inProfession } from './progression.js';
 import { inCabin } from './survival.js';
@@ -6,6 +7,10 @@ import { fieldUrgent } from './field-coach.js';
 const courseIds=new Set(floorCourses.slice(1).flatMap(c=>c.steps.map(t=>t.id)));
 export function validCourse(p) {
   const done=p.course;
+  const progress=p.drillSteps;
+  if(progress!==undefined && (!progress || typeof progress!=='object' || Array.isArray(progress) ||
+    !Object.entries(progress).every(([id,n])=>courseIds.has(id) && Number.isInteger(n) && n>0 && n<drillCount(id) &&
+      !(Array.isArray(done) && done.includes(id))))) return false;
   return done===undefined || Array.isArray(done) && done.length===new Set(done).size && done.every(id=>courseIds.has(id));
 }
 export function courseFor(n) {
@@ -37,16 +42,45 @@ export function courseScene(s,scenes) {
   const id='brief'+unit.n,index=s.hero.story?.[id]??0,scene=scenes[id];
   return index<scene.lines.length?{id,index,...scene}:null;
 }
-// 僅記錄實際查看過的頁面或答對的演練。沒有經驗、金錢或道具獎勵。
+// 各次讀檔以相同教材重建進度，只保存已成功操作的步數。
+export function resumeDrill(s,id) {
+  const lab=newDrill(s,id);
+  const stop=s.hero.drillSteps?.[id]??0;
+  for(let i=0;i<stop;i++) {
+    if(!performTask(lab,i,currentTask(lab)?.answer)) return newDrill(s,id);
+  }
+  return lab;
+}
+export function courseLock(s) {
+  return !s.floor.started && !s.floor.open && !s.hero.health?.fracture && currentCourse(s);
+}
+export function saveDrill(s,unit,lab,write) {
+  if(!canStudy(s) || !lab.index || !currentTask(lab)) return false;
+  if(s.hero.course?.includes(lab.id)) return true;
+  if(pendingLesson(s.hero,unit)?.id!==lab.id) return false;
+  const drillSteps={...s.hero.drillSteps,[lab.id]:lab.index};
+  if(!write({...s,hero:{...s.hero,drillSteps}})) return false;
+  s.hero.drillSteps=drillSteps;
+  return true;
+}
 export function completeLesson(s,n,id,page,choice,write) {
   const unit=courseFor(n),step=unit?.steps.find(t=>t.id===id);
   if(!step || n===1 || !canStudy(s)) return false;
+  if(!studied(s.hero,unit,step) && pendingLesson(s.hero,unit)!==step) return false;
   if(step.page) {
-    if(!canVisitLesson(s,step) || page!==step.page) return false;
+    if(!canVisitLesson(s,step) || page!==step.page || choice?.id!==id || !drillCount(id) || choice.index!==drillCount(id)) return false;
   } else if(page!=='course' || choice!==step.answer) return false;
   if(studied(s.hero,unit,step)) return true;
   const course=[...(s.hero.course??[]),id];
-  if(!write({...s,hero:{...s.hero,course}})) return false;
+  const hero={...s.hero,course};
+  if(hero.drillSteps) {
+    hero.drillSteps={...hero.drillSteps};
+    delete hero.drillSteps[id];
+    if(!Object.keys(hero.drillSteps).length) delete hero.drillSteps;
+  }
+  if(!write({...s,hero})) return false;
   s.hero.course=course;
+  if(hero.drillSteps) s.hero.drillSteps=hero.drillSteps;
+  else delete s.hero.drillSteps;
   return true;
 }

@@ -31,7 +31,7 @@ export function aidPanel(s,action) {
     '<p>主動換樓扣 1 電，先用內建電池。啟用自動補給後，主動抵達時先儲電，缺電可燒 1 木材，水箱從電梯箱補滿。設備耐久歸零需修理。污染水可用木材煮沸。</p>'+
     '<p>感冒或中毒不能出艙。殭屍咬傷會感染，輻射超標會中毒，重擊可能骨折。防護用品降低本層環境危害，防止溫差減速與接觸染疫。開門後清醒每 15 分鐘增加 15% 落空機率，最高 60%，睡眠重置。</p></details></section>';
 }
-export function refreshHealth(s,el,now,hidden) {
+export function refreshHealth(s,el,now,hidden,practice=false) {
   const p=s.hero,banner=el('aidAlert'),alarm=el('aidAlarm');
   const notes=ailmentNotes(p,now),message=notes.join('　');
   const urgent=p.health?.infection!=null || p.health?.poison!=null;
@@ -58,6 +58,7 @@ export function refreshHealth(s,el,now,hidden) {
     }
   }
   update(alarm,message+' · 現實時間，離線仍倒數');
+  if(practice) return;
   update(el('content').querySelector('[data-health-clock]'),message);
   update(el('content').querySelector('[data-walk]'),Math.round(100*walkFactor(s,now))+'%');
 }

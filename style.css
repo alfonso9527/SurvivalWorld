@@ -1478,3 +1478,27 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #featureTip:has(.studyGo) div{flex-basis:100%}
 }
 .studyDemo{display:inline-block;padding:.85em 0;color:var(--mint);text-underline-offset:3px}
+
+/* 分步練習沿用功能介面，只有目前動作可互動。 */
+.studyRail span{display:grid;place-items:center;width:2em;height:2em;border:1px solid #42546b;border-radius:50%;color:#a6b6c6}
+.studyRail .past{background:#183f3f;color:var(--mint)}
+.studyRail span.now{background:#42311c;border-color:var(--gold);color:var(--gold)}
+#normalGame{font-size:.85em;color:var(--mint);flex:none}
+#storyAccount{font-size:.82em;color:#ffc1b7;padding:.48em .6em}
+#modal.practicing #featureTip{display:flex;flex-wrap:wrap;align-items:center;max-height:34dvh;overflow:auto}
+#modal.practicing #featureTip div{flex:1 1 14em}
+#featureTip section{display:flex;flex-wrap:wrap;gap:.4em}
+#featureTip section button{min-height:42px;white-space:normal;max-width:100%}
+#modal.practicing #content button:disabled{opacity:.62}
+#modal.practicing #content .studyTarget{outline:3px solid var(--gold);outline-offset:-3px}
+#modal.practicing #content canvas{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  #modal .studyGo{animation:studyPulse 1.55s ease-in-out infinite}
+}
+@media(max-width:520px){
+  .storyFooter{flex-wrap:wrap;gap:.3em}
+  #storyAccount{padding:.3em}
+  #modal.practicing #featureTip{padding:.4em}
+  #modal.practicing #featureTip section{flex:1 1 100%}
+  #modal.practicing #featureTip section button{flex:1}
+}

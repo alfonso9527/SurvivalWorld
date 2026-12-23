@@ -206,7 +206,7 @@ export function panel(s,page,message='',plan=null) {
   const guide=openingGuide(s),command=guideCommand(s,guide);
   const shop=page==='inspect' && shopAtHero(s);
   byId('modal').dataset.page=page;
-  byId('clearAccount').hidden=!['pause','character','arrival','dead'].includes(page);
+  byId('clearAccount').hidden=!['pause','character','arrival','dead','course','help'].includes(page);
   byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':shop?'星燈商街 · '+shop.name:titles[page];
   const recreate=page==='recreate';
   byId('feedback').textContent=message;

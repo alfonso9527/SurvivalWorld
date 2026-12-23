@@ -8,8 +8,9 @@ export function setupAccount(state,save) {
     check.checked=false;
     confirm.disabled=true;
   }
-  el('clearAccount').onclick=()=>{
-    if(save.retired || prompt.open || !el('modal').open) return;
+  el('storyAccount').hidden=false;
+  el('storyAccount').onclick=el('clearAccount').onclick=()=>{
+    if(save.retired || prompt.open || (!el('modal').open && !el('storyDialog').open)) return;
     resetChoice();
     error.hidden=true;
     el('accountTarget').textContent=el('storage').hidden?

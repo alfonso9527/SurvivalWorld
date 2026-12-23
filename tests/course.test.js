@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseTrial } from '../src/course-trial.js';
 import { floorCourses } from '../src/course-data.js';
-import { canVisitLesson, currentCourse, pendingLesson, completeLesson, validCourse, courseScene } from '../src/course.js';
+import { currentTask, performTask, drillCount } from '../src/course-drills.js';
+import { courseLock, resumeDrill, saveDrill, canVisitLesson, currentCourse, pendingLesson, completeLesson, validCourse, courseScene } from '../src/course.js';
 import { courseIndex, coursePage } from '../src/course-ui.js';
 import { storyScenes } from '../src/story-data.js';
 import { turnStory } from '../src/story.js';
+import { JOBS } from '../src/careers.js';
 import { newArrival } from '../src/routes.js';
 import { titles } from '../src/menus.js';
 import { lessons } from '../src/field-guide.js';
@@ -58,7 +60,27 @@ for(let n=2;n<=10;n++) test(n+'F 進場一次、全步驟驗證、存檔續課�
     assert.ok(coursePage(s,unit,t).includes(t.title));
     if(t.page) assert.ok(canVisitLesson(s,t));
     assert.equal(completeLesson(s,n,t.id,'course',1-t.answer,assert.fail),false);
-    const finish=write=>completeLesson(s,n,t.id,t.page??'course',t.answer,write);
+    let result=t.answer;
+    if(t.page) {
+      assert.ok(drillCount(t.id));
+      assert.equal(coursePage(s,unit,t).includes('study-step-'),false);
+      result=resumeDrill(s,t.id);
+      assert.equal(completeLesson(s,n,t.id,t.page,result,assert.fail),false);
+      while(currentTask(result)) {
+        const task=currentTask(result),i=result.index;
+        if(task.choices) assert.equal(performTask(result,i,1-task.answer),false);
+        assert.ok(performTask(result,i,task.answer),t.id);
+        assert.equal(performTask(result,i,task.answer),false);
+        if(currentTask(result)) {
+          assert.equal(saveDrill(s,unit,result,()=>false),false);
+          assert.ok(saveDrill(s,unit,result,save.write));
+          const loaded=storage(()=>db,assert.fail).read();
+          result=resumeDrill(loaded,t.id);
+          assert.equal(result.index,i+1);
+        }
+      }
+    }
+    const finish=write=>completeLesson(s,n,t.id,t.page??'course',result,write);
     assert.equal(finish(()=>false),false);
     assert.equal(pendingLesson(s.hero,unit),t);
     assert.ok(finish(save.write));assert.ok(finish(assert.fail));
@@ -101,9 +123,11 @@ test('舊進度不回填完成紀錄，首次寫入備份原檔，非法步驟�
   const raw=JSON.stringify({version:22,state:s});db.setItem(key,raw);
   const old=save.read();
   assert.equal(old.hero.course,undefined);assert.deepEqual(old.hero.lessons,s.hero.lessons);
-  assert.ok(completeLesson(old,7,'genes','talents',undefined,save.write));
+  const lab=resumeDrill(old,'luck');
+  assert.ok(performTask(lab,0));
+  assert.ok(completeLesson(old,7,'luck','attributes',lab,save.write));
   assert.equal(db.getItem(key+':backup-v22'),raw);
-  assert.equal(JSON.parse(db.getItem(key)).version,23);
+  assert.equal(JSON.parse(db.getItem(key)).version,24);
   for(const course of [null,{},['oops'],['birth'],['genes','genes']]) assert.equal(validCourse({course}),false);
 });
 test('課內試演另開獨立頁，不寫入目前課程進度',()=>{
@@ -113,4 +137,56 @@ test('課內試演另開獨立頁，不寫入目前課程進度',()=>{
     assert.ok(html.includes('target="_blank" rel="noopener" href="?training='+t.demo[0].replaceAll('&','&amp;')+'"'));
     assert.equal(JSON.stringify(s),before);
   }
+});
+test('開門前依序鎖定當層教學，先做後面的動作無效，危急或已開門時讓出畫面',()=>{
+  const s=example(3),unit=currentCourse(s);
+  assert.equal(courseLock(s),unit);
+  assert.equal(completeLesson(s,3,'escape','course',0,assert.fail),false);
+  const lab=resumeDrill(s,'rations');
+  assert.ok(performTask(lab,0));
+  assert.equal(saveDrill(s,unit,lab,assert.fail),false);
+  for(const set of [a=>a.floor.started=true,a=>a.hero.health.poison=99,a=>a.floor.open=true,a=>a.hero.health.fracture=123]) {
+    const copy=structuredClone(s);set(copy);
+    assert.ok(!courseLock(copy));
+  }
+});
+test('沒有任何物資仍可做完農牧練習，跨分頁重讀不重複產出',()=>{
+  const s=example(6),unit=currentCourse(s),db=trialStore(),save=storage(()=>db,assert.fail);
+  s.home.food=0;s.hero.food=0;
+  const before=structuredClone(s);
+  const raw=JSON.stringify({version:23,state:s});db.setItem(key,raw);
+  assert.ok(save.read());
+  const lab=resumeDrill(s,'farm');
+  assert.equal(lab.s.home.food,1);
+  assert.ok(performTask(lab,0));
+  assert.ok(saveDrill(s,unit,lab,save.write));
+  assert.equal(db.getItem(key+':backup-v23'),raw);
+  const resumed=resumeDrill(storage(()=>db,assert.fail).read(),'farm');
+  for(let i=1;i<6;i++) assert.ok(performTask(resumed,i));
+  assert.equal(resumed.s.home.food,0);
+  assert.ok(completeLesson(s,6,'farm','farm',resumed,save.write));
+  assert.equal(s.hero.drillSteps,undefined);
+  assert.deepEqual(s.home,before.home);
+  assert.deepEqual(s.elevator,before.elevator);
+  assert.deepEqual(s.floor,before.floor);
+  assert.equal(s.hero.food,0);
+});
+test('拒絕非法練習進度，舊版跳著學的合法紀錄仍保留',()=>{
+  assert.ok(validCourse({course:['escape','genes']}));
+  for(const drillSteps of [{pack:0},{pack:2},{unknown:1},{keys:1.5},{farm:-1},null,[]])
+    assert.equal(validCourse({drillSteps}),false);
+  assert.equal(validCourse({course:['pack'],drillSteps:{pack:1}}),false);
+});
+test('六個職業依自己的技能示範換鍵和還原，不修改原技能組',()=>{
+  JOBS.forEach((job,i)=>{
+    const s=courseTrial(2);
+    for(const cmd of ['job-'+i,'route-0','start']) assert.ok(newArrival(s,cmd));
+    const slots=[...s.hero.career.slots];
+    const lab=resumeDrill(s,'keys');
+    assert.ok(performTask(lab,0),job.name);
+    assert.equal(lab.s.hero.career.slots[0],slots[1]);
+    assert.deepEqual(s.hero.career.slots,slots);
+    assert.ok(performTask(lab,1));
+    assert.deepEqual(lab.s.hero.career.slots,slots);
+  });
 });

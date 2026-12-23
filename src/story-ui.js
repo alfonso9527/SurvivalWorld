@@ -39,6 +39,7 @@ export function setupStory(state,onTurn,onOpen,onClose) {
   dialog.oncancel=e=>e.preventDefault();
   dialog.addEventListener('keydown',e=>{
     e.stopPropagation();
+    if(e.target.id==='storyAccount') return;
     if(e.repeat && ['Space','Enter','ArrowRight','ArrowLeft'].includes(e.code)) {e.preventDefault();return;}
     if(e.code==='Space' && e.target!==back || e.code==='ArrowRight') {e.preventDefault();move(1);}
     else if(e.code==='ArrowLeft') {e.preventDefault();move(-1);}

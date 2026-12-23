@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.41.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.42.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=54123d4fbca7">
+  <link rel="stylesheet" href="style.css?v=97e421592f94">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -134,7 +134,8 @@
       <small id="edition"><span id="editionText"></span><span id="menuClock"></span></small>
       <div class="menuHeading">
         <h1 id="heading"></h1>
-        <button type="button" id="clearAccount" aria-haspopup="dialog" hidden>清除帳號</button>
+        <button type="button" id="clearAccount" aria-haspopup="dialog" hidden>刪除帳號</button>
+        <a id="normalGame" hidden>返回一般遊戲</a>
       </div>
       <div id="shopTabs" role="group" aria-label="商店分類" hidden></div>
       <button id="aidAlarm" type="button" hidden></button>
@@ -154,12 +155,13 @@
     </div>
     <footer class="storyFooter">
       <span id="storyCount"></span>
+      <button type="button" id="storyAccount" aria-haspopup="dialog" hidden>刪除帳號</button>
       <button type="button" id="storyBack">上一句</button>
       <button type="button" id="storyNext" autofocus>下一句</button>
     </footer>
   </dialog>
   <dialog id="accountDialog" aria-labelledby="accountTitle" aria-describedby="accountScope">
-    <h2 id="accountTitle">清除本機帳號？</h2>
+    <h2 id="accountTitle">刪除本機帳號？</h2>
     <div class="accountBody">
       <p id="accountScope">只會清除此瀏覽器中這份《電梯求生》存檔，以下資料都會永久刪除。</p>
       <div class="accountLoss">
@@ -176,7 +178,7 @@
     </div>
     <footer>
       <button type="button" id="cancelClear" autofocus>取消，保留帳號</button>
-      <button type="button" id="confirmClear" disabled>永久清除帳號</button>
+      <button type="button" id="confirmClear" disabled>永久刪除帳號</button>
     </footer>
   </dialog>
   <dialog id="accountDone" aria-labelledby="clearedTitle">
@@ -229,7 +231,7 @@
     "./assets/stat-icons.js": "./assets/stat-icons.js?v=bffb366bd06c",
     "./assets/supplies.js": "./assets/supplies.js?v=16ebb7246c72",
     "./assets/world.js": "./assets/world.js?v=85f3e29d0f53",
-    "./src/account-ui.js": "./src/account-ui.js?v=2079e40ddc9f",
+    "./src/account-ui.js": "./src/account-ui.js?v=b915cc0e23b5",
     "./src/attribute-ui.js": "./src/attribute-ui.js?v=55f1cb67d94a",
     "./src/attributes.js": "./src/attributes.js?v=1fe89e103203",
     "./src/barriers.js": "./src/barriers.js?v=b0846b9e2b39",
@@ -245,12 +247,13 @@
     "./src/contract-ui.js": "./src/contract-ui.js?v=be1c72a0375a",
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=5237f6962bdc",
-    "./src/course-data.js": "./src/course-data.js?v=1488d1da50ca",
+    "./src/course-data.js": "./src/course-data.js?v=5765013a5f1e",
+    "./src/course-drills.js": "./src/course-drills.js?v=b772e790b1be",
     "./src/course-trial.js": "./src/course-trial.js?v=a6b29ec0b3f3",
-    "./src/course-ui.js": "./src/course-ui.js?v=bbd45af6f0b9",
-    "./src/course.js": "./src/course.js?v=5fbbfd935744",
+    "./src/course-ui.js": "./src/course-ui.js?v=1628e3853b1c",
+    "./src/course.js": "./src/course.js?v=38a042ca866a",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=a06a02431694",
+    "./src/data.js": "./src/data.js?v=4994a866a74f",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -282,7 +285,7 @@
     "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=58eae527af7d",
     "./src/field-guide.js": "./src/field-guide.js?v=ab8980408196",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
-    "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=777f12be3828",
+    "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=c8b1ae017517",
     "./src/first-aid.js": "./src/first-aid.js?v=57f03c28f42d",
     "./src/furnishings.js": "./src/furnishings.js?v=d3e4094edf33",
     "./src/game.js": "./src/game.js?v=63cd4fe36bd5",
@@ -317,7 +320,7 @@
     "./src/living-ui.js": "./src/living-ui.js?v=cdd04f2f1e6b",
     "./src/living.js": "./src/living.js?v=ffb090f55ba9",
     "./src/luck.js": "./src/luck.js?v=7ad80fdbab51",
-    "./src/menus.js": "./src/menus.js?v=3241dee96548",
+    "./src/menus.js": "./src/menus.js?v=4cdfc5840287",
     "./src/mission-guide.js": "./src/mission-guide.js?v=f5803c18953a",
     "./src/monster-packs.js": "./src/monster-packs.js?v=e610d947f038",
     "./src/motion.js": "./src/motion.js?v=2a202e9d6439",
@@ -338,7 +341,7 @@
     "./src/regions.js": "./src/regions.js?v=98a2cd805d2d",
     "./src/role-ui.js": "./src/role-ui.js?v=fa9f3d25bd92",
     "./src/routes.js": "./src/routes.js?v=7206938f63fe",
-    "./src/save.js": "./src/save.js?v=f066d564a4b7",
+    "./src/save.js": "./src/save.js?v=23635c912c5c",
     "./src/shop-data.js": "./src/shop-data.js?v=3954afe49a81",
     "./src/shop-ui.js": "./src/shop-ui.js?v=c07a6f8241a0",
     "./src/shop.js": "./src/shop.js?v=91bb9a8d30dd",
@@ -346,7 +349,7 @@
     "./src/spirit-ai.js": "./src/spirit-ai.js?v=3c663e82c8b6",
     "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
     "./src/story-data.js": "./src/story-data.js?v=3b0a5e6de680",
-    "./src/story-ui.js": "./src/story-ui.js?v=c8d5fc29da85",
+    "./src/story-ui.js": "./src/story-ui.js?v=eba759492038",
     "./src/story.js": "./src/story.js?v=7d6e6d8d4889",
     "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
     "./src/summon-data.js": "./src/summon-data.js?v=3682c2ea4447",
@@ -370,6 +373,6 @@
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=619d5c3b3de0"></script>
+  <script type="module" src="src/main.js?v=86cc8d7a3015"></script>
 </body>
 </html>

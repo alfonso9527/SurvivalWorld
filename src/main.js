@@ -1,6 +1,7 @@
 import { courseTrial } from './course-trial.js';
 import { storyScenes } from './story-data.js';
-import { canStudy, canVisitLesson, courseFor, currentCourse, courseScene, completeLesson, pendingLesson } from './course.js';
+import { currentTask, performTask } from './course-drills.js';
+import { courseLock, saveDrill, resumeDrill, canStudy, canVisitLesson, courseFor, currentCourse, courseScene, completeLesson, pendingLesson } from './course.js';
 import { visitTip } from './course-ui.js';
 import { commitChest } from './inventory.js';
 import { paintBag, setupBag } from './inventory-ui.js';
@@ -97,7 +98,11 @@ const state=courseDemo?courseTrial(params.get('floor')):promotionDemo?promotionT
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
-if(trial) el('clearAccount').disabled=true;
+if(trial) {
+  el('clearAccount').disabled=true;
+  el('normalGame').href=location.href.split(/[?#]/)[0];
+  el('normalGame').hidden=false;
+}
 else setupAccount(state,save);
 let match=null,verdict='';
 const demoTier=state.hero.pack?.tier;
@@ -110,7 +115,10 @@ const controls=input(toggleMenu,key=>{
 },sound);
 function persist() { save.write(state);dirty=false; }
 const courseEnabled=!trial || courseDemo;
-const study={unit:null,step:null,feedback:''};
+const study={unit:null,step:null,feedback:'',lab:null,locked:false};
+function lockedCourse() {
+  return study.locked && (page==='course' || studyVisit()) && courseLock(state) && el('storage').hidden;
+}
 const story=setupStory(state,(scene,direction)=>{
   persist();
   if(!syncStory() && direction===1 && scene.id.startsWith('brief')) launchCourse(state.floor.n);
@@ -123,6 +131,11 @@ function syncStory() {
     (courseEnabled && !page?courseScene(state,storyScenes):null);
   if(scene) {story.show(scene);return true;}
   story.close();
+  // 已看過開場對話但還沒做完時，讀檔直接接續當前課程。
+  if(!page && courseEnabled && courseLock(state) && el('storage').hidden) {
+    launchCourse(state.floor.n);
+    return page==='course';
+  }
   return false;
 }
 let farmPreview=null,spiritDemo=null,contractRequest='';
@@ -131,7 +144,7 @@ let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=nul
 const parents=[];
 let bagSize='one';
 function moveBag(cmd,size) {
-  if(page!=='inventory' || match || openingGuide(state) || save.retired || checkDeadline()) return;
+  if(studyVisit() || page!=='inventory' || match || openingGuide(state) || save.retired || checkDeadline()) return;
   const root=el('content'),scroll=root.scrollTop;
   const suffix=cmd.startsWith('bag-') || size==='one'?'':'-'+size;
   const message=commitChest(state,cmd+suffix,save.write);
@@ -174,20 +187,29 @@ function refreshPanel(...args) {
   }
   if(page==='contract') drawContractFaces(el('content'));
   spiritDemo=page==='arts'?setupSpiritDemo(el('content'),drawSpiritDemo):null;
-  if(studyVisit()) visitTip(el('content'),el('featureTip'),study.unit,study.step);
-  else if(!special && !match) showLessonTip(state,page,parents.at(-1)?.page==='help');
+  if(!special && !match && page!=='course') showLessonTip(state,page,parents.at(-1)?.page==='help');
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
     const parent=parents.at(-1).page;
     el('secondary').textContent=parent==='pause'?'返回暫停選單':'返回'+titles[parent];
   }
+  if(page==='course') {
+    el('featureTip').hidden=true;
+    el('secondary').hidden=!parents.length || !!lockedCourse();
+    el('confirm').hidden=!!lockedCourse() || !study.step;
+    const root=el('content');
+    root.scrollTop=0;
+    root.querySelector('.studyGo,.studyChoices button')?.focus({preventScroll:true});
+  }
 }
 function studyVisit() {
-  return parents.at(-1)?.page==='course' && study.step?.page===page;
+  return !!study.lab && parents.at(-1)?.page==='course' && study.step?.page===page;
 }
 function launchCourse(n) {
   const unit=courseFor(n);
   if(!unit || !canStudy(state) || match || story.open || openingGuide(state)) return;
+  study.locked=!page && courseEnabled && courseLock(state)===unit;
+  study.lab=null;
   study.unit=unit;
   study.step=pendingLesson(state.hero,unit)??unit.steps[0];
   study.feedback='';
@@ -197,37 +219,82 @@ function launchCourse(n) {
 el('resumeCourse').onclick=()=>{
   if(!page && currentCourse(state)) launchCourse(state.floor.n);
 };
+// 練習頁只讓教學指令生效。所有面板與預覽都使用練習副本。
+function showPractice() {
+  const {unit,step,lab}=study,copy=lab.s,root=el('content');
+  const ignore=()=>false;
+  panel(copy,page);
+  if(page==='inventory') paintBag(root,'one');
+  if(page==='domestic') drawDevices(root);
+  if(page==='farm') farmPreview=setupFarmPreview(root,copy.home,view.farmLayout);
+  if(page==='shop') setupSupplyShop(copy,page,root,ignore,ignore);
+  if(page==='studio') setupStudio(copy,root,ignore,ignore);
+  if(page==='fashion') fitting=setupFashion(copy,ignore,ignore);
+  if(page==='gear') setupEquipment(copy,ignore,ignore);
+  if(page==='build') setupEditor(copy,ignore,view.farmLayout);
+  el('editionText').textContent='教學練習 · 不扣個人物資';
+  el('clearAccount').hidden=!!trial;
+  el('shopTabs').hidden=true;
+  el('secondary').hidden=false;
+  el('secondary').textContent='重看說明';
+  el('confirm').hidden=true;
+  visitTip(root,el('featureTip'),unit,step,lab);
+}
 function studyCommand(cmd) {
   if(!canStudy(state) || match || save.retired) return;
-  const [,op,id,value]=cmd.split('-');
+  const [,op,id,value,answer]=cmd.split('-');
   if(op==='unit' && page==='help') return launchCourse(Number(id));
   const {unit,step}=study;
   if(!unit) return;
+  let result='',choice=Number(value);
   if(page==='course') {
-    if(op==='exit') return display('');
-    if(op==='step') {
+    if(op==='exit' && !step) return display('');
+    if(op==='step' && !pendingLesson(state.hero,unit)) {
       const target=unit.steps.find(t=>t.id===id);
       if(!target) return;
       study.step=target;study.feedback='';
       return refreshPanel(page);
     }
     if(!step || step.id!==id) return;
-    if(op==='visit' && canVisitLesson(state,step)) return openSubpage(step.page);
+    if(op==='visit' && canVisitLesson(state,step)) {
+      study.lab=resumeDrill(state,id);
+      return openSubpage(step.page);
+    }
     if(op!=='pick' || !step.choices || !['0','1'].includes(value)) return;
-    if(Number(value)!==step.answer) {
+    if(choice!==step.answer) {
       el('feedback').textContent='再試一次 · '+step.why;
       return;
     }
-  } else if(op!=='found' || !studyVisit() || id!==step.id) return;
-  if(!completeLesson(state,unit.n,id,page,Number(value),save.write)) {
-    el('feedback').textContent='無法儲存這一步，請檢查存檔狀態。';
-    return;
+    result=step.why;
+  } else {
+    if(op!=='do' || !studyVisit() || id!==step.id || Number(value)!==study.lab.index) return;
+    const lab=structuredClone(study.lab),task=currentTask(lab);
+    if(!performTask(lab,Number(value),answer===undefined?undefined:Number(answer))) {
+      el('feedback').textContent=task.why?'再試一次 · '+task.why:'操作未成功，請重看說明。';
+      return;
+    }
+    if(currentTask(lab)) {
+      if(!saveDrill(state,unit,lab,save.write)) return studyWriteError();
+      study.lab=lab;
+      sound.play('pickup');
+      return showPractice();
+    }
+    choice=lab;result=lab.feedback;
   }
+  if(!completeLesson(state,unit.n,id,page,choice,save.write)) return studyWriteError();
   sound.play('pickup');
-  study.feedback=step.why || '✓ 已查看「'+step.title+'」';
+  study.feedback='✓ '+result;
+  study.lab=null;
   study.step=pendingLesson(state.hero,unit);
   if(page==='course') refreshPanel(page);
   else returnToParent();
+}
+function studyWriteError() {
+  el('feedback').textContent='無法儲存這一步。可再試一次，或先返回遊戲檢查儲存狀態。';
+  study.locked=false;
+  el('confirm').hidden=false;
+  el('confirm').disabled=false;
+  el('confirm').textContent='返回遊戲';
 }
 function openSubpage(name) {
   if(name===page || !guideMenu(openingGuide(state),name)) return;
@@ -246,7 +313,7 @@ function returnToParent(message='') {
   if(previous) el('content').scrollTop=previous.scroll;
 }
 function dismissPage() {
-  if(state.dead || page==='arrival') return;
+  if(state.dead || page==='arrival' || page==='course' && lockedCourse()) return;
   if(page==='review') return display(reviewPlan.from);
   if(page==='recreate') return display('character');
   returnToParent();
@@ -262,6 +329,10 @@ function display(name,message='',review=null) {
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   if(!name) bagSize='one';
   page=name; controls.clear();farmPreview=null;
+  el('confirm').hidden=false;
+  modal.classList.toggle('practicing',studyVisit());
+  if(studyVisit()) return showPractice();
+  study.lab=null;
   if(page!=='contract') contractRequest='';
   if(!page || page==='arrival' || page==='dead') parents.length=0;
   allocation=page==='attributes'?state.hero.attributes:null;
@@ -275,7 +346,6 @@ function display(name,message='',review=null) {
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout);
-    if(studyVisit() && ['build','shop','materials','gear','studio','fashion'].includes(page)) visitTip(el('content'),el('featureTip'),study.unit,study.step);
     // 尚未選職業或分支時，先聚焦可選項目，避免 Enter 開啟清除帳號。
     const focus=page==='course'?el('content').querySelector('.studyGo,.studyChoices button'):page==='arrival' && el('confirm').disabled?
       el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');
@@ -290,6 +360,10 @@ function toggleMenu(name) {
   if(match) {
     if(name==='pause') return page?display(''):display('duelPause');
     if(!page && (name==='inventory'||name==='provisions')) return display('provisions');
+    return;
+  }
+  if(page==='course' || studyVisit()) {
+    if(name==='pause') dismissPage();
     return;
   }
   if(name==='aid' && openingGuide(state) && !gridPower(state.elevator)) {
@@ -325,6 +399,8 @@ modal.addEventListener('change',event=>{
   el('confirm').disabled=false;
 });
 el('confirm').onclick=()=>{
+  if(lockedCourse()) return;
+  if(studyVisit()) return display('');
   if(page==='attributes') {
     if(commitAttributes(state,allocation,save.write)) return returnToParent('已分配屬性點數');
     return returnToParent('配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
@@ -351,6 +427,11 @@ el('skipField').onclick=()=>{
   ui.note('引導機已休息，可在「生存嚮導」恢復');
 };
 modal.addEventListener('click',event=>{
+  if(studyVisit() || page==='course') {
+    const task=event.target.closest('button[data-act^="study-"]:enabled');
+    if(task && event.detail<=1) studyCommand(task.dataset.act);
+    return;
+  }
   const size=event.target.closest('.bagSizes [data-size]');
   if(page==='inventory' && size) {
     bagSize=size.dataset.size;
@@ -632,6 +713,7 @@ function finishPromotion(result) {
   display(result==='leave'?'':'verdict');
 }
 el('secondary').onclick=()=>{
+  if(page==='course' && lockedCourse()) return;
   if(parents.length || page==='attributes') return returnToParent();
   openSubpage(page==='pause'?'inventory':'pause');
 };
@@ -704,7 +786,11 @@ document.addEventListener('click',event=>{
   if(checkDeadline()) {event.preventDefault();event.stopImmediatePropagation();}
 },true);
 document.addEventListener('visibilitychange',checkDeadline);
-el('aidAlarm').onclick=()=>{if(page!=='aid' && page!=='domestic' && !match) openSubpage('aid');};
+el('aidAlarm').onclick=()=>{
+  if(match) return;
+  if(studyVisit() || page==='course') {parents.length=0;display('aid');}
+  else if(page!=='aid' && page!=='domestic') openSubpage('aid');
+};
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
@@ -761,9 +847,9 @@ function frame(now) {
   }
   const realNow=Date.now();
   refreshCalendar(state,el,realNow);
-  refreshHealth(state,el,realNow,!!(page || story.open || match));
+  refreshHealth(state,el,realNow,!!(page || story.open || match),studyVisit());
   if(match) refreshRealm(match);
-  if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
+  if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!(studyVisit()?study.lab.s:state).home.hearth,now/1000);
   farmPreview?.(now/1000);
   fitting?.draw(now/1000);
   spiritDemo?.(now);
