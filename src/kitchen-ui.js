@@ -1,3 +1,4 @@
+import { survivalPanel, rationHint } from './survival-ui.js';
 import { chanceText } from './luck.js';
 import { ingredients, pantryText, chilled } from './pantry.js';
 import { provisions, hearthCost, needRules, woodHeat } from './provision-data.js';
@@ -28,10 +29,11 @@ export function provisionPanel(s,{action,entry,intro}) {
     return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item,n)+(id==='food'?'　生命 +'+healing(s):''),
       '<div class="quick">'+use+take+'</div>');
   }).join('');
-  return '<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+gauge('mood','心情 · '+moodLabel(n.mood))+'</div>'+
+  return survivalPanel(s,action)+'<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+gauge('mood','心情 · '+moodLabel(n.mood))+'</div>'+
     intro('角色暴擊率 '+chanceText(p,'critical')+'　珍稀開箱率 '+chanceText(p,'chest')+'（心情＋幸運）')+
-    intro(inCabin(s)?'吃飽了也能享用美食提升心情。優先吃喝隨身物資。點「帶走 1」把庫存裝進背包，出發前記得帶水。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
+    intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」自行選擇口糧，回艙後剩餘物資自動入庫。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
     '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-warehouse','倉庫')+'</div>'+table+
+    (inCabin(s)?intro(rationHint):'')+
     intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。');
 }
 

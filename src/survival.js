@@ -21,7 +21,17 @@ export function validNeeds(p,h) {
     clock(n.foodTime,r.foodSeconds) && clock(n.waterTime,r.waterSeconds) && clock(n.exposure,r.damageSeconds) &&
     (h.hearth===undefined || Number.isInteger(h.hearth) && h.hearth>=0 && h.hearth<=woodHeat);
 }
-export const inCabin=s=>s.floor.room<0 && inside(s.hero);
+export const inCabin=s=>!s.duel && s.floor.room<0 && inside(s.hero);
+export function needsActive(s) {
+  const f=s.floor;
+  return inProfession(s.hero) && !s.dead && !s.travel && !s.duel && f.started &&
+    !atHaven(f) && !f.tutorial && !f.arena && !inCabin(s);
+}
+// 預估和結算共用尚未扣掉的零頭。這是純出艙消耗時間，不預測戰鬥或崩塌。
+export function needSeconds(n) {
+  return {full:Math.max(0,n.full*needRules.foodSeconds-n.foodTime),
+    drink:Math.max(0,n.drink*needRules.waterSeconds-n.waterTime)};
+}
 export const moodGain=(n,item)=>Math.min(needRules.max-n.mood,item.mood??0);
 export function enjoyMeal(n,item) {
   const gain=moodGain(n,item);
@@ -37,11 +47,11 @@ export function replenish(p,id) {
 
 // 僅計遊戲中的出艙時間。存下未滿一個週期的秒數，返艙、存讀檔和換樓不重置進度。
 export function advanceNeeds(s,dt,emit) {
-  const {floor:f,hero:p}=s;
-  if(atHaven(f) || !inProfession(p) || s.dead || s.travel || !f.started || f.tutorial || f.arena || inCabin(s)) return;
+  if(!needsActive(s) || !Number.isFinite(dt) || dt<=0) return;
+  const p=s.hero;
   const n=p.needs,r=needRules;
-  const toEmpty=Math.min(n.full*r.foodSeconds-n.foodTime,n.drink*r.waterSeconds-n.waterTime);
-  const before=Math.min(n.full,n.drink);
+  const time=needSeconds(n),toEmpty=Math.min(time.full,time.drink);
+  const {full,drink}=n;
   function drain(key,time,period) {
     if(!n[key]) return;
     const elapsed=n[time]+dt,units=Math.floor((elapsed+1e-9)/period);
@@ -52,12 +62,16 @@ export function advanceNeeds(s,dt,emit) {
   drain('drink','waterTime',r.waterSeconds);
   const low=Math.min(n.full,n.drink);
   if(!low) {
-    if(before) emit('note',(!n.drink?'嚴重口渴':'嚴重飢餓')+' · 持續失血，請補給或返艙');
+    if((drink && !n.drink) || (full && !n.full)) {
+      const risk=!n.drink && !n.full?'飢渴交迫':!n.drink?'嚴重口渴':'嚴重飢餓';
+      emit('note',risk+' · 點頭像旁的飲食列補給或回艙暫停消耗');
+    }
     n.exposure+=Math.max(0,dt-toEmpty);
     const damage=Math.floor((n.exposure+1e-9)/r.damageSeconds);
     n.exposure=Math.max(0,n.exposure-damage*r.damageSeconds);
     if(damage && p.hp>1) p.hp=Math.max(1,p.hp-damage);
-  } else if(before>r.low && low<=r.low) {
-    emit('note',(n.drink<=r.low?'口渴了':'肚子餓了')+' · 點頭像旁的飲食列補給');
+  } else {
+    const thirsty=drink>r.low && n.drink<=r.low,hungry=full>r.low && n.full<=r.low;
+    if(thirsty || hungry) emit('note',(thirsty && hungry?'又餓又渴':thirsty?'口渴了':'肚子餓了')+' · 點頭像旁的飲食列補給');
   }
 }

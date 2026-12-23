@@ -1308,3 +1308,22 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   .studioGallery{grid-template-columns:repeat(3,minmax(0,1fr))}
   #shopTabs button{padding:0 .2em}
 }
+
+/* 生存預警沿用角色名稱列，窄螢幕優先保留讀秒及頭像。 */
+#needAlert{margin-left:auto;flex:none;color:#ffb28d;white-space:nowrap;font:700 max(11px,.8rem)/1.3 system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+#needAlert:empty{display:none}
+@container (max-width:169px){
+  #portraitHUD .status:has(#needAlert:not(:empty)) #player{display:none}
+}
+.supplyPlan{margin-bottom:.55em;padding:.72em .9em;border:1px solid #3a706c;border-left:4px solid var(--mint);border-radius:.55em;background:linear-gradient(110deg,#17363e,#101f31);font-variant-numeric:tabular-nums}
+.supplyPlan strong{color:var(--mint)}
+.supplyPlan.urgent{border-color:#915d44;border-left-color:#ffb074;background:linear-gradient(110deg,#382a28,#191f30)}
+.supplyPlan.urgent strong{color:#ffbd86}
+.supplyPlan small{display:block;margin-top:.2em;color:#d2e0ed;font-size:.9em}
+.supplyPlan>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4em;padding-top:.48em;margin-top:.48em;border-top:1px solid #ffffff26}
+.supplyPlan .do{flex:none}
+#trialBar.survivalTrial span{color:var(--mint);text-align:center;line-height:1.2}
+@media(max-width:375px){
+  #trialBar.survivalTrial{font-size:12px;gap:4px}
+  #trialBar.survivalTrial button,#trialBar.survivalTrial strong{flex:none}
+}

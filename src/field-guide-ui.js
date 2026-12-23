@@ -56,7 +56,7 @@ export function fieldGuidePage(s) {
   const action=nextAction(s),task=missionGuide(s);
   const go=(page,title,lock=false)=>'<button class="do" data-act="tab-'+page+'"'+(lock?' disabled':'')+'>'+title+'</button>';
   const intro='<div class="guideLead"><div><small>目前建議</small><b>'+action.title+'</b><p>'+action.text+'</p></div>'+
-    (action.page==='help'?'':go(action.page,({map:'看地圖',shelter:'查看研發',home:'電梯管理',farm:'農牧場',arts:'看技能',inventory:'背包',routes:'查看任務'})[action.page]))+'</div>';
+    (action.page==='help'?'':go(action.page,({map:'看地圖',shelter:'查看研發',home:'電梯管理',farm:'農牧場',arts:'看技能',provisions:'飲食補給',inventory:'背包',routes:'查看任務'})[action.page]))+'</div>';
   const branch='<div class="guideTask"><div><b>'+(task?.label??'本層任務已領獎')+'</b><p>'+(task?.hint??'可切換玩法分支')+'</p></div>'+
     '<button class="do" data-act="track-branch" aria-pressed="'+prefs.branch+'">'+(prefs.branch?'取消追蹤':'追蹤')+'</button>'+go('routes','分支')+'</div>';
   const cabin=s.floor.room<0 && inside(s.hero);

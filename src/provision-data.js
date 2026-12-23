@@ -1,6 +1,6 @@
 import { snacks, snackSlots } from './supplies.js';
 // 暫定試玩值。飽足與水分愈高愈好，木材換成火力，沒有烹調就不消耗火力。
-export const needRules={max:100,low:25,foodSeconds:6,waterSeconds:4,damageSeconds:5};
+export const needRules={max:100,low:25,foodSeconds:6,waterSeconds:4,damageSeconds:5,guideSeconds:30};
 // 心情只跟隨當前角色。起始值與餐點加成暫供試玩。
 export const startingMood=50;
 export const dinerMeal={name:'今日套餐',full:needRules.max,drink:needRules.max,mood:15};
@@ -26,3 +26,5 @@ export const provisions={
 };
 export const emptyPantry=()=>({...mealSlots(),...snackSlots(),water:0,roast:0,stew:0});
 export const freshNeeds=()=>({mood:startingMood,full:needRules.max,drink:needRules.max,foodTime:0,waterTime:0,exposure:0});
+// 一鍵備糧的暫定試玩標準。每種需求各看一份，湯品可同時滿足兩項。
+export const rationRules={full:24,drink:30};

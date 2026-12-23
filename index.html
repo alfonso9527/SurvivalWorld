@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.35.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.36.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=e2a91a805d76">
+  <link rel="stylesheet" href="style.css?v=f591bd48b82a">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -25,7 +25,7 @@
     <header>
       <div id="portraitHUD">
         <button class="status panel" aria-describedby="vitals" data-menu="character" aria-label="角色資訊 (C)">
-          <canvas id="face" width="64" height="64"></canvas><b id="player"></b>
+          <canvas id="face" width="64" height="64"></canvas><b id="player"></b><small id="needAlert"></small>
         </button>
         <button id="needs" data-menu="provisions" hidden title="飽足、水分與心情 · 點此吃喝、準備口糧或前往壁爐">
           <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffbd6a" d="M2 3h2V1h8v2h2v2h1v5h-2v4H3v-4H1V5h1z"/><path fill="#fff0c0" d="M3 5h2V3h6v2h2v3h-2v4H5V8H3z"/></svg><em>飽足</em> <b id="need-full"></b></span>
@@ -239,7 +239,7 @@
     "./src/contract.js": "./src/contract.js?v=90d45fed395e",
     "./src/controls.js": "./src/controls.js?v=5237f6962bdc",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=bc52a3692d11",
+    "./src/data.js": "./src/data.js?v=251e563c1874",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -264,11 +264,11 @@
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=9c3e1993b7c6",
     "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
     "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
-    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=df1288514332",
-    "./src/field-guide.js": "./src/field-guide.js?v=9fb57ba8d7e8",
+    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=9996852dd95e",
+    "./src/field-guide.js": "./src/field-guide.js?v=2397d2d2aed5",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
     "./src/furnishings.js": "./src/furnishings.js?v=799ff8f19990",
-    "./src/game.js": "./src/game.js?v=e217e5cf5bf3",
+    "./src/game.js": "./src/game.js?v=fdca3aa119a3",
     "./src/gear-loot.js": "./src/gear-loot.js?v=7dfe4c91b80e",
     "./src/guide.js": "./src/guide.js?v=022ff2cf3867",
     "./src/guild-data.js": "./src/guild-data.js?v=6b67a8a50dc6",
@@ -279,17 +279,17 @@
     "./src/haven-trial.js": "./src/haven-trial.js?v=2354cd9ea17a",
     "./src/haven-ui.js": "./src/haven-ui.js?v=3c058c9e91a9",
     "./src/haven.js": "./src/haven.js?v=ac772788fea9",
-    "./src/hud.js": "./src/hud.js?v=2679ce1c6645",
+    "./src/hud.js": "./src/hud.js?v=710d1e70083a",
     "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=9edbce9d90cd",
     "./src/interior-data.js": "./src/interior-data.js?v=3805f1c2dc22",
     "./src/interior-ui.js": "./src/interior-ui.js?v=4bd72af5b4ff",
     "./src/interior.js": "./src/interior.js?v=d421398ec764",
     "./src/job-combat.js": "./src/job-combat.js?v=bc0930414d09",
-    "./src/journey.js": "./src/journey.js?v=4c8b6e888c60",
-    "./src/kitchen-trial.js": "./src/kitchen-trial.js?v=2b5300cacff8",
-    "./src/kitchen-ui.js": "./src/kitchen-ui.js?v=75dcb589eb00",
-    "./src/kitchen.js": "./src/kitchen.js?v=1808cb0ef802",
+    "./src/journey.js": "./src/journey.js?v=57ed41a51ffc",
+    "./src/kitchen-trial.js": "./src/kitchen-trial.js?v=6f1f18bdaad1",
+    "./src/kitchen-ui.js": "./src/kitchen-ui.js?v=d3a7a6ec32f1",
+    "./src/kitchen.js": "./src/kitchen.js?v=3bb2263c6dd5",
     "./src/living-data.js": "./src/living-data.js?v=f9eefa5f86c7",
     "./src/living-trial.js": "./src/living-trial.js?v=428c16c598d5",
     "./src/living-ui.js": "./src/living-ui.js?v=580ede53609f",
@@ -312,7 +312,7 @@
     "./src/promotion-trial.js": "./src/promotion-trial.js?v=316145cffb3a",
     "./src/promotion-ui.js": "./src/promotion-ui.js?v=673c68f175e7",
     "./src/promotion.js": "./src/promotion.js?v=9b65e3a711f4",
-    "./src/provision-data.js": "./src/provision-data.js?v=ecc63223dc93",
+    "./src/provision-data.js": "./src/provision-data.js?v=3ccbc1e50476",
     "./src/regions.js": "./src/regions.js?v=8d4ea56280e6",
     "./src/role-ui.js": "./src/role-ui.js?v=fa9f3d25bd92",
     "./src/routes.js": "./src/routes.js?v=7206938f63fe",
@@ -331,7 +331,9 @@
     "./src/summon-ui.js": "./src/summon-ui.js?v=e75a13b7b259",
     "./src/summons.js": "./src/summons.js?v=faf4b4c00e2c",
     "./src/supplies.js": "./src/supplies.js?v=df71efb30f05",
-    "./src/survival.js": "./src/survival.js?v=1d4657f20afe",
+    "./src/survival-plan.js": "./src/survival-plan.js?v=cb8569881b26",
+    "./src/survival-ui.js": "./src/survival-ui.js?v=739e6b8e68a9",
+    "./src/survival.js": "./src/survival.js?v=c4e27c72df0c",
     "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",
     "./src/talent-data.js": "./src/talent-data.js?v=0bfc5dfc5ecc",
     "./src/talent-events.js": "./src/talent-events.js?v=29f7dc079d06",
@@ -345,6 +347,6 @@
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=a572ca114183"></script>
+  <script type="module" src="src/main.js?v=2cfeabd0b136"></script>
 </body>
 </html>

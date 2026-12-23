@@ -10,7 +10,7 @@
   output{color:#8af6d4}
 </style>
 <h1>頭像區版面檢查</h1>
-<p>使用獨立試演檢查頭像與補給按鈕、三位數及周圍的介面。可選擇尺寸重新檢查。</p>
+<p>使用獨立試演檢查頭像與補給按鈕、三位數、失血倒數及周圍的介面。可選擇尺寸重新檢查。</p>
 <label>視窗尺寸 <select disabled></select></label>
 <output>載入試演中</output>
 <section><iframe title="試演畫面" width="1366" height="768"></iframe></section>
@@ -42,6 +42,10 @@ async function check(size) {
     if(span.scrollWidth>span.clientWidth+1) failures.push('數字溢出 '+span.textContent);
     number.textContent=before;
   }
+  const alert=el('#needAlert'),label=alert.textContent;
+  alert.textContent='失血倒數 5秒';
+  if(rect('#needAlert').right>card.right || rect('#needAlert').left<rect('#face').right) failures.push('預警溢出');
+  alert.textContent=label;
   return failures.join('、');
 }
 frame.addEventListener('load',async()=>{

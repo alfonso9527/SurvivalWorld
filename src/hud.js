@@ -1,3 +1,4 @@
+import { survivalAlert } from './survival-ui.js';
 import { chanceText } from './luck.js';
 import { cabinHappiness, expansionGoal } from './happiness.js';
 import { awaitingTrial } from './summon-data.js';
@@ -205,6 +206,7 @@ export function hud(avatar) {
     updateVitals(p,el,put);
     const needs=el('needs');
     needs.hidden=!skilled || !!s.dead || !!s.travel;
+    put('needAlert',needs.hidden?'':survivalAlert(s));
     if(!needs.hidden) {
       put('need-mood',p.needs.mood);
       for(const key of ['full','drink']) {

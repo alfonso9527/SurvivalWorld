@@ -4,7 +4,7 @@ import { isSupplyCase, caseSize } from './supplies.js';
 import { climbGuild, useGuild } from './guild.js';
 import { guildHall } from './guild-data.js';
 import { atHaven } from './haven-data.js';
-import { advanceNeeds, replenish } from './survival.js';
+import { advanceNeeds, replenish, inCabin } from './survival.js';
 import { awardCoins } from './coins.js';
 import { patrolStep } from './patrol.js';
 import { travelBenefits, bossPrize, fieldTick, recordVisit, fieldInteraction } from './disaster.js';
@@ -136,7 +136,7 @@ export function healing(s) {
 export function eat(s,emit) {
   const p=s.hero;
   if(p.hp>=p.max) return emit('note','生命已滿');
-  const source=p.food?p:inside(p)?s.home:null;
+  const source=p.food?p:inCabin(s)?s.home:null;
   const kit=!source?.food && p.kits>0;
   if(!source?.food && !kit) return emit('note',s.home.food?'回電梯使用庫存罐頭':'沒有罐頭或藥包');
   if(kit) p.kits--;

@@ -1,3 +1,4 @@
+import { packPlan } from './survival-plan.js';
 import { installStove } from './living.js';
 import { ingredients, stockOf, spendIngredient } from './pantry.js';
 import { provisions, hearthCost, woodHeat, needRules } from './provision-data.js';
@@ -18,6 +19,7 @@ export function provisionReason(s,cmd) {
     return '已滿';
   }
   if(!inCabin(s)) return '需回電梯';
+  if(cmd==='pack') return packPlan(s).take.length?'':'沒有需要提領的補給';
   if(op==='take' && item) return !h[id]?'無庫存':p[id]>=Number.MAX_SAFE_INTEGER?'已達上限':'';
   const missing=cost=>Object.entries(cost).filter(([k,n])=>stockOf(h,k)<n).map(([k,n])=>'缺'+(ingredients[k]??MATERIALS[k])+' × '+(n-stockOf(h,k))).join('、');
   if(cmd==='unlock') return h.hearth===undefined?missing(hearthCost):'已解鎖';
@@ -30,7 +32,7 @@ export function provisionReason(s,cmd) {
 }
 
 export function provisionAction(s,cmd,write) {
-  if(!/^(unlock|light|(?:use|take|cook)-[a-z]+)$/.test(cmd) || provisionReason(s,cmd)) return '';
+  if(!/^(pack|unlock|light|(?:use|take|cook)-[a-z]+)$/.test(cmd) || provisionReason(s,cmd)) return '';
   const p={...s.hero,needs:{...s.hero.needs},keep:{...s.hero.keep}},h={...s.home};
   if(h.pantry) h.pantry=structuredClone(h.pantry);
   const next={...s,hero:p,home:h,elevator:{...s.elevator}},[op,id]=cmd.split('-');
@@ -42,6 +44,10 @@ export function provisionAction(s,cmd,write) {
     const gain=replenish(p,id);
     if(id==='food') p.hp=Math.min(p.max,p.hp+healing(s));
     message='已享用'+MATERIALS[id]+(gain?' · 心情 +'+gain+'（'+p.needs.mood+' / '+needRules.max+'）':'');
+  } else if(op==='pack') {
+    const {take}=packPlan(next);
+    for(const key of take) if(transferAmount(next,key,true)!==1) return '';
+    message='已裝入背包 · '+take.map(k=>MATERIALS[k]+' × 1').join('、');
   } else if(op==='take') {
     if(!transferAmount(next,id,true)) return '';
     message=MATERIALS[id]+' × 1 已放入背包';

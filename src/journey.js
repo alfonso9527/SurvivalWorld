@@ -1,3 +1,6 @@
+import { needRules, provisions } from './provision-data.js';
+import { needsActive, needSeconds } from './survival.js';
+import { suggestedMeal, localSupply } from './survival-plan.js';
 import { expansionGoal } from './happiness.js';
 import { isSupplyCase } from './supplies.js';
 import { guildTarget } from './guild.js';
@@ -85,6 +88,17 @@ export function journeyPlan(s,prefs,touch=false) {
     if(shop) return tip(shop.name+' · '+shop.host,(touch?'點「交談」':'按 X 交談')+'　← 回艙','map',shop.x);
     const next=havenShops.find(o=>o.x>p.x);
     return next?walk('星燈商街',next.name,next.x):walk('回程','電梯',GATE);
+  }
+  // 只有推薦路線會暫時引導補給。撤離、房間出口及玩家手選路線優先。
+  if(auto && needsActive(s) && (f.room<0 || roomExit) && !p.carry && !p.salvage && task?.phase!=='return') {
+    const t=needSeconds(p.needs);
+    if(Math.min(t.full,t.drink)<=needRules.guideSeconds) {
+      const meal=suggestedMeal(s);
+      if(meal) return tip('緊急補給','點此查看'+provisions[meal.id].name,'provisions');
+      const next=localSupply(s);
+      if(next) return walk('尋找補給',provisions[next.id].name,p.x+next.dx);
+      if(f.room<0) return !f.open && canDoor(s)?interact('回艙補給','開門進艙',GATE):walk('回艙補給','電梯',CABIN_RIGHT);
+    }
   }
   if(f.room>=0) {
     if(!roomExit) return tip('出口已封閉','查看回程信標','inventory');
