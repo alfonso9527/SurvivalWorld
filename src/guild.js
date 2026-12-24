@@ -1,3 +1,4 @@
+import { roomForHero } from './raid-rooms.js';
 import { SUMMONER } from './summon-data.js';
 import { guildDesk, guildEntrance, guildExit, guildHall, guildLanding, guildStairs, guildTitle } from './guild-data.js';
 import { atHaven } from './haven-data.js';
@@ -14,7 +15,7 @@ export function guildTarget(s) {
   if(g.level===2 && p.career.job===SUMMONER && Math.abs(p.x-guildDesk)<=68)
     return {x:guildDesk,label:'召喚師轉階試煉',button:'試煉',promotion:true};
   if(g.level===3 && Math.abs(p.x-guildDesk)<=68)
-    return {x:guildDesk,label:p.raidDrop?'返回鐘塔撿取裝備':'挑戰終鐘守衛',button:p.raidDrop?'拾回':'副本',raid:true};
+    return {x:guildDesk,label:p.raidDrop?'返回'+roomForHero(p).place+'撿取裝備':'挑戰'+roomForHero(p).name,button:p.raidDrop?'拾回':'副本',raid:true};
   if(g.level===2 && Math.abs(p.x-guildDesk)<=68)
     return {x:guildDesk,label:'查看'+guildHall(g.level).name+'公告',button:'查看',notice:guildHall(g.level).notice};
   return guildLanding(g.level).find(o=>Math.abs(p.x-o.x)<=76)??null;

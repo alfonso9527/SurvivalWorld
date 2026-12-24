@@ -13,7 +13,9 @@ import { commitChest } from './inventory.js';
 import { paintBag, setupBag } from './inventory-ui.js';
 import { startCalendar } from './calendar.js';
 import { beginPromotion, advancePromotion, settlePromotion } from './promotion.js';
-import { beginRaid, advanceRaid, recordRaidVictory, settleRaid } from './raid.js';
+import { paintRaidPreview } from '../assets/raid-fx.js';
+import { raidTier, beginRaid, advanceRaid, recordRaidVictory, settleRaid } from './raid.js';
+import { raidRooms } from './raid-rooms.js';
 import { raidPanel, refreshRaid } from './raid-ui.js';
 import { promotionTrial, raidTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
@@ -190,6 +192,7 @@ function refreshPanel(...args) {
   if(special) {
     const [heading,body,ok]=inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set')):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
+    if(page==='raid' && el('raidPreview')) paintRaidPreview(el('raidPreview'),raidTier(state.hero));
     el('confirm').textContent=ok;
     modal.dataset.page=page;
     drawContractFaces(el('content'));
@@ -488,11 +491,11 @@ modal.addEventListener('click',event=>{
     match=raidStart?beginRaid(state):beginPromotion(state);
     if(!match) return display('');
     el('realmHUD').classList.toggle('raidHUD',raidStart);
-    el('realmHUD').setAttribute('aria-label',raidStart?'午夜鐘塔':'萬靈神域');
+    el('realmHUD').setAttribute('aria-label',raidStart?raidRooms[match.battle.duel.tier].place:'萬靈神域');
     // 神域對戰隱藏探索頭像，將同一個補給按鈕暫時移回戰鬥量條。
     el('vitals').prepend(el('needs'));
     tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
-    display('');ui.note(match.battle.duel.result==='loot'?'走近裝備，按 Z 或點「撿取」':raidStart?'午夜鐘塔　·　留意地面預警':'萬靈神域　·　擊倒試煉師');sound.play('arrive');
+    display('');ui.note(match.battle.duel.result==='loot'?'走近裝備，按 Z 或點「撿取」':raidStart?raidRooms[match.battle.duel.tier].place+' · '+raidRooms[match.battle.duel.tier].rule:'萬靈神域　·　擊倒試煉師');sound.play('arrive');
     return;
   }
   if(match && (cmd==='realm-leave'||cmd==='raid-leave') && page==='duelPause') return finishBattle('leave');
@@ -776,13 +779,13 @@ function finishBattle(result) {
   if(d.raid) {
     if(result==='won' && recordRaidVictory(state,match,save.write)) {
       tick=0;contractRequest='';
-      emit('break','終鐘守衛倒下！經驗 +'+state.hero.raidDrop.xp,match.battle.floor.enemies[0].x,BASE-60);
+      emit('break',raidRooms[d.tier].name+'倒下！經驗 +'+state.hero.raidDrop.xp,match.battle.floor.enemies[0].x,BASE-60);
       return;
     }
     const loot=result==='picked'?settleRaid(state,match,save.write):null;
     if(loot) sound.play('pickup');
     if(result==='won' || result==='picked') result=loot?'won':'failed';
-    raidReport={ticks:d.ticks,hits:d.hits,dodges:d.dodges,result,loot};
+    raidReport={tier:d.tier,ticks:d.ticks,hits:d.hits,dodges:d.dodges,result,loot};
   } else if(result==='won') {
     verdict=settlePromotion(state,match,save.write)?'settled':'failed';
     if(verdict==='settled') sound.play('arrive');

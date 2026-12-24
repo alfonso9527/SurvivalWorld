@@ -1656,3 +1656,31 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 @media (max-aspect-ratio:1/1){
   #pickGear{left:calc(2.5% + var(--rad)*1.8);min-width:0;padding:.5em}
 }
+
+/* 十階副本的機關讀數及入場預覽。 */
+#realmHUD:not(.raidHUD) #raidRule{display:none}
+#realmHUD.raidHUD:has(#raidRule:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto auto;grid-template-rows:auto auto;gap:.2em .7em;white-space:normal}
+#realmHUD.raidHUD:has(#raidRule:not([hidden])) div{grid-row:1/3}
+#realmHUD.raidHUD:has(#raidRule:not([hidden])) button{grid-row:1/3}
+#realmHUD.raidHUD:has(#raidRule:not([hidden])) small,#raidRule{grid-column:2}
+#raidRule{grid-row:2;text-align:center;font-size:.86em;font-weight:800;color:var(--accent);padding:2px 5px 4px;border-radius:4px;
+  background:linear-gradient(90deg,var(--accent) var(--progress),transparent var(--progress)) left bottom / 100% 2px no-repeat,#101526}
+#content .raidIntro .do:enabled:hover{filter:brightness(1.09);color:#302214}
+#content .raidIntro{display:flow-root;border-color:var(--boss);overflow:hidden}
+#content .raidIntro h2{color:var(--boss)}
+.raidIntro strong{display:block;font-size:.94em;margin:0 0 .8em;color:#effff8}
+#raidPreview{float:right;width:41%;max-width:312px;border-radius:.58em;border:1px solid #ffffff45;margin:0 0 .5em .8em;image-rendering:pixelated}
+.raidArts{display:flex;gap:.42em;flex-wrap:wrap}
+.raidArts span{font-size:.88em;padding:.25em .58em;border-radius:4px;color:#ffdc94;background:#383040}
+@media(max-width:940px){
+ #realmHUD.raidHUD:has(#raidRule:not([hidden])){grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:repeat(3,auto);gap:.08em .45em;line-height:1.24}
+ #realmHUD.raidHUD:has(#raidRule:not([hidden])) div{grid-row:1}
+ #realmHUD.raidHUD:has(#raidRule:not([hidden])) small,#realmHUD.raidHUD #raidRule{grid-column:1;text-align:left}
+ #realmHUD.raidHUD #raidRule{grid-row:3;font-size:.94em}
+ #realmHUD.raidHUD:has(#raidRule:not([hidden])) button{grid-row:1/4}
+}
+@media(max-width:540px){
+ #raidPreview{max-width:40%;margin:0 0 .3em .45em}
+ #content .raidIntro h2{font-size:1.32em}
+ .raidIntro b{clear:both;display:block}
+}

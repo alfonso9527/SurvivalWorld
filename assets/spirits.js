@@ -63,7 +63,7 @@ function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
     textAt(c,s.skill,x,bar-8,10,s.color);
   }
 }
-export function drawSpirits(c,p,t,strikes,demo=false,motion) {
+export function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
   const a=p.pack;
   if(!a?.active&&!a?.avatar) return;
   const group=a.avatar?[...a.units,a.avatar]:a.units;
@@ -81,6 +81,8 @@ export function drawSpirits(c,p,t,strikes,demo=false,motion) {
     if(!demo) {
       if(u===a.avatar) c.globalAlpha=.62;
       else if(crowded && !u.flash) c.globalAlpha=.78;
+      // 大隊伍靠近副本首領時稍微淡出，保留看清起手動作的空間。
+      if(crowded && bossX!=null && Math.abs(p.x+u.dx+(track?.offset??0)-bossX)<76) c.globalAlpha*=.53;
       if(u.awake || u.fed || u.lives || u.shield) {
         const tone=u.awake?'#ffe076':u.lives?['','#ffc449','#99dfff','#cc7bff','#fff','#ff8ad6'][u.lives]:'#67ffe8';
         const center=p.x+u.dx+(track?.offset??0);

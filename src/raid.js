@@ -1,3 +1,5 @@
+import { raidRooms } from './raid-rooms.js';
+import { roomState, roomInput, inspectMask, stepRoom, roomPower } from './raid-rules.js';
 import { tossGear, advanceDrops, nearbyGear } from './ground-gear.js';
 import { BASE, STEP, monster } from './data.js';
 import { summonLevel } from './summon-data.js';
@@ -16,14 +18,16 @@ export function beginRaid(s) {
   if(!guildTarget(s)?.raid || s.duel) return null;
   const battle=structuredClone(s),p=battle.hero,waiting=p.raidDrop;
   const tier=waiting?raidItems[waiting.id].tier:raidTier(p),max=raidLife(tier);
-  readyFighter(p,clockCenter-105,1);
-  const boss={...monster(clockCenter,true),kind:'clock',hp:max,max,clockCore:100*(tier+1),ice:0};
+  // 避開兩側機關，讀取待撿物與原鐘塔沿用舊起點。
+  readyFighter(p,clockCenter-(tier && !waiting?62:105),1);
+  const boss={...monster(clockCenter,true),kind:raidRooms[tier].id,hp:max,max,clockCore:100*(tier+1),ice:0};
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
     wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack),dodges:0,hits:0};
+  if(tier) battle.duel.room=roomState(tier);
   if(waiting) {
     const {ticks,dodges,hits,id,x}=waiting;
-    boss.hp=0;
+    boss.hp=0;boss.x=x;
     Object.assign(battle.duel,{ticks,dodges,hits,result:'loot'});
     battle.floor.loot.push({x,y:boss.y,type:id});
   }
@@ -47,12 +51,15 @@ export function raidContact(p,mark) {
   return mark.key==='refuge'?!inZone:inZone;
 }
 export function clockHit(p,m,key,emit) {
+  return raidHit(p,m,raidMoves[key].hit,key==='wave',emit,key==='sweep');
+}
+export function raidHit(p,m,amount,wave,emit,push=false) {
   if(p.hurt || p.career.ward) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
-  const raw=Math.min(raidMoves[key].hit,Math.floor((p.max-1)/10));
-  const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,key==='wave');
+  const raw=Math.min(amount,Math.floor((p.max-1)/10));
+  const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave);
   p.hp=Math.max(0,p.hp-net);
-  if(key==='sweep') {
+  if(push) {
     // 擺刃把站在刃側的挑戰者推離射程。沿用移動阻力和場地邊界，不直接改座標。
     p.vx=m.dir*1100;
     emit('note','被擺刃推開！往鐘塔中央靠近');
@@ -98,15 +105,15 @@ function clockStep(d,m,p,emit) {
     }
   }
 }
-// 鐘甲按每秒累計輸出遞減，分次只取新增傷害，避免攻擊段數改變同等輸出的收益。
+// 首領按每秒累計輸出遞減，分次只取新增傷害，避免攻擊段數改變同等輸出的收益。
 // 沒有鎖血或最低戰鬥時間。冰凍時鐘芯更脆，招式時序仍與預警同步。
 function clockDamage(d,emit) {
   const curve=n=>Math.pow(n/d.reference,n<d.reference ? .24 : .46);
   return (m,amount,cue,source='hero',critical=false)=>{
-    if(m.hp<=0 || amount<=0) return;
+    if(m.hp<=0 || amount<=0 || d.room?.mirrors) return;
     const delta=curve(d.raw+amount)-curve(d.raw);
     d.raw+=amount;
-    const loss=Math.min(m.hp,delta*clockImpact(d.tier)*(d.open?1.5:1)*(m.ice?1.06:1));
+    const loss=Math.min(m.hp,delta*clockImpact(d.tier)*roomPower(d)*(d.open?1.5:1)*(m.ice?1.06:1));
     m.hp-=loss;
     m.hurt=.12;
     emit(critical?'critical':'hit','',m.x,m.y-48,cue,{amount:loss,source,critical,target:m,big:true});
@@ -124,8 +131,13 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
   d.ticks++;
   if(input.eat) eat(s,emit);
-  fighterStep(s,input,STEP,emit,random,clockDamage(d,emit));
-  if(m.hp>0) clockStep(d,m,p,emit);
+  const keys=roomInput(d,p,input);
+  if(d.tier===3) inspectMask(d,m,p,keys,emit);
+  fighterStep(s,keys,STEP,emit,random,clockDamage(d,emit));
+  if(m.hp>0) {
+    if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
+    else clockStep(d,m,p,emit);
+  }
   d.result=p.hp<=0?'lost':m.hp<=0?'won':'';
   return d.result;
 }
@@ -142,7 +154,7 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
   if(d.tier!==raidTier(s.hero)) return false;
   const p=structuredClone(s.hero),xp=raidXP(p,d.tier);
   const item=match.item??=rollRaidItem(p,d.tier,random);
-  const o=tossGear(b,clockCenter,item.id);
+  const o=tossGear(b,b.floor.enemies[0].x,item.id);
   p.raidDrop={id:item.id,x:o.x,ticks:d.ticks,hits:d.hits,dodges:d.dodges,xp};
   p.xp+=xp;
   applyExperience(p);
@@ -150,6 +162,7 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
   if(!write({...s,hero:p})) return false;
   match.origin=s.hero=p;
   b.floor.loot.push(o);
+  b.floor.enemies[0].x=o.x;
   Object.assign(d,{result:'loot',wind:0,flash:0,open:0,mark:null});
   return true;
 }

@@ -7,7 +7,42 @@ import { raidPools } from '../src/raid-gear.js';
 import { receiveRaidItem, toggleGear } from '../src/equipment.js';
 import { defaultJobArts, JOBS } from '../src/careers.js';
 import { STEP } from '../src/data.js';
+import { fieldAt, valveAt, doorAt } from '../src/raid-rules.js';
+import { raidRooms } from '../src/raid-rooms.js';
 import { clockCenter } from '../src/raid-data.js';
+
+// 只讀場上公開的提示，使用方向、跳躍和職業鍵完成機制。
+function followRoom(d,p,m,input) {
+  const r=d.room,a=d.wind&&d.mark;
+  let goal=m.x+(p.x<m.x?-34:34);
+  const clear=([l,h])=>goal<l-12 || goal>h+12;
+  if(r.pool && !clear(r.pool.zone)) goal=clockCenter+(r.pool.zone[0]<clockCenter?-96:0);
+  if(r.air<44) goal=r.bubble;
+  if(r.heat>=73 && !r.cool) goal=valveAt[Number(p.x>clockCenter)];
+  if(r.shield) goal=r.pole===r.shield?fieldAt[Number(r.shield<0)]:clockCenter;
+  if(a) {
+    switch(a.shape) {
+      case 'quiet':return {};
+      case 'mask':goal=m.x;input.attack=!r.mirrors || Math.abs(p.x-m.x)<45;break;
+      case 'rail':goal=a.pad;input.jump=d.wind<.31 && p.grounded;break;
+      case 'jump':input.jump=d.wind<.31 && p.grounded;break;
+      case 'gap':case 'bubble':case 'beat':goal=(a.zones[0][0]+a.zones[0][1])/2;break;
+      case 'side':goal=m.x-42*a.side;break;
+      case 'close':goal=m.x+117*a.side;break;
+      case 'aim':case 'gaps':
+        goal=[-40,40,-75,75,-120,120,-160,160].map(dx=>clockCenter+dx).find(x=>
+          a.zones.every(([l,h])=>x<l-16 || x>h+16))??goal;
+        break;
+      case 'vent':if(!a.done && (r.heat>=70 || d.wind<1.6)) goal=valveAt[Number(p.x>clockCenter)];break;
+      case 'trace':goal=clockCenter+(a.tracks[0][0].x>clockCenter?-142:142);break;
+      case 'choice':if(!a.done) goal=doorAt[0];break;
+    }
+  }
+  if(r.play) goal=clockCenter+(r.play.tracks[0][0].x>clockCenter?-142:142);
+  input.axis=Math.abs(goal-p.x)>7?Math.sign(goal-p.x):0;
+  if(Math.abs(goal-p.x)>80 && a?.shape!=='mask') input.attack=false;
+  return input;
+}
 
 // 使用固定種子、正常鍵位與物理更新。看到地面預警才選擇落點，過程不更改血量或位置。
 function measure(tier,job,set) {
@@ -27,7 +62,7 @@ function measure(tier,job,set) {
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   while(!d.result && d.ticks*STEP<900) {
     const x=p.x;
-    if(d.wind && prior!==d.mark) {
+    if(!tier && d.wind && prior!==d.mark) {
       prior=d.mark;
       const {key,left,right}=d.mark;
       if(key==='sweep') goal=clockCenter+(x<clockCenter?35:-35);
@@ -39,14 +74,16 @@ function measure(tier,job,set) {
       jump:d.wind>0 && d.wind<.29 && d.mark.key==='wave' && p.grounded};
     if(d.ticks%210===0 && !p.pack) input.skill=true;
     if(d.ticks%420===0 && p.pack) input.second=true;
-    advanceRaid(match,input,()=>{},random);
+    advanceRaid(match,tier?followRoom(d,p,match.battle.floor.enemies[0],input):input,()=>{},random);
   }
   const seconds=Math.round(d.ticks*STEP);
-  console.log(tier+' 階 '+JOBS[job].name+' · '+(set?'攻擊六件':'鋼鋒短劍')+' · '+seconds+' 秒 · 中招 '+d.hits+' 次');
-  assert.equal(d.result,'won');
-  assert.ok(seconds>=(set?180:300) && seconds<=600);
+  console.log(tier+' 階 '+raidRooms[tier].name+' '+JOBS[job].name+' · '+(set?'攻擊六件':'鋼鋒短劍')+' · '+seconds+' 秒 · 中招 '+d.hits+' 次');
+  if(d.result!=='won' || seconds<(set?180:300) || seconds>600) failures.push([tier,job,set,seconds,d.result]);
 }
+const failures=[];
 for(const set of ['', 'fang']) {
   for(let tier=0;tier<10;tier++) measure(tier,SUMMONER,set);
-  for(let job=0;job<SUMMONER;job++) measure(0,job,set);
+  for(let job=0;job<SUMMONER;job++)
+    for(let tier=0;tier<(process.argv.includes('--all')?10:1);tier++) measure(tier,job,set);
 }
+assert.deepEqual(failures,[]);

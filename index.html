@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.48.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.49.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=08c013a3fa9c">
+  <link rel="stylesheet" href="style.css?v=277e743bf78b">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -20,7 +20,7 @@
     </div>
     <section id="realmHUD" aria-label="萬靈神域" hidden>
       <div><b id="realmName"></b><span id="realmTime"></span><i><em id="realmLife"></em></i></div>
-      <small id="realmCast"></small>
+      <small id="realmCast"></small><span id="raidRule" hidden></span>
       <button data-menu="provisions" id="realmSupply">補給</button>
       <button data-menu="pause">暫停</button>
     </section>
@@ -210,7 +210,7 @@
     "./assets/fashion.js": "./assets/fashion.js?v=c4be5c03f1ef",
     "./assets/furnishings.js": "./assets/furnishings.js?v=3e12330ecd65",
     "./assets/gear-icons.js": "./assets/gear-icons.js?v=9615cd291c2a",
-    "./assets/guild.js": "./assets/guild.js?v=7bb34781bdf7",
+    "./assets/guild.js": "./assets/guild.js?v=dbc2c4a3b913",
     "./assets/haven-fronts.js": "./assets/haven-fronts.js?v=87ac2b19f708",
     "./assets/haven.js": "./assets/haven.js?v=55746ef9823e",
     "./assets/hearth.js": "./assets/hearth.js?v=e17c3d91141c",
@@ -227,6 +227,11 @@
     "./assets/paint.js": "./assets/paint.js?v=c195f7361fc6",
     "./assets/powers.js": "./assets/powers.js?v=15af09036bec",
     "./assets/props.js": "./assets/props.js?v=a0294ddff8ac",
+    "./assets/raid-actors.js": "./assets/raid-actors.js?v=c64e227ddba7",
+    "./assets/raid-brush.js": "./assets/raid-brush.js?v=da371081534f",
+    "./assets/raid-creatures.js": "./assets/raid-creatures.js?v=25de03e46a76",
+    "./assets/raid-fx.js": "./assets/raid-fx.js?v=8b4e5669183a",
+    "./assets/raid-scenes.js": "./assets/raid-scenes.js?v=889ff5019665",
     "./assets/realm.js": "./assets/realm.js?v=c87eeec93154",
     "./assets/shop.js": "./assets/shop.js?v=2500064fa0c5",
     "./assets/spirit-atlas.js": "./assets/spirit-atlas.js?v=e8ab3e552ef7",
@@ -234,7 +239,7 @@
     "./assets/spirit-demo.js": "./assets/spirit-demo.js?v=2450ce4b740f",
     "./assets/spirit-effects.js": "./assets/spirit-effects.js?v=82de920d942a",
     "./assets/spirit-forms.js": "./assets/spirit-forms.js?v=945067489c68",
-    "./assets/spirits.js": "./assets/spirits.js?v=54eb9d16e9ae",
+    "./assets/spirits.js": "./assets/spirits.js?v=a663773228e0",
     "./assets/stat-icons.js": "./assets/stat-icons.js?v=bffb366bd06c",
     "./assets/supplies.js": "./assets/supplies.js?v=8ca71a7ed8ce",
     "./assets/world.js": "./assets/world.js?v=85f3e29d0f53",
@@ -253,12 +258,12 @@
     "./src/contract-trial.js": "./src/contract-trial.js?v=ca2d8ccae79e",
     "./src/contract-ui.js": "./src/contract-ui.js?v=be1c72a0375a",
     "./src/contract.js": "./src/contract.js?v=089751c3d4aa",
-    "./src/controls.js": "./src/controls.js?v=ae008c70d597",
-    "./src/course-data.js": "./src/course-data.js?v=1b2324f30b5c",
+    "./src/controls.js": "./src/controls.js?v=c10f83fd804d",
+    "./src/course-data.js": "./src/course-data.js?v=3030e27aad22",
     "./src/course-progress.js": "./src/course-progress.js?v=2f69d02aaf98",
     "./src/course-trial.js": "./src/course-trial.js?v=89a4d52e2bbd",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=9e774149db28",
+    "./src/data.js": "./src/data.js?v=4d4389f4d14b",
     "./src/destinations.js": "./src/destinations.js?v=cb1f0ecd1970",
     "./src/disaster-data.js": "./src/disaster-data.js?v=952f08a2ef57",
     "./src/disaster-save.js": "./src/disaster-save.js?v=8f36eb77a7ff",
@@ -274,7 +279,7 @@
     "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
     "./src/equipment-ui.js": "./src/equipment-ui.js?v=c1ad00aec935",
     "./src/equipment.js": "./src/equipment.js?v=e38be86f3bf6",
-    "./src/errand-data.js": "./src/errand-data.js?v=c2c8f2e4c4a9",
+    "./src/errand-data.js": "./src/errand-data.js?v=1650a2359996",
     "./src/errand.js": "./src/errand.js?v=5c583c2c63dc",
     "./src/expedition.js": "./src/expedition.js?v=9e8541d6bdad",
     "./src/expiry.js": "./src/expiry.js?v=c5f6e3be1de0",
@@ -295,19 +300,19 @@
     "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=075d48011cc7",
     "./src/first-aid.js": "./src/first-aid.js?v=f2d23efec525",
     "./src/furnishings.js": "./src/furnishings.js?v=d3e4094edf33",
-    "./src/game.js": "./src/game.js?v=40e099325216",
+    "./src/game.js": "./src/game.js?v=6fd859cb685c",
     "./src/gear-loot.js": "./src/gear-loot.js?v=7dfe4c91b80e",
     "./src/grid.js": "./src/grid.js?v=bf93c49be41d",
     "./src/ground-gear.js": "./src/ground-gear.js?v=2de9423f17cd",
-    "./src/guide-talk.js": "./src/guide-talk.js?v=10dcb7934be9",
+    "./src/guide-talk.js": "./src/guide-talk.js?v=af542a6d983b",
     "./src/guide.js": "./src/guide.js?v=53f6b23cbb2a",
-    "./src/guild-data.js": "./src/guild-data.js?v=7a3092761dd3",
-    "./src/guild.js": "./src/guild.js?v=8a3ba5fc7958",
+    "./src/guild-data.js": "./src/guild-data.js?v=06324019aa02",
+    "./src/guild.js": "./src/guild.js?v=1793e1278ab2",
     "./src/happiness-ui.js": "./src/happiness-ui.js?v=6afb7f85a82f",
     "./src/happiness.js": "./src/happiness.js?v=99c4975c8761",
     "./src/haven-data.js": "./src/haven-data.js?v=7c911f248759",
     "./src/haven-trial.js": "./src/haven-trial.js?v=2354cd9ea17a",
-    "./src/haven-ui.js": "./src/haven-ui.js?v=1c32bd40bd76",
+    "./src/haven-ui.js": "./src/haven-ui.js?v=2ab769eb017a",
     "./src/haven.js": "./src/haven.js?v=71aa05fd51a1",
     "./src/health.js": "./src/health.js?v=77ca58c92cb2",
     "./src/hud.js": "./src/hud.js?v=b96429156a09",
@@ -319,7 +324,7 @@
     "./src/inventory-ui.js": "./src/inventory-ui.js?v=0ca693438484",
     "./src/inventory.js": "./src/inventory.js?v=6f76c333f20f",
     "./src/job-combat.js": "./src/job-combat.js?v=bc0930414d09",
-    "./src/journey.js": "./src/journey.js?v=67b11bc9ccc1",
+    "./src/journey.js": "./src/journey.js?v=c514a99d7768",
     "./src/kitchen-trial.js": "./src/kitchen-trial.js?v=6f1f18bdaad1",
     "./src/kitchen-ui.js": "./src/kitchen-ui.js?v=55e0c968e227",
     "./src/kitchen.js": "./src/kitchen.js?v=c9ed2272ca8b",
@@ -359,8 +364,10 @@
     "./src/quest-work.js": "./src/quest-work.js?v=14038fd9df1e",
     "./src/raid-data.js": "./src/raid-data.js?v=4a78fa0b26a7",
     "./src/raid-gear.js": "./src/raid-gear.js?v=ed7ff67d4a5e",
-    "./src/raid-ui.js": "./src/raid-ui.js?v=9c00ca04b119",
-    "./src/raid.js": "./src/raid.js?v=0377acdd57c2",
+    "./src/raid-rooms.js": "./src/raid-rooms.js?v=6bf5fd4295c9",
+    "./src/raid-rules.js": "./src/raid-rules.js?v=63eb5a916e64",
+    "./src/raid-ui.js": "./src/raid-ui.js?v=936e2cb0ed90",
+    "./src/raid.js": "./src/raid.js?v=01154f36af77",
     "./src/regions.js": "./src/regions.js?v=98a2cd805d2d",
     "./src/role-ui.js": "./src/role-ui.js?v=fa9f3d25bd92",
     "./src/routes.js": "./src/routes.js?v=7206938f63fe",
@@ -389,13 +396,13 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=b95cd987c166",
     "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=07d82394a9e0",
+    "./src/view.js": "./src/view.js?v=2ce27e83e5c1",
     "./src/vitals.js": "./src/vitals.js?v=be1c0b50f22b",
     "./src/wellness.js": "./src/wellness.js?v=fdcfaab6f5f3",
     "./src/workshop.js": "./src/workshop.js?v=0515260204fd",
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=53cb9309d593"></script>
+  <script type="module" src="src/main.js?v=bfb39a8a7403"></script>
 </body>
 </html>

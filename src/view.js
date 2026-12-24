@@ -1,7 +1,10 @@
 import { groundGear } from './ground-gear.js';
 import { drawGroundGear } from '../assets/supplies.js';
 import { gridPower } from './grid.js';
-import { clockTower, towerMotion, clockGuardian, clockWarning } from '../assets/clocktower.js';
+import { clockGuardian, clockWarning } from '../assets/clocktower.js';
+import { clockCenter } from './raid-data.js';
+import { raidStage, drawRoomWarnings } from '../assets/raid-fx.js';
+import { drawRoomBoss } from '../assets/raid-actors.js';
 import { realmBackdrop, drawRealm, realmLabel } from '../assets/realm.js';
 import { guildBackdrop, drawGuild } from '../assets/guild.js';
 import { havenCrowd } from '../assets/haven.js';
@@ -49,7 +52,8 @@ export function makeView(canvas) {
   const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
-  let realm,clockScene,tower,sky, street, streetWorld, streetLit, floor, shake=0, particles=[];
+  const drawStage=raidStage();
+  let realm,tower,sky, street, streetWorld, streetLit, floor, shake=0, particles=[];
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
   let shot;
@@ -101,13 +105,17 @@ export function makeView(canvas) {
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
     const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
     c.save();
+    let zoom=1;
     if(s.duel) {
-      // 窄畫面以雙方的距離縮放，讓兩名召喚師與血條都能留在鏡頭內。
-      const zoom=Math.min(1,w/(Math.abs(s.hero.x-a.enemies[0].x)+116));
+      // 新房間的雙側機關都必須留在視野中，拾取時切回雙方的距離。
+      const chamber=s.duel.raid && s.duel.tier && !s.duel.result;
+      const span=chamber?2*Math.max(197,Math.abs(s.hero.x-clockCenter)+30):Math.abs(s.hero.x-a.enemies[0].x)+116;
+      zoom=Math.min(1,w/span);
       c.translate(w/2,BASE);c.scale(zoom,zoom);c.translate(-w/2,-BASE);
+      if(chamber) c.translate(cam+w/2-clockCenter,0);
     }
     c.translate(-cam,lift);
-    if(s.duel?.raid) towerMotion(c,clockScene??=clockTower(),t,s.duel);
+    if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
@@ -165,9 +173,9 @@ export function makeView(canvas) {
     if(s.duel?.raid) {
       const boss=a.enemies[0];
       if(boss.hp>0) {
-        shadow(boss.x,63);
-        clockGuardian(c,boss,s.duel,t);
-        drawSeal(c,boss,p);
+        if(s.duel.tier) drawRoomBoss(c,boss,s.duel,t);
+        else {shadow(boss.x,63);clockGuardian(c,boss,s.duel,t);}
+        if(!s.duel.room?.mirrors) drawSeal(c,boss,p);
       }
     } else if(s.duel) {
       const foe=a.enemies[0],stride=Math.min(1,Math.abs(foe.vx)/145);
@@ -198,7 +206,7 @@ export function makeView(canvas) {
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
-    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits);
+    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
       c.save(); c.translate(p.x,p.y-20);c.scale(1,.68);
@@ -259,7 +267,10 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
-    if(s.duel?.raid) clockWarning(c,s.duel);
+    if(s.duel?.raid && !s.duel.result) {
+      if(s.duel.tier) drawRoomWarnings(c,s.duel,p,t);
+      else clockWarning(c,s.duel);
+    }
     // 裝備畫在角色與契約獸前方。相鄰的名稱分行顯示。
     const rows=[];
     for(const o of ground) {

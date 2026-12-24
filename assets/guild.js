@@ -88,7 +88,7 @@ function towerHall(c,hall,level,r) {
       rect(c,x,-75,4,48,'#bc8451');rect(c,x-4,-82,12,21,'#fff0ab');glow(c,x,-72,37,'#ffbc4988');
     }
   } else {
-    towerPlaque(c,mid+148,-64,99,level===2?'召喚師試煉':'終鐘守衛',color);
+    towerPlaque(c,mid+148,-64,99,level===2?'召喚師試煉':'副本星門',color);
     if(level===2) {
       for(const d of [-1,1]) {
         const x=mid+d*52;

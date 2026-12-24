@@ -69,7 +69,7 @@ export function input(menu,active,sound) {
 }
 
 export function audio(button,waves) {
-  const notes={jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
+  const notes={lowKey:[294,294,.27],midKey:[370,370,.27],highKey:[440,440,.27],jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
     gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
     leave:[200,470,.41],arrive:[988,659,.48]};
   let ctx,muted=false;

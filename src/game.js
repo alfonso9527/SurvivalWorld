@@ -511,7 +511,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const desired=axis*speed*wind*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
-  // 鐘塔戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
+  // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
   if(s.duel?.result==='loot') return null;
   // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
   const customAttack=i.attack && equippedArt(p,primarySlot);

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { BASE, STEP } from '../src/data.js';
 import { havenTrial } from '../src/haven-trial.js';
 import { promotionTrial, raidTrial } from '../src/promotion-trial.js';
-import { beginRaid, advanceRaid, recordRaidVictory, settleRaid, raidTier, raidXP, raidContact, raidTarget, clockHit } from '../src/raid.js';
-import { raidMoves, raidLife, clockCenter } from '../src/raid-data.js';
+import { beginRaid, advanceRaid, recordRaidVictory, settleRaid, raidTier, raidXP, raidContact, raidTarget, raidHit } from '../src/raid.js';
+import { raidRooms } from '../src/raid-rooms.js';
+import { raidLife, clockCenter } from '../src/raid-data.js';
 import { raidPools, raidItems, raidStats, raidSets, rollRaidItem } from '../src/raid-gear.js';
 import { receiveRaidItem, gearItems, validGear, toggleGear, equippedItem } from '../src/equipment.js';
 import { receiveGear } from '../src/gear-loot.js';
@@ -58,11 +59,11 @@ test('十階各 1 級未穿裝備，即使每下都是最強招也能正面承�
     assert.equal(raidTier(s.hero),tier);
     const {hero:p,floor}=beginRaid(s).battle;
     assert.equal(monsterGuard(p),0);
-    const strongest=Object.keys(raidMoves).sort((a,b)=>raidMoves[b].hit-raidMoves[a].hit)[0];
+    const strongest=Math.max(...Object.values(raidRooms[tier].moves).map(move=>move.hit));
     for(let i=0;i<10;i++) {
       const before=p.hp;
       p.hurt=0;
-      clockHit(p,floor.enemies[0],strongest,()=>{});
+      raidHit(p,floor.enemies[0],strongest,false,()=>{});
       assert.ok(p.hp>0 && p.hp<before);
     }
   }
