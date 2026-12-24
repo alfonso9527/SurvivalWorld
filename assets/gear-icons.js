@@ -1,3 +1,4 @@
+import { raidItems, raidSets } from '../src/raid-gear.js';
 import { rect, line, poly } from './paint.js';
 import { handWeapon } from './accessories.js';
 
@@ -8,13 +9,14 @@ export function gearIcon(canvas,slot,id) {
   paintGear(c,slot,id);
 }
 export function paintGear(c,slot,id) {
-  const color=({blade:'#91e0ff',hammer:'#bfa18d',coat:'#83b9df',vest:'#62ce9b',boots:'#51eed4',
+  const style=raidSets[raidItems[id]?.set];
+  const color=style?.color||({blade:'#91e0ff',hammer:'#bfa18d',coat:'#83b9df',vest:'#62ce9b',boots:'#51eed4',
     greaves:'#db9562',grip:'#ffc561',magnet:'#f26677',focus:'#d190ff',lens:'#39dab8',sunring:'#ffa735',ruby:'#ff5676'})[id]||'#8197ac';
   const shadow='#29334d',gold='#ffd68a',glint='#fff9dc';
   c.save();
   if(!id) c.globalAlpha=.55;
   if(slot==='weapon') {
-    c.translate(4,21);c.rotate(-.78);c.scale(.65,.65);handWeapon(c,id||'blade');
+    c.translate(4,21);c.rotate(-.78);c.scale(.65,.65);handWeapon(c,style?'blade':id||'blade');
   } else if(slot==='body') {
     poly(c,[[2,8],[7,4],[10,4],[12,8],[15,4],[18,4],[22,8],[20,13],[18,12],[18,20],[6,20],[6,12],[4,13]],color);
     rect(c,11,8,2,12,shadow);rect(c,5,15,14,3,shadow);rect(c,10,15,5,3,gold);
@@ -37,4 +39,7 @@ export function paintGear(c,slot,id) {
     poly(c,[[12,2],[18,6],[12,13],[6,6]],color);rect(c,10,5,3,2,glint);
   }
   c.restore();
+  if(style) {
+    rect(c,16,16,8,8,'#0b1b30');rect(c,17,17,6,6,color);rect(c,18,18,2,2,glint);
+  }
 }

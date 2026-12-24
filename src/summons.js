@@ -1,3 +1,4 @@
+import { raidPower } from './raid-gear.js';
 import { barrierTargets } from './barriers.js';
 import { soulCapacity, learned, spiritList } from './contract-data.js';
 import { sustain, maxSpirit, activeUnits, hasUnit, bonusOf, maxMana, spiritStats } from './contract.js';
@@ -13,7 +14,7 @@ export function packEncounter(p,enemies,walls,limits,damage,hitBarrier) {
     const focused=a.focus&&m.marked;
     const scale=1+(focused?.25:0)+(focused&&learned(p,'deathMark')?.2:0)+(m.exposed?.2:0)+(m.dragon||0)*.04;
     if(learned(p,'inscribe')&&cue) m.seal=Math.min(4+learned(p,'inscribe')*2,(m.seal||0)+1);
-    damage(m,Math.max(1,Math.round(amount*scale)),cue,source,critical);
+    damage(m,Math.max(1,Math.round(amount*scale))*raidPower(p),cue,source,critical);
     if(m.hp>0) return;
     if(learned(p,'reservoir')) a.souls=Math.min(soulCapacity,a.souls+(m.big?5:1)*(1+learned(p,'harvest')));
     if(learned(p,'feast')) {a.feast=Math.min(learned(p,'feast')*3,a.feast+1);a.buff.feast=7;}

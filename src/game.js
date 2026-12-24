@@ -7,6 +7,7 @@ import { advanceCondition } from './wellness.js';
 import { cabinHappiness } from './happiness.js';
 import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
 import { isSupplyCase, caseSize } from './supplies.js';
+import { raidPower, raidTempo } from './raid-gear.js';
 import { climbGuild, useGuild } from './guild.js';
 import { guildHall } from './guild-data.js';
 import { atHaven } from './haven-data.js';
@@ -38,7 +39,7 @@ import { trialKill } from './talent-events.js';
 import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCargo, finishDelivery } from './building.js';
 import { beginArt, equippedArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
-import { deposit, award, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
+import { deposit, award, ordinaryBossXP, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
 import { luckyRoll, criticalFactor } from './luck.js';
 import { portal, interact, expeditionTick, frontier, openFloor } from './expedition.js';
 import { ARMOR, BASE, GATE, GOODS, drop, floorState, newHero } from './data.js';
@@ -255,7 +256,7 @@ function finishEnemy(s,f,m,emit,random) {
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
-  if(award(p,m.kind==='king'?12:m.big?4:2)) {
+  if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
     const extra=p.pack?(awaitingTrial(p)?'　滿級！前往公會二樓轉階':'　SP +'+(p.rank-prior)+' · V 技能樹'):'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
@@ -285,7 +286,7 @@ function strike(s,emit,art,random,ctx) {
   let hits=0;
   if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
-  p.swing=.34/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
+  p.swing=.34/(art?1:raidTempo(p))/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
   const spirit=!art && p.career.job===SUMMONER;
   if(!spirit) emit('swing');
   if(missRate(p) && random()<missRate(p)) {
@@ -320,7 +321,7 @@ function strike(s,emit,art,random,ctx) {
     const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
     hits++;
     const critical=luckyRoll(p,'critical',random);
-    const dealt=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1);
+    const dealt=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack?1:raidPower(p));
     if(spirit) {
       shot.x=m.x;shot.y=m.y-19;shot.impact=true;
       boltHit(ctx,m,dealt,shot,critical);
@@ -330,6 +331,7 @@ function strike(s,emit,art,random,ctx) {
     if(s.duel) {
       ctx.hit(m,dealt,null,'hero',critical);
       if(art==='frost') m.ice=2;
+      if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
       continue;
     }
     m.hp-=dealt;
@@ -361,10 +363,13 @@ function suitField(s,key) {
   }
 }
 // 普通攻擊、特殊攻擊和守衛衝擊共用減傷、靈魂契約、無敵時間及死亡結算。
+export function monsterGuard(p) {
+  return gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
+}
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
   if(p.hurt || p.career.ward) return;
-  const defense=gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
+  const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,hp-net);
   p.hurt=.72;
@@ -513,11 +518,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);
-  },(target,cue)=>damageBarrier(s,target,emit,cue)):null;
-  if(ctx) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
+  },(target,cue)=>damageBarrier(s,target,emit,cue)):receive?{hit:receive}:null;
+  if(p.pack) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
   const art=slot<0?null:beginArt(p,slot,emit,ctx);
-  if(ctx && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
-  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random);
+  if(p.pack && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
+  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
   if(!p.carry && !p.swing && i.attack && !customAttack) {
     if(!axis) {

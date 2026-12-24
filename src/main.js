@@ -13,7 +13,9 @@ import { commitChest } from './inventory.js';
 import { paintBag, setupBag } from './inventory-ui.js';
 import { startCalendar } from './calendar.js';
 import { beginPromotion, advancePromotion, settlePromotion } from './promotion.js';
-import { promotionTrial } from './promotion-trial.js';
+import { beginRaid, advanceRaid, settleRaid } from './raid.js';
+import { raidPanel, refreshRaid } from './raid-ui.js';
+import { promotionTrial, raidTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
 import { guildTarget } from './guild.js';
 import { drawForgeShelf } from './haven-ui.js';
@@ -84,6 +86,7 @@ const training=params.get('training');
 const courseDemo=training==='course';
 const practiceKind=training==='monsters'?trialHunterKey(params.get('foe')):null;
 const promotionDemo=training==='promotion';
+const raidDemo=training==='raid';
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
 const bagDemo=livingDemo && params.get('start')==='bag';
@@ -95,12 +98,12 @@ const happinessDemo=livingDemo && params.get('start')==='happiness';
 const furnitureDemo=livingDemo && params.get('start')==='furniture';
 const survivalDemo=training==='survival',kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
-const trial=courseDemo || promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const trial=courseDemo || raidDemo || promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=courseDemo?courseTrial(params.get('floor')):promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set')):promotionDemo?promotionTrial(params.get('tier')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world')):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -110,7 +113,7 @@ if(trial) {
   el('normalGame').hidden=false;
 }
 else setupAccount(state,save);
-let match=null,verdict='';
+let match=null,verdict='',raidReport=null;
 const demoTier=state.hero.pack?.tier;
 const activeState=()=>match?.battle??state;
 let page='', tick=0, time=0, prev=0, dirty=true;
@@ -174,7 +177,8 @@ function moveBag(cmd,size) {
 }
 setupBag(el('content'),moveBag);
 function refreshPanel(...args) {
-  const special=['promotion','duelPause','verdict'].includes(page);
+  const inRaid=page==='raid' || page==='raidResult' || page==='duelPause' && match?.battle.duel.raid;
+  const special=inRaid || ['promotion','duelPause','verdict'].includes(page);
   panel(activeState(),special?'pause':args[0],args[1],page==='course'?study:args[2]);
   if(courseDemo) el('editionText').textContent+=' · 教學試演，不存檔';
   if(emergencyDemo && ['aid','domestic'].includes(page)) {
@@ -184,7 +188,7 @@ function refreshPanel(...args) {
   if(page==='inventory') paintBag(el('content'),bagSize);
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
-    const [heading,body,ok]=promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
+    const [heading,body,ok]=inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set')):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
     el('confirm').textContent=ok;
     modal.dataset.page=page;
@@ -421,6 +425,10 @@ function toggleMenu(name) {
 }
 // 單選僅更新確認按鈕。就職前不寫入角色、技能或存檔。
 modal.addEventListener('change',event=>{
+  if(raidDemo && page==='raid' && ['raidTier','raidSet'].includes(event.target.id)) {
+    location.search='?training=raid&tier='+el('raidTier').value+'&set='+el('raidSet').value;
+    return;
+  }
   if(promotionDemo && page==='promotion' && event.target.id==='realmTier') {
     location.search='?training=promotion&tier='+event.target.value;
     return;
@@ -473,16 +481,20 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
-  if(cmd==='realm-start' && !match && (page==='promotion'||page==='verdict')) {
-    match=beginPromotion(state);
-    if(!match) return display('promotion');
+  if(cmd==='raid-gear' && !match && page==='raidResult') return display('gear');
+  const raidStart=cmd==='raid-start' && (page==='raid'||page==='raidResult');
+  if(!match && (raidStart || cmd==='realm-start' && (page==='promotion'||page==='verdict'))) {
+    match=raidStart?beginRaid(state):beginPromotion(state);
+    if(!match) return display('');
+    el('realmHUD').classList.toggle('raidHUD',raidStart);
+    el('realmHUD').setAttribute('aria-label',raidStart?'午夜鐘塔':'萬靈神域');
     // 神域對戰隱藏探索頭像，將同一個補給按鈕暫時移回戰鬥量條。
     el('vitals').prepend(el('needs'));
     tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
-    display('');ui.note('萬靈神域　·　擊倒試煉師');sound.play('arrive');
+    display('');ui.note(raidStart?'午夜鐘塔　·　留意地面預警':'萬靈神域　·　擊倒試煉師');sound.play('arrive');
     return;
   }
-  if(match && cmd==='realm-leave' && page==='duelPause') return finishPromotion('leave');
+  if(match && (cmd==='realm-leave'||cmd==='raid-leave') && page==='duelPause') return finishBattle('leave');
   if(match && page==='provisions' && cmd.startsWith('meal-use-')) {
     const message=provisionAction(match.battle,cmd.slice(5),()=>true);
     return refreshPanel(page,message);
@@ -577,7 +589,7 @@ modal.addEventListener('click',event=>{
       if(added.length) cast={key:'summon',x:p.x,y:p.y,xs:added.map(u=>p.x+u.dx)};
     }
     current.hero=p;
-    if(match) match.opponent.floor.enemies=[p];
+    if(match?.opponent) match.opponent.floor.enemies=[p];
     if(cast) view.effect('place',undefined,undefined,cast);
     sound.play('bank');
     if(success) {display('');ui.note(message);return;}
@@ -757,9 +769,14 @@ modal.addEventListener('click',event=>{
   if(guide || cmd==='recall') {display('');ui.note(message);}
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
-function finishPromotion(result) {
+function finishBattle(result) {
+  const d=match.battle.duel;
   verdict=result;
-  if(result==='won') {
+  if(d.raid) {
+    const loot=result==='won'?settleRaid(state,match,save.write):null;
+    if(loot) sound.play('arrive');
+    raidReport={ticks:d.ticks,hits:d.hits,dodges:d.dodges,result:result==='won'&&!loot?'failed':result,loot};
+  } else if(result==='won') {
     verdict=settlePromotion(state,match,save.write)?'settled':'failed';
     if(verdict==='settled') sound.play('arrive');
   }
@@ -767,7 +784,7 @@ function finishPromotion(result) {
   el('portraitHUD').append(el('needs'));
   el('game').classList.remove('inRealm');el('realmHUD').hidden=true;
   view.sync(state);
-  display(result==='leave'?'':'verdict');
+  display(result==='leave'?'':d.raid?'raidResult':'verdict');
 }
 el('secondary').onclick=()=>{
   if(parents.length || page==='attributes') return returnToParent();
@@ -801,9 +818,9 @@ function suspend() {
 window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
-let promotionRequested=false;
+let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
-  if(kind==='promotion') {promotionRequested=true;return;}
+  if(kind==='promotion' || kind==='raid') {hallRequest=kind;return;}
   if(kind==='contract') {contractRequest=message;return;}
   ui.note(message);
   sound.play(kind==='critical'?'hit':kind);
@@ -825,7 +842,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?'末日試玩 · 開門後前往補給站':practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=courseDemo?{retry:()=>location.reload()}:promotionDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 // 即使開著選單、劇情、神域或剛從休眠恢復，也先結算現實時限。
 function checkDeadline() {
   if(save.retired || !settleHealth(state,Date.now(),emit)) return false;
@@ -873,8 +890,8 @@ function frame(now) {
         if(primary) {meetErrand(primary===host);break;}
       }
       if(match) {
-        const result=advancePromotion(match,inputFrame,emit);
-        if(result) {finishPromotion(result);break;}
+        const result=match.battle.duel.raid?advanceRaid(match,inputFrame,emit):advancePromotion(match,inputFrame,emit);
+        if(result) {finishBattle(result);break;}
         view.advance(match.battle);
         tick-=STEP;
         if(contractRequest) {
@@ -887,8 +904,8 @@ function frame(now) {
         tick=0;display('inspect');break;
       }
       step(state,inputFrame,STEP,emit);
-      if(promotionRequested) {
-        promotionRequested=false;tick=0;display('promotion');break;
+      if(hallRequest) {
+        tick=0;display(hallRequest);hallRequest='';break;
       }
       // 試演準備期不讓高耗魔夥伴因等待而被收回。
       if(trial && !state.floor.started && state.hero.pack) state.hero.pack.mp=maxMana(state.hero);
@@ -926,7 +943,8 @@ function frame(now) {
   const realNow=Date.now();
   refreshCalendar(state,el,realNow);
   refreshHealth(state,el,realNow,!!(page || story.open || match),false);
-  if(match) refreshRealm(match);
+  if(match?.battle.duel.raid) refreshRaid(match);
+  else if(match) refreshRealm(match);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);
   fitting?.draw(now/1000);
@@ -938,6 +956,7 @@ persist();
 if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
+else if(raidDemo) display('raid');
 else if(promotionDemo) display('promotion');
 else if(domesticDemo) display('domestic','試演不存檔 · 先用木材發電、替飲水機注水，再試試洗衣和淋浴。');
 else if(studioDemo) display('studio');

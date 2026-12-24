@@ -1,3 +1,4 @@
+import { raidStats } from './raid-gear.js';
 import { luckOf } from './attributes.js';
 import { rollRarity, useInitialGrade } from './luck.js';
 import { GENES, ROLLS, FUSIONS, CHANGES, talentStat, geneLabel, heldLabel, effectText } from './talent-data.js';
@@ -15,7 +16,7 @@ export function talentNotice(p,text) {
 }
 export function rankLife(p,fill=true) {
   const vitality=p.pack?.units[8]?.out?10*(p.pack.sp.symbiosis||0):0;
-  const now=Math.max(1,p.talent.baseLife+talentStat(p,'life')+vitality+10*(p.pack?.sp.well||0)-p.talent.debt);
+  const now=Math.max(1,p.talent.baseLife+talentStat(p,'life')+vitality+raidStats(p).life+10*(p.pack?.sp.well||0)-p.talent.debt);
   // 新增生命時補上差額，失去加成時只截斷上限。
   p.hp=Math.min(now,p.hp+(fill?Math.max(0,now-p.max):0));
   p.max=now;

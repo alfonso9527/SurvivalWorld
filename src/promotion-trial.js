@@ -1,3 +1,5 @@
+import { raidPools, raidSets } from './raid-gear.js';
+import { receiveRaidItem, toggleGear, equippedItem } from './equipment.js';
 import { contractTree } from './contract-data.js';
 import { contractTrial } from './contract-trial.js';
 import { floorState } from './data.js';
@@ -6,12 +8,24 @@ import { summonAction, maxMana, learnReason, learnContract } from './contract.js
 
 // 各階試演共用正式轉階入口，只使用記憶體存檔。
 export function promotionTrial(raw) {
-  const s=contractTrial(/^[0-8]$/.test(String(raw))?Number(raw):0);
+  return guildTrial(/^[0-8]$/.test(String(raw))?Number(raw):0,2);
+}
+export function raidTrial(raw,set) {
+  const tier=/^[0-9]$/.test(String(raw))?Number(raw):0;
+  const s=guildTrial(tier,3);
+  if(Object.hasOwn(raidSets,set)) for(const o of raidPools[tier].filter(item=>item.set===set)) {
+    receiveRaidItem(s.hero,o);
+    if(equippedItem(s.hero,o.slot)!==o.id) toggleGear(s.hero,o.id);
+  }
+  return s;
+}
+function guildTrial(tier,level) {
+  const s=contractTrial(tier);
   s.floor=floorState(11);
   Object.assign(s.floor,{started:true,open:true,aperture:1});
-  Object.assign(s.hero,{x:guildDesk,guild:{level:2},kits:3});
+  Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});
   // 試演角色將部分合法點數分給雙攻及速度，正式角色完全沿用本人配置。
-  for(const k of ['blade','coat']) s.hero.owned[k]=s.hero.wear[k]=true;
+  for(const k of level===2?['blade','coat']:['blade']) s.hero.owned[k]=s.hero.wear[k]=true;
   const a=s.hero.attributes.spent,n=s.hero.rank-1;
   a.str=a.int=2*n;a.agi=n;
   for(const d of Object.values(contractTree)) if(d.tier && d.tier<=s.hero.pack.tier)

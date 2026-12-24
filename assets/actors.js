@@ -58,6 +58,13 @@ function boot(c,x,y,wear,fabric) {
 }
 export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const bob=p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
+  // 副本裝備借用六欄原有紙娃娃輪廓，不改動裝備旗標或時裝優先順序。
+  if(p.raidGear) {
+    const w=p.raidGear.wear,wear={...p.wear};
+    for(const [slot,id] of Object.entries({weapon:'blade',body:'coat',feet:'boots',hands:'grip',charm:'focus',ring:'ruby'}))
+      if(w[slot]) wear[id]=true;
+    p={...p,wear};
+  }
   const phase=Math.max(0,1-p.swing/.34);
   const summoner=p.career?.job===SUMMONER;
   const caster=summoner && !dead && !p.carry;

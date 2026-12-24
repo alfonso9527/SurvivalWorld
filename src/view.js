@@ -1,4 +1,5 @@
 import { gridPower } from './grid.js';
+import { clockTower, towerMotion, clockGuardian, clockWarning } from '../assets/clocktower.js';
 import { realmBackdrop, drawRealm, realmLabel } from '../assets/realm.js';
 import { guildBackdrop, drawGuild } from '../assets/guild.js';
 import { havenCrowd } from '../assets/haven.js';
@@ -46,7 +47,7 @@ export function makeView(canvas) {
   const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
-  let realm,tower,sky, street, streetWorld, streetLit, floor, shake=0, particles=[];
+  let realm,clockScene,tower,sky, street, streetWorld, streetLit, floor, shake=0, particles=[];
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
   let shot;
@@ -104,7 +105,8 @@ export function makeView(canvas) {
       c.translate(w/2,BASE);c.scale(zoom,zoom);c.translate(-w/2,-BASE);
     }
     c.translate(-cam,lift);
-    if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
+    if(s.duel?.raid) towerMotion(c,clockScene??=clockTower(),t,s.duel);
+    else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);
@@ -154,7 +156,12 @@ export function makeView(canvas) {
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
-    if(s.duel) {
+    if(s.duel?.raid) {
+      const boss=a.enemies[0];
+      shadow(boss.x,63);
+      clockGuardian(c,boss,s.duel,t);
+      drawSeal(c,boss,p);
+    } else if(s.duel) {
       const foe=a.enemies[0],stride=Math.min(1,Math.abs(foe.vx)/145);
       shadow(foe.x,19);
       drawContractField(c,foe,t,[p]);
@@ -211,7 +218,7 @@ export function makeView(canvas) {
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
     else hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     artEffect(c,p,t);
-    if(s.duel) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
+    if(s.duel && !s.duel.raid) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
     for(const fx of feedback.casts) drawPactCast(c,fx,true);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
@@ -244,7 +251,8 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
-    const drone=!guide && companionPose(s,x,y,cam,w,lift);
+    if(s.duel?.raid) clockWarning(c,s.duel);
+    const drone=!s.duel && !guide && companionPose(s,x,y,cam,w,lift);
     if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);

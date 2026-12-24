@@ -32,6 +32,7 @@ import { cabinUpgrade, stayLabel } from './elevator.js';
 import { collapseRemaining, collapsing } from './world.js';
 import { attributeEditor } from './attribute-ui.js';
 import { luckOf, pointsLeft } from './attributes.js';
+import { raidPower } from './raid-gear.js';
 import { gearSlots, equippedItem, toggleGear } from './equipment.js';
 import { firstTalentArt } from './skill-bar.js';
 import { styleSummary } from './fashion-info.js';
@@ -149,7 +150,7 @@ function character(p) {
   const set=activeSuit(p);
   const equipped=Object.keys(gearSlots).map(k=>equippedItem(p,k)).filter(Boolean);
   return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
-    stats+row('擊倒 '+p.kills+' 隻','普攻 '+attackPower(p)+(known(p,'echo')?'　共鳴 '+pulsePower(p):''))+
+    stats+row('擊倒 '+p.kills+' 隻','普攻 '+Number((attackPower(p)*raidPower(p)).toFixed(2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*raidPower(p)).toFixed(2)):''))+
     row('天賦 '+p.traits.length+' 項','裝備 '+equipped.length+' / '+Object.keys(gearSlots).length)+
     entry(lookName(p.look),styleSummary(p.look),'')+
     (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+

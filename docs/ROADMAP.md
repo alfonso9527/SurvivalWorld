@@ -2,6 +2,11 @@
 
 以下為建議開發順序，並非所有細節均已核准。每步可獨立測試，正式規則依 RULES.md。
 
+## v0.47.0 公會三樓
+
+- [x] 午夜鐘塔開放單首領挑戰、0～9 階裝備、四種套裝和高額經驗。第九、十層增加劇情引導與生存筆記。
+- [ ] 觀察新手看懂預警的速度、高階契約獸遮擋和第一次集齊套裝的時間。舊提案 #7 中額外的品質分級已由本次決定取代。強化、詞條及拆解不屬於已確認規格。
+
 ## v0.46.0 沿途問路
 
 本輪四項 P0 已接入前十層。一般配方推進委託，生存筆記提供實作與對話，委託人能在途中及交件後回應，帶路和缺料提示依場景更新。後續觀察帶路在戰鬥中斷後的操作、手機窄螢幕的地圖選點、材料取得及第十章護送。後續支線與新世界另行規劃。
@@ -78,7 +83,7 @@
 ## v0.30.0 怪物掉裝、鐵匠鋪與即食補給
 
 - [x] 既有六部位裝備可經戰鬥、鐵匠鋪或製作取得。支線和主街支援散裝、搜索與整箱搬運，接通倉庫及吃喝。
-- [ ] 比較不同職業集齊裝備的時間、製作與購買成本、搬運補給與農牧產量。品質、詞條和強化仍列於 [#7](https://github.com/alfonso9527/SurvivalWorld/issues/7)。
+- [ ] 比較不同職業集齊裝備的時間、製作與購買成本、搬運補給與農牧產量。舊提案見 [#7](https://github.com/alfonso9527/SurvivalWorld/issues/7)。
 
 ## v0.29.0 召喚師轉階試煉
 
@@ -88,7 +93,7 @@
 ## v0.28.0 電梯公會三層大廳
 
 - [x] 高塔入口、一般大廳登記、轉階大廳、副本大廳、雙向樓梯、地圖與讀檔。
-- [x] 二樓已於 v0.29.0 開放召喚師試煉。三樓副本待確認。
+- [x] 二樓已於 v0.29.0 開放召喚師試煉。三樓午夜鐘塔已於 v0.47.0 開放。
 
 ## v0.27.1 星燈商街店面與公會高塔
 
@@ -171,7 +176,7 @@
 | P1-2 | [#4 設計殭屍都市的敵群反應與專屬首領](https://github.com/alfonso9527/SurvivalWorld/issues/4) | 提案 | 世界與敵人 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |
 | P1-3 | [#5 規劃核污染、極寒、洪水與沙漠的專屬探索](https://github.com/alfonso9527/SurvivalWorld/issues/5) | 提案 | 世界設計 | [#3](https://github.com/alfonso9527/SurvivalWorld/issues/3) |
 | P2-1 | [#6 評估求生壓力、負重與物資製作](https://github.com/alfonso9527/SurvivalWorld/issues/6) | 提案 | 核心求生與工坊 | — |
-| P2-2 | [#7 規劃裝備品質、詞條、強化與特殊掉落](https://github.com/alfonso9527/SurvivalWorld/issues/7) | 提案 | 裝備與掉落 | — |
+| P2-2 | [#7 裝備與特殊掉落](https://github.com/alfonso9527/SurvivalWorld/issues/7) | 部分完成，僅按階級分類 | 裝備與掉落 | — |
 | P3-1 | [#8 設計可進入的永久家園與自由建造](https://github.com/alfonso9527/SurvivalWorld/issues/8) | 提案 | 家園與建造 | — |
 | P3-2 | [#9 規劃居民入住、工作與家園生產](https://github.com/alfonso9527/SurvivalWorld/issues/9) | 提案 | 居民與家園經營 | [#8](https://github.com/alfonso9527/SurvivalWorld/issues/8) |
 | P4-1 | [#10 延伸開場劇情，串接訪客、分歧任務與家園教學](https://github.com/alfonso9527/SurvivalWorld/issues/10) | 提案 | 劇情與任務 | — |

@@ -78,7 +78,9 @@ export function pulsePack(p,foes,deal,emit) {
     }
     if(m.fire) {
       m.fire=Math.min(15,m.fire+1);m.exposed=3;
-      m.max=Math.max(1,m.max*.98);m.hp=Math.min(m.hp,m.max);
+      // 鐘甲維持固定血條，鳳火削血與比例技改以鐘芯耐久為基準。
+      if(m.clockCore) deal(m,m.clockCore*.02,null,'status');
+      else {m.max=Math.max(1,m.max*.98);m.hp=Math.min(m.hp,m.max);}
     }
     const dot=(m.venom||0)+(m.bleed||0)+(m.fire||0)+(m.burn?2:0);
     if(dot) deal(m,dot,null,'status');
@@ -254,7 +256,7 @@ export function spiritTurn(ctx,u) {
       }
     } else each((move?170:42)+(u.lives>=1?30:0),v=>{
       if(u.lives>=3) v.weakness=5;
-      if(u.lives>=4) hit(v,Math.max(1,v.max*.01));
+      if(u.lives>=4) hit(v,Math.max(1,(v.clockCore||v.max)*.01));
       v.fire=Math.min(15,(v.fire||0)+(awake?2:1));
       strike(v,move===3?1+v.fire*.35:1);
     });
@@ -265,7 +267,7 @@ export function spiritTurn(ctx,u) {
     each(move===3||u.form?480:110,v=>{
       if(move===3 && !v.dragon) return;
       v.dragon=Math.min(5,(v.dragon||0)+(awake?2:1));
-      if(move===3) hit(v,v.max*.025*v.dragon*(v.big?1.25:1)*(u.form?2:1));
+      if(move===3) hit(v,(v.clockCore||v.max)*.025*v.dragon*(v.big?1.25:1)*(u.form?2:1));
       if(v.dragon===5) {v.dragon=0;freeze(v,1.2);strike(v,1.4);}
       strike(v);
     });

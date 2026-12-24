@@ -1,3 +1,4 @@
+import { raidTempo, raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
 import { spiritList, contractTree, learned } from './contract-data.js';
 import { attributeValue } from './attributes.js';
@@ -23,8 +24,8 @@ export function spiritStats(p,u) {
     max:Math.floor((spiritHealth(t)+growth+vit*.6+learned(p,'well')*8+(food.life||0)*3)*base),
     physical:(atk+str*.16)*base,magic:(atk+int*.16+(food.magic||0)*.4)*base,
     armor:vit*.02+(food.guard||0)*.03,resist:spr*.025,
-    speed:230+agi*2,rate:1+agi*.012,critical:Math.min(.5,crit+agi*.003),
-    multiplier:1.5+str*.006,recovery:1+spr*.009
+    speed:230+agi*2,rate:(1+agi*.012)*raidTempo(p),critical:Math.min(.5,crit+agi*.003),
+    multiplier:1.5+str*.006,recovery:(1+spr*.009)/raidCooldown(p)
   };
 }
 export function spLeft(p) {

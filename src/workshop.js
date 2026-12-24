@@ -30,6 +30,7 @@ export const attackPower=p=>1+gearBonus(p,'hit')+talentStat(p,'hit')+fashionStat
 export const pulseRange=()=>114;
 export const pulsePower=p=>3+Number(p.career.job===2)+gearBonus(p,'pulse')+talentStat(p,'pulse');
 export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carry?gearBonus(p,'haul')+talentStat(p,'haul')+fashionStat(p,'haul'):0)+gearBonus(p,'speed')+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
+export const ordinaryBossXP=12;
 export const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 export function award(p,amount) {
   p.xp+=xpGain(p,amount);
@@ -184,7 +185,7 @@ export function unpack(s,index) {
 
 // 製作或穿脫只在副本上結算，儲存成功才套用材料與裝備變更。
 export function saveGear(s,id,make,write) {
-  if(!Object.hasOwn(gearItems,id) || !inProfession(s.hero) || s.travel || s.dead) return false;
+  if((make && !Object.hasOwn(gearItems,id)) || !inProfession(s.hero) || s.travel || s.dead) return false;
   const next=structuredClone(s);
   if(!(make?craft(next,id):toggleGear(next.hero,id))) return false;
   if(!write(next)) return false;

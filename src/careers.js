@@ -1,3 +1,4 @@
+import { raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonCommands, summonRoster } from './summon-data.js';
 import { syncPack } from './contract.js';
 import { contractArts, learned, evolved } from './contract-data.js';
@@ -126,7 +127,7 @@ export function removeArt(p,slot) {
 }
 export function artTitle(p,k) {return p.pack?evolved(p,k,ART[k]?.name):ART[k]?.name;}
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
-export const recharge=(p,k)=>k==='summon'?0:Math.max(2,ART[k].seconds-(p.pack&&contractArts[k]?learned(p,k)-1:0)-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
+export const recharge=(p,k)=>k==='summon'?0:raidCooldown(p)*Math.max(2,ART[k].seconds-(p.pack&&contractArts[k]?learned(p,k)-1:0)-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
 export function advanceArts(p,dt) {
   const a=p.career;
   for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
