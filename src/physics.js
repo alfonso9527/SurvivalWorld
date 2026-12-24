@@ -1,3 +1,4 @@
+import { diving } from './world-rooms.js';
 import { guildHall } from './guild-data.js';
 import { DECK, deckLeft, bottom, footDeck } from './building.js';
 import { BASE, GATE, GOODS } from './data.js';
@@ -42,7 +43,8 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
   const decks=player && s.floor.room<0 && inside(actor) ? s.elevator.decks.length : 0;
   if(decks && actor.y<=BASE-DECK) x=bound(x,deckLeft(s.elevator,Math.min(decks,footDeck(actor)))+22,GATE-12);
   actor.x=x;
-  actor.vy+= (s.floor.theme===2 || s.floor.float>0 ? 630 : 985)*dt;
+  if(player && !s.duel && diving(s.floor)) actor.vy=Math.min(through?190:83,actor.vy+300*dt);
+  else actor.vy+=(s.floor.theme===2 || s.floor.float>0 ? 630 : 985)*dt;
   const y=actor.y+actor.vy*dt;
   let floor=BASE;
   if(player && !through && actor.vy>=0) {

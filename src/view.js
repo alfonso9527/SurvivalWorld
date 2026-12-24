@@ -1,3 +1,5 @@
+import { inWorldRoom } from './world-rooms.js';
+import { expeditionRoom, expeditionWeather } from '../assets/expedition.js';
 import { groundGear } from './ground-gear.js';
 import { drawGroundGear } from '../assets/supplies.js';
 import { gridPower } from './grid.js';
@@ -133,7 +135,7 @@ export function makeView(canvas) {
       if(z.left>cam+w || z.right<cam) continue;
       if(!scenes.has(z)) {
         if(scenes.size>=4) scenes.delete(scenes.keys().next().value);
-        scenes.set(z,landscape(z,a!==f));
+        scenes.set(z,landscape(z,a!==f,inWorldRoom(f)?f.world.id:null));
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
@@ -167,6 +169,7 @@ export function makeView(canvas) {
       if(groundGear(o.type)) ground.push(o);
       else prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
     }
+    expeditionRoom(c,f,t,x);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
@@ -187,6 +190,7 @@ export function makeView(canvas) {
     } else for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
       shadow(m.x,m.big?33:21);
       const type=hunterType(m);
+      if(m.mutant) glow(c,m.x,m.y-23,42,"#b4f8369e");
       if(m.undead) drawInfected(c,m,t,enemies.frame(m));
       else if(type && !type.travel) drawHunter(c,m,type,t,enemies.frame(m));
       else drawAbyss(c,m,t,enemies.frame(m));
@@ -251,7 +255,8 @@ export function makeView(canvas) {
       const a=(i*131+t*3)%w,b=258-((i*37+t*6)%144);
       rect(c,cam+a,b,1,1,a+cam<GATE?'#ffeaa69a':'#89fff699');
     }
-    if(!s.duel && f.world.id==='twilight' && !f.protectedTrip && !f.tutorial && f.started) {
+    if(!s.duel && !p.guild) expeditionWeather(c,f,cam,w,t);
+    if(!s.duel && !f.exploration?.step && f.world.id==='twilight' && !f.protectedTrip && !f.tutorial && f.started) {
       const shade=c.createRadialGradient(x,y-24,60,x,y-24,185);
       shade.addColorStop(0,'#02092000');shade.addColorStop(1,'#020920b0');
       c.fillStyle=shade;

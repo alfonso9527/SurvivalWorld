@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.50.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.51.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.51.0 八個世界的探索支線
+
+[直接探索超市](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=market&start=room) · [沉船潛水](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=flood&start=room) · [星蝕密庫](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=relic&tier=4&start=room)
+
+試演不讀寫正式進度。按「繼續遊戲」後看目標箭頭，站在地面按 E 或點頭頂提示。從中央出口回主街。頂列可重開任一世界和階級，「去支線」與「回入口」會重開試演。
+
+正式遊戲完成首趟搬運後，世界從角色當階及相鄰階級隨機選取，限制在 0～9 階。高階每區的額外物資更多。按 G 或點世界名稱看階級、支線、停留和崩塌時間、公開及隱藏規則。第一道牆前有世界專屬入口，穿過牆後仍有診所。商街照常在 11、21、31 等樓停靠。[十條路線與特殊站解鎖](docs/WORLD-EXPLORATION.md) · [正式決策和試玩設定](docs/RULES.md#世界難度與特殊穿越)
 
 ### v0.50.0 十階首領與房間
 
@@ -136,11 +144,11 @@
 
 [開啟電梯求生](https://alfonso9527.github.io/SurvivalWorld/) · 直接使用瀏覽器遊玩，手機建議橫向。
 
-[直接試玩五個末日世界](https://alfonso9527.github.io/SurvivalWorld/?training=worlds) · 可切換世界、換奇遇、重試。使用破陣者與三份藥包，只在記憶體保存。切換或重試會重開這場試玩。也可從正式遊戲的暫停選單另開。
+[直接試玩八個一般世界與兩個特殊站](https://alfonso9527.github.io/SurvivalWorld/?training=worlds) · 可切換世界、換奇遇、重試。使用破陣者與三份藥包，只在記憶體保存。切換或重試會重開這場試玩。也可從正式遊戲的暫停選單另開。
 
 [試玩殭屍都市的新造型](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=outbreak) · 出電梯後依序會看到普通感染者、暴走感染者、肥胖感染者和感染警衛。啟動防疫站、打破第一道路障，沿訪客訊號前進。預設為倖存者，按一次「換奇遇」重開可見流浪商人，再按一次為研究員。每場只出現一名訪客。[查看動作圖集](docs/OUTBREAK-CAST.md)
 
-[直接看怪物巡邏](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=outbreak) · 先別開門，觀察門外活屍來回走動。開門靠近後牠們會追擊，拉開距離就會折返。主街從 21 隻增至 48 隻，一般側室從 2 隻增至 4 隻。首趟教學不加怪，舊存檔從下一次新出發開始套用。
+[直接看怪物巡邏](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=outbreak) · 先別開門，觀察門外活屍來回走動。開門靠近後牠們會追擊，拉開距離就會折返。舊巡邏版的主街有 48 隻，新行程依街區數和密度生成，一般側室維持 4 隻。首趟教學不加怪，舊存檔從下一次新出發開始套用。
 
 **[殭屍都市探索原型](docs/OUTBREAK.md)**　取樣後可以直接往左回艙，也可在第一道路障前進樓搜索。預設試玩會遇到住宅區，點「換奇遇」會重抽街區和訊號，點「重試」會重開同一布局。地圖標出從電梯門起算的里程與從角色出發的方向和距離。
 

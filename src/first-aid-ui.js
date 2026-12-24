@@ -41,7 +41,7 @@ export function refreshHealth(s,el,now,hidden,practice=false) {
   const urgent=p.health?.infection!=null || p.health?.poison!=null;
   if(!gridPower(s.elevator)) notes.push('停電 · 手搖復電');
   if(!notes.length) {
-    if(s.floor.world.id==='twilight' && !s.floor.protectedTrip && !inCabin(s)) notes.push('永夜 · 回艙製作頭燈');
+    if(s.floor.world.id==='twilight' && !s.floor.exploration?.step && !s.floor.protectedTrip && !inCabin(s)) notes.push('永夜 · 回艙製作頭燈');
     else if(walkFactor(s,now)<1) notes.push(bodyTemp(s)+'°C · 走速 '+Math.round(walkFactor(s,now)*100)+'%');
   }
   banner.hidden=!notes.length || hidden || !!s.dead || !!s.travel;

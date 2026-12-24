@@ -2,21 +2,43 @@ import { start } from './game.js';
 import { floorState } from './data.js';
 import { newArrival } from './routes.js';
 import { disasterOf, disasterProfiles } from './disaster-data.js';
-import { mapRandom } from './destinations.js';
+import { knownWorlds, mapRandom } from './destinations.js';
+import { summonTierEnd } from './summon-data.js';
+import { voyageTicket } from './voyage.js';
+import { portal, interact, openFloor } from './expedition.js';
 
-export function fieldTrial(id,seed=17) {
-  const w=disasterOf(id)??disasterProfiles[0];
-  const rng=mapRandom(seed),s=start(rng);
-  s.floor=floorState(2,rng,{destination:{id:w.id,visit:2,region:1}});
-  s.floor.disaster.visitor=(seed-17+300)%3;
+// 兩參數呼叫仍提供舊版固定場地，方便重現舊檔。網頁試演指定階級，使用正式生成流程。
+export function fieldTrial(id,seed=17,tier,room=false) {
+  const demo=tier!==undefined;
+  const w=(demo?knownWorlds.find(world=>world.id===id):disasterOf(id))??disasterProfiles[0];
+  const rng=mapRandom(seed),s=start(rng),destination={id:w.id,visit:2,region:1};
+  if(demo) {
+    const level=/^[0-9]$/.test(String(tier))?Number(tier):0;
+    s.hero.rank=level?summonTierEnd(level-1)+1:1;
+    const roll=((level?1:0)+rng())/(level===9 || !level?2:3);
+    destination.seed=Math.floor(roll*4294967296);
+    destination.ticket=voyageTicket(destination.seed,level);
+  }
+  s.floor=floorState(2,demo?mapRandom(destination.seed):rng,{destination});
+  if(s.floor.disaster) s.floor.disaster.visitor=(seed-17+300)%3;
   s.hero.career.stage='job';
   for(const cmd of ['job-0','route-0','start']) newArrival(s,cmd,rng);
-  s.elevator.logbook=['market',w.id];
+  s.elevator.logbook=[...new Set(['market',w.id])];
   s.hero.kits=3;
+  if(demo) {
+    s.hero.gear=3;
+    if(room) {
+      const f=s.floor;
+      f.open=true;f.aperture=1;
+      openFloor(s,rng);f.started=true;
+      s.hero.x=f.rooms[f.exploration.room].center;
+      interact(s,portal(s),()=>{},rng);
+    }
+  }
   return s;
 }
 export function resetFieldTrial(s,choice) {
-  const fresh=fieldTrial(choice.id,choice.seed);
+  const fresh=fieldTrial(choice.id,choice.seed,choice.tier,choice.room);
   for(const key of Object.keys(s)) if(!Object.hasOwn(fresh,key)) delete s[key];
   Object.assign(s,fresh);
 }

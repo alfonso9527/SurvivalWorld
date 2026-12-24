@@ -1,3 +1,5 @@
+import { roomTarget, roomAction, roomClock } from './world-actions.js';
+import { liveRules, voyageRules } from './voyage.js';
 import { fieldInteraction, fieldAction } from './disaster.js';
 import { asHunter } from './enemy-types.js';
 import { regroupPack } from './contract.js';
@@ -28,13 +30,15 @@ export const hiddenEntrance=(f,o)=>o.type==='enter' &&
 export function portal(s) {
   const f=s.floor,p=s.hero;
   if(!p.grounded || p.y!==BASE) return null;
+  const objective=roomTarget(s);
+  if(objective) return objective;
   const target=fieldInteraction(s);
   if(target && !target.reason) return target.site;
   return area(f).sites.find(o=>!o.done && !hiddenEntrance(f,o) && near(o,p,42) &&
     o.type!=='crew' && o.type!=='pet');
 }
 export function siteName(f,o) {
-  if(o.type==='field') return o.action;
+  if(o.type==='field' || o.type==='explore') return o.action;
   if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
   if(o.type==='exit') return '返回主街';
   if(o.type==='crew' || o.type==='pet') return '';
@@ -60,6 +64,7 @@ export function openFloor(s,random) {
 export function interact(s,o,emit,random=Math.random) {
   const p=s.hero,f=s.floor;
   if(!o || s.dead || s.travel) return;
+  if(o.type==='explore') return roomAction(s,o,emit);
   if(o.type==='field') return fieldAction(s,o,emit);
   if(o!==portal(s)) return;
   if(o.type==='enter' || o.type==='exit') {
@@ -80,9 +85,12 @@ export function interact(s,o,emit,random=Math.random) {
   }
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
   const vault=o.type==='vault',rare=luckyRoll(p,'chest',random);
-  const gems=(vault?4:1)+(rare?rareGems:0),gear=vault?6:2;
-  p.gear+=gear;p.gem+=gems;p.wood+=2;
-  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +2');
+  const active=liveRules(f);
+  const gems=(vault?4:1)+(rare?rareGems:0)+(active.includes('ore')?1:0);
+  const gear=(vault?6:2)+(active.includes('parts')?2:0);
+  const wood=active.includes('timber')?5:2,herb=active.includes('aid')?1:0;
+  p.gear+=gear;p.gem+=gems;p.wood+=wood;p.herb+=herb;
+  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +1':''));
   o.done=true;
   const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +'+rareGems+'　'+text):emit;
   if(award(p,2)) report('bank','角色'+levelNotice(p));
@@ -107,6 +115,15 @@ export function recall(s) {
 }
 export function expeditionTick(s,dt,emit,random=Math.random) {
   const f=s.floor,p=s.hero,a=area(f);
+  roomClock(f,dt,emit);
+  if(f.exploration && !f.tutorial && !collapsing(f)) {
+    const start=f.elapsed-dt;
+    if(start<120 && f.elapsed>=120) emit('note','臨時穿越規則已解除');
+    else if(start<30 && f.elapsed>=30 || start<75 && f.elapsed>=75) {
+      const id=f.exploration.hidden[Number(f.elapsed>=75)];
+      emit('note','規則變化 · '+voyageRules[id].join(' · '));
+    }
+  }
   f.float=Math.max(0,f.float-dt);
   if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*45) return;
   const id=f.events[f.ev++];

@@ -42,7 +42,8 @@ export function emptyStreet(f,entry) {
 export function trialFloor(f,rand,monster,base,entry) {
   const pick=n=>Math.floor(rand()*n);
   const loot=(x,type,h=0)=>({x,y:base-h,type});
-  emptyStreet(f,entry+8*WIDTH);
+  const size=f.exploration?.districts??8;
+  emptyStreet(f,entry+size*WIDTH);
   f.events=Array.from({length:5},(_,i)=>(i+pick(4))%4);
   f.loot.push(loot(312,'wood'),loot(598,'gear'),loot(642,'wood'),loot(760,'herb'),loot(972,'gem'));
   const mob=(x,kind)=>{
@@ -69,9 +70,9 @@ export function trialFloor(f,rand,monster,base,entry) {
     f.rooms.push(r);
   }
   room(900,4,'地下診所','下樓',0);
-  const secret=2+pick(5);
+  const secret=2+pick(size-3);
   const pool=[];
-  for(let i=0;i<8;i++) {
+  for(let i=0;i<size;i++) {
     if(!pool.length) pool.push(0,1,2,3,4);
     let idx=pick(pool.length);
     if(pool.length>1 && f.zones.at(-1)?.kind===pool[idx]) idx=(idx+1)%pool.length;
@@ -94,10 +95,10 @@ export function trialFloor(f,rand,monster,base,entry) {
     f.objects.push({x:x+260,type:['shelf','box','fridge'][pick(3)],id:f.n+'-街-'+i});
     f.loot.push(loot(x+80,'gear'),loot(x+430,'herb'),loot(x+690,district.bonus),loot(x+982,'wood'));
     // 即使首趟不出怪，仍維持地圖生成使用的亂數順序。
-    const kind2=i===7?'king':pick(2)?'ape':'lynx';
+    const kind2=i===size-1?'king':pick(2)?'ape':'lynx';
     if(!f.tutorial) f.enemies.push(mob(x+270+jig,'lynx'),mob(x+785,kind2));
     if(i%2===0) f.blocks.push({x:x+1050,w:32,h:150,hp:4,max:4});
-    f.sites.push({x:x+1130,type:i===7?'vault':'cache'});
+    f.sites.push({x:x+1130,type:i===size-1?'vault':'cache'});
   }
   return f;
 }

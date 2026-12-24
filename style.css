@@ -822,6 +822,14 @@ body:has(#trialBar){--trial-height:clamp(40px,6vh,58px)}
   #trialBar.hunterBar span{width:100%;margin:0;text-align:center;font-size:12px}
 }
 
+#trialBar.worldTrial .worldTier{width:5em}
+@media(max-width:360px){
+  #trialBar.worldTrial{gap:3px}
+  #trialBar.worldTrial select:first-of-type{width:7.6em}
+  #trialBar.worldTrial .worldTier{width:4em}
+  #trialBar.worldTrial button{padding:0 .3em}
+}
+
 /* 窄螢幕優先保留完整數字，每秒淨回魔仍在契約面板顯示。 */
 @container (max-width:150px){
   #manaRate{display:none}

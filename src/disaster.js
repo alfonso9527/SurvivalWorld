@@ -1,3 +1,5 @@
+import { diving, routePosition } from './world-rooms.js';
+import { squall } from './voyage.js';
 import { commissionPack, questMark } from './quest-record.js';
 import { havenNumber, havenProfile } from './haven-data.js';
 import { ageMeals } from './expiry.js';
@@ -148,9 +150,16 @@ export function secureSamples(s) {
 }
 export function hazardRate(s) {
   const {hero:p,floor:f}=s,d=f.disaster;
-  if(!d || f.tutorial || !f.started || inside(p) || f.room>=0 || d.shield>0) return -16;
+  if(!d || f.tutorial || !f.started || inside(p)) return -16;
+  if(diving(f)) {
+    if(p.y<BASE-85 || f.exploration.step && Math.abs(p.x-routePosition(f,0))<=42) return -35;
+    return d.shield>0?-16:12*(f.protectedTrip?.5:1)*(p.survivalArt?.75:1);
+  }
+  if(f.room>=0 || d.shield>0) return -16;
   const w=disasterOf(f.world.id),moving=Math.abs(p.vx)>20;
   let rate=w.rate;
+  if(squall(f)) rate*=1.75;
+  if(w.id==='fallout' && f.exploration?.step) rate*=.5;
   if(w.id==='flood' && p.y<BASE-22) return -22;
   if(w.id==='dunes') {
     if(f.ledges.some(l=>near(l,p,l.w/2) && p.y>BASE-l.h+15)) return -12;
@@ -169,8 +178,8 @@ export function fieldTick(s,dt,emit) {
   if(!d || f.tutorial || !f.started) return false;
   const w=disasterOf(f.world.id),before=d.dose;
   d.dose=Math.max(0,before+dt*hazardRate(s));
-  if(!inside(p) && f.room<0) d.shield=Math.max(0,d.shield-dt);
-  if(before<75 && d.dose>=75) emit('note',w.meter+'過高！'+w.tip);
+  if(!inside(p) && (f.room<0 || diving(f))) d.shield=Math.max(0,d.shield-dt);
+  if(before<75 && d.dose>=75) emit('note',w.meter+'過高！'+(diving(f)?'連按跳躍浮上水面':w.tip));
   if(d.dose<100) return false;
   if(w.id==='outbreak') {
     d.dose=0;

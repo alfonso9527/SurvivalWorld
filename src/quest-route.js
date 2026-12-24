@@ -14,6 +14,8 @@ export function questInteraction(s,q,host,site=portal(s)) {
   if(!q?.close && !host?.close) return null;
   if(s.dead || s.travel || s.duel || fieldUrgent(s) || s.hero.carry || !s.hero.grounded) return null;
   if(q?.n===1 && q.close) return q;
+  // 新支線與街上任務同時可互動時，先取任務物。取得後可直接進支線。
+  if(q?.close && q.phase==='take' && site?.type==='enter' && site.to===s.floor.exploration?.room) return q;
   if(site || canDoor(s) || guildTarget(s) || shopAtHero(s)) return null;
   if(q?.close) return q;
   return host?.close && !host.radio?host:null;

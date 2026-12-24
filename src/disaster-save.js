@@ -1,5 +1,5 @@
 import { disasterOf, signals, encounters } from './disaster-data.js';
-import { worldById } from './destinations.js';
+import { worldById, knownCourse } from './destinations.js';
 
 // 第 14 版原檔沒有這些欄位。只校驗實際存在的增量資料，不為舊樓層補抽奇遇。
 export function validDisaster(s) {
@@ -11,7 +11,7 @@ export function validDisaster(s) {
   if(c.logbook!==undefined && !unique(c.logbook,worldById)) return false;
   if(c.radar!==undefined && ![1,2].includes(c.radar)) return false;
   if(c.radar===2?(!whole(c.power) || c.power>3):c.power!==undefined) return false;
-  if(c.target!==undefined && (c.radar!==2 || !c.power || !c.logbook?.includes(c.target))) return false;
+  if(c.target!==undefined && (c.radar!==2 || !c.power || !knownCourse(c,c.target))) return false;
   if([h.residents,h.research].some(n=>n!==undefined && !whole(n))) return false;
   if(h.projects!==undefined && !unique(h.projects,disasterOf)) return false;
   if(h.samples!==undefined && (!h.samples || typeof h.samples!=='object' || Array.isArray(h.samples) ||

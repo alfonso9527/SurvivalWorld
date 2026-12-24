@@ -1,3 +1,5 @@
+import { voyageSpec } from './voyage.js';
+import { furnishExpedition } from './world-rooms.js';
 import { gradeFloor } from './grid.js';
 import { furnishings, scatterFurnishings } from './furnishings.js';
 import { supplyCases, scatterSupplies } from './supplies.js';
@@ -13,7 +15,7 @@ import { drawBirth, talentState } from './talents.js';
 import { career } from './careers.js';
 import { adventure, trialFloor, emptyStreet } from './regions.js';
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-export const VERSION = '0.50.0';
+export const VERSION = '0.51.0';
 export const BASE = 264;
 export const GATE = 211;
 export const LENGTH = 1610;
@@ -95,15 +97,18 @@ export function floorState(n, random=Math.random, context={}, policy) {
     loot[i].x=ledges[j].x+dx;
     loot[i].y=BASE-ledges[j].h;
   }
-  const f=trialFloor({ n, theme, ...(context.tutorial?{tutorial:true}:{}), rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
+  const ticket=context.destination?.ticket;
+  const exploration=ticket && !context.tutorial && !context.legacyCity && !context.legacyPacks?voyageSpec(ticket,profile):null;
+  const f=trialFloor({ n, theme, ...(exploration?{exploration}:{}), ...(context.tutorial?{tutorial:true}:{}), rich:null, objects, enemies, blocks, ledges, loot, elapsed:0,
     started:false, banked:0, seen:0, open:false, aperture:0, repair:0 },random,monster,BASE,LENGTH);
   populateHunters(f,region);
-  seedDisaster(configureWorld(f,profile),random,drop,BASE);
+  seedDisaster(configureWorld(f,exploration?{...profile,stay:exploration.stay,limit:exploration.limit}:profile),random,drop,BASE);
   if(f.disaster && f.world.id==='outbreak' && !context.legacyCity) generateCity(f,random,drop,monster,BASE);
   if(!f.tutorial && !context.legacyPacks) populatePacks(f,monster,GATE);
   // 固定水源不消耗亂數，不干擾原有樓層生成及首趟教學。
   if(!f.tutorial) f.loot.push(drop(380,BASE,'water'),drop(1010,BASE,'water'));
   if(!f.tutorial) scatterSupplies(f,BASE);
   if(n>=2 && !f.tutorial) {scatterFurnishings(f);gradeFloor(f);}
+  if(exploration) furnishExpedition(f,monster,BASE);
   return f;
 }

@@ -51,11 +51,11 @@ export function populatePacks(f,monster,gate) {
   if(f.disaster) points.push(...signalPositions(f));
   // 守衛仍在原清單末端，維持戰鬥及任務的處理順序。
   const insert=m=>f.enemies.splice(-1,0,m);
-  for(const x of [f.disaster?.city?546:600,955,1430]) insert(cub(x));
+  for(const x of [(f.exploration || f.disaster?.city)?546:600,955,1430]) insert(cub(x));
   const types=Object.keys(hunters);
   for(const [i,z] of f.zones.entries()) {
-    const kind=types[(i+f.theme+f.world.region)%types.length];
-    for(let j=0;j<3;j++) {
+    const kind=types[(i+f.theme+f.world.region+(f.exploration?.species??0))%types.length];
+    for(let j=0;j<(f.exploration?.density??3);j++) {
       const x=freeSpot(f,z.left,z.right,points);
       if(x===null) break;
       insert(j===0?asHunter(monster(x),kind):cub(x));

@@ -1,0 +1,57 @@
+// 正式範圍為 0～9 階與角色相差至多一階。機率、時段、倍率和特殊站解鎖條件均為試玩值。
+export const specialStops=[
+  {id:'harvest',theme:0,name:'無人豐收站',regions:['自動溫室'],rule:'豐收',limit:null,outer:0,inner:0,
+    tip:'沒有原生敵群，作物與補給充足。留意跟進電梯的敵人。'},
+  {id:'relic',theme:2,name:'星蝕密庫',regions:['倒數星廊'],rule:'急速崩塌',limit:165,outer:70,inner:30,
+    tip:'低重力。開門後迅速找星盤，趁星門還在時返回電梯。'}
+];
+export const voyageRules={
+  breeze:['順風','向右移動快 15%'],anchor:['逆流','向右移動慢 15%'],
+  homewind:['歸風','向左移動快 20%'],spring:['彈跳','起跳初速提高 8%'],
+  parts:['廢鐵潮','開箱額外獲得 2 零件'],ore:['晶脈','開箱額外獲得 1 晶石'],
+  timber:['漂木','開箱額外獲得 3 木材'],aid:['救濟','開箱額外獲得 1 藥草']
+};
+export function voyageTicket(seed,playerTier,intro=false) {
+  const low=Math.max(0,playerTier-1),high=Math.min(9,playerTier+1);
+  return {version:1,seed,playerTier,tier:low+Math.floor(seed/4294967296*(high-low+1)),intro};
+}
+export function validTicket(t) {
+  return !!t && t.version===1 && Number.isInteger(t.seed) && t.seed>=0 && t.seed<4294967296 &&
+    Number.isInteger(t.playerTier) && t.playerTier>=0 && t.playerTier<=9 && typeof t.intro==='boolean' &&
+    t.tier===voyageTicket(t.seed,t.playerTier).tier;
+}
+// 使用獨立的亂數流。增減地圖上的物件或調整抽獎順序，不影響規則和時限。
+export function voyageSpec(ticket,profile) {
+  let seed=ticket.seed^0x2468ace1;
+  const pick=n=>{
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    return Math.floor(seed/4294967296*n);
+  };
+  const tier=ticket.tier,peace=profile.id==='harvest',rush=profile.id==='relic';
+  const districts=6+pick(5),density=peace?0:2+pick(2)+Math.floor(tier/4);
+  const species=pick(5),richness=1+2*tier+pick(2)+(peace?4:rush?6:0);
+  const duration=pick(5)*15-30;
+  const stay=ticket.intro?30:rush?15:[20,30,40][pick(3)];
+  const limit=profile.limit===null || ticket.intro?profile.limit:profile.limit+duration;
+  const pool=Object.keys(voyageRules);
+  pool.splice(pool.indexOf(pick(2)?'anchor':'breeze'),1);
+  const draw=()=>pool.splice(pick(pool.length),1)[0];
+  const rules=Array.from({length:1+Math.floor(tier/3)},draw);
+  const hidden=[draw(),draw()];
+  return {...ticket,districts,density,species,richness,stay,limit,rules,hidden};
+}
+export function liveRules(f) {
+  const v=f.exploration;
+  if(!v || f.tutorial) return [];
+  if(f.elapsed<30 || f.elapsed>=120) return v.rules;
+  return v.rules.concat(v.hidden[Number(f.elapsed>=75)]);
+}
+export function voyageSpeed(f,axis) {
+  const active=liveRules(f);
+  if(axis<0) return active.includes('homewind')?1.2:1;
+  return active.includes('breeze')?1.15:active.includes('anchor')?.85:1;
+}
+export function squall(f) {
+  return !!f.exploration && !f.tutorial && f.started && ['frost','dunes'].includes(f.world.id) &&
+    (f.elapsed+f.exploration.seed%12)%45>=25;
+}

@@ -1,3 +1,4 @@
+import { worldRoomBackdrop } from './expedition.js';
 import { paintInterior } from './interior.js';
 import { drawFarmBay } from './farm-scene.js';
 import { baseWidth, BAY } from '../src/building.js';
@@ -93,7 +94,7 @@ function interior(c,r,kind,lit) {
     poly(c,[[x+42,56],[x+112,56],[x+145,235],[x,235]],lit+'0f');
   }
 }
-export function landscape(zone,indoor) {
+export function landscape(zone,indoor,worldRoom) {
   const c=surface(WIDTH,360),kind=zone.kind,lit=DISTRICTS[kind].color;
   const [dark,air,mist,accent]=tones[kind],r=seed(zone.left+kind*19);
   fade(c,0,0,WIDTH,265,dark,air);
@@ -142,7 +143,8 @@ export function landscape(zone,indoor) {
     }
   }
   if(indoor) {
-    interior(c,r,kind,lit);
+    if(worldRoom && !['market','outbreak'].includes(worldRoom)) worldRoomBackdrop(c,worldRoom,zone.right-zone.left);
+    else interior(c,r,kind,lit);
     if(zone.building) cityInterior(c,zone);
   }
   else {

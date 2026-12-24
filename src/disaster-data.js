@@ -1,4 +1,4 @@
-// 末日世界的時限、路線、危害及設施均為試玩值，沒有套用世界難度分級。
+// 末日世界的時限、路線、危害及設施均為試玩值，分階後的時限及額外規則由 voyage.js 決定。
 export const disasterProfiles=[
   {id:'outbreak',theme:0,name:'殭屍都市',rule:'屍潮',meter:'聲響',color:'#ff8069',rate:3,
     tip:'移動與攻擊會引來活屍，停下可降低聲響。',regions:['封鎖大道','隔離線','失守醫院'],limit:330,outer:105,inner:50,
@@ -10,7 +10,7 @@ export const disasterProfiles=[
     tip:'站著不動會迅速失溫，持續移動可減緩。',regions:['永凍港','冰封隧道','白夜哨站'],limit:390,outer:145,inner:55,
     material:'熱芯',station:'供暖站',bonus:'wood',project:'溫室',value:'換樓收成 1 份罐頭'},
   {id:'flood',theme:0,name:'洪水世界',rule:'漲潮',meter:'缺氧',color:'#50dbff',rate:9,
-    tip:'涉水會缺氧，跳上平台或進入室內換氣。',regions:['淹沒碼頭','沉城','潰堤閘門'],limit:285,outer:125,inner:40,
+    tip:'涉水會缺氧，跳上平台或進入乾燥房間換氣。',regions:['淹沒碼頭','沉城','潰堤閘門'],limit:285,outer:125,inner:40,
     material:'濾膜',station:'排水站',bonus:'gear',project:'淨水場',value:'每層可免費抑制一次環境危害'},
   {id:'dunes',theme:0,name:'沙漠世界',rule:'熱浪',meter:'脫水',color:'#ffd175',rate:4,
     tip:'烈日下奔跑加快脫水，躲到平台下或室內可恢復。',regions:['沙埋驛站','乾涸河谷','赤砂綠洲'],limit:360,outer:110,inner:60,

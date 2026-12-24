@@ -67,7 +67,7 @@ test('手動穿越優先停靠商街，運行中讀檔不偏航、不扣電、�
     assert.equal(departureReason(s,true),'');
     tick(s,{next:true});assert.equal(s.elevator.power,2);
     tick(s,{},80);assert.equal(s.floor.n,n+2);assert.equal(s.floor.world.id,'warehouse');
-    assert.equal(s.floor.stay.required,30);reload(s);
+    assert.equal(s.floor.stay.required,20);assert.equal(s.floor.exploration.stay,20);reload(s);
   }
 });
 test('崩塌自動撤離照常停靠，外面死亡由新角色在商街完成搬運，絕不生成練習怪',()=>{

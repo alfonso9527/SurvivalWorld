@@ -97,6 +97,8 @@ test('舊行程不補怪，新行程讀檔後按相同布局抵達，拒絕錯�
   const s=fieldTrial('outbreak'),f=s.floor;
   Object.assign(f,{started:true,elapsed:31});f.stay.elapsed=30;
   run(s,1,{next:true});assert.equal(s.destination.packVersion,1);
+  // 此處比較的是分階生成以前的新舊巡邏版，兩份在途存檔都沒有世界票。
+  delete s.destination.ticket;
   const current=reload(s),old=structuredClone(s);
   delete old.destination.packVersion;
   const legacy=reload(old);

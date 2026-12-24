@@ -1,3 +1,4 @@
+import { validExploration } from './world-rooms.js';
 import { validCourse } from './course-progress.js';
 import { validGrid, validUnit, newGrid } from './grid.js';
 import { freshHealth } from './domestic-data.js';
@@ -23,7 +24,7 @@ import { fillJobArts } from './job-combat.js';
 import { validCity } from './outbreak.js';
 import { validLessons } from './field-guide.js';
 import { validStory } from './story.js';
-import { migrateJourney, validJourney } from './destinations.js';
+import { migrateJourney, validJourney, worldById } from './destinations.js';
 import { CABIN_FIELDS, migrateElevator } from './elevator.js';
 import { migrateWorld, validWorld } from './world.js';
 import { validAttributes, legacyAttributes } from './attributes.js';
@@ -172,7 +173,7 @@ function valid(s,version=SAVE_VERSION) {
     && f.end===LENGTH+f.zones.length*WIDTH
     && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
     && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
-    && list(f.sites,knownSite) && validLiving(f) && validCity(f);
+    && list(f.sites,knownSite) && validLiving(f) && validCity(f) && validExploration(f,worldById(f.world?.id));
 }
 // 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
 function expandDoll(p) {

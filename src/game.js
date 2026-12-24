@@ -1,3 +1,5 @@
+import { diving } from './world-rooms.js';
+import { liveRules, voyageSpeed } from './voyage.js';
 import { questDefeat, questSkill } from './quest-record.js';
 import { prepareQuestFloor, escortTick } from './quest-field.js';
 import { afflict, groundedByIllness, immobile, lethalCondition, missRate, walkFactor } from './health.js';
@@ -493,13 +495,20 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const burden=p.carry && !talentStat(p,'carry');
   if(p.pack && p.grounded) p.pack.double=false;
   const riding=p.pack?.riding&&!p.carry;
-  if(p.jumpBuffer && (p.grace || riding&&!p.pack.double)) {
+  const outside=!s.duel && !p.guild && !inside(p) && f.started;
+  const swim=outside && diving(f);
+  if(swim && i.down) {p.vy=190;p.jumpBuffer=0;}
+  if(swim && p.jumpBuffer && p.y>=BASE-90) {
+    p.vy=-286;p.grounded=false;p.grace=p.jumpBuffer=0;
+    emit('jump');
+  } else if(p.jumpBuffer && (p.grace || riding&&!p.pack.double)) {
     if(riding&&!p.grace) p.pack.double=true;
     const up=footDeck(p)+1;
     if(inside(p) && up<=s.elevator.decks.length && p.x>=deckLeft(s.elevator,up)+22) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
     } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
+    if(outside && !swim && liveRules(f).includes('spring')) p.vy*=1.08;
     p.grace=p.jumpBuffer=0;
     p.grounded=false;
     emit('jump');
@@ -508,7 +517,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(axis && p.swing<.18) p.dir=axis;
   const speed=speedOf(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
-  const desired=axis*speed*wind*(p.swing>.15?.57:1);
+  const terrain=swim?.58:outside?voyageSpeed(f,axis):1;
+  const desired=axis*speed*wind*terrain*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
   // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。

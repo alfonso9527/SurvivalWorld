@@ -1,3 +1,5 @@
+import { inWorldRoom, diving } from './world-rooms.js';
+import { roomObjective } from './world-actions.js';
 import { nearbyGear } from './ground-gear.js';
 import { gearName } from './equipment.js';
 import { questInteraction } from './quest-route.js';
@@ -107,6 +109,14 @@ function goal(s,touch) {
   if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+Math.ceil(boss.hp)+' / '+Math.ceil(boss.max)+'　·　擊倒後可開啟寶庫';
   if(f.room<0 && f.zones.length && !boss && !f.sites.at(-1).done && p.x>f.end-650) return '守衛已倒下　·　往右開啟寶庫';
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
+  if(inWorldRoom(f)) {
+    const o=roomObjective(f);
+    if(!o) return (p.x>area(f).center?'← ':'→ ')+'支線完成 · 從中央出口回主街';
+    const timer=f.exploration.timer;
+    const note=diving(f)?'氧氣 '+Math.ceil(100-f.disaster.dose)+'% · 跳躍上浮':
+      timer && f.world.id==='relic'?Math.ceil(timer)+' 秒':'站穩按 E 或點提示';
+    return (p.x>o.x?'← ':'→ ')+o.action+' · '+note;
+  }
   if(f.room>=0) return (p.x>area(f).center?'← ':'→ ')+'中央出口　·　左右探索支線';
   if(f.gifts.trial==='active') return (p.x>900?'←':'→')+' 地下診所 · 約 69 m 進入試煉';
   if(!f.started && inside(p) && p.career.stage==='play' && s.home.farm && Object.values(s.home.farm).some(batch=>batch[0])) return '農牧場可收成 · 電梯 → 種植與養殖';
@@ -173,7 +183,7 @@ export function hud(avatar) {
       const w=worldById(f.world.id);
       survey.style.setProperty('--signal',w.color);
       put('surveyName',w.rule+' · '+w.regions[f.world.region-1]+'　›');
-      put('surveyStatus','崩塌 '+f.limit+' 秒　'+(s.elevator.radar?'規則 2/2':'隱藏規則 1 項'));
+      put('surveyStatus','崩塌 '+f.limit+' 秒　'+(f.exploration?(s.elevator.radar?'已解析':'點看規則'):s.elevator.radar?'規則 2/2':'隱藏規則 1 項'));
     }
     const starter=firstTrip(p) && firstTalentArt(p);
     for(const key of skillKeys) {
@@ -248,7 +258,7 @@ export function hud(avatar) {
     if(pin) put('pinned','◆　'+pin.title+'　›');
     const profile=worldById(f.world.id);
     put('number',String(f.n).padStart(2,'0')+'F');put('place',p.guild?'電梯公會':section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
-    put('region',p.guild?p.guild.level+'F':atHaven(f)?'商街':f.world.region+' 區');
+    put('region',p.guild?p.guild.level+'F':atHaven(f)?'商街':(f.exploration?f.exploration.tier+'階 · ':'')+f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'開門後起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
@@ -278,7 +288,7 @@ export function hud(avatar) {
       el('tasks').hidden=compact;el('fold').setAttribute('aria-expanded',String(!compact));
     }
     put('taskName',name);put('taskCount',count);
-    const text=tip??(coach?'':goal(s,touch));
+    const text=inWorldRoom(f)?goal(s,touch):tip??(coach?'':goal(s,touch));
     el('cue').hidden=!text;
     put('cue',text);
     el('fieldCoach').hidden=!coach;

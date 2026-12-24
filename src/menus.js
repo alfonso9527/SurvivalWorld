@@ -23,6 +23,7 @@ import { farmCommand } from './farm.js';
 import { cityBuildings } from './outbreak.js';
 import { streetMark } from './street-distance.js';
 import { fieldCommand } from './disaster.js';
+import { inWorldRoom, worldRooms } from './world-rooms.js';
 import { shelterPanel, surveyPanel } from './disaster-ui.js';
 import { skillTreePage, contractPage, feedingPage } from './contract-ui.js';
 import { fieldGuidePage } from './field-guide-ui.js';
@@ -176,7 +177,7 @@ function chart(s) {
       const closed=frontier(f)<r.center;
       const hidden=r.secret && hiddenEntrance(f,{type:'enter',x:r.center});
       const building=f.disaster?.city && cityBuildings[r.building];
-      const name=building && !hidden?'搜索 · '+MATERIALS[building.stock]:
+      const name=i===f.exploration?.room?'世界支線':building && !hidden?'搜索 · '+MATERIALS[building.stock]:
         i===0?worldName(f.world):escapeText(f.zones[i-1]?.name??DISTRICTS[r.kind].name);
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+(building && !hidden?building.color:DISTRICTS[r.kind].color)+'"></i><span>'+streetMark(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
@@ -192,7 +193,7 @@ function directions(s) {
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
     row('⑤ 關門　⑥ 換樓','關妥門後找「？」交任務，再點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
-  return intro(worldById(f.world.id).tip+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
+  return intro((inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('前十層委託','開門後找「！」按 E 接任務。沿著標記尋物、作戰或護送，回「？」交付。點任務日誌可重溫劇情、補接漏掉的章節。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+

@@ -1,3 +1,5 @@
+import { inWorldRoom } from './world-rooms.js';
+import { roomObjective } from './world-actions.js';
 import { guildHall, guildDesk, guildLanding } from './guild-data.js';
 import { atHaven, havenShops } from './haven-data.js';
 import { BASE, GATE } from './data.js';
@@ -41,6 +43,7 @@ export function journeyAdvice(s,touch=false) {
   const p=s.hero,f=s.floor;
   if(!inProfession(p) || p.fieldTraining?.muted || s.dead || s.travel || f.tutorial || f.arena ||
     f.gifts.trial==='active' || fieldUrgent(s) || missionGuide(s)?.phase==='claim') return null;
+  if(inWorldRoom(f)) return null;
   return nextAction(s,touch);
 }
 export function trackedLesson(s) {
@@ -48,6 +51,7 @@ export function trackedLesson(s) {
   return id && lessonAvailable(s,id)?lessonFor(id):null;
 }
 export function guidePoint(s,g) {
+  if(inWorldRoom(s.floor)) return roomObjective(s.floor)?.x??area(s.floor).center;
   if(g?.phase) return g.x;
   if(g && s.floor.room>=0) return nextAction(s).x;
   if(g?.target) return g.target.x;
@@ -96,6 +100,8 @@ export function radarModel(s,guide,wide=false) {
     if(o.type==='exit' || o.type==='enter') mark('gate',o.x);
     if(o.type==='vault') mark('event',o.x);
   }
+  const objective=roomObjective(f);
+  if(objective) mark('event',objective.x);
   for(const o of fieldSites(f)) mark('event',o.x);
   for(const m of a.enemies) if(m.hp>0) mark(m.kind==='king'||m.duel?'boss':'enemy',m.x,m.y);
   mark('player',p.x,p.y);

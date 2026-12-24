@@ -1,3 +1,5 @@
+import { summonLevel } from './summon-data.js';
+import { specialStops, voyageTicket, validTicket } from './voyage.js';
 import { havenNumber, havenProfile, atHaven } from './haven-data.js';
 import { packVersion } from './monster-packs.js';
 import { cityLayoutVersion } from './outbreak.js';
@@ -12,7 +14,8 @@ export const worldProfiles=[
     regions:['霓虹廣場','空中走廊','星光天台'],limit:null,outer:0,inner:0},
 ];
 export const travelWorlds=[...worldProfiles,...disasterProfiles];
-export const worldById=id=>id===havenProfile.id?havenProfile:travelWorlds.find(profile=>profile.id===id);
+export const knownWorlds=[...travelWorlds,...specialStops];
+export const worldById=id=>id===havenProfile.id?havenProfile:knownWorlds.find(profile=>profile.id===id);
 export const worldName=world=>worldById(world.id).name;
 export const regionName=world=>worldById(world.id).regions[world.region-1];
 export const stopName=world=>worldName(world)+' · '+regionName(world);
@@ -25,7 +28,7 @@ export function validStop(stop) {
 
 // 目的地策略只決定去哪裡，地圖、幸運事件與天賦抽取各自處理。
 // 同世界尚有下一區才可續行；完全崩塌及陣亡接替改往其他世界。
-export function drawDestination({previousWorld,forceChange=false,random=Math.random,hero,elevator}) {
+export function drawDestination({previousWorld,forceChange=false,random=Math.random,hero,elevator,floorNumber=1}) {
   // 尚未完成首趟搬運的角色只抽取原有入口。
   const ready=hero && ['loaded','play'].includes(hero.career.stage);
   const choices=(ready?travelWorlds:worldProfiles).filter(w=>w.id!==previousWorld?.id ||
@@ -33,7 +36,12 @@ export function drawDestination({previousWorld,forceChange=false,random=Math.ran
   if(ready && !forceChange && canNavigate(elevator,previousWorld,elevator?.target)) {
     return worldById(elevator.target);
   }
-  return choices[Math.floor(random()*choices.length)];
+  let roll=random();
+  if(ready && floorNumber>=11 && previousWorld?.id!=='harvest') {
+    if(roll>=.95) return worldById('harvest');
+    roll/=.95;
+  }
+  return choices[Math.floor(roll*choices.length)];
 }
 export function nextStop(previous,profile) {
   const same=previous?.id===profile.id;
@@ -42,9 +50,12 @@ export function nextStop(previous,profile) {
 }
 export function planDestination(s,random,forceChange=false,policy=drawDestination) {
   const previousWorld=s.floor.world;
-  const profile=havenNumber(s.floor.n+1)?havenProfile:policy({previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
+  const profile=havenNumber(s.floor.n+1)?havenProfile:policy({floorNumber:s.floor.n,previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
   const stop={...nextStop(previousWorld,profile),packVersion,seed:Math.floor(random()*4294967296)};
   if(stop.id==='outbreak') stop.cityVersion=cityLayoutVersion;
+  if(profile!==havenProfile && ['loaded','play'].includes(s.hero.career.stage) && !s.dead) {
+    stop.ticket=voyageTicket(stop.seed,summonLevel(s.hero.rank).tier,s.hero.career.stage==='loaded');
+  }
   return stop;
 }
 export function validJourney(s) {
@@ -60,6 +71,9 @@ export function validJourney(s) {
   if(s.dead || !validStop(d) || !Number.isInteger(d.seed) || d.seed<0 || d.seed>=4294967296) return false;
   if(d.packVersion!==undefined && d.packVersion!==packVersion) return false;
   if(d.cityVersion!==undefined && (d.id!=='outbreak' || d.cityVersion!==cityLayoutVersion)) return false;
+  if(d.ticket!==undefined && (d.id==='haven' || !validTicket(d.ticket) || d.ticket.seed!==d.seed ||
+    d.ticket.playerTier!==summonLevel(s.hero.rank).tier)) return false;
+  if(!d.ticket && specialStops.some(w=>w.id===d.id)) return false;
   const expected=nextStop(f.world,worldById(d.id));
   return d.visit===expected.visit && d.region===expected.region;
 }
@@ -85,8 +99,10 @@ export function migrateJourney(s) {
   }
 }
 
+export const relicAccess=c=>travelWorlds.filter(w=>c?.logbook?.includes(w.id)).length>=4;
+export const knownCourse=(c,id)=>id==='relic'?relicAccess(c):id!=='harvest' && c?.logbook?.includes(id);
 export function canNavigate(c,previous,id) {
   const profile=worldById(id);
-  return !!profile && profile!==havenProfile && c?.radar===2 && c.power>0 && c.logbook?.includes(id) &&
+  return !!profile && profile!==havenProfile && c?.radar===2 && c.power>0 && knownCourse(c,id) &&
     (previous.id!==id || previous.region<profile.regions.length);
 }

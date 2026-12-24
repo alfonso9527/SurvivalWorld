@@ -45,7 +45,7 @@ export function aidOptions(s,now=Date.now()) {
     h.elevatorCoins-=3;a.antidotes++;
   });
   add('auto',(g.auto?'停用':'啟用')+'抵達時自動發電、儲電與補水','',()=>{g.auto=!g.auto;});
-  if((f.disaster || f.world.id==='twilight') && !f.protectedTrip) {
+  if((f.disaster || f.world.id==='twilight' && !f.exploration?.step) && !f.protectedTrip) {
     const kit={twilight:'頭燈',outbreak:'防疫面罩',fallout:'防護服',frost:'保暖包',dunes:'降溫水袋',flood:'浮力背心'}[f.world.id];
     add('protect','本層'+kit+' · 零件 1 ＋ 水 1',!h.gear || !h.water?'材料不足':'',()=>{
       h.gear--;h.water--;f.protectedTrip=true;
