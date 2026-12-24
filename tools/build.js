@@ -15,7 +15,7 @@ function visit(path) {
     return '';
   }).replace(/^export (?=function |const )/gm,'');
   // 單檔版內嵌透明圖集與座標，離線讀取不會對網站發出請求。
-  modules.push(source.replace(/'(assets\/(?:spirits|enemies|outbreak)\/[a-z]+\.(webp|png|json))\?v=\d+'/g,(_,file,ext)=>{
+  modules.push(source.replace(/'(assets\/(?:spirits|enemies|outbreak|enemies\/raids|world\/raids)\/[a-z]+\.(webp|png|json))\?v=\d+'/g,(_,file,ext)=>{
     const mime=ext==='json'?'application/json':'image/'+ext;
     return "'data:"+mime+";base64,"+readFileSync(file).toString('base64')+"'";
   }));

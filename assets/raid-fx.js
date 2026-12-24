@@ -2,22 +2,26 @@ import { BASE } from '../src/data.js';
 import { clockCenter } from '../src/raid-data.js';
 import { raidRooms, towerRules } from '../src/raid-rooms.js';
 import { roomState, keysAt, bufferAt, valveAt, fieldAt, doorAt, ghostAreas } from '../src/raid-rules.js';
-import { clockTower, towerMotion, clockGuardian } from './clocktower.js';
+import { clockTower, towerMotion } from './clocktower.js';
 import { raidBackdrop } from './raid-scenes.js';
 import { raidBrush } from './raid-brush.js';
-import { drawRoomBoss } from './raid-actors.js';
+import { drawRaidActor } from './raid-animation.js';
+import { raidScenery, waitRaidArt } from './raid-sheets.js';
+import { raidIllustration } from './raid-stage.js';
 import { textAt } from './paint.js';
 
 // 只快取當前房間。司梯者切換樓層後換景，場景不參與戰鬥運算。
 export function raidStage() {
-  let scene,key;
+  let scene,key,texture;
   return (c,d,t,zoom=1)=>{
     const n=d.tier,r=d.room,world=r?.world??0,id=n*10+world;
-    if(key!==id) {
-      scene=n?raidBackdrop(n,world):clockTower();
-      key=id;
+    const img=raidScenery(n,world);
+    if(key!==id || texture!==img) {
+      scene=img?raidIllustration(img,n,world):n?raidBackdrop(n,world):clockTower();
+      key=id;texture=img;
+      if(n===9 && !d.preview) {raidScenery(n,1);raidScenery(n,2);}
     }
-    if(!n) return towerMotion(c,scene,t,d);
+    if(!n && !img) return towerMotion(c,scene,t,d);
     const {box,light,stroke,disk,star,gradient}=raidBrush(c),color=raidRooms[n].color;
     if(zoom<1) {
       // 直向畫面延展天花板與地基，維持地面和角色的等比例縮放。
@@ -27,7 +31,7 @@ export function raidStage() {
       c.drawImage(scene,0,308,1440,52,0,308,1440,52+foot);
       box(0,-top,1440,62+top,gradient(-top,62+top,'#050921c9','#05092100'));
     } else c.drawImage(scene,0,0);
-    if(r.mirrors && !d.result) {
+    if(r?.mirrors && !d.result) {
       box(0,0,1440,BASE,'#2f0b46aa');
       for(const x of keysAt) {
         const glass=r.mirrors && d.mark.key==='swap' && !d.mark.swapped?'#d2a8ff':'#ff8ead';
@@ -59,14 +63,18 @@ export function raidStage() {
   };
 }
 
+const raidPreviewTier=new WeakMap();
 export function paintRaidPreview(canvas,tier) {
-  const c=canvas.getContext('2d'),m={x:clockCenter,dir:-1,hurt:0};
-  const d={tier,phase:1,room:roomState(tier),ticks:0,flash:0,wind:0,open:0};
-  c.save();c.translate(156,194);c.scale(.88,.88);c.translate(-clockCenter,-BASE);
-  raidStage()(c,d,.7);
-  if(tier) drawRoomBoss(c,m,d,.7);
-  else clockGuardian(c,m,d,.7);
-  c.restore();
+  raidPreviewTier.set(canvas,tier);
+  waitRaidArt(tier,()=>{
+    if(raidPreviewTier.get(canvas)!==tier || canvas.isConnected===false) return;
+    const c=canvas.getContext('2d'),m={x:clockCenter,dir:-1,hurt:0,hp:1};
+    const d={tier,phase:1,room:roomState(tier),ticks:56,flash:0,wind:0,open:0,preview:true};
+    c.save();c.translate(156,190);c.scale(.92,.92);c.translate(-clockCenter,-BASE);
+    raidStage()(c,d,.7);
+    drawRaidActor(c,m,d,.7);
+    c.restore();
+  });
 }
 
 // 預警與機關最後繪製，避免大型契約獸擋住地面。紅色為危險，薄荷綠為安全。
@@ -135,8 +143,9 @@ export function drawRoomWarnings(c,d,p,t) {
       });
     } else if(a.shape==='gap') for(const edge of [l,h]) {
       const k=edge===l?-1:1;
-      box(edge,0,k*290,y,'#03111b6b');box(edge,0,2,y,green);
+      box(edge,0,k*290,y,a.key==='tear'?'#03111b40':'#03111b6b');box(edge,0,2,y,green);
       for(let i=0;i<7;i++) stroke([edge+k*11,45+i*32,edge+2*k,52+i*32,edge+k*11,59+i*32],gold,2);
+      if(a.key==='tear' && flash) star(edge,y-77,flash*14,'#c6fff4');
     }
     if(flash && !a.safe) {
       c.save();c.globalAlpha=flash;

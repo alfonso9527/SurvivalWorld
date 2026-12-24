@@ -1,10 +1,10 @@
 import { groundGear } from './ground-gear.js';
 import { drawGroundGear } from '../assets/supplies.js';
 import { gridPower } from './grid.js';
-import { clockGuardian, clockWarning } from '../assets/clocktower.js';
+import { clockWarning } from '../assets/clocktower.js';
 import { clockCenter } from './raid-data.js';
 import { raidStage, drawRoomWarnings } from '../assets/raid-fx.js';
-import { drawRoomBoss } from '../assets/raid-actors.js';
+import { drawRaidActor } from '../assets/raid-animation.js';
 import { realmBackdrop, drawRealm, realmLabel } from '../assets/realm.js';
 import { guildBackdrop, drawGuild } from '../assets/guild.js';
 import { havenCrowd } from '../assets/haven.js';
@@ -172,11 +172,8 @@ export function makeView(canvas) {
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
     if(s.duel?.raid) {
       const boss=a.enemies[0];
-      if(boss.hp>0) {
-        if(s.duel.tier) drawRoomBoss(c,boss,s.duel,t);
-        else {shadow(boss.x,63);clockGuardian(c,boss,s.duel,t);}
-        if(!s.duel.room?.mirrors) drawSeal(c,boss,p);
-      }
+      drawRaidActor(c,boss,s.duel,t,a.loot[0]?.toss);
+      if(boss.hp>0 && !s.duel.room?.mirrors) drawSeal(c,boss,p);
     } else if(s.duel) {
       const foe=a.enemies[0],stride=Math.min(1,Math.abs(foe.vx)/145);
       shadow(foe.x,19);

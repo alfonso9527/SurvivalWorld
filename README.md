@@ -1,12 +1,16 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.49.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.50.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
-### v0.49.0 十階首領與房間
+### v0.50.0 十階首領與房間
+
+從午夜鐘塔的終鐘守衛到世界終點的零號司梯者，十位首領和場景都換成細緻像素畫。進場前可以先認外觀，開戰後留意蓄力動作和地面的預警。遇上跨界撕裂，躲進兩隻手套之間的綠色區域。
+
+[看終鐘守衛出拳](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=0)　[找千面花魁的真身](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=3&set=fang)　[挑戰雷霆聖龍](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=6&set=fang)
 
 [引巨獸撞車擋](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=1)　[跟著指揮家踩琴鍵](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=7&set=fang)　[挑戰零號司梯者](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=9&set=fang)
 
@@ -395,7 +399,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.49.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.50.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 
