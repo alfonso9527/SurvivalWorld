@@ -38,7 +38,7 @@ export function travelButton(s,q) {
   if(q.phase==='letter' && (guildTarget(s)?.enter || s.hero.guild && shopAtHero(s))) return s.hero.guild?'與星野交談':'進入公會塔';
   if(q.phase==='back' && inCabin(s) || q.phase==='skill' && !inside(s.hero)) return '';
   if(q.phase==='wall' && Math.abs(q.x-s.hero.x)<52 || q.phase==='hunt' && Math.abs(q.x-s.hero.x)<65) return '';
-  return '走向'+q.destination;
+  return q.phase==='back'?'帶我回電梯':'走向'+q.destination;
 }
 export function travelAtDoor(s,q) {
   if(q.phase==='gate' || q.phase==='letter' && !s.floor.open) return !s.floor.open && canDoor(s);

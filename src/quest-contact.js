@@ -1,12 +1,12 @@
 import { BASE } from './data.js';
 import { courseFor, canStudy } from './course-progress.js';
-import { errandStories } from './errand-data.js';
+import { errandStories, errandPay } from './errand-data.js';
 import { atHaven } from './haven-data.js';
 import { inCabin } from './survival.js';
 import { fieldUrgent } from './field-coach.js';
 import { immobile, groundedByIllness, lethalCondition } from './health.js';
 import { questHas, activeQuest } from './quest-record.js';
-import { fieldErrand } from './errand.js';
+import { fieldErrand, commitErrand } from './errand.js';
 
 // 委託人留在交件樓層。首趟小叮用對講機回覆，不接管開門、攻擊和出發。
 export function contactFor(s,q) {
@@ -36,4 +36,29 @@ export function chooseLetter(s,accept,write) {
   if(!write({...s,hero})) return false;
   s.hero.quests=hero.quests;
   return true;
+}
+
+// 接取、交件以當前主線標記為準。只有閒談和追問需要額外的對話氣泡。
+export function questReply(s,plan,cmd,write) {
+  const m=/^quest-(offer|letter|finish|join|leave|book|clue|help)-(\d+)$/.exec(cmd);
+  if(!m) return null;
+  const op=m[1],n=Number(m[2]),phase=plan.phase;
+  if(!plan.unit || plan.unit.n!==n) return null;
+  const failure={error:'未能儲存，請確認位置與儲存狀態後重試。'};
+  if(op==='offer' || op==='letter' || op==='finish') {
+    if(phase!==(op==='letter'?'offer':op)) return null;
+    if(!commitErrand(s,n,phase,write,op==='letter'?'letter':'')) return failure;
+    return {bank:true,note:phase==='offer'?'已接取 · '+errandStories[n].title:'任務完成 · 電梯幣 +'+errandPay(n,s.hero.quests[n])};
+  }
+  if((op==='join' || op==='leave') && n===3 && ['chat','clue','finish'].includes(phase)) {
+    if(!chooseLetter(s,op==='join',write)) return failure;
+    return {note:op==='join'?'沿街往右，找舊信箱取回家書':'已取消尋信，主線進度保留'};
+  }
+  if(!['chat','clue','after'].includes(phase)) return null;
+  const q=fieldErrand(s),host=contactFor(s,q);
+  if(!host?.close || host.n!==n || host.phase!==(phase==='clue'?'chat':phase)) return null;
+  if(op==='clue' && phase==='chat') return {clue:true};
+  if(op==='help' && phase==='clue' && q?.page) return {page:q.page};
+  if(op==='book' && n!==1) return {book:n};
+  return null;
 }

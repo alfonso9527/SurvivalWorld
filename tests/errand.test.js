@@ -1,3 +1,4 @@
+import { questReply } from '../src/quest-contact.js';
 import { relayX } from '../src/quest-puzzles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,7 +44,7 @@ test('首層接任務後實地搬運，清怪關門才可回報，交付後仍�
     }
   };
   walk(s,'offer');
-  assert.ok(commitErrand(s,1,'offer',save.write));
+  assert.ok(questReply(s,fieldErrand(s),'quest-offer-1',save.write).bank);
   assert.ok(!fieldErrand(s));
   assert.ok(!commitErrand(s,1,'finish',assert.fail));
   tick({door:true});tick({axis:1},130);tick({moveItem:true});
@@ -53,7 +54,7 @@ test('首層接任務後實地搬運，清怪關門才可回報，交付後仍�
   assert.ok(!fieldErrand(s));
   tick({attack:true},180);tick({door:true});tick({},25);
   walk(s,'finish');
-  assert.ok(commitErrand(s,1,'finish',save.write));
+  assert.ok(questReply(s,fieldErrand(s),'quest-finish-1',save.write).bank);
   assert.equal(openingGuide(s).control,'next');
   assert.equal(s.hero.career.stage,'loaded');
   tick({next:true});tick({},90);
@@ -98,7 +99,7 @@ function getQuest(s,write=()=>true,side='') {
   assert.match(questPanel(s,q),/接下任務/);
   assert.equal(commitErrand(s,n,'offer',()=>false),false);
   assert.equal(s.hero.commission,undefined);
-  assert.ok(commitErrand(s,n,'offer',write,side));
+  assert.ok(questReply(s,q,'quest-'+(side || 'offer')+'-'+n,write).bank);
   assert.equal(commitErrand(s,n,'finish',assert.fail),false);
 }
 function eventAt(s,id,write) {
@@ -214,7 +215,7 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
   const pay=errandPay(n,s.hero.quests[n]),coins=coinBalance(s.home);
   assert.ok(!commitErrand(s,n,'finish',()=>false));
   assert.equal(coinBalance(s.home),coins);
-  assert.ok(commitErrand(s,n,'finish',save.write));
+  assert.ok(questReply(s,fieldErrand(s),'quest-finish-'+n,save.write).bank);
   reload();
   assert.ok(s.hero.quests[n].done);
   assert.equal(coinBalance(s.home),coins+pay);

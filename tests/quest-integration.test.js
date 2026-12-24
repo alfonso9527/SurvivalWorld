@@ -5,7 +5,7 @@ import { courseFor, validCourse } from '../src/course-progress.js';
 import { errandStories } from '../src/errand-data.js';
 import { fieldErrand, commitErrand, restoreErrand, workTarget } from '../src/errand.js';
 import { advanceWalk, beginWalk, travelButton, travelAtDoor, questInteraction, placeHint, pathWall } from '../src/quest-route.js';
-import { contactFor, chooseLetter } from '../src/quest-contact.js';
+import { contactFor, chooseLetter, questReply } from '../src/quest-contact.js';
 import { questPanel, questTip } from '../src/quest-ui.js';
 import { witnessLine } from '../src/quest-lines.js';
 import { specimenPair, signalMap, relayX, inspectFusion } from '../src/quest-puzzles.js';
@@ -353,4 +353,42 @@ test('所有生存筆記都有正式功能入口或可回答的情境，翻閱�
   }
   assert.deepEqual([actions,choices],[30,11]);
   assert.deepEqual(s,before);
+});
+function clickDialogue(s,plan,op,write=ok) {
+  const html=questPanel(s,plan);
+  const cmd=html.match(new RegExp('data-act="(quest-'+op+'-[0-9]+)"'))?.[1];
+  assert.ok(cmd,op);
+  return questReply(s,plan,cmd,write);
+}
+test('實際對話按鈕從接單到交件，藍色交談圖示消失也能完成，寫入失敗可重試',()=>{
+  const s=courseTrial(5);
+  Object.assign(s.floor,{open:true,started:true,aperture:1});
+  s.hero.x=errandStories[5].x;
+  assert.ok(clickDialogue(s,fieldErrand(s),'offer').bank);
+  const host=contactFor(s,fieldErrand(s));
+  assert.ok(clickDialogue(s,host,'clue',assert.fail).clue);
+  assert.equal(clickDialogue(s,{...host,phase:'clue'},'book',assert.fail).book,5);
+  s.hero.x=fieldErrand(s).x;
+  assert.ok(commitErrand(s,5,'take',ok,'herbs'));
+  s.hero.x=140;
+  assert.ok(firstAid(s,'mix',ok));
+  s.hero.x=errandStories[5].x;
+  const plan=fieldErrand(s);
+  assert.equal(contactFor(s,plan),null);
+  assert.ok(clickDialogue(s,plan,'finish',()=>false).error);
+  const before=s.home.elevatorCoins??0;
+  assert.match(clickDialogue(s,plan,'finish').note,/電梯幣 \+3/);
+  assert.equal(s.home.elevatorCoins,before+3);
+  assert.ok(questReply(s,plan,'quest-finish-5',assert.fail).error);
+  const after=contactFor(s,fieldErrand(s));
+  assert.equal(after.phase,'after');
+  assert.equal(clickDialogue(s,after,'book',assert.fail).book,5);
+  assert.equal(questReply(s,after,'quest-finish-5',assert.fail),null);
+});
+test('小禾的交件對話可改接家書或直接領獎，不與問路互斥',()=>{
+  const s=scene(3,['food','water','parcel'],284);
+  assert.match(clickDialogue(s,fieldErrand(s),'join').note,/家書/);
+  assert.match(clickDialogue(s,fieldErrand(s),'leave').note,/主線進度保留/);
+  assert.ok(clickDialogue(s,fieldErrand(s),'finish').bank);
+  assert.ok(s.hero.quests[3].done);
 });

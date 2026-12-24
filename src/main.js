@@ -1,10 +1,10 @@
 import { noteAction, noteAnswer, notePrompt } from './quest-notes.js';
 import { courseTrial } from './course-trial.js';
 import { fieldErrand, commitErrand, restoreErrand, trackChapter, workTarget } from './errand.js';
-import { errandStories, errandPay } from './errand-data.js';
+import { errandStories } from './errand-data.js';
 import { inspectFusion, relayX } from './quest-puzzles.js';
 import { beginWalk, advanceWalk, travelButton, travelAtDoor, questInteraction } from './quest-route.js';
-import { contactFor, chooseLetter } from './quest-contact.js';
+import { contactFor, questReply } from './quest-contact.js';
 import { questContract } from './quest-field.js';
 import { paintQuestFace, questTip } from './quest-ui.js';
 import { courseFor } from './course-progress.js';
@@ -299,18 +299,6 @@ function questCommand(cmd) {
   }
   if(page!=='course') return;
   if(op==='close') return display('');
-  if(study.unit.n===n && ['chat','clue','after','finish'].includes(study.phase)) {
-    const q=playerGuide()??missionCue(),host=contactFor(state,q);
-    if((op==='join' || op==='leave') && chooseLetter(state,op==='join',save.write)) {
-      display('');return ui.note(op==='join'?'沿街往右，找舊信箱取回家書':'已取消尋信，主線進度保留');
-    }
-    if(!host?.close || host.n!==n) return;
-    if(op==='clue' && study.phase==='chat') {
-      study.phase='clue';return refreshPanel(page);
-    }
-    if(op==='help' && q?.page && study.phase==='clue') return display(q.page);
-    if(op==='book' && n!==1) return journalChapter(n);
-  }
   if((op==='try' || op==='reply') && study.phase==='log' && study.unit.n===n) {
     const t=study.unit.steps.find(o=>o.id===id);
     if(!t) return;
@@ -331,14 +319,14 @@ function questCommand(cmd) {
     return;
   }
   if(op==='log' && study.phase==='log') return journalChapter(n);
-  const phase=op==='letter'?'offer':op;
-  if(study.phase!==phase || study.unit.n!==n || !['offer','finish'].includes(phase)) return;
-  if(!commitErrand(state,n,phase,save.write,op==='letter'?'letter':'')) {
-    el('feedback').textContent='未能儲存，請確認位置與儲存狀態後重試。';
-    return;
-  }
-  sound.play('bank');display('');
-  ui.note(phase==='offer'?'已接取 · '+errandStories[n].title:'任務完成 · 電梯幣 +'+errandPay(n,state.hero.quests[n]));
+  const reply=questReply(state,study,cmd,save.write);
+  if(!reply) return;
+  if(reply.error) {el('feedback').textContent=reply.error;return;}
+  if(reply.clue) {study.phase='clue';return refreshPanel(page);}
+  if(reply.book) return journalChapter(reply.book);
+  if(reply.page) return display(reply.page);
+  if(reply.bank) sound.play('bank');
+  display('');ui.note(reply.note);
 }
 function openSubpage(name) {
   if(name===page || !guideMenu(openingGuide(state),name)) return;
