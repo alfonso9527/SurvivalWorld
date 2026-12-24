@@ -1,3 +1,4 @@
+import { commissionPack } from './quest-record.js';
 import { havenNumber } from './haven-data.js';
 import { farmSummary } from './farm-ui.js';
 import { disasterProfiles, disasterOf, signals, encounters, fieldRule } from './disaster-data.js';
@@ -87,7 +88,7 @@ export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
   return sectionTitle('電梯研究 · 偵測 Lv.'+(c.radar??0))+
     row('研究資料',h.research??0)+intro('在末日世界的補給站取樣，回電梯後自動入庫。所有消耗與產量均為試玩值。')+
     (!aboard?intro('回到電梯內即可操作。'):'')+
-    (c.radar!==2?entry(title,'消耗 '+cost+' 份研究資料',action('research','研發',!aboard || !(h.research>=cost))):
+    (c.radar!==2?entry(title,commissionPack(s,'radar')?'接收器提供研究資料':'消耗 '+cost+' 份研究資料',action('research','研發',!aboard || !commissionPack(s,'radar') && !(h.research>=cost))):
       entry('導航電力 '+c.power+' / 3','指定穿越扣 1 格，2 零件補 1 格',action('charge','充電',!aboard || c.power>=3 || h.gear<2))+
       entry('下次主動換樓 · '+course,fixed?'固定停靠，不耗電。抵達後可指定下一站。':'完全崩塌時自動改道，不耗電',action('course-random','隨機',!aboard || !c.target))+
       '<div class="quick courseList">'+travelWorlds.filter(w=>c.logbook?.includes(w.id)).map(w=>action('course-'+w.id,w.name,fixed || !aboard || !canNavigate(c,f.world,w.id),w.id===c.target?'chosen':'')).join('')+'</div>')+

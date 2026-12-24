@@ -1,3 +1,4 @@
+import { commissionPack, questMark } from './quest-record.js';
 import { afflict, immobile, groundedByIllness, lethalCondition } from './health.js';
 import { inCabin } from './survival.js';
 import { atHaven } from './haven-data.js';
@@ -35,7 +36,9 @@ export function aidOptions(s,now=Date.now()) {
   if(p.condition.ill) add('cold','簡易照護感冒 · 藥草 1',!h.herb?'缺藥草':'',()=>{h.herb--;p.condition.ill=false;});
   if(p.condition.ill && !h.herb && !p.kits)
     add('recover','關門靜養 · 緩解感冒',f.open || f.aperture || !c.door?'請先關門':'',()=>{p.condition.ill=false;});
-  add('mix','調製解毒劑 · 藥草 2 ＋ 水 1',h.herb<2 || !h.water?'材料不足':a.antidotes>=Number.MAX_SAFE_INTEGER?'已滿':'',()=>{
+  const packageReady=commissionPack(s,'mix');
+  if(packageReady) add('mix','調製解毒劑 · 任務供料，封裝給白露','',()=>questMark(p,'mix'));
+  add(packageReady?'mix-self':'mix',(packageReady?'自用 · ':'')+'調製解毒劑 · 藥草 2 ＋ 水 1',h.herb<2 || !h.water?'材料不足':a.antidotes>=Number.MAX_SAFE_INTEGER?'已滿':'',()=>{
     h.herb-=2;h.water--;a.antidotes++;
   });
   if(safe) add('buy','購買解毒劑 · 3 電梯幣',coinBalance(h)<3?'餘額不足':a.antidotes>=Number.MAX_SAFE_INTEGER?'已滿':'',()=>{

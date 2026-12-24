@@ -1,3 +1,4 @@
+import { commissionPack, questMark } from './quest-record.js';
 import { havenNumber, havenProfile } from './haven-data.js';
 import { ageMeals } from './expiry.js';
 import { afflict } from './health.js';
@@ -47,8 +48,10 @@ export function fieldCommand(s,cmd) {
     c.target=key;
     return '已設定下次主動換樓目標，出發時扣 1 格電力';
   }
-  if(cmd==='research' && (h.research??0)>=(c.radar?3:1) && c.radar!==2) {
-    h.research-=c.radar?3:1;
+  if(cmd==='research' && c.radar!==2) {
+    if(commissionPack(s,'radar')) questMark(p,'radar');
+    else if((h.research??0)>=(c.radar?3:1)) h.research-=c.radar?3:1;
+    else return '';
     c.radar=(c.radar??0)+1;
     finishFieldStep(s,'research');
     if(c.radar===2) c.power=3;

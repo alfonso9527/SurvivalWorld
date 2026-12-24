@@ -1,3 +1,5 @@
+import { questHas, questMark } from './quest-record.js';
+
 // 工坊的材料、欄位與能力共用此表。原有三件保留原配方與效果，新增項目為試玩值。
 export const gearSlots={weapon:'武器',body:'防具',feet:'鞋靴',hands:'手套',charm:'護符',ring:'戒指'};
 export const gearItems={
@@ -31,6 +33,7 @@ export function toggleGear(p,id) {
   if(!Object.hasOwn(gearItems,id) || !p.owned[id]) return false;
   const on=!p.wear[id];
   for(const other of slotItems(gearItems[id].slot)) p.wear[other]=on && other===id;
+  if(on && id==='blade' && p.commission===9 && questHas(p,'kill')) questMark(p,'wear');
   return true;
 }
 export function validGear(p) {

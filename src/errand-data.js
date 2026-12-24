@@ -28,15 +28,15 @@ export const errandStories=[
     end:'喝了湯，他終於肯開口了。他說，塔裡有人在收集能改變天賦的碎片。',coins:3,flags:['crop','bench','expand','plot','plant','stove','fire','soup']},
   {title:'兩道指紋',name:'雁博士',role:'研究員',x:288,look:4,coat:'#bcbada',hair:'#375369',color:'#89ffe3',
     ask:'樣本上有兩道指紋，卻只屬於一個人。幫我把兩片樣本帶回來，看看你的天賦有沒有相同的紋路。',
-    goal:'採集兩份樣本，取得天賦結晶，查看自己的融合配方。保留或使用結晶都可以。',
+    goal:'採集兩份樣本，在融合頁依序放入兩種樣本，比對融合結果。也可預覽自己的有效配方。',
     end:'原來是融合留下的痕跡。兩種天賦都會消失，確認前一定想清楚。替我把這張頻譜帶給遠舟。',coins:3,flags:['violet','amber','read']},
   {title:'診所沒有的房間',name:'遠舟',role:'探險家',x:302,look:6,coat:'#337468',hair:'#594637',color:'#a6eeab',
     ask:'這段頻譜一直在跳。診所圖上明明只有一個出口，為什麼牆後還有訊號？進去找找接收器吧。',
-    goal:'進入地下診所找出暗格。回艙啟用偵測，打開地圖查看訊號。',
-    end:'收到了！「星燈商街，等待最後一班電梯。」你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','map']},
+    goal:'進入地下診所找出暗格。回艙啟用偵測，在地圖標記訊號，再到街角天線校準。',
+    end:'收到了！「星燈商街，等待最後一班電梯。」你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','pin','map']},
   {title:'劍鞘上的星星',name:'鐵叔',role:'流浪鐵匠',x:286,look:3,coat:'#995537',hair:'#453749',color:'#ffcc63',
     ask:'搜救隊的劍鞘上都刻了一顆星。一隻怪物叼走了隊員的短劍，我得知道他還活著。',
-    goal:'擊倒標記獵物，拾取鋼鋒短劍，打開裝備頁確認穿戴。已持有時不會重複發劍。',
+    goal:'擊倒標記獵物，拾取鋼鋒短劍，在裝備頁穿上它。自動穿戴也算，已佩戴可直接核對。',
     end:'劍還熱著。他就在前面！帶著它去吧，別讓他等太久。',coins:3,flags:['kill','blade','wear']},
   {title:'最後一班電梯',name:'青岫',role:'公會調查員',x:302,look:5,coat:'#644c98',hair:'#37314e',color:'#e4bcff',
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',
@@ -51,5 +51,5 @@ export const errandSites={
   signal:[147,'牆後暗格','取回接收器'],photo:[-138,'褪色相片','拾起合照'],found:[647,'失聯隊員','開始護送']
 };
 export const errandOrder={3:['food','water'],4:['parts'],5:['herbs'],6:['crop'],7:['violet','amber'],8:['signal'],10:['found']};
-export const errandExtra=n=>n===3?['letter','note']:n===8?['photo']:n===10?['registered']:[];
+export const errandExtra=n=>n===3?['letter','note']:n===7?['violetFirst','amberFirst']:n===8?['photo']:n===10?['registered']:[];
 export const errandPay=(n,r)=>errandStories[n].coins+(r?.marks.includes('note')?2:0)+(r?.marks.includes('photo')?2:0);

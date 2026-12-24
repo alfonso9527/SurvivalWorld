@@ -1,3 +1,4 @@
+import { commissionPack, questMark } from './quest-record.js';
 import { moveBatch } from './expiry.js';
 import { packPlan } from './survival-plan.js';
 import { installStove } from './living.js';
@@ -23,11 +24,12 @@ export function provisionReason(s,cmd) {
   if(cmd==='pack') return packPlan(s).take.length?'':'沒有需要提領的補給';
   if(op==='take' && item) return !h[id]?'無庫存':p[id]>=Number.MAX_SAFE_INTEGER?'已達上限':'';
   const missing=cost=>Object.entries(cost).filter(([k,n])=>stockOf(h,k)<n).map(([k,n])=>'缺'+(ingredients[k]??MATERIALS[k])+' × '+(n-stockOf(h,k))).join('、');
-  if(cmd==='unlock') return h.hearth===undefined?missing(hearthCost):'已解鎖';
+  if(cmd==='unlock') return h.hearth===undefined?(commissionPack(s,'stove')?'':missing(hearthCost)):'已解鎖';
   if(h.hearth===undefined) return '先解鎖壁爐';
-  if(cmd==='light') return h.hearth?'燃燒中':missing({wood:1});
+  if(cmd==='light') return h.hearth?'燃燒中':commissionPack(s,'fire')?'':missing({wood:1});
   if(op!=='cook' || !item?.cost) return '無效配方';
   if(!h.hearth) return '先添柴';
+  if(id==='soup' && commissionPack(s,'soup')) return '';
   if(h[id]>=Number.MAX_SAFE_INTEGER) return '已達上限';
   return missing(item.cost);
 }
@@ -48,6 +50,12 @@ export function provisionAction(s,cmd,write) {
   const p={...s.hero,needs:{...s.hero.needs},keep:{...s.hero.keep}},h={...s.home};
   if(h.pantry) h.pantry=structuredClone(h.pantry);
   const next={...s,hero:p,home:h,elevator:{...s.elevator}},[op,id]=cmd.split('-');
+  const mark=({'cook-soup':'soup',unlock:'stove',light:'fire'})[cmd];
+  const supplied=mark && commissionPack(s,mark);
+  if(supplied) {
+    p.quests=structuredClone(p.quests);
+    if(!questMark(p,mark)) return '';
+  }
   let message;
   if(op==='use') {
     const gain=eatDish(next,id);
@@ -60,11 +68,15 @@ export function provisionAction(s,cmd,write) {
     if(!transferAmount(next,id,true)) return '';
     message=MATERIALS[id]+' × 1 已放入背包';
   } else if(op==='light') {
-    h.wood--;h.hearth=woodHeat;
+    if(!supplied) h.wood--;
+    h.hearth=woodHeat;
     message='投入木材 × 1，可烹調 '+woodHeat+' 次';
+  } else if(supplied && mark==='soup') {
+    h.hearth--;
+    message='已用任務食材煮好胡蘿蔔湯，封裝給阿穗';
   } else {
     const cost=op==='unlock'?hearthCost:provisions[id].cost;
-    for(const [k,n] of Object.entries(cost)) spendIngredient(h,k,n);
+    if(!supplied) for(const [k,n] of Object.entries(cost)) spendIngredient(h,k,n);
     if(op==='unlock') {
       h.hearth=0;
       message='壁爐已解鎖，'+installStove(next)+' · 投入木材生火';

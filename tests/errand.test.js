@@ -1,3 +1,4 @@
+import { relayX } from '../src/quest-puzzles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fieldErrand, commitErrand, restoreErrand } from '../src/errand.js';
@@ -109,14 +110,14 @@ function eventAt(s,id,write) {
   assert.ok(commitErrand(s,q.n,'take',write,id),id);
   assert.ok(!commitErrand(s,q.n,'take',assert.fail,id));
 }
-function realWork(s,id,write) {
+function realWork(s,id,write,value='') {
   const q=fieldErrand(s);
   assert.equal(q.id,id);
   assert.ok(!commitErrand(s,q.n,'work',assert.fail,id,'course'));
   const before=structuredClone(s);
-  assert.ok(!commitErrand(s,q.n,'work',()=>false,id,q.page));
+  assert.ok(!commitErrand(s,q.n,'work',()=>false,id,q.page,value));
   assert.deepEqual(s,before);
-  assert.ok(commitErrand(s,q.n,'work',write,id,q.page),'正式操作 '+id);
+  assert.ok(commitErrand(s,q.n,'work',write,id,q.page,value),'正式操作 '+id);
   assert.ok(!commitErrand(s,q.n,'work',assert.fail,id,q.page));
 }
 for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無法遠端或重複交付',()=>{
@@ -128,7 +129,7 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
     assert.ok(s);restoreErrand(s);
   };
   const collect=id=>{eventAt(s,id,save.write);reload();};
-  const work=id=>{realWork(s,id,save.write);reload();};
+  const work=(id,value)=>{realWork(s,id,save.write,value);reload();};
   getQuest(s,save.write,n===3?'letter':'');
   reload();
   if([2,9,10].includes(n)) {
@@ -146,7 +147,8 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
       if(!s.hero.owned.blade) go(s,fieldErrand(s).x);
       assert.ok(s.hero.owned.blade);
       if(!s.hero.wear.blade) toggleGear(s.hero,'blade');
-      work('wear');
+      assert.ok(questHas(s.hero,'wear'));
+      reload();
     }
     if(n===10) {
       collect('found');
@@ -187,7 +189,7 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
     assert.deepEqual(stocks(),original);
   } else if(n===7) {
     const crystals=s.hero.talent.crystals,genes=structuredClone(s.hero.talent.grades);
-    collect('violet');collect('amber');work('read');
+    collect('violet');collect('amber');work('pair','amber');work('read','violet');
     assert.equal(s.hero.talent.crystals,crystals+1);
     assert.deepEqual(s.hero.talent.grades,genes);
   } else {
@@ -202,7 +204,7 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
     go(s,136);
     if(!s.elevator.radar) work('radar');
     assert.ok(s.elevator.radar);
-    work('map');
+    work('pin',String(relayX(s.floor)));collect('map');
   }
   const q=fieldErrand(s);
   assert.equal(q?.phase,'finish');
@@ -278,7 +280,8 @@ test('未接任務先清場會補目標，重讀不重生，持有短劍不另�
   assert.ok(!s.floor.loot.some(o=>o.type==='blade'));
   assert.equal(commitErrand(s,9,'work',assert.fail,'wear','gear'),false);
   assert.ok(toggleGear(s.hero,'blade'));
-  realWork(s,'wear',()=>true);
+  assert.ok(questHas(s.hero,'wear'));
+  assert.equal(fieldErrand(s).phase,'finish');
 });
 test('沒有接家書支線也可交件，背包補給不抵扣，換樓前後可追蹤錯過的章節',()=>{
   const s=encounter(3);

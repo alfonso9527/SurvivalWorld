@@ -1,3 +1,4 @@
+import { questInteraction } from './quest-route.js';
 import { calendarLabel } from './calendar.js';
 import { survivalAlert } from './survival-ui.js';
 import { chanceText } from './luck.js';
@@ -152,7 +153,7 @@ export function hud(avatar) {
     if(!text) return;
     put('notice',text);until=performance.now()+1450;
   }
-  function update(s,point,guide,mission=null) {
+  function update(s,point,guide,mission=null,host=null) {
     const quest=mission??(guide?.phase?guide:null);
     const p=s.hero,f=s.floor;
     if(color!==p.color || hat!==p.look.hat || hair!==p.look.hair || face!==p.look.face) {
@@ -255,7 +256,8 @@ export function hud(avatar) {
     el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
     const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';
-    const tip=mission?mission.text:touch && guide?.step===6?manualDepartureTip(s,true):
+    const primary=guide?null:questInteraction(s,mission,host);
+    const tip=mission?mission.close && !primary?'點圖標 · '+mission.label+'（E 留給附近設施）':mission.text:touch && guide?.step===6?manualDepartureTip(s,true):
       direction && !touch?'按住 '+direction+'　'+guide.text:guide?.text;
     const index=coach?fieldSteps.findIndex(item=>item.id===coach.id):-1;
     const name=quest?quest.title??errandStories[quest.n].title:guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
@@ -304,15 +306,15 @@ export function hud(avatar) {
       button.classList.toggle('guided',ready && (button.id!=='stayClock' || !!guide));
     }
     const site=portal(s);
-    const enabled=mission?.close || (guide?guide.control==='door':interactionEnabled(s,site));
+    const enabled=!!primary || (guide?guide.control==='door':interactionEnabled(s,site));
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
-    const hint=el('hint'), action=mission?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
+    const hint=el('hint'), action=primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
     if(hint.disabled!==waiting) hint.disabled=waiting;
     if(waiting) hint.style.setProperty('--stay-progress',String(f.stay.elapsed/f.stay.required));
     hint.classList.toggle('departure',action?.[1]==='next');
-    hint.classList.toggle('guided',!!(guide?.action || mission?.action));
+    hint.classList.toggle('guided',!!(guide?.action || primary?.action));
     const signature=action?.join('|');
     if(signature!==last) {
       last=signature;
@@ -332,7 +334,7 @@ export function hud(avatar) {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const door=quest?.close?(quest.phase==='take'?'互動':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
+    const door=primary || guide?.close?((primary??guide).phase==='take'?'互動':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);
     for(const [i,id] of bindingInputs.entries()) {

@@ -76,7 +76,7 @@ export function makeView(canvas) {
   }
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
-  function draw(s,t,dt,alpha=1,guide=null) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     if(streetWorld!==f.world || streetLit!==lit) {
@@ -245,7 +245,8 @@ export function makeView(canvas) {
       glow(c,x,150,37,'#fc2e6a91',7);
     }
     const drone=!guide && companionPose(s,x,y,cam,w,lift);
-    if(guide?.phase) paintErrand(c,guide,cam,w,t,s);
+    if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
+    if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
     if(feedback.numbers.length) drawDamage(c,feedback.numbers,cam,w,lift);
     feedback.advance(dt);
@@ -259,8 +260,9 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    return {post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
-      x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.interactive?130:hint))/360)*100};
+    return {host:host && host.x>=cam && host.x<=cam+w?{x:(host.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
+      post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
+      x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.interactive || host?.close?130:hint))/360)*100};
   }
   return { sync,advance,draw,effect,farmLayout };
 }

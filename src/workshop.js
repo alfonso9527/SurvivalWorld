@@ -1,3 +1,4 @@
+import { commissionPack, questMark } from './quest-record.js';
 import { moveBatch } from './expiry.js';
 import { works } from './grid.js';
 import { expansionGoal } from './happiness.js';
@@ -113,6 +114,8 @@ export function quote(s,key) {
   const target=cabinUpgrade(key)?c:h;
   if(tier || store) cost.gear+=target[key];
   const cap=store?6:key==='armor'?ARMOR.max:0;
+  const supply=key==='tier'?'expand':key==='bench'?'bench':null;
+  const sponsor=supply && commissionPack(s,supply)?supply:null;
   const gap=tier?expansionGoal(c).missing:0;
   let reason='';
   if(s.dead || s.travel) reason='暫時無法操作';
@@ -126,17 +129,18 @@ export function quote(s,key) {
   else if(GOODS[key] && p.carry) reason='請先放下手中家具';
   else if(device && !hasDevice(c,device)) reason='需先安置'+GOODS[device].name;
   else if(['bench','generator','beacon'].includes(key) && hasDevice(c,key)) reason='已安置';
-  else reason=Object.entries(cost).filter(([k,n])=>h[k]<n)
+  else if(!sponsor) reason=Object.entries(cost).filter(([k,n])=>h[k]<n)
     .map(([k,n])=>'缺'+MATERIALS[k]+(n-h[k])).join('、');
-  return {name,desc,cost,cap,reason};
+  return {name,desc,cost,cap,reason,sponsor};
 }
 // 配方和介面共用檢查條件。只有實際完成時才扣除庫存。
 export function craft(s,key) {
   if(!Object.hasOwn(RECIPES,key)) return false;
-  const {reason,cost}=quote(s,key);
+  const {reason,cost,sponsor}=quote(s,key);
   if(reason) return false;
   const h=s.home,p=s.hero;
-  for(const [k,n] of Object.entries(cost)) h[k]-=n;
+  if(sponsor) questMark(p,sponsor);
+  else for(const [k,n] of Object.entries(cost)) h[k]-=n;
   if(GOODS[key]) p.carry={type:key,id:'工坊-'+(++h.serial),x:GATE+1,crafted:true};
   else if(EQUIP[key]) {p.owned[key]=true;toggleGear(p,key);}
   else if(key==='kits') p.kits++;
@@ -182,7 +186,8 @@ export function unpack(s,index) {
 export function saveGear(s,id,make,write) {
   if(!Object.hasOwn(gearItems,id) || !inProfession(s.hero) || s.travel || s.dead) return false;
   const next=structuredClone(s);
-  if(!(make?craft(next,id):toggleGear(next.hero,id)) || !write(next)) return false;
+  if(!(make?craft(next,id):toggleGear(next.hero,id))) return false;
+  if(!write(next)) return false;
   Object.assign(s,next);
   return true;
 }

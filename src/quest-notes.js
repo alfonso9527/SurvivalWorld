@@ -1,0 +1,71 @@
+import { inCabin } from './survival.js';
+import { gridPower } from './grid.js';
+import { farmCapacity, farmSpace } from './farm.js';
+import { hasDevice } from './workshop.js';
+import { pointsLeft } from './attributes.js';
+import { coinBalance } from './coins.js';
+import { havenNumber } from './haven-data.js';
+import { questHas } from './quest-record.js';
+import { JOBS, BRANCHES } from './careers.js';
+
+// 每次只提示一個原有功能。這些動作不替玩家消費、改配置、兌獎或推進主線。
+export function noteAction(s,t) {
+  const {hero:p,floor:f,home:h,elevator:c}=s;
+  const show=(line,target=t.target,page=t.page)=>({line,target,page});
+  const act=key=>'[data-act="'+key+'"]';
+  const cabin=(line,target)=>inCabin(s)?show(line,target):show('先回電梯，再從本頁接著做。',null,null);
+  switch(t.id) {
+    case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。','.talents','talents');
+    case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
+    case 'departure':return show('比對最低停留與崩塌倒數，離開前帶好物資。','.station','map');
+    case 'role':return show('你是'+JOBS[p.career.job].name+'。打開屬性配點，查看剩下的自由點數。',act('tab-attributes'));
+    case 'keys':return show('挑一個技能，選要裝備的按鍵。回街上成功施放一次。','.loadout');
+    case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
+    case 'pack':return cabin(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'先從街上收集物資，再點格子或拖曳存取。',p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
+    case 'rations':return show('水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
+    case 'scavenge':return show('讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
+    case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
+    case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');
+    case 'bench':return cabin(hasDevice(c,'bench')?'工作台已啟用，可以比對發電機的材料。':'製作後回關卡，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
+    case 'power':return cabin(gridPower(c)?'目前還有 '+gridPower(c)+' 格電。檢查抵達時是否要自動補給。':'手搖復電後再看驅動電力。',act(gridPower(c)?'aid-auto':'aid-crank'));
+    case 'care':return cabin('從疲勞、壓力、清潔度中挑一項，找已安置的設備使用。未安置時先到工坊。','[data-act^="care-"]:enabled');
+    case 'conditions':return show(p.health.poison || p.health.infection?'先用解毒劑處理現實期限，再接著探索。':'調製一劑解毒劑。標明交給白露的成品不能自用。',act(p.health.poison?'aid-poison':p.health.infection?'aid-infection':'aid-mix'));
+    case 'farm': {
+      const action=!farmCapacity(h,'plot')?['建一塊土地。','farm-build-plot-']:
+        farmSpace(h,'plot')<farmCapacity(h,'plot')?['在空地播種胡蘿蔔。','farm-start-carrot']:
+        !farmCapacity(h,'pen')?['種好了！在同一間擴建艙建養殖場。','farm-build-pen-']:
+        !farmSpace(h,'pen')?['準備罐頭，餵一隻蛋雞。','farm-start-hen']:['主動換樓至成熟後，選鮮收交給壁爐。','farm-fresh-'];
+      return cabin(c.tier?action[0]:'先在電梯管理擴建一間艙房。',c.tier?'[data-act^="'+action[1]+'"]:enabled':act('tab-home'));
+    }
+    case 'cooking':return cabin(h.hearth===undefined?'備妥材料解鎖壁爐。':!h.hearth?'投入一根木材生火。':'在料理清單烹調胡蘿蔔湯。缺料時展開配方下方的來源。',act(h.hearth===undefined?'meal-unlock':h.hearth?'meal-cook-soup':'meal-light'));
+    case 'cold':return show('先對照剩餘趟數，再吃掉快過期的那一份。','[data-act^="meal-use-"]:enabled');
+    case 'luck':return show(pointsLeft(p)?'點幸運的加號，看下方機率，再用重設取消預覽。':'沒有剩餘點數，先核對現有加成。',pointsLeft(p)?act('attr-more-luk'):'.statEffect');
+    case 'genes':return show(p.talent.started?'預覽抽取成本。按返回就能保留結晶。':'先查看這名角色的試玩補給內容。',act(p.talent.started?'review-crystal':'review-supply'));
+    case 'fusion':return show(questHas(p,'amber')?'將兩份不同的樣本配對。':'找出可用配方。預覽不會消耗天賦，正式融合會。','[data-act^="review-fuse-"]');
+    case 'clinic':return show('先核對樓層和剩餘時間。若可報名，預覽守衛任務後可以返回。',act('review-join'));
+    case 'rules':return show('對照這一層的危害，回艙到急救頁檢查可用防護。','.station');
+    case 'navigation':return cabin(c.radar?'偵測已啟用，回地圖對照訊號。':'將接收器帶回艙內，選研發啟用偵測器。');
+    case 'signals':return show('對照入口里程。地下診所進門後向右找接收器，向左留意微光。','.station');
+    case 'gear':return show(p.wear.blade?'武器已穿戴。點其他欄位對照加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.gearTotals':act('gear-wear-blade'));
+    case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。',act('shop-buy-water'));
+    case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
+    case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');
+    case 'haven':return show(havenNumber(f.n+1)?'下一站是安全層。抵達後入塔，先把介紹信交給星野。':'安全層在第 11、21、31 層依序出現。進塔後走右側樓梯。','.station');
+    default:return null;
+  }
+}
+export function noteAnswer(t,index) {
+  if(!t?.choices || !Number.isInteger(index) || !t.choices[index]) return '';
+  return index===t.answer?t.why:t.explain+' 再想想看。';
+}
+export function notePrompt(s,t,tip,root) {
+  const next=noteAction(s,t);
+  if(!next?.page || tip.dataset.quest) return;
+  tip.hidden=false;
+  tip.innerHTML='<div><strong>小叮 · '+t.title+'</strong><p>'+next.line+'</p></div>';
+  const target=next.target && root.querySelector(next.target);
+  if(target) {
+    target.classList.add('studyTarget');
+    target.scrollIntoView({block:'nearest'});
+  }
+}

@@ -1568,8 +1568,8 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #storyDialog .storyFooter{flex-wrap:wrap;gap:.32em}
 }
 .errandGoal{padding:.55em .8em;background:#0e2036;border-left:3px solid var(--gold);color:#ffe5a9;line-height:1.55}
-#scene #approach{position:absolute;transform:translate(-50%,-50%);height:25%;width:max(44px,14dvh);background:transparent;border:0;border-radius:.7em;box-shadow:none;cursor:pointer}
-#scene #approach:is(:hover,:focus-visible){outline:2px dashed #ffdc83;outline-offset:-2px;background:#ffdc8310}
+#scene :is(#approach,#questHost){position:absolute;transform:translate(-50%,-50%);height:25%;width:max(44px,14dvh);background:transparent;border:0;border-radius:.7em;box-shadow:none;cursor:pointer}
+#scene :is(#approach,#questHost):is(:hover,:focus-visible){outline:2px dashed #ffdc83;outline-offset:-2px;background:#ffdc8310}
 /* 關卡委託與正式功能頁共用任務提醒。 */
 .questFace{flex:0 0 auto;width:clamp(54px,12vw,84px);height:auto;background:radial-gradient(#56858f66,#0a203433);border-radius:50%;border:1px solid #6ca9a766;image-rendering:pixelated}
 .questTabs{display:flex;gap:.32em;flex-wrap:wrap;margin:0 0 .8em}
@@ -1580,3 +1580,23 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 #questAction{width:100%;padding:.4em .55em;margin:.28em 0;border-radius:6px;min-height:36px}
 #featureTip .studyGo{white-space:normal;max-width:38%}
 #modal[data-page=course] .talkBook a{color:#9ad8fb}
+
+/* 委託筆記和配方來源都在原視窗內展開，觸控時可直接選擇目標。 */
+.fieldNote,.materialHelp{margin:.42em 0;border-radius:.55em;background:#0b1d2cc2;border:1px solid #355266;line-height:1.5}
+.fieldNote[open],.materialHelp[open]{padding:0 .75em .75em}
+.fieldNote summary,.materialHelp summary{padding:.65em .75em;cursor:pointer;color:#e2f5fa;font-weight:600}
+.fieldNote[open] summary,.materialHelp[open] summary{color:var(--gold);padding-left:0}
+.fieldNote .tryLine,.fieldNote [role=status]{color:var(--mint)}
+.fieldNote .do,.materialHelp .do{white-space:normal;min-height:40px}
+.materialHelp{font-size:.86em}
+.materialHelp p{margin:.38em 0;line-height:1.5}
+.materialHelp summary{color:#ffc983}
+#featureTip section.signalMap{padding:.4em 0;gap:.5em}
+#featureTip section.signalMap button{color:var(--mint);border:1px solid #578f91}
+#featureTip section .studyGo,#featureTip section.signalMap button{flex:1 1 7em;max-width:100%;line-height:1.4}
+#featureTip:has(section){max-height:32dvh;overflow:auto}
+#featureTip section button:focus-visible,.fieldNote summary:focus-visible,.materialHelp summary:focus-visible{outline:2px solid var(--gold)}
+#questAction{white-space:normal}
+@media(pointer:coarse){
+  .fieldNote summary,.materialHelp summary,.fieldNote button,#questAction{min-height:44px}
+}

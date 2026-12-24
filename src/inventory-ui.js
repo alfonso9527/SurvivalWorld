@@ -38,7 +38,13 @@ export function bagPanel(s,action) {
   const marks=activeQuest(s.hero)?.marks??[];
   const supplies=marks.includes('parcel')?['小禾的補給袋']:['food','water'].filter(k=>marks.includes(k)).map(k=>k==='food'?'任務罐頭':'任務飲用水');
   if(marks.includes('note')) supplies.push('家書');
-  const satchel=supplies.length?'<div class="bagHint">委託物品　'+supplies.join('、')+'（交付時取出）</div>':'';
+  if(marks.includes('parts') && !marks.includes('expand')) supplies.push('維修箱');
+  if(marks.includes('herbs')) supplies.push(marks.includes('mix')?'白露的解毒劑':'藥草 × 2、水 × 1');
+  if(marks.includes('crop')) supplies.push(marks.includes('soup')?'阿穗的胡蘿蔔湯':'種苗籃、胡蘿蔔 × 1、水 × 1');
+  for(const [id,label] of Object.entries({violet:'紫色樣本',amber:'琥珀樣本',signal:'接收器',photo:'合照'}))
+    if(marks.includes(id)) supplies.push(label);
+  const ready=marks.includes('food') && marks.includes('water') && !marks.includes('parcel');
+  const satchel=supplies.length?'<div class="bagHint">委託物品　'+supplies.join('、')+'（限委託使用）'+(ready?action('quest-work-3-parcel','打包給小禾'):'')+'</div>':'';
   return satchel+options+'<div class="bagHint">'+(aboard?'點背包存入，點電梯箱取出。<span>拖到另一側或按住 Shift 點擊可移動整組。</span>':
     (inProfession(s.hero)?'點餐飲直接吃喝。':'')+'回到電梯按 B 即可存取物資。')+'</div>'+
     '<div class="bagPair">'+slotGrid(s,false,aboard)+(aboard?slotGrid(s,true,true):'')+'</div>'+

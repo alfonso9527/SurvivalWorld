@@ -1,3 +1,5 @@
+import { materialHelp } from './material-guide.js';
+import { commissionPack } from './quest-record.js';
 import { mealDates } from './expiry.js';
 import { survivalPanel, rationHint } from './survival-ui.js';
 import { chanceText } from './luck.js';
@@ -17,7 +19,9 @@ const moodLabel=value=>value>=85?'喜悅':value>=60?'開心':'平靜';
 const dishCost=cost=>Object.entries(cost).map(([id,n])=>(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
 function kitchenButton(s,action,cmd,label) {
   const reason=provisionReason(s,cmd);
-  return action('meal-'+cmd,reason||label,!!reason);
+  const mark=({'cook-soup':'soup',unlock:'stove',light:'fire'})[cmd];
+  const free=mark && commissionPack(s,mark);
+  return action('meal-'+cmd,reason || label+(free?(mark==='soup'?' · 任務食材，交阿穗':' · 任務供料'):''),!!reason);
 }
 
 export function provisionPanel(s,{action,entry,intro}) {
@@ -46,14 +50,17 @@ export function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
   const heat=locked?dishCost(hearthCost)+'　永久解鎖':'木材 × 1　可烹調 '+woodHeat+' 次';
   const recipe=Object.entries(provisions).filter(([,item])=>item.cost)
     .sort(([a],[b])=>Number(!!provisionReason(s,'cook-'+a))-Number(!!provisionReason(s,'cook-'+b))).map(([id,item])=>
-    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))).join('');
+    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))+
+    (locked || id==='soup' && commissionPack(s,'soup')?'':materialHelp(s,item.cost,action))).join('');
   return '<div class="hearthScene'+(h.hearth?' burning':'')+'"><canvas id="fireplace" width="100" height="72" aria-hidden="true"></canvas>'+
     '<div><b>'+status+'</b><p>'+heat+'</p></div>'+ (locked?button('unlock','解鎖壁爐'):button('light','添柴生火'))+'</div>'+
+    (locked?!commissionPack(s,'stove')?materialHelp(s,hearthCost,action):'':
+      !h.hearth && !commissionPack(s,'fire')?materialHelp(s,{wood:1},action,true):'')+
     (locked?'':entry('現煮藥草雞湯','雞肉、藥草、飲用水及火力各一。緩解感冒、疲勞 −20、飽足 +40、水分 +30。',action('tab-aid','前往急救料理')))+
     sectionTitle('電梯箱　零件 '+h.gear+'　木材 '+h.wood+'　罐頭 '+h.food+'　水 '+h.water)+
     '<div class="pantryInfo"><b>'+(chilled(s)?'冰箱保鮮':'常溫保存')+' · 最早到期</b><p>'+pantryText(s)+'</p>'+
     '<small>生鮮可存 3 趟，冰箱延長為 6 趟。主動換樓才計算，先用即將到期的食材。已腐敗 '+(h.spoiled??0)+' 份。</small></div>'+
     '<div class="quick">'+action('tab-farm','農牧收成',!inCabin(s))+action('tab-provisions','吃喝備糧')+'</div>'+
-    recipe+intro('試玩配方 · 回電梯使用電梯箱材料。每道料理消耗 1 次火力，成品自動入庫。剩餘火力可留到下次。')+
+    recipe+intro('試玩配方 · 回電梯使用電梯箱材料。每道料理消耗 1 次火力，委託餐點封裝交件，其他成品自動入庫。剩餘火力可留到下次。')+
     '<div class="quick">'+action('tab-inventory','背包')+action('tab-shop','購買補給')+action('tab-materials','購買木材')+'</div>';
 }

@@ -1,3 +1,4 @@
+import { questMark, questHas } from './quest-record.js';
 import { stockOf, storeIngredient } from './pantry.js';
 import { widths } from './building.js';
 import { validFarmBay } from './farm-bays.js';
@@ -57,6 +58,14 @@ export function farmOrder(s,id) {
   return {amount,ready,harvest,free,locked,fresh};
 }
 export function farmCommand(s,cmd) {
+  const result=farmOperation(s,cmd),p=s.hero;
+  if(result && p.commission===6 && questHas(p,'crop')) {
+    if(cmd.startsWith('farm-build-plot-')) questMark(p,'plot');
+    if(cmd.startsWith('farm-start-carrot')) questMark(p,'plant');
+  }
+  return result;
+}
+function farmOperation(s,cmd) {
   const build=/^farm-build-([a-z]+)-(\d+:\d+)$/.exec(cmd);
   if(build) {
     const [,group,key]=build,h=s.home;

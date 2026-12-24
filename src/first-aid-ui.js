@@ -1,3 +1,5 @@
+import { materialHelp } from './material-guide.js';
+import { commissionPack } from './quest-record.js';
 import { radioOffer } from './life-events.js';
 import { aidOptions } from './first-aid.js';
 import { ailmentNotes, ailmentText, walkFactor, bodyTemp } from './health.js';
@@ -24,6 +26,8 @@ export function aidPanel(s,action) {
     (a.infection || a.poison?'<p class="urgent">解毒期限為現實時間 1 小時（遊戲 1 天），選單與離線仍倒數。感染逾時屍變，中毒逾時死亡。每劑解除一種。</p>':'')+
     (a.fracture?'<p>骨折逐漸減速，現實 3 小時（遊戲 3 天）後無法行動。抵達安全層可呼叫醫師，下一站為 '+(f.world.id==='haven'?'本站':(Math.floor((f.n-1)/10)+1)*10+1+'F')+'。</p>':'')+
     '<div class="aidActions">'+ops.filter(o=>!repair.includes(o) && o.id!=='trade').map(row).join('')+'</div>'+
+    (inCabin(s) && (!commissionPack(s,'mix') || a.infection || a.poison)?
+      materialHelp(s,{herb:2,water:1},action,!!(a.infection || a.poison) && !a.antidotes):'')+
     (radio?'<details><summary>收到廣播 · '+radio.speaker+'</summary><p>「'+radio.line+'」</p>'+ops.filter(o=>o.id==='trade').map(row).join('')+'</details>':'')+
     (repair.length?'<details'+(c.items.some(o=>o.life===0)?' open':'')+'><summary>設備維修 · '+repair.length+' 件</summary><div class="aidActions">'+repair.map(row).join('')+'</div></details>':'')+
     '<details><summary>保存期限與生存說明 · 待處理腐敗物 '+(h.spoiled??0)+'</summary><p>'+mealDates(s)+'</p>'+

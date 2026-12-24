@@ -1,3 +1,4 @@
+import { materialHelp } from './material-guide.js';
 import { questPanel } from './quest-ui.js';
 import { chestAction } from './inventory.js';
 import { bagPanel } from './inventory-ui.js';
@@ -69,10 +70,11 @@ function inventory(s) {
     (h.pantry?entry('壁爐食材',pantryText(s),action('tab-kitchen','查看料理')):'')+transport(s);
 }
 function recipe(s,k) {
-  const {name,desc,cap,cost,reason}=quote(s,k);
+  const {name,desc,cap,cost,reason,sponsor}=quote(s,k);
   const label=name+(cap?'　'+(cabinUpgrade(k)?s.elevator:s.home)[k]+' / '+cap:'');
   const price=Object.entries(cost).map(([key,n])=>MATERIALS[key]+' × '+n).join('　');
-  return entry(label,desc+'<em>'+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':cap?'升級':'製作'),!!reason));
+  return entry(label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':cap?'升級':'製作'),!!reason))+
+    (reason.startsWith('缺')?materialHelp(s,cost,action):'');
 }
 function transport(s) {
   const reason=recallReason(s);

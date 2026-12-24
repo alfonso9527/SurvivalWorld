@@ -1,17 +1,19 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.45.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.46.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
-### v0.45.0 最後一班電梯
+### v0.46.0 最後一班電梯 · 沿途問路
 
 「水還在箱子裡。」無線電裡傳來一句話就斷了。從小叮開始，沿著斷掉的電線、診所的暗格和劍鞘上的星星，找回最後一位搜救隊員。
 
 - **接任務**　首層先找艙內小叮。第二層起按 E 開門，走到街上「！」旁按 E，或點標記走近，選「接下任務」。
-- **解任務**　看右上角的下一步和小地圖。到金色箭頭旁站穩按 E 拾取，看到紅記就準備戰鬥。可以用「前往」開啟背包、工坊等正式功能，在頁首使用委託材料。
+- **解任務**　看右上角的下一步和小地圖。到金色箭頭旁站穩按 E 拾取，看到紅記就準備戰鬥。可以用「前往」開啟背包、工坊等正式功能，依原配方或頁首捷徑使用委託材料。
+- **帶路與問路**　點右上「走向」或場景標記，角色會沿路走近。遇敵、受傷、遇到障礙或手動操作會停止。門和樓梯需自己確認。藍色對話圖示可問線索或在交件後再聊。圖示與入口、補給站重疊時，按 E 用設施，點圖示做任務。
+- **跟著做**　任務日誌下方的 41 個筆記主題可逐一展開。30 項連到實際功能，11 段可回話問原因。材料不足時展開「缺料怎麼找」，查看隨身庫存、當前區域的物資或其他來源。
 - **交任務**　回原委託人頭上的「？」按 E，選「交付任務」才會領獎。第 11 層進星燈商街公會塔一樓，向星野登記交信。
 - **中途離開**　任務日誌可回顧故事與生存筆記，漏接的章節可在普通樓層指定追蹤，再到街上接取。主動換樓和緊急撤離會保留進度，未護送入艙的隊員須重新會合。崩塌時先保命。
 
@@ -21,13 +23,13 @@
 |---|---|---|---|
 | [1F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=1) | 小叮 | 留一個人的位置 | 搬回家具，擊退練習怪，關好門後向小叮回報。 |
 | [2F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=2) | 岑鋒 | 聽見劍鳴的人 | 在主街施放職業技能、擊倒紅記獵物。召喚出戰及夥伴擊殺也算。 |
-| [3F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=3) | 小禾 | 忘在箱裡的水 | 找罐頭和水，按 B 打包交件。可加接找家書的支線。 |
+| [3F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=3) | 小禾 | 忘在箱裡的水 | 找罐頭和水，按 B 打包交件。撿到家書前能回訪加接或取消尋信。 |
 | [4F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=4) | 阿鉚 | 一張放得下地圖的桌子 | 取回維修箱，回艙製作工作台，按 F 放下後擴建。 |
-| [5F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=5) | 白露 | 白袍上的血跡 | 帶回藥草與水，在急救頁調藥後送給白露。 |
+| [5F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=5) | 白露 | 白袍上的血跡 | 帶回藥草與水，急救頁選調製解毒劑，任務用藥與自用配方分開。 |
 | [6F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6) | 阿穗 | 還能吃到熱飯嗎 | 取回種苗，在艙內開墾播種，用田邊現成的胡蘿蔔煮湯。 |
-| [7F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=7) | 雁博士 | 兩道指紋 | 取回兩個樣本，取得一枚結晶，查看融合頁並記下紋路。 |
-| [8F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=8) | 遠舟 | 診所沒有的房間 | 擊破路障進入地下診所取出接收器，研發偵測並在地圖標記訊號。診所有隱藏線索。 |
-| [9F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=9) | 鐵叔 | 劍鞘上的星星 | 擊倒標記獵物、拾取鋼鋒短劍，穿戴後核對星紋。 |
+| [7F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=7) | 雁博士 | 兩道指紋 | 取回兩個樣本，取得一枚結晶，依序放入不同樣本或預覽自己的有效配方。 |
+| [8F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=8) | 遠舟 | 診所沒有的房間 | 擊破路障進入地下診所取出接收器，研發偵測，在地圖依里程定位，到主街天線按 E 校準。診所有隱藏線索。 |
+| [9F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=9) | 鐵叔 | 劍鞘上的星星 | 擊倒標記獵物、拾取鋼鋒短劍，穿戴就能回報，原已佩戴可核對星紋。 |
 | [10F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=10) | 青岫 | 最後一班電梯 | 清路、找到失聯隊員，留門等他走進電梯，再回去領公會介紹信。 |
 
 ### v0.40.1 背包與電梯箱
@@ -375,12 +377,15 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.45.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.46.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 
 | 路徑 | 責任 |
 |---|---|
+| src/errand.js、src/errand-data.js、src/quest-record.js、src/quest-field.js | 委託狀態、事件和相容驗證 |
+| src/quest-work.js、src/quest-puzzles.js、src/quest-route.js、src/material-guide.js | 正式配方、樣本配對、里程定位、帶路與缺料來源 |
+| src/quest-ui.js、src/quest-contact.js、src/quest-lines.js、src/quest-notes.js、assets/errand.js | 日誌、現場對話、生存筆記與標記 |
 | src/disaster-data.js、disaster.js、disaster-save.js | 末日世界設定、危害與互動、研究與家園、增量資料校驗 |
 | src/disaster-ui.js、disaster-trial.js、assets/disaster.js | 偵測、試玩入口、導航及街景演出 |
 

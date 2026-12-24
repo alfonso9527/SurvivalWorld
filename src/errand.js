@@ -1,3 +1,5 @@
+import { pathWall } from './quest-route.js';
+import { relayX } from './quest-puzzles.js';
 import { BASE, GATE } from './data.js';
 import { courseFor, pendingLesson, canStudy } from './course-progress.js';
 import { fieldUrgent } from './field-coach.js';
@@ -96,6 +98,11 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     return goal('exit',center,'支線出口','按 E 回主街');
   }
   if(!f.started) return gate();
+  if(!home) {
+    const obstruction=pathWall(s,errandStories[n].x);
+    if(obstruction && !(n===8 && r && !has('legacy') && !has('signal') && p.x<=f.rooms[0].center+42))
+      return goal('wall',obstruction.x,'回程路障','靠近按住 J 拆除，再回到街口');
+  }
   if(!r || p.commission!==n) return home && !f.open?gate():talk(n,'offer');
   if(!has('legacy')) {
     if([2,9,10].includes(n) && !has('kill')) {
@@ -107,7 +114,7 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     if(n===9 && !p.owned.blade) {
       if(home && !f.open) return gate();
       const x=f.loot.find(o=>o.type==='blade')?.x??490;
-      const wall=f.blocks.find(o=>o.hp>0 && (p.x-o.x)*(x-o.x)<0);
+      const wall=pathWall(s,x);
       return wall?goal('wall',wall.x,'前方路障','按住 J 拆除，再去撿劍'):goal('loot',x,'鋼鋒短劍','走近拾取裝備');
     }
     const item=errandOrder[n]?.find(k=>!has(k));
@@ -115,7 +122,7 @@ export function fieldErrand(s,opening=openingGuide(s)) {
       if(home && !f.open) return gate();
       if(item==='signal') {
         const x=f.sites.find(o=>o.type==='enter' && o.to===0)?.x??900;
-        const wall=f.blocks.find(o=>o.hp>0 && (p.x-o.x)*(x-o.x)<0);
+        const wall=pathWall(s,x);
         return wall?goal('wall',wall.x,'診所前的路障','靠近按住 J 拆除'):goal('enter',x,'地下診所','站在入口按 E 下樓');
       }
       return get(item);
@@ -123,9 +130,14 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     if(n===3 && has('letter') && !has('note') && !home && p.x>330) {
       const note=get('note');
       note.text='支線 · '+note.text+'（可直接回頭）';
+      if(!has('parcel')) note.parallel=questWork(s);
       return note;
     }
     if(n===10 && !has('safe')) return back(home?'留門等隊員走進電梯':'保持開門，帶隊員回艙');
+    if(n===8 && has('pin') && !has('map')) {
+      if(home && !f.open) return gate();
+      return goal('take',relayX(f),'街角天線','校準接收器',{id:'map',interactive:true});
+    }
     const work=questWork(s);
     if(work) {
       if(work.cabin && !home) return back(work.label);
@@ -135,9 +147,12 @@ export function fieldErrand(s,opening=openingGuide(s)) {
   return home && !f.open?gate():talk(n,'finish');
 }
 
+// 支線標記不應擋住背包的主線打包。
+export const workTarget=q=>q?.parallel?{...q.parallel,n:q.n,phase:'work'}:q;
 // 在確認時重算座標、危險、房間及配方。不保存 UI 快照或可重播的獎勵。
-export function commitErrand(s,n,phase,write,id='',page='') {
-  const q=fieldErrand(s);
+export function commitErrand(s,n,phase,write,id='',page='',value='') {
+  const current=fieldErrand(s);
+  const q=phase==='work'?workTarget(current):current;
   if(!q || q.n!==n || phase!==q.phase || (phase!=='work' && !q.close)) return false;
   const next=structuredClone(s),p=next.hero;
   if(phase==='offer') {
@@ -154,11 +169,12 @@ export function commitErrand(s,n,phase,write,id='',page='') {
       if(id==='amber' && p.talent.crystals<Number.MAX_SAFE_INTEGER) p.talent.crystals++;
       if(id==='found') r.escort=q.x;
     } else if(phase==='work') {
-      if(!page || page!==q.page || id!==q.id || !applyQuestWork(next,id)) return false;
+      if(!page || page!==q.page || id!==q.id || !applyQuestWork(next,id,value)) return false;
     } else if(phase==='finish') {
       // 舊課程的逐項紀錄留在原處。完成委託不等同做完所有舊練習。
       next.home.elevatorCoins=Math.min(Number.MAX_SAFE_INTEGER,coinBalance(next.home)+errandPay(n,r));
       r.done=true;
+      if(n!==s.floor.n) r.returnedAt=s.floor.n;
       delete p.commission;
     } else return false;
   }
