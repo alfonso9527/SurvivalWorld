@@ -178,7 +178,7 @@ test('拒絕非法練習進度，舊版跳著學的合法紀錄仍保留',()=>{
     assert.equal(validCourse({drillSteps}),false);
   assert.equal(validCourse({course:['pack'],drillSteps:{pack:1}}),false);
 });
-test('六個職業依自己的技能示範換鍵和還原，不修改原技能組',()=>{
+test('七個職業依自己的技能示範換鍵和還原，不修改原技能組',()=>{
   JOBS.forEach((job,i)=>{
     const s=courseTrial(2);
     for(const cmd of ['job-'+i,'route-0','start']) assert.ok(newArrival(s,cmd));

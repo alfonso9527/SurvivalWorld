@@ -1,3 +1,4 @@
+import { SUMMONER } from '../src/summon-data.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { step, start } from '../src/game.js';
@@ -30,9 +31,10 @@ function tick(s,input={},count=1) {
 }
 
 test('傷害技能共用營造拆障加成，柱後敵人不受波及，治療與防護不拆柱',()=>{
-  for(const [job,kit] of jobCombat.slice(0,5).entries()) for(const [n,key] of kit.arts.entries()) {
+  for(const [job,kit] of [...jobCombat.entries()].filter(([i])=>i!==SUMMONER)) for(const [n,key] of kit.arts.entries()) {
     const b=pillar(650),s=role(job,[b]),m=monster(710);
     s.floor.enemies=[m];s.hero.hp=10;
+    if(newJobArts[key]?.cost) s.hero.swordplay.intent=newJobArts[key].cost;
     tick(s,{[artInputs[n]]:true});
     const hits=newJobArts[key]?.hit || ['wave','frost'].includes(key);
     assert.equal(b.hp,hits?2:4,key);

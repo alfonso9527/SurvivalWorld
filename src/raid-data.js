@@ -16,7 +16,7 @@ export const raidPatterns=[
 ];
 export const clockPhase=m=>m.hp>m.max*.7?1:m.hp>m.max*.35?2:3;
 export const raidExperienceFactor=tier=>10*(tier+1)**2;
-// 同階同血量。五職尚無高階職業技能，契約獸的總輸出則隨階級增長。
+// 同階同血量。劍士沿用一般職業的基準，契約獸的總輸出隨階級增長。
 export const clockImpact=tier=>46.45*(tier+1)**2;
 export const clockReference=(tier,pack)=>pack?[30,100,265,530,940,1400,2260,2860,3930,10300][tier]:12;
 export const raidPhaseTitle=['巡鐘','逆擺','午夜'];

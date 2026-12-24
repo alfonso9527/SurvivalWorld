@@ -59,7 +59,7 @@ test('第 2 版存檔自選職業，保留原始天賦、技能冷卻、倉庫�
   assert.equal(after.hero.hp,43);assert.equal(after.hero.skill,3.25);assert.equal(after.home.gear,33);
   assert.deepEqual(after.elevator.items,s.elevator.items);assert.deepEqual(widths(after.elevator),[3]);
 });
-test('六種職業只能替換天賦及已學會的技能，換欄保留各自冷卻',()=>{
+test('七種職業只能替換天賦及已學會的技能，換欄保留各自冷卻',()=>{
   for(let i=0;i<JOBS.length;i++) {
     const s=create(i,0,()=>.89),p=s.hero,key=JOBS[i].skill;
     assert.deepEqual(p.career.slots,jobCombat[i].arts);const source=jobCombat[i].arts.indexOf(key),dest=source===0?1:0;
@@ -164,7 +164,7 @@ test('先前走過的房間可在選擇探勘後重新調查，每間只計一�
   record(s);
 });
 
-test('六個職業全部可看可選，選擇不耗亂數且只發指定技能，讀檔後不能重選',()=>{
+test('七個職業全部可看可選，選擇不耗亂數且只發指定技能，讀檔後不能重選',()=>{
   const rngForbidden=()=>assert.fail('就職不應取用亂數');
   for(const [index,job] of JOBS.entries()) {
     const s=jobScreen(start(rng)),before=structuredClone(s);
@@ -178,7 +178,7 @@ test('六個職業全部可看可選，選擇不耗亂數且只發指定技能�
     assert.equal(s.hero.career.job,index);
     assert.equal(s.hero.career.stage,'route');
     assert.equal(s.hero.career.branch,null);
-    assert.equal(s.hero.career.slots[job.skill==='summon'?0:1],job.skill);
+    assert.equal(s.hero.career.slots[jobCombat[index].arts.indexOf(job.skill)],job.skill);
     assert.deepEqual(s.hero.traits,before.hero.traits);
     const restored=record(s);
     assert.ok(!newArrival(restored,'job-'+((index+1)%JOBS.length),rngForbidden));

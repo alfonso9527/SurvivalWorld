@@ -1,8 +1,10 @@
+import { intentLimit } from './sword-data.js';
 import { maxMana, manaGain, manaDrain } from './contract.js';
 import { learned, soulCapacity } from './contract-data.js';
 
 // 第三條依職業及技能解鎖，沒有資源的角色不保留空槽。
 export function specialGauge(p) {
+  if(p.swordplay) return {name:'劍意',current:p.swordplay.intent,max:intentLimit};
   if(learned(p,'reservoir')) return {name:'魂力',current:p.pack.souls,max:soulCapacity};
   return null;
 }
@@ -29,6 +31,8 @@ export function updateVitals(p,el,put) {
     fill('manaFill',p.pack.mp,max);
   }
   if(special) {
+    resource.classList?.toggle('swordGauge',!!p.swordplay);
+    resource.classList?.toggle('charged',!!p.swordplay && special.current===special.max);
     put('resourceName',special.name);
     put('resourceValue',special.current+' / '+special.max);
     fill('resourceFill',special.current,special.max);

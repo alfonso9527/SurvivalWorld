@@ -1,3 +1,5 @@
+import { swordArts } from './sword-data.js';
+import { swordStrike, swordContact, parrySword } from './sword.js';
 import { diving } from './world-rooms.js';
 import { liveRules, voyageSpeed } from './voyage.js';
 import { questDefeat, questSkill } from './quest-record.js';
@@ -260,7 +262,7 @@ function finishEnemy(s,f,m,emit,random) {
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
   if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
-    const extra=p.pack?(awaitingTrial(p)?'　滿級！前往公會二樓轉階':'　SP +'+(p.rank-prior)+' · V 技能樹'):'';
+    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -281,7 +283,10 @@ function enemyNumber(m,amount,source,critical) {
 }
 function strike(s,emit,art,random,ctx) {
   const p=s.hero, f=area(s.floor);
-  const spec=art?newJobArts[art]:basicAttack(p);
+  const base=art?newJobArts[art]:basicAttack(p);
+  const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
+  const spec=blade?swordStrike(p.swordplay,art,base):base;
+  let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
   const fire=art==='foxfire'?suitArts.foxfire:null;
@@ -332,7 +337,9 @@ function strike(s,emit,art,random,ctx) {
       continue;
     }
     if(s.duel) {
+      const before=m.hp;
       ctx.hit(m,dealt,null,'hero',critical);
+      if(m.hp<before) connected=true;
       if(art==='frost') m.ice=2;
       if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
       continue;
@@ -350,6 +357,7 @@ function strike(s,emit,art,random,ctx) {
     emit(critical?'critical':'hit','',m.x,m.y-19,null,enemyNumber(m,dealt,'hero',critical));
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
+  if(blade && (s.duel?connected:hits)) swordContact(p.swordplay,art);
   if(shot) emit('swing','',p.x,p.y,shot);
   if(spec?.heal) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
@@ -371,7 +379,7 @@ export function monsterGuard(p) {
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
-  if(p.hurt || p.career.ward) return;
+  if(p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,hp-net);

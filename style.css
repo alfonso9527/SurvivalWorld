@@ -1692,3 +1692,24 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
  #content .raidIntro h2{font-size:1.32em}
  .raidIntro b{clear:both;display:block}
 }
+
+/* 劍士修行與隔離試演 */
+.swordPanel{padding:.75em 1em;margin-bottom:.7em;border:1px solid #386271;border-radius:.8em;background:linear-gradient(115deg,#103142,#17263d)}
+.swordPanel h2{margin:0;color:#99f4ef}
+.swordPanel p{margin:.45em 0;line-height:1.55}
+.swordPanel summary{cursor:pointer;color:#ffe399;font-weight:700;padding:.4em 0}
+.swordPanel .entry{align-items:center}
+.swordPanel .do{min-width:3.3em;min-height:2.75em}
+#trialBar.swordBar select{width:5em}
+@media(min-width:900px){.jobOptions .jobOption:last-child:nth-child(3n+1){grid-column:1/-1}}
+.swordGauge{color:#acfff2}
+.swordGauge>span:first-of-type{position:relative;background:#0e2b3b;box-shadow:inset 0 0 0 1px #406875}
+.swordGauge>span:first-of-type::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),#112538 calc(20% - 2px) 20%)}
+.swordGauge i{background:linear-gradient(#dbfff9,#60e8da 55%,#1cb3bb)}
+.swordGauge.charged i{background:linear-gradient(#fff8ba,#ffc45b 55%,#db812f)}
+#realmHUD.swordHUD small{display:block;min-width:7em;text-align:center;font-weight:800;color:#ffe39b;font-variant-numeric:tabular-nums}
+@media(max-width:590px){
+  #realmHUD.swordHUD{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.3em .5em;font-size:clamp(10px,2.8vw,12px)}
+  #realmHUD.swordHUD small{grid-row:2;grid-column:1;text-align:left}
+  #realmHUD.swordHUD button{grid-row:1/3}
+}

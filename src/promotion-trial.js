@@ -1,3 +1,4 @@
+import { swordTrial } from './sword-trial.js';
 import { raidPools, raidSets } from './raid-gear.js';
 import { receiveRaidItem, toggleGear, equippedItem } from './equipment.js';
 import { contractTree } from './contract-data.js';
@@ -7,20 +8,20 @@ import { guildDesk } from './guild-data.js';
 import { summonAction, maxMana, learnReason, learnContract } from './contract.js';
 
 // 各階試演共用正式轉階入口，只使用記憶體存檔。
-export function promotionTrial(raw) {
-  return guildTrial(/^[0-8]$/.test(String(raw))?Number(raw):0,2);
+export function promotionTrial(raw,sword=false) {
+  return guildTrial(/^[0-8]$/.test(String(raw))?Number(raw):0,2,sword);
 }
-export function raidTrial(raw,set) {
+export function raidTrial(raw,set,sword=false) {
   const tier=/^[0-9]$/.test(String(raw))?Number(raw):0;
-  const s=guildTrial(tier,3);
+  const s=guildTrial(tier,3,sword);
   if(Object.hasOwn(raidSets,set)) for(const o of raidPools[tier].filter(item=>item.set===set)) {
     receiveRaidItem(s.hero,o);
     if(equippedItem(s.hero,o.slot)!==o.id) toggleGear(s.hero,o.id);
   }
   return s;
 }
-function guildTrial(tier,level) {
-  const s=contractTrial(tier);
+function guildTrial(tier,level,sword) {
+  const s=sword?swordTrial(tier):contractTrial(tier);
   s.floor=floorState(11);
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});
@@ -28,6 +29,7 @@ function guildTrial(tier,level) {
   for(const k of level===2?['blade','coat']:['blade']) s.hero.owned[k]=s.hero.wear[k]=true;
   const a=s.hero.attributes.spent,n=s.hero.rank-1;
   a.str=a.int=2*n;a.agi=n;
+  if(sword) return s;
   for(const d of Object.values(contractTree)) if(d.tier && d.tier<=s.hero.pack.tier)
     while(!learnReason(s.hero,d.key)) learnContract(s.hero,d.key);
   s.hero.pack.mp=maxMana(s.hero);

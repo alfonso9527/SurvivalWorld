@@ -1,3 +1,4 @@
+import { swordCombo, swordAngle } from './sword.js';
 import { SUMMONER } from '../src/summon-data.js';
 import { castPose, grimoire, palmSeal, spiritBolt } from './spirit-cast.js';
 import { basicAttack } from '../src/job-combat.js';
@@ -69,14 +70,14 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const summoner=p.career?.job===SUMMONER;
   const caster=summoner && !dead && !p.carry;
   const cast=caster && p.swing?castPose(phase):null;
-  const angle=(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
+  const angle=p.swordplay?swordAngle(p,phase):(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
   c.save();c.translate(p.x,p.y);c.scale(cast && shot?shot.dir:p.dir,1);
   if(dead) { c.rotate(Math.PI/2); c.translate(-24,31); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
   const look=p.look||{},fabric=fabrics[look.suit];
   const gloves=fabrics[look.gloves]||(p.wear.magnet?fabrics.fox:p.wear.grip?fabrics.pilot:null);
   const shoes=fabrics[look.shoes]||(p.wear.greaves?fabrics.tide:null);
-  const weapon=look.weapon||(p.wear.blade?'blade':p.wear.hammer?'hammer':'');
+  const weapon=look.weapon||(p.wear.blade?'blade':p.wear.hammer?'hammer':p.swordplay?'practiceBlade':'');
   if(look.back) drawAccessory(c,look.back,t,bob,stride);
   else {
     const trail=Math.round(Math.sin(t*8)*2);
@@ -126,7 +127,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   }
   if(!p.swing && !p.carry && weapon && !dead) {
     c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
-    c.rotate(-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
+    c.rotate(p.swordplay?.guard?-1.32:-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
   }
   if(!raised) drawHead();
   if(!p.carry) {
@@ -160,7 +161,8 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     if(phase<.74) {
       c.globalAlpha=1-phase;
       const basic=basicAttack(p);
-      if(basic.limit===1) {
+      if(p.swordplay) swordCombo(c,p.swordplay,phase);
+      else if(basic.limit===1) {
         const x=basic.range*Math.min(1,phase*2.2);
         line(c,12,-22,x,-22,basic.color,3);
         glow(c,x,-22,13,basic.color+'99');

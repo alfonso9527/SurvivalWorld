@@ -36,6 +36,7 @@ for(const [job,kit] of jobCombat.entries()) {
       const m=target(650),rear=target(550);
       s.floor.enemies=[m,rear];s.floor.loot=[drop(760,BASE,'gem')];
       const oldPower=attackPower(p),spec=newJobArts[k],hp=p.hp;
+      if(spec?.cost) p.swordplay.intent=spec.cost;
       if(k==='mendPack') {
         p.pack.units[0].hp-=5;
       }
@@ -58,7 +59,7 @@ for(const [job,kit] of jobCombat.entries()) {
     assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
   });
 }
-test('J 六種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
+test('J 七種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
   for(const [job,kit] of jobCombat.entries()) {
     const s=scenario(job),p=s.hero,basic=basicAttack(p);
     const close=target(640),far=target(600+basic.range-1),out=target(600+basic.range+1);
@@ -81,6 +82,7 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     for(const [slot,key] of kit.arts.entries()) {
       if(!newJobArts[key]?.hit) continue;
       const s=scenario(job),p=s.hero,m=target(655);
+      if(newJobArts[key].cost) p.swordplay.intent=newJobArts[key].cost;
       s.floor.enemies=[m];s.floor.blocks=[{x:630,w:10,h:150,hp:4,max:4}];
       run(s,{[artInputs[slot]]:true});assert.equal(m.hp,100,key);
       p.career.timers[key]=0;p.carry={type:'box',id:'測試',x:p.x};
@@ -91,7 +93,7 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     assert.equal(m.hp,100);
   }
 });
-test('新角色就職前不能使用本職招式；就職選單顯示所有六職六鍵',()=>{
+test('新角色就職前不能使用本職招式；就職選單顯示所有七職六鍵',()=>{
   const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
   for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
   for(const id of artInputs.slice(1)) run(s,{[id]:true});

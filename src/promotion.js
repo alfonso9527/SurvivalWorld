@@ -1,3 +1,5 @@
+import { swordRival, swordDecision, swordDuelDamage } from './sword-duel.js';
+import { freshSword } from './sword.js';
 import { BASE, newHero, STEP } from './data.js';
 import { SUMMONER, summonKit, summonLevel, summonTierEnd, awaitingTrial } from './summon-data.js';
 import { contractTree } from './contract-data.js';
@@ -5,13 +7,13 @@ import { syncPack, maxMana, maxSpirit, summonAction, regroupPack } from './contr
 import { rankLife } from './talents.js';
 import { applyExperience } from './workshop.js';
 import { guildTarget } from './guild.js';
-import { eat, fighterStep } from './game.js';
+import { eat, fighterStep, monsterGuard } from './game.js';
 import { promotionSeconds, realmBounds } from './promotion-data.js';
 import { rivalInput, realmDamage } from './promotion-combat.js';
 
 export function promotionReason(s) {
   const p=s.hero;
-  if(!guildTarget(s)?.promotion || !p.pack || s.duel) return '請到公會二樓的轉階水晶';
+  if(!guildTarget(s)?.promotion || (!p.pack && !p.swordplay) || s.duel) return '請到公會二樓的轉階水晶';
   const {tier,max}=summonLevel(p.rank);
   if(tier===9) return '已達最高階';
   if(!awaitingTrial(p)) return '本階達到 '+max+' 級即可挑戰';
@@ -34,6 +36,7 @@ function pactRival(tier) {
 }
 export function readyFighter(p,x,dir) {
   delete p.guild;
+  if(p.swordplay) p.swordplay=freshSword(p.swordplay.tree);
   Object.assign(p,{x,dir,y:BASE,vx:0,vy:0,grounded:true,jumpBuffer:0,grace:0,hurt:0,skill:0,swing:0,
     pulse:0,hp:p.max,duel:true,ice:0,knock:0});
   Object.assign(p.career,{timers:{},flash:0,sprint:0,ward:0,fx:''});
@@ -47,11 +50,12 @@ export function readyFighter(p,x,dir) {
 // 整場只使用分身。包含暫停、重整與關頁的任何自動存檔都只能看見公會原檔。
 export function beginPromotion(s) {
   if(promotionReason(s)) return null;
-  const battle=structuredClone(s),p=battle.hero,tier=p.pack.tier+1;
-  const rival=pactRival(tier);
+  const battle=structuredClone(s),p=battle.hero,tier=summonLevel(p.rank).tier+1;
+  const rival=p.swordplay?swordRival(tier):pactRival(tier);
   readyFighter(p,543,1);readyFighter(rival,877,-1);
   battle.floor.enemies=[rival];
   battle.duel={bounds:realmBounds,tier,ticks:0,decision:1.5,cast:'',result:''};
+  if(p.swordplay) battle.duel.pattern=0;
   for(const actor of [p,rival]) actor.recoveryScale=1/(1+tier*tier*.55);
   const opponent={...battle,hero:rival,floor:{...battle.floor,enemies:[p]}};
   return {battle,opponent,origin:s.hero};
@@ -67,12 +71,14 @@ export function advancePromotion(match,input,emit=()=>{},random=Math.random) {
     hero.ice=Math.max(0,hero.ice-STEP);
     if(hero.knock) {hero.vx=hero.knock;hero.knock=0;}
     if(hero.ice) keys={...keys,axis:0,jump:false};
-    const art=fighterStep(side,keys,STEP,report,random,realmDamage(hero,d,emit));
+    const hit=p.swordplay?swordDuelDamage(emit):realmDamage(hero,d,emit);
+    const art=fighterStep(side,keys,STEP,report,random,hit);
     if(art && hero===rival) d.cast=art;
   }
   if(input.eat) eat(battle,emit);
   move(battle,input,emit);
-  if(rival.hp>0) move(opponent,rivalInput(rival,p,d),(kind,label,x,y,cue)=>{
+  if(rival.hp>0 && p.swordplay) move(opponent,swordDecision(rival,p,d,emit,monsterGuard(p)),()=>{});
+  else if(rival.hp>0) move(opponent,rivalInput(rival,p,d),(kind,label,x,y,cue)=>{
     if(kind==='swing') d.shot=cue && {...cue,startX:x,startY:y};
     if(kind==='place' && cue) emit('place','',x,y,cue);
   });
@@ -82,12 +88,12 @@ export function advancePromotion(match,input,emit=()=>{},random=Math.random) {
 // 勝利只套用升階及累積經驗。寫入失敗可以重試，已結算的對戰不能再次領取。
 export function settlePromotion(s,match,write) {
   const d=match.battle.duel;
-  if(d.result!=='won' || match.origin!==s.hero || promotionReason(s) || s.hero.pack.tier+1!==d.tier) return false;
+  if(d.result!=='won' || match.origin!==s.hero || promotionReason(s) || summonLevel(s.hero.rank).tier+1!==d.tier) return false;
   const p=structuredClone(s.hero);
   p.rank++;
   syncPack(p);
   applyExperience(p);
-  p.pack.mp=s.hero.pack.mp;
+  if(p.pack) p.pack.mp=s.hero.pack.mp;
   if(!write({...s,hero:p})) return false;
   s.hero=p;
   d.result='settled';

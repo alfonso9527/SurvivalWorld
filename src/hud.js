@@ -7,7 +7,7 @@ import { calendarLabel } from './calendar.js';
 import { survivalAlert } from './survival-ui.js';
 import { chanceText } from './luck.js';
 import { cabinHappiness, expansionGoal } from './happiness.js';
-import { awaitingTrial } from './summon-data.js';
+import { awaitingTrial, summonLevel } from './summon-data.js';
 import { guildTarget } from './guild.js';
 import { guildHall } from './guild-data.js';
 import { shopAtHero } from './haven.js';
@@ -194,7 +194,8 @@ export function hud(avatar) {
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player','倖存者 '+p.id);
-    put('rank','Lv.'+p.rank+(job?' · '+job.name:''));
+    const swordLevel=p.swordplay && summonLevel(p.rank);
+    put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · 劍士':'Lv.'+p.rank+(job?' · '+job.name:''));
     const xp=experienceMeter(p),strip=el('experience');
     if(lastRank!==p.rank || strip.getAttribute('aria-valuenow')!==String(xp.value)) {
       if(lastRank!=null && p.rank>lastRank && !window.matchMedia('(prefers-reduced-motion:reduce)').matches)
@@ -361,13 +362,14 @@ export function hud(avatar) {
       for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
         const pack=k==='summon'?p.pack:null;
 
-        const cooldown=cd?Math.ceil(cd)+'秒':'';
+        const short=p.swordplay && ART[k]?.cost>p.swordplay.intent;
+        const cooldown=cd?Math.ceil(cd)+'秒':short?ART[k].cost+'意':'';
         const active=pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
         const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+ART[k].desc:'配置技能';
         if(el.title!==title) el.title=title;
-        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(cooldown?' 冷卻 '+cooldown:'');
+        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?' 出戰中':'')+(short && !cd?' 需要 '+ART[k].cost+' 點劍意':cooldown?' 冷卻 '+cooldown:'');
         if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }

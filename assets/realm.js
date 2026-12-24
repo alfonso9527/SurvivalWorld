@@ -76,7 +76,7 @@ export function drawRealm(c,back,t) {
   }
 }
 export function realmLabel(c,p,foe) {
-  const x=p.x,y=p.y-(p.pack.riding?110:78),tint=foe?'#ff9a9f':'#91ffe0';
+  const x=p.x,y=p.y-(p.pack?.riding?110:78),tint=foe?'#ff9a9f':'#91ffe0';
   rect(c,x-21,y-8,42,19,'#08172ade');
   textAt(c,p.ice?'定身':foe?'試煉師':'我方',x,y,10,tint);
   rect(c,x-20,y+8,40*p.hp/p.max,3,tint);

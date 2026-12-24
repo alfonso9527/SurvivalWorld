@@ -3,7 +3,7 @@ import { moveBatch } from './expiry.js';
 import { works } from './grid.js';
 import { expansionGoal } from './happiness.js';
 import { isSupplyCase, unloadCase, caseSize } from './supplies.js';
-import { summonTierEnd } from './summon-data.js';
+import { summonTierEnd, summonLevel } from './summon-data.js';
 import { depositFinds } from './pantry.js';
 import { provisions } from './provision-data.js';
 import { secureSamples } from './disaster.js';
@@ -39,7 +39,7 @@ export function award(p,amount) {
 export function applyExperience(p) {
   const old=p.rank;
   // 保留已取得的階級。超過當階上限的經驗原樣留在 xp，結算時不重複套用天賦。
-  const cap=p.pack?summonTierEnd(p.pack.tier):Infinity;
+  const cap=p.pack?summonTierEnd(p.pack.tier):p.swordplay?summonTierEnd(summonLevel(p.rank).tier):Infinity;
   while(p.rank<cap && p.xp>=needed(p)) {
     p.xp-=needed(p);
     p.rank++;

@@ -1,3 +1,4 @@
+import { swordPanel } from './sword-ui.js';
 import { packPanel, packHint } from './summon-ui.js';
 import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
 import { missionGuide } from './mission-guide.js';
@@ -69,7 +70,7 @@ export function artsPage(p) {
   const order=[primarySlot,...artKeys.keys()];
   const slots=bindingKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  return packPanel(p)+'<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
+  return swordPanel(p)+packPanel(p)+'<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
     '<button class="do" data-act="jobDefaults">套用本職預設</button></div><div class="loadout">'+order.map(i=>{
     const key=slots[i];
     if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'"><kbd>J</kbd>'+basic.name+'</button>';

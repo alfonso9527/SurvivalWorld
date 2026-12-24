@@ -27,6 +27,10 @@ export function currentStory(s,guide) {
     if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
+    '門外那位劍士叫岑鋒。去跟他打聲招呼吧！長按 J 連斬，K 挑月斬攢劍意，滿 2 點就能按 L 拔刀。',
+    '敵人快打中你時按 I 架劍，擋住後趁金光還在時反擊。U 能旋身加速，劍意滿 5 點按 O 放千鋒斬。按 V 可以換鍵。'
+  ]};
   if(id==='freedom' && p.pack && index<scene.lines.length) {
     const name=summonRoster[p.pack.tier].name;
     return {id,index,...scene,lines:[

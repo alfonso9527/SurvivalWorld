@@ -1,3 +1,5 @@
+import { swordAura, drawSwordArt } from './sword.js';
+import { swordArts } from '../src/sword-data.js';
 import { paintInterior } from './interior.js';
 import { bayKey } from '../src/farm-bays.js';
 import { drawFarmBay } from './farm-scene.js';
@@ -50,6 +52,7 @@ export function upstairs(c,h,cam,width,lift,scene,lit=true) {
 }
 export function artEffect(c,p,t) {
   const a=p.career;
+  if(p.swordplay) swordAura(c,p,t);
   if(a.ward>0) {
     glow(c,p.x,p.y-23,43,'#bc90ff7a');
     c.beginPath();c.arc(p.x,p.y-23,33,0,Math.PI*2);
@@ -62,7 +65,8 @@ export function artEffect(c,p,t) {
   if(a.flash<=0 || a.fx==='echo' || !ART[a.fx] || pactColor({key:a.fx})) return;
   const progress=1-a.flash/.42,col=ART[a.fx].color;
   c.save();c.translate(p.x,p.y-21);c.scale(p.dir,1);c.globalAlpha=1-progress;
-  if(a.fx==='foxfire') {
+  if(p.swordplay && Object.hasOwn(swordArts,a.fx)) drawSwordArt(c,p,a.fx,progress);
+  else if(a.fx==='foxfire') {
     for(let i=0;i<3;i++) {
       const x=progress*ART.foxfire.range-i*13,y=(i-1)*9+Math.sin(progress*9+i)*4;
       glow(c,x,y,23,'#ff6235da');

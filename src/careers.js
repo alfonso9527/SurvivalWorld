@@ -1,3 +1,5 @@
+import { SWORDSMAN, swordArts } from './sword-data.js';
+import { freshSword, tickSword, prepareSword } from './sword.js';
 import { raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonCommands, summonRoster } from './summon-data.js';
 import { syncPack } from './contract.js';
@@ -16,6 +18,7 @@ export const JOBS=[
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
+  {name:'劍士',skill:'moonCut',passive:'劍意 · 連斬或格擋蓄力，最多 5 點。格擋後可反擊。',mark:'劍'},
 ];
 export const ART={
   ...summonCommands,
@@ -46,12 +49,13 @@ export function chooseJob(p,index) {
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!Number.isInteger(index) || index<0 || index>=JOBS.length) return false;
   a.job=index;
+  if(index===SWORDSMAN) p.swordplay=freshSword();
   syncPack(p);
   if(!a.slots.length) a.slots=[...jobCombat[index].arts];
-  else if(index===SUMMONER) {
+  else if(index===SUMMONER || index===SWORDSMAN) {
     // 舊版待就職角色可保留原有共鳴、疾行及其位置。
     const empty=a.slots.indexOf(null);
-    if(empty>=0) a.slots[empty]='summon';
+    if(empty>=0) a.slots[empty]=JOBS[index].skill;
     fillJobArts(p);
   }
   else {a.slots[1]=JOBS[a.job].skill??null;fillJobArts(p);}
@@ -130,6 +134,7 @@ export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
 export const recharge=(p,k)=>k==='summon'?0:raidCooldown(p)*Math.max(2,ART[k].seconds-(p.pack&&contractArts[k]?learned(p,k)-1:0)-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
 export function advanceArts(p,dt) {
   const a=p.career;
+  if(p.swordplay) tickSword(p.swordplay,dt);
   for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
 }
@@ -142,6 +147,7 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(remaining(p,key)>0) {emit('note',spec.name+'充能中');return;}
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
+  if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
   let cast;
   if(Object.hasOwn(summonCommands,key) || Object.hasOwn(contractArts,key)) {
     // 保留瞬移起點與收隊前的位置。只在施法成功時向畫面傳送當下的座標。

@@ -1,3 +1,4 @@
+import { swordKit, swordArts } from './sword-data.js';
 import { evolved } from './contract-data.js';
 import { summonKit } from './summon-data.js';
 // 職業戰鬥試玩資料。保留原五職 L 技能、被動及既有傷害公式。新名稱、範圍、倍率與冷卻均待試玩校準。
@@ -12,12 +13,13 @@ export const jobCombat=[
     arts:['shieldBash','ward','bulwark','repulse','sanctuary']},
   {basic:{name:'連發彈',desc:'遠距離單體機械射擊，射程最遠。',range:180,limit:1,color:'#ffce67'},
     arts:['burstShot','pull','shockMine','overdrive','railgun']},
-  summonKit
+  summonKit,swordKit
 ];
 const hit=(name,desc,seconds,color,range,scale,extra={})=>({name,desc,seconds,color,range,scale,hit:true,...extra});
 const utility=(name,desc,seconds,color,extra)=>({name,desc,seconds,color,...extra});
 const red='#ff9263',green='#86ffad',ice='#94c5ff',violet='#cc9bff',gold='#ffce67';
 export const newJobArts={
+  ...swordArts,
   cleave:hit('連斬','前方 92 範圍，造成 1.6 倍普攻傷害',3,red,92,1.6),
   whirl:hit('旋刃','周圍 105 範圍，造成 1.8 倍普攻傷害',7,red,105,1.8,{radial:true}),
   rushCut:hit('突斬','前方 130 範圍，造成 2 倍普攻傷害並強力擊退',8,red,130,2,{push:260}),

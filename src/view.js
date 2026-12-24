@@ -1,3 +1,4 @@
+import { swordWarning } from '../assets/sword.js';
 import { inWorldRoom } from './world-rooms.js';
 import { expeditionRoom, expeditionWeather } from '../assets/expedition.js';
 import { groundGear } from './ground-gear.js';
@@ -269,6 +270,7 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
+    if(p.swordplay && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
     if(s.duel?.raid && !s.duel.result) {
       if(s.duel.tier) drawRoomWarnings(c,s.duel,p,t);
       else clockWarning(c,s.duel);

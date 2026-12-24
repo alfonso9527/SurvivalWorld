@@ -34,10 +34,10 @@ function deliverLastHit(s) {
   assert.equal(advanceRaid(match,{attack:true},()=>{},()=>.5),'won');
   return match;
 }
-test('三樓星門接受六職，場上只有終鐘守衛，沒有搬運物、商街對象或換樓',()=>{
+test('三樓星門接受七職，場上只有終鐘守衛，沒有搬運物、商街對象或換樓',()=>{
   assert.equal(beginRaid(promotionTrial(0)),null);
   assert.equal(beginRaid(havenTrial(true)),null);
-  for(let i=0;i<6;i++) {
+  for(let i=0;i<7;i++) {
     const s=i===5?raidTrial(0):normalRaid(i);
     let call=false;
     step(s,{door:true},STEP,kind=>{if(kind==='raid') call=true;});

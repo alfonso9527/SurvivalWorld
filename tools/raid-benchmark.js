@@ -1,3 +1,4 @@
+import { SWORDSMAN } from '../src/sword-data.js';
 import assert from 'node:assert/strict';
 import { raidTrial } from '../src/promotion-trial.js';
 import { havenTrial } from '../src/haven-trial.js';
@@ -46,8 +47,9 @@ function followRoom(d,p,m,input) {
 
 // 使用固定種子、正常鍵位與物理更新。看到地面預警才選擇落點，過程不更改血量或位置。
 function measure(tier,job,set) {
-  const s=job===SUMMONER?raidTrial(tier,set):havenTrial(true),h=s.hero;
-  if(job!==SUMMONER) {
+  const special=job===SUMMONER || job===SWORDSMAN;
+  const s=special?raidTrial(tier,set,job===SWORDSMAN):havenTrial(true),h=s.hero;
+  if(!special) {
     Object.assign(h,{guild:{level:3},x:clockCenter,rank:summonTierEnd(tier)});
     h.career.job=job;h.career.branch=0;
     h.owned.blade=h.wear.blade=true;
@@ -73,6 +75,10 @@ function measure(tier,job,set) {
     const input={attack:true,axis:Math.abs(goal-x)>6?Math.sign(goal-x):0,eat:p.hp<45,
       jump:d.wind>0 && d.wind<.29 && d.mark.key==='wave' && p.grounded};
     if(d.ticks%210===0 && !p.pack) input.skill=true;
+    if(p.swordplay && d.ticks%30===0 && !input.skill) {
+      if(p.swordplay.intent===5 && !p.career.timers.thousandCuts) input.fifth=true;
+      else if(p.swordplay.intent>=2 && !p.career.timers.drawCut) input.second=true;
+    }
     if(d.ticks%420===0 && p.pack) input.second=true;
     advanceRaid(match,tier?followRoom(d,p,match.battle.floor.enemies[0],input):input,()=>{},random);
   }
@@ -82,6 +88,8 @@ function measure(tier,job,set) {
 }
 const failures=[];
 for(const set of ['', 'fang']) {
+  for(let tier=0;tier<10;tier++) measure(tier,SWORDSMAN,set);
+  if(process.argv.includes('--sword')) continue;
   for(let tier=0;tier<10;tier++) measure(tier,SUMMONER,set);
   for(let job=0;job<SUMMONER;job++)
     for(let tier=0;tier<(process.argv.includes('--all')?10:1);tier++) measure(tier,job,set);

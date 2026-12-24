@@ -1,3 +1,5 @@
+import { swordTrial } from '../src/sword-trial.js';
+import { practiceBlade, swordCombo, swordWarning } from '../assets/sword.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { step } from '../src/game.js';
@@ -148,6 +150,19 @@ test('其餘五職的 25 個技能在左右方向都能繪製',()=>{
   for(const job of jobCombat.slice(0,5)) for(const fx of job.arts) for(const dir of [-1,1]) {
     const {c,check}=brush();
     artEffect(c,{x:80,y:230,dir,career:{fx,flash:.3}},.1);check(fx);
+  }
+});
+test('劍士五招雙向演出、練習劍、三段揮劍與試煉預警不改戰鬥資料',()=>{
+  const p=swordTrial(4).hero;
+  for(const dir of [-1,1]) for(const fx of p.career.slots) {
+    Object.assign(p.career,{fx,flash:.3});
+    p.dir=dir;p.swordplay.guard=fx==='bladeGuard'?.5:0;
+    const before=structuredClone(p),{c,check}=brush();
+    artEffect(c,p,.1);check(fx);
+    practiceBlade(c);
+    for(const chain of [1,2,3]) swordCombo(c,{...p.swordplay,chain},.3);
+    swordWarning(c,{mark:{left:450,right:620},decision:.5,duration:1});
+    check(fx);assert.deepEqual(p,before);
   }
 });
 test('受傷顯示扣除護盾後的傷害，完全吸收不跳零',()=>{

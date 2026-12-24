@@ -20,8 +20,8 @@ const reload=s=>{
   return copy;
 };
 
-test('首趟不能替換 J，六職業就職後都可換招、儲存、還原普攻',()=>{
-  for(let i=0;i<6;i++) {
+test('首趟不能替換 J，七職業就職後都可換招、儲存、還原普攻',()=>{
+  for(let i=0;i<7;i++) {
     const s=start(()=>.31),p=s.hero;
     assert.equal(equipArt(p,primarySlot,'wave'),false);
     jobScreen(s);

@@ -1,3 +1,4 @@
+import { practiceBlade } from './sword.js';
 import { rect, line, poly } from './paint.js';
 import { fabrics } from './fashion.js';
 
@@ -77,6 +78,7 @@ export function facePiece(c,id) {
 }
 // 武器以握柄為原點朝右繪製，待機與揮擊共用同一款外觀。
 export function handWeapon(c,id) {
+  if(id==='practiceBlade') return practiceBlade(c);
   const f=fabrics[id]||fabrics.pilot;
   const shaft=(color,shine)=>{
     rect(c,-4,-3,34,6,trim);rect(c,-3,-2,32,4,color);rect(c,-2,-2,30,1,shine);
