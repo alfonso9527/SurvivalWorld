@@ -2,7 +2,8 @@ import { STEP } from './data.js';
 import { summonLevel } from './summon-data.js';
 import { raidXP } from './raid.js';
 import { raidMoves, raidLife, raidPhaseTitle } from './raid-data.js';
-import { raidSets, raidStats, setValue, raidItemText } from './raid-gear.js';
+import { nearbyGear } from './ground-gear.js';
+import { raidItems, raidSets, raidStats, setValue, raidItemText } from './raid-gear.js';
 
 export function raidWardrobe(p) {
   const {counts,power,life,cool,speed}=raidStats(p);
@@ -30,6 +31,16 @@ export function refreshRaid(match) {
     if(el.textContent!==value) el.textContent=value;
   };
   update('realmTime',elapsedRaid(d.ticks));
+  const hud=document.getElementById('realmHUD');
+  const waiting=d.result==='loot';
+  hud.dataset.loot=waiting?'on':'off';
+  if(waiting) {
+    const o=floor.loot[0];
+    hud.dataset.warn='off';
+    update('realmName',d.tier+'階 終鐘守衛已倒下');
+    update('realmCast',o.toss?'裝備掉落中…':nearbyGear(match.battle)?'按 Z 或點「撿取」取得裝備':o.x>p.x?'向右走近裝備 →':'← 向左走近裝備');
+    return;
+  }
   update('realmName',d.tier+'階 終鐘守衛 · '+raidPhaseTitle[d.phase-1]+'　'+Math.ceil(100*m.hp/m.max)+'%');
   update('realmSupply','補給 × '+(p.food+p.kits));
   const move=d.mark && raidMoves[d.mark.key];
@@ -52,23 +63,30 @@ export function raidPanel(s,page,report,demo,set) {
   const button=(key,text)=>'<button class="do" type="button" data-act="raid-'+key+'">'+text+'</button>';
   const back='返回大廳';
   const hint='<p>震鐘時跳起，墜錘與回音要離開紅框，擺刃時換邊避免被推開。十二點報時要站進綠柱。閃過三招讓鐘甲破裂，趁機猛攻！</p>';
+  if(p.raidDrop && (page==='raid' || page==='duelPause')) {
+    const item=raidItems[p.raidDrop.id],paused=page==='duelPause';
+    const keep=demo?'試演重新整理後會重置。':'先離開也可以，回公會三樓的星門就能繼續撿。';
+    return ['午夜鐘塔 · 尚有裝備待撿','<div class="raidPrize"><small>已獲得經驗 +'+p.raidDrop.xp+'</small>'+
+      '<b style="color:'+raidSets[item.set].color+'">'+item.name+'</b><span>走近裝備，按 Z 或點「撿取」。</span><small>'+keep+'</small></div>'+
+      (paused?button('leave','先回大廳'):button('start','回鐘塔撿取')),paused?'繼續撿取':back];
+  }
   if(page==='duelPause') return ['終鐘守衛 · 暫停',hint+
     '<p>按 Q 補血，按鍵盤 Esc 或下方按鈕繼續。放棄或重新整理會回到公會，沒有戰利品。</p>'+
     button('leave','放棄挑戰'),'繼續戰鬥'];
   if(page==='raidResult') {
     const {ticks,hits,dodges,loot,result}=report;
     const score='<p>用時 '+elapsedRaid(ticks)+'　閃過 '+dodges+' 招　被擊中 '+hits+' 次</p>';
-    if(result==='failed') return ['戰利品未儲存',score+'<p>寫入失敗。原存檔保留，請確認儲存空間或其他分頁的進度。</p>',back];
+    if(result==='failed') return ['戰利品未儲存',score+'<p>寫入失敗，請確認儲存空間或其他分頁的進度。'+(p.raidDrop?'可重新載入後從三樓星門返回鐘塔撿取。':'原存檔保留。')+'</p>',back];
     if(!loot) return ['鐘聲未歇',score+hint+button('start','再次挑戰'),back];
     const {item,message,xp}=loot;
-    return ['終鐘守衛已倒下',score+'<div class="raidPrize"><small>'+(demo?'試演限定 · ':'')+'經驗 +'+xp+'</small>'+
+    return ['已撿取戰利品',score+'<div class="raidPrize"><small>'+(demo?'試演限定 · ':'')+'經驗 +'+xp+'</small>'+
       '<b style="color:'+raidSets[item.set].color+'">'+item.name+'</b><span>'+raidItemText(item)+'</span><small>'+message+'</small></div>'+
       '<div class="quick">'+button('gear','查看裝備')+button('start','再次挑戰')+'</div>',back];
   }
   return ['公會三樓 · 午夜鐘塔',(demo?demoRaidChoices(tier,set):'')+
     '<div class="raidIntro"><small>'+tier+' 階　'+level+' / '+max+' 級　·　單一首領</small><h2>終鐘守衛</h2>'+
     '<b>生命 '+raidLife(tier).toLocaleString('zh-TW')+'　·　滿級約 5～10 分鐘，強裝約 3 分鐘</b>'+
-    '<p>經驗 +'+raidXP(p,tier)+'　·　掉落 1 件 '+tier+' 階裝備，優先補齊缺件。</p>'+
+    '<p>經驗 +'+raidXP(p,tier)+'　·　掉落 1 件 '+tier+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。</p>'+
     button('start','進入鐘塔')+'</div>'+hint+
     '<p>公會分身帶入裝備、技能與出戰名單，入場回滿，補給會歸還。失敗可重試，離場不保留戰況。角色原有疾病倒數仍會繼續。</p>'+
     raidWardrobe(p)+'<p>套裝加成、掉落及鐘甲的連擊減傷均為試玩值。</p>',back];

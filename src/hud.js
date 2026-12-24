@@ -1,3 +1,5 @@
+import { nearbyGear } from './ground-gear.js';
+import { gearName } from './equipment.js';
 import { questInteraction } from './quest-route.js';
 import { calendarLabel } from './calendar.js';
 import { survivalAlert } from './survival-ui.js';
@@ -155,6 +157,9 @@ export function hud(avatar) {
   }
   function update(s,point,guide,mission=null,host=null) {
     const quest=mission??(guide?.phase?guide:null);
+    const target=!guide && nearbyGear(s);
+    el('pickGear').hidden=!target;
+    if(target) put('pickName',gearName(target.type));
     const p=s.hero,f=s.floor;
     if(color!==p.color || hat!==p.look.hat || hair!==p.look.hair || face!==p.look.face) {
       color=p.color;hat=p.look.hat;hair=p.look.hair;face=p.look.face;

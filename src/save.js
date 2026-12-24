@@ -7,6 +7,7 @@ import { settleHealth } from './game.js';
 import { upgradeCondition, validCondition } from './wellness.js';
 import { validInterior } from './interior.js';
 import { isSupplyCase, upgradeSnacks } from './supplies.js';
+import { validToss } from './ground-gear.js';
 import { isGearDrop } from './gear-loot.js';
 import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
@@ -50,7 +51,7 @@ const list=(a,check)=>Array.isArray(a) && a.every(check);
 const furnitureOK=o=>Number.isFinite(o?.x) && validUnit(o) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
 const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && (o.trail===undefined || [2,9,10].includes(o.trail)) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
-  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && (RESOURCES.includes(o.type) || typeof o.type==='string' && isGearDrop(o.type)))
+  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && validToss(o) && (RESOURCES.includes(o.type) || typeof o.type==='string' && isGearDrop(o.type)))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
     && list(z.enemies,enemyOK) && (z.resting===undefined || list(z.resting,enemyOK));
 }

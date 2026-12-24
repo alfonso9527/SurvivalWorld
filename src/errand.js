@@ -1,3 +1,4 @@
+import { nearbyGear } from './ground-gear.js';
 import { pathWall } from './quest-route.js';
 import { relayX } from './quest-puzzles.js';
 import { BASE, GATE } from './data.js';
@@ -114,8 +115,10 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     if(n===9 && !p.owned.blade) {
       if(home && !f.open) return gate();
       const x=f.loot.find(o=>o.type==='blade')?.x??490;
+      if(nearbyGear(s)?.type==='blade') return goal('loot',x,'鋼鋒短劍','撿取鋼鋒短劍',
+        {control:'pickup',hint:'按 Z 或點「撿取」拿起短劍'});
       const wall=pathWall(s,x);
-      return wall?goal('wall',wall.x,'前方路障','按住 J 拆除，再去撿劍'):goal('loot',x,'鋼鋒短劍','走近拾取裝備');
+      return wall?goal('wall',wall.x,'前方路障','按住 J 拆除，再去撿劍'):goal('loot',x,'鋼鋒短劍','走近按 Z 或點「撿取」');
     }
     const item=errandOrder[n]?.find(k=>!has(k));
     if(item) {

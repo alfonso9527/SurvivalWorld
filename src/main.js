@@ -13,7 +13,7 @@ import { commitChest } from './inventory.js';
 import { paintBag, setupBag } from './inventory-ui.js';
 import { startCalendar } from './calendar.js';
 import { beginPromotion, advancePromotion, settlePromotion } from './promotion.js';
-import { beginRaid, advanceRaid, settleRaid } from './raid.js';
+import { beginRaid, advanceRaid, recordRaidVictory, settleRaid } from './raid.js';
 import { raidPanel, refreshRaid } from './raid-ui.js';
 import { promotionTrial, raidTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
@@ -68,7 +68,7 @@ import { talentPages } from './talent-ui.js';
 import { inside } from './physics.js';
 import { newArrival, prepareRecreation } from './routes.js';
 import { setupEditor } from './editor.js';
-import { STEP } from './data.js';
+import { BASE, STEP } from './data.js';
 import { start, step, successor, nearestItem } from './game.js';
 import { makeView } from './view.js';
 import { storage } from './save.js';
@@ -281,6 +281,7 @@ el('questAction').onclick=()=>{
   const q=missionCue();
   if(page || story.open || !q) return;
   if(walkingTo) {walkingTo=null;return;}
+  if(q.control==='pickup') return controls.tap('pickup');
   if(q.page) return toggleMenu(q.page);
   if(travelButton(state,q)) approachQuest();
 };
@@ -393,7 +394,7 @@ function toggleMenu(name) {
   if(save.retired || story.open || el('accountDialog').open) return;
   if(match) {
     if(name==='pause') return page?display(''):display('duelPause');
-    if(!page && (name==='inventory'||name==='provisions')) return display('provisions');
+    if(!page && match.battle.duel.result!=='loot' && (name==='inventory'||name==='provisions')) return display('provisions');
     return;
   }
   if(page==='course') {
@@ -491,7 +492,7 @@ modal.addEventListener('click',event=>{
     // 神域對戰隱藏探索頭像，將同一個補給按鈕暫時移回戰鬥量條。
     el('vitals').prepend(el('needs'));
     tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
-    display('');ui.note(raidStart?'午夜鐘塔　·　留意地面預警':'萬靈神域　·　擊倒試煉師');sound.play('arrive');
+    display('');ui.note(match.battle.duel.result==='loot'?'走近裝備，按 Z 或點「撿取」':raidStart?'午夜鐘塔　·　留意地面預警':'萬靈神域　·　擊倒試煉師');sound.play('arrive');
     return;
   }
   if(match && (cmd==='realm-leave'||cmd==='raid-leave') && page==='duelPause') return finishBattle('leave');
@@ -773,9 +774,15 @@ function finishBattle(result) {
   const d=match.battle.duel;
   verdict=result;
   if(d.raid) {
-    const loot=result==='won'?settleRaid(state,match,save.write):null;
-    if(loot) sound.play('arrive');
-    raidReport={ticks:d.ticks,hits:d.hits,dodges:d.dodges,result:result==='won'&&!loot?'failed':result,loot};
+    if(result==='won' && recordRaidVictory(state,match,save.write)) {
+      tick=0;contractRequest='';
+      emit('break','終鐘守衛倒下！經驗 +'+state.hero.raidDrop.xp,match.battle.floor.enemies[0].x,BASE-60);
+      return;
+    }
+    const loot=result==='picked'?settleRaid(state,match,save.write):null;
+    if(loot) sound.play('pickup');
+    if(result==='won' || result==='picked') result=loot?'won':'failed';
+    raidReport={ticks:d.ticks,hits:d.hits,dodges:d.dodges,result,loot};
   } else if(result==='won') {
     verdict=settlePromotion(state,match,save.write)?'settled':'failed';
     if(verdict==='settled') sound.play('arrive');
@@ -956,7 +963,7 @@ persist();
 if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
-else if(raidDemo) display('raid');
+else if(raidDemo || state.hero.raidDrop && guildTarget(state)?.raid) display('raid');
 else if(promotionDemo) display('promotion');
 else if(domesticDemo) display('domestic','試演不存檔 · 先用木材發電、替飲水機注水，再試試洗衣和淋浴。');
 else if(studioDemo) display('studio');

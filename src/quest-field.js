@@ -1,4 +1,5 @@
-import { monster, drop, BASE } from './data.js';
+import { monster } from './data.js';
+import { tossGear } from './ground-gear.js';
 import { atHaven } from './haven-data.js';
 import { CABIN_RIGHT } from './physics.js';
 import { activeQuest, questHas, questMark, questSkill } from './quest-record.js';
@@ -18,7 +19,7 @@ export function prepareQuestFloor(s,x=490) {
     if(!target) {target=monster(493);f.enemies.push(target);}
     target.trail=n;
   } else if(n===9 && !p.owned.blade && !f.loot.some(o=>o.type==='blade')) {
-    f.loot.push(drop(Math.max(345,Math.min(655,x)),BASE,'blade'));
+    f.loot.push(tossGear(s,Math.max(345,Math.min(655,x)),'blade'));
   }
 }
 // 隊員只在街面跟進。玩家先抵達、在支線內、或門已關閉都不能隔空交人。

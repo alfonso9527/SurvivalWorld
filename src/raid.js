@@ -1,3 +1,4 @@
+import { tossGear, advanceDrops, nearbyGear } from './ground-gear.js';
 import { BASE, STEP, monster } from './data.js';
 import { summonLevel } from './summon-data.js';
 import { guildTarget } from './guild.js';
@@ -6,19 +7,26 @@ import { fighterStep, eat, monsterGuard } from './game.js';
 import { shareDamage } from './pack-defense.js';
 import { ordinaryBossXP, xpGain, applyExperience } from './workshop.js';
 import { receiveRaidItem } from './equipment.js';
-import { rollRaidItem } from './raid-gear.js';
+import { rollRaidItem, raidItems } from './raid-gear.js';
 import { clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, clockImpact, clockReference, raidExperienceFactor } from './raid-data.js';
 
 export const raidTier=p=>summonLevel(p.rank).tier;
 export const raidXP=(p,tier)=>xpGain(p,ordinaryBossXP)*raidExperienceFactor(tier);
 export function beginRaid(s) {
   if(!guildTarget(s)?.raid || s.duel) return null;
-  const battle=structuredClone(s),p=battle.hero,tier=raidTier(p),max=raidLife(tier);
+  const battle=structuredClone(s),p=battle.hero,waiting=p.raidDrop;
+  const tier=waiting?raidItems[waiting.id].tier:raidTier(p),max=raidLife(tier);
   readyFighter(p,clockCenter-105,1);
   const boss={...monster(clockCenter,true),kind:'clock',hp:max,max,clockCore:100*(tier+1),ice:0};
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
     wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack),dodges:0,hits:0};
+  if(waiting) {
+    const {ticks,dodges,hits,id,x}=waiting;
+    boss.hp=0;
+    Object.assign(battle.duel,{ticks,dodges,hits,result:'loot'});
+    battle.floor.loot.push({x,y:boss.y,type:id});
+  }
   return {battle,origin:s.hero};
 }
 // 紅框和安全帶只在起手時取座標。繪圖和命中讀同一份範圍，不在落招時追蹤玩家。
@@ -106,6 +114,12 @@ function clockDamage(d,emit) {
 }
 export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   const {battle:s}=match,d=s.duel,p=s.hero,m=s.floor.enemies[0];
+  if(d.result==='loot') {
+    fighterStep(s,{axis:input.axis,jump:input.jump,down:input.down},STEP,emit,random);
+    advanceDrops(s.floor.loot,STEP);
+    if(input.pickup && nearbyGear(s)) return d.result='picked';
+    return '';
+  }
   if(d.result) return d.result;
   if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
   d.ticks++;
@@ -115,19 +129,41 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   d.result=p.hp<=0?'lost':m.hp<=0?'won':'';
   return d.result;
 }
-// 戰利品與經驗同一筆寫入。失敗仍保留本次抽中品項，重試不得重抽、重領或跳過轉階。
-export function settleRaid(s,match,write,random=Math.random) {
-  const d=match?.battle?.duel;
-  if(!d?.raid || d.result!=='won' || match.battle.floor.enemies[0].hp>0 || match.battle.hero.hp<=0 ||
-     match.origin!==s.hero || !guildTarget(s)?.raid || d.tier!==raidTier(s.hero)) return null;
+
+// 擊倒時先存經驗及地上的唯一物件。角色可先離場，下次進星門直接回到拾取階段。
+function clearedTower(s,match,result) {
+  const b=match?.battle;
+  return b?.duel?.raid && b.duel.result===result && b.floor.enemies[0]?.hp===0 &&
+    b.hero.hp>0 && match.origin===s.hero && guildTarget(s)?.raid;
+}
+export function recordRaidVictory(s,match,write,random=Math.random) {
+  if(!clearedTower(s,match,'won') || s.hero.raidDrop) return false;
+  const b=match.battle,d=b.duel;
+  if(d.tier!==raidTier(s.hero)) return false;
   const p=structuredClone(s.hero),xp=raidXP(p,d.tier);
   const item=match.item??=rollRaidItem(p,d.tier,random);
-  const message=receiveRaidItem(p,item);
+  const o=tossGear(b,clockCenter,item.id);
+  p.raidDrop={id:item.id,x:o.x,ticks:d.ticks,hits:d.hits,dodges:d.dodges,xp};
   p.xp+=xp;
   applyExperience(p);
   p.kills++;
+  if(!write({...s,hero:p})) return false;
+  match.origin=s.hero=p;
+  b.floor.loot.push(o);
+  Object.assign(d,{result:'loot',wind:0,flash:0,open:0,mark:null});
+  return true;
+}
+// 只在場內撿到同一件裝備時提交。移除待撿紀錄與發裝必須同一筆成功。
+export function settleRaid(s,match,write) {
+  if(!clearedTower(s,match,'picked')) return null;
+  const b=match.battle,r=s.hero.raidDrop,o=nearbyGear(b);
+  if(!r || !o || r.id!==o.type || r.x!==o.x || raidItems[r.id].tier!==b.duel.tier) return null;
+  const p=structuredClone(s.hero),item=raidItems[r.id];
+  const message=receiveRaidItem(p,item);
+  delete p.raidDrop;
   if(!write({...s,hero:p})) return null;
   s.hero=p;
-  d.result='settled';
-  return {xp,item,message};
+  b.floor.loot.length=0;
+  b.duel.result='settled';
+  return {xp:r.xp,item,message};
 }

@@ -5,6 +5,7 @@ import { drawDrive, gridPower, unitInfo, deviceGrades } from './grid.js';
 import { CABIN_RIGHT } from './physics.js';
 import { advanceCondition } from './wellness.js';
 import { cabinHappiness } from './happiness.js';
+import { tossGear, advanceDrops, lootReach, nearbyGear } from './ground-gear.js';
 import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
 import { isSupplyCase, caseSize } from './supplies.js';
 import { raidPower, raidTempo } from './raid-gear.js';
@@ -265,7 +266,7 @@ function finishEnemy(s,f,m,emit,random) {
   f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
   if(!s.duel && !s.floor.tutorial && !s.floor.arena) {
     const id=rollGear(p,m,random);
-    if(id) f.loot.push(drop(m.x,BASE,id));
+    if(id) f.loot.push(tossGear(s,m.x,id));
   }
   if(questDefeat(s,m)) prepareQuestFloor(s,m.x);
   emit('break','',m.x,m.y-22);
@@ -510,6 +511,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const desired=axis*speed*wind*(p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
+  // 鐘塔戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
+  if(s.duel?.result==='loot') return null;
   // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
   const customAttack=i.attack && equippedArt(p,primarySlot);
   const slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
@@ -613,14 +616,14 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     return;
   }
   const pull=art==='pull' || art==='cyclone';
-  const extra=fashionStat(p,'reach')+gearBonus(p,'reach');
-  const reach=pull?(art==='pull'?230:suitArts.cyclone.range):Math.max(20,p.career.branch===1?70:0)+extra;
-  const height=pull?180:Math.max(30,p.career.branch===1?60:0)+extra;
+  advanceDrops(a.loot,dt);
+  const canReach=lootReach(s,art);
+  const target=i.pickup && nearbyGear(s,canReach);
   a.loot=a.loot.filter(o=>{
     if(retiring || immobile(p)) return true;
-    if(!near(o,p,reach) || Math.abs(o.y-p.y)>height) return true;
-    if(obstacles(s).some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h))) return true;
+    if(!canReach(o)) return true;
     if(isGearDrop(o.type)) {
+      if(!pull && target!==o) return true;
       // 集齊全套或同款多次掉落。重複品只回收一次，不改動穿戴欄。
       let message=receiveGear(p,o.type);
       if(!message) {

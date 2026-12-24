@@ -196,7 +196,7 @@ function directions(s) {
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('前十層委託','開門後找「！」按 E 接任務。沿著標記尋物、作戰或護送，回「？」交付。點任務日誌可重溫劇情、補接漏掉的章節。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
-    row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('使用設施、搜索或拆解','靠近按 X 或點頭頂提示')+row('補血，罐頭優先','Q')+
+    row('開關門、修門、互動','E')+row('搬起、放下家具','地面 F')+row('撿取地上的裝備','走近按 Z 或點「撿取」，按住可連撿')+row('使用設施、搜索或拆解','靠近按 X 或點頭頂提示')+row('補血，罐頭優先','Q')+
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
     row('關門後自行換樓','點「換樓」、點頭頂提示或按 R')+row('背包、電梯、地圖','B　T　G')+row('電梯箱、製作工坊','回艙按 B 存取，按 T 進工坊')+
     row('角色、天賦、音效、暫停','C　P　M　Esc')+row('技能、裝備、商店','點功能列對應圖示')+

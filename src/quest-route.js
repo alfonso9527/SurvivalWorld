@@ -28,7 +28,7 @@ export function pathWall(s,x) {
 }
 export function travelButton(s,q) {
   if(!q) return '';
-  if(q.close) return q.label;
+  if(q.close || q.control==='pickup') return q.label;
   if(q.phase==='work') return '';
   if(q.phase==='gate' || q.phase==='letter' && !s.floor.open) return canDoor(s)?'開門':'走到電梯門';
   if(q.phase==='enter' || q.phase==='exit') {

@@ -5,6 +5,7 @@ import { readyTrial, trialStore } from '../src/contract-trial.js';
 import { livingTrial } from '../src/living-trial.js';
 import { havenTrial } from '../src/haven-trial.js';
 import { havenAction, havenQuote } from '../src/haven.js';
+import { tossGear, nearbyGear } from '../src/ground-gear.js';
 import { forgePrices, gearRates, rollGear } from '../src/gear-loot.js';
 import { gearItems, validGear } from '../src/equipment.js';
 import { isSupplyCase, snacks, caseSize } from '../src/supplies.js';
@@ -67,7 +68,7 @@ test('普通怪、大型怪、晶冠王獨立判定，優先掉落未擁有裝�
   p.owned.blade=true;
   assert.equal(rollGear(p,{},()=>0),'hammer');
 });
-test('擊倒後裝備留在目前區域，重讀後靠近才拾取，同款只回收一次',()=>{
+test('擊倒後裝備留在目前區域，重讀後按鍵才拾取，同款只回收一次',()=>{
   for(const room of [-1,0]) {
     let s=livingTrial(),f=s.floor;
     Object.assign(f,{started:true,open:true,aperture:1,room});
@@ -78,8 +79,18 @@ test('擊倒後裝備留在目前區域，重讀後靠近才拾取，同款只�
     assert.deepEqual(a.loot.map(o=>o.type),['gem','gear','blade']);
     s=reload(s);s.hero.x=x+36;
     const here=room<0?s.floor:s.floor.rooms[room];
-    here.loot.push({type:'blade',x:x+36,y:BASE});
-    frame(s);
+    const blade=here.loot.find(o=>o.type==='blade');
+    assert.ok(blade.toss);
+    frame(s,{pickup:true});
+    assert.equal(s.hero.owned.blade,false);
+    s.hero.x=blade.x;
+    for(let i=0;i<40;i++) frame(s);
+    assert.equal(s.hero.owned.blade,false);
+    assert.equal(blade.toss,undefined);
+    here.loot.push({type:'blade',x:blade.x,y:BASE});
+    frame(s,{pickup:true});
+    assert.equal(here.loot.length,1);
+    frame(s,{pickup:true});
     assert.equal(here.loot.length,0);assert.equal(s.hero.gear,2);
     assert.ok(reload(s).hero.wear.blade);
     frame(s);assert.equal(s.hero.gear,2);
@@ -178,4 +189,76 @@ test('正式樓層的支線箱可經原出口搬出，讀檔不會回填',()=>{
   s=reload(s);s.hero.x=140;frame(s);
   assert.equal(s.home.burger,caseSize);
   assert.equal(s.floor.rooms[0].objects.some(isSupplyCase),false);
+});
+
+test('貼身擊倒先掉在地上，零件照常收集。空中、隔牆、不同高度和失能均不能撿裝',()=>{
+  const s=livingTrial(),p=s.hero,f=s.floor;
+  p.x=401;
+  Object.assign(f,{started:true,open:true,aperture:1,blocks:[],ledges:[],loot:[],enemies:[{...monster(405),hp:1}]});
+  frame(s,{attack:true,pickup:true},0);
+  assert.equal(p.gear,1);
+  assert.equal(f.loot.length,1);
+  const o=f.loot[0];
+  assert.ok(o.toss);
+  p.x=o.x;
+  frame(s,{pickup:true});
+  assert.equal(p.owned.blade,false);
+  for(let i=0;i<40;i++) frame(s);
+  assert.equal(p.owned.blade,false);
+  assert.equal(o.toss,undefined);
+  o.y=BASE-82;
+  frame(s,{pickup:true});
+  o.y=BASE;
+  p.x=o.x-20;
+  f.blocks.push({x:o.x-5,w:8,h:80,hp:3,max:3});
+  frame(s,{pickup:true});
+  f.blocks=[];
+  p.health.fracture=Date.now()-100;
+  frame(s,{pickup:true});
+  assert.equal(p.owned.blade,false);
+  p.health.fracture=null;
+  frame(s,{pickup:true});
+  assert.equal(p.owned.blade,true);
+  assert.equal(f.loot.length,0);
+});
+
+test('舊地面裝備沒有拋物資料仍可撿取，最近一件先入袋，拒絕無效拋物與冒充的副本裝',()=>{
+  const s=livingTrial(),p=s.hero,f=s.floor;
+  p.x=401;
+  Object.assign(f,{started:true,open:true,aperture:1,enemies:[],loot:[
+    {x:416,y:BASE,type:'blade'},{x:405,y:BASE,type:'coat'}
+  ]});
+  const a=reload(s);
+  frame(a,{pickup:true});
+  assert.ok(a.hero.wear.coat && !a.hero.owned.blade);
+  assert.deepEqual(a.floor.loot,[f.loot[0]]);
+  frame(a,{pickup:true});
+  assert.ok(a.hero.wear.blade);
+  for(const bad of [{toss:{from:401,left:7}},{toss:{from:'a',left:.2}},{toss:null},{type:'r0clockbody'}]) {
+    const b=structuredClone(s);
+    Object.assign(b.floor.loot[0],bad);
+    assert.equal(storage(()=>trialStore(),()=>{}).write(b),false);
+  }
+});
+
+test('同處兩件裝備分散落點，牆邊不穿過路障，顯示提示與實際拾取使用相同範圍',()=>{
+  const s=livingTrial(),p=s.hero,f=s.floor;
+  p.x=380;
+  Object.assign(f,{started:true,open:true,aperture:1,blocks:[],enemies:[],loot:[]});
+  f.loot.push(tossGear(s,430,'blade'));
+  const other=tossGear(s,430,'coat');
+  assert.ok(other.x<430 && f.loot[0].x>430);
+  f.loot=[];
+  f.blocks=[{x:450,h:74,w:12,hp:2,max:2}];
+  const ring=tossGear(s,430,'ruby');
+  assert.ok(ring.x<444);
+  f.loot=[ring];
+  assert.equal(nearbyGear(s),null);
+  for(let i=0;i<36;i++) frame(s);
+  assert.equal(nearbyGear(s),null);
+  p.x=ring.x-42;
+  assert.equal(nearbyGear(s),ring);
+  frame(s,{pickup:true});
+  assert.ok(p.wear.ruby);
+  assert.equal(nearbyGear(s),null);
 });

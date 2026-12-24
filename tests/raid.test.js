@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BASE, STEP } from '../src/data.js';
 import { havenTrial } from '../src/haven-trial.js';
 import { promotionTrial, raidTrial } from '../src/promotion-trial.js';
-import { beginRaid, advanceRaid, settleRaid, raidTier, raidXP, raidContact, raidTarget, clockHit } from '../src/raid.js';
+import { beginRaid, advanceRaid, recordRaidVictory, settleRaid, raidTier, raidXP, raidContact, raidTarget, clockHit } from '../src/raid.js';
 import { raidMoves, raidLife, clockCenter } from '../src/raid-data.js';
 import { raidPools, raidItems, raidStats, raidSets, rollRaidItem } from '../src/raid-gear.js';
 import { receiveRaidItem, gearItems, validGear, toggleGear, equippedItem } from '../src/equipment.js';
@@ -128,10 +128,29 @@ test('落敗、放棄及讀取保留公會原檔，不會把試煉傷勢與消�
 });
 test('勝利至少普通首領十倍經驗，滿級召喚師不跳階。寫入失敗不發裝，重試不重抽，重複結算拒絕',()=>{
   const s=raidTrial(2),match=deliverLastHit(s),before=structuredClone(s);
-  assert.equal(settleRaid(s,match,()=>false,()=>.55),null);
+  assert.equal(settleRaid(s,match,assert.fail),null);
+  assert.equal(recordRaidVictory(s,match,()=>false,()=>.55),false);
   assert.deepEqual(s,before);
   const store=trialStore(),db=storage(()=>store,assert.fail);
-  const loot=settleRaid(s,match,db.write,assert.fail);
+  assert.ok(recordRaidVictory(s,match,db.write,assert.fail));
+  assert.equal(recordRaidVictory(s,match,assert.fail),false);
+  assert.equal(s.hero.raidGear,undefined);
+  assert.equal(s.hero.raidDrop.id,match.item.id);
+  assert.equal(settleRaid(s,match,assert.fail),null);
+  const {floor,hero,duel}=match.battle;
+  hero.x=floor.loot[0].x;
+  assert.equal(advanceRaid(match,{pickup:true}), '');
+  for(let i=0;i<40;i++) advanceRaid(match,{attack:true});
+  assert.equal(duel.ticks,1);
+  assert.equal(floor.loot.length,1);
+  assert.equal(advanceRaid(match,{pickup:true}),'picked');
+  const pending=structuredClone(s);
+  assert.equal(settleRaid(s,match,()=>false),null);
+  assert.deepEqual(s,pending);
+  assert.equal(floor.loot.length,1);
+  const loot=settleRaid(s,match,db.write);
+  assert.equal(s.hero.raidDrop,undefined);
+  assert.equal(floor.loot.length,0);
   assert.equal(loot.item.tier,2);assert.equal(loot.item,match.item);
   assert.equal(s.hero.rank,before.hero.rank);
   assert.equal(s.hero.xp-before.hero.xp,loot.xp);
@@ -146,6 +165,7 @@ test('勝利至少普通首領十倍經驗，滿級召喚師不跳階。寫入�
   const other=normalRaid();
   const win=deliverLastHit(other);
   other.hero=structuredClone(other.hero);
+  assert.equal(recordRaidVictory(other,win,assert.fail),false);
   assert.equal(settleRaid(other,win,assert.fail),null);
 });
 test('舊裝備保留 0 階，四套每階六欄，優先補缺，重複才回收一次',()=>{
@@ -215,10 +235,68 @@ test('第九層裝備筆記與第十層公會指引預告正式星門，試演�
   const s=raidTrial(9,'clock');
   const gear=floorCourses[8].steps.find(v=>v.id==='gear'),guild=floorCourses[9].steps.find(v=>v.id==='guild');
   assert.equal(noteAction(s,gear).page,'gear');
+  for(const step of [gear,guild]) assert.match(step.text,/Z.*撿取/);
   assert.match(gear.demo[0],/raid/);assert.match(guild.text,/終鐘守衛/);
   const panel=raidPanel(s,'raid',null,true,'clock')[1];
   assert.match(panel,/9 階/);
   assert.match(panel,/獨立試演/);
   for(const set of Object.values(raidSets)) assert.ok(gear.text.includes(set.name) && panel.includes(set.name));
   assert.ok(!raidPanel(s,'raid',null,false)[1].includes('raidTier'));
+});
+
+test('未撿就離場或重讀，星門可回到同一件裝備。走近再撿，不重生、不重抽、不重發經驗',()=>{
+  const store=trialStore(),db=storage(()=>store,assert.fail);
+  const s=normalRaid(0),m=deliverLastHit(s);
+  assert.ok(recordRaidVictory(s,m,db.write,()=>.45));
+  const {xp,kills,rank,raidDrop}=s.hero;
+  const reloaded=storage(()=>store,assert.fail),next=reloaded.read();
+  assert.equal(next.hero.raidGear,undefined);
+  const panel=raidPanel(next,'raid',null,false)[1];
+  assert.ok(panel.includes(raidItems[raidDrop.id].name));
+  assert.match(panel,/回鐘塔撿取/);
+  const a=beginRaid(next),{floor,hero,duel}=a.battle;
+  assert.equal(duel.result,'loot');
+  assert.equal(floor.enemies[0].hp,0);
+  assert.equal(floor.loot.length,1);
+  assert.equal(floor.loot[0].type,raidDrop.id);
+  assert.equal(recordRaidVictory(next,a,assert.fail),false);
+  for(let i=0;i<180;i++) assert.equal(advanceRaid(a,{pickup:true,attack:true,skill:true}),'');
+  assert.equal(duel.ticks,raidDrop.ticks);
+  assert.equal(hero.hp,hero.max);
+  assert.equal(settleRaid(next,a,assert.fail),null);
+  for(let i=0;i<100 && Math.abs(hero.x-raidDrop.x)>8;i++) advanceRaid(a,{axis:Math.sign(raidDrop.x-hero.x)});
+  assert.equal(duel.result,'loot');
+  assert.equal(advanceRaid(a,{pickup:true}),'picked');
+  assert.equal(settleRaid(next,a,reloaded.write).item.id,raidDrop.id);
+  assert.equal(settleRaid(next,a,assert.fail),null);
+  assert.deepEqual([next.hero.xp,next.hero.kills,next.hero.rank],[xp,kills,rank]);
+  assert.deepEqual(next.hero.raidGear.owned,[raidDrop.id]);
+  assert.deepEqual(storage(()=>store,assert.fail).read(),next);
+  assert.equal(beginRaid(next).battle.duel.result,'');
+});
+
+test('拾取核對戰場物件及原角色，重複套裝只在拾取時回收一次，永久死亡不繼承',()=>{
+  const s=raidTrial(0);
+  for(const item of raidPools[0]) receiveRaidItem(s.hero,item);
+  const parts=s.hero.gear,m=deliverLastHit(s);
+  assert.ok(recordRaidVictory(s,m,()=>true,()=>.5));
+  assert.equal(s.hero.gear,parts);
+  const {hero,floor}=m.battle;
+  hero.x=floor.loot[0].x;
+  for(let i=0;i<40;i++) advanceRaid(m,{});
+  assert.equal(advanceRaid(m,{pickup:true}),'picked');
+  floor.loot[0].type=raidPools[1][0].id;
+  assert.equal(settleRaid(s,m,assert.fail),null);
+  floor.loot[0].type=s.hero.raidDrop.id;
+  const before=structuredClone(s);
+  assert.ok(settleRaid(s,m,()=>true));
+  assert.equal(s.hero.gear,parts+1);
+  assert.equal(settleRaid(s,m,assert.fail),null);
+  for(const edit of [{id:'blade'},{id:'r10clockbody'},{x:9000},{hits:-1},{ticks:null},{xp:0}]) {
+    const bad=structuredClone(before);
+    Object.assign(bad.hero.raidDrop,edit);
+    assert.equal(storage(()=>trialStore(),()=>{}).write(bad),false);
+  }
+  before.dead='測試繼承';successor(before,()=>.5);
+  assert.equal(before.hero.raidDrop,undefined);
 });

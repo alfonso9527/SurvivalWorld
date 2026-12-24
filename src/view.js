@@ -1,3 +1,5 @@
+import { groundGear } from './ground-gear.js';
+import { drawGroundGear } from '../assets/supplies.js';
 import { gridPower } from './grid.js';
 import { clockTower, towerMotion, clockGuardian, clockWarning } from '../assets/clocktower.js';
 import { realmBackdrop, drawRealm, realmLabel } from '../assets/realm.js';
@@ -152,15 +154,21 @@ export function makeView(canvas) {
       const top=target?bottom(target)-GOODS[target.type].h-30:BASE-(guide.step===4?100:112);
       if(tx!=null) guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
     }
-    for(const o of a.loot) if(!p.guild && visible(o)) prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
+    const ground=[];
+    for(const o of a.loot) if(!p.guild && visible(o)) {
+      if(groundGear(o.type)) ground.push(o);
+      else prize(c,o.type,o.x,o.y-14+Math.sin(t*3+o.x)*2,t);
+    }
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
     if(s.duel?.raid) {
       const boss=a.enemies[0];
-      shadow(boss.x,63);
-      clockGuardian(c,boss,s.duel,t);
-      drawSeal(c,boss,p);
+      if(boss.hp>0) {
+        shadow(boss.x,63);
+        clockGuardian(c,boss,s.duel,t);
+        drawSeal(c,boss,p);
+      }
     } else if(s.duel) {
       const foe=a.enemies[0],stride=Math.min(1,Math.abs(foe.vx)/145);
       shadow(foe.x,19);
@@ -252,6 +260,14 @@ export function makeView(canvas) {
       glow(c,x,150,37,'#fc2e6a91',7);
     }
     if(s.duel?.raid) clockWarning(c,s.duel);
+    // 裝備畫在角色與契約獸前方。相鄰的名稱分行顯示。
+    const rows=[];
+    for(const o of ground) {
+      let row=0;
+      while(rows[row]?.some(x=>Math.abs(x-o.x)<104)) row++;
+      (rows[row]??=[]).push(o.x);
+      drawGroundGear(c,o,t,cam,w,row);
+    }
     const drone=!s.duel && !guide && companionPose(s,x,y,cam,w,lift);
     if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);

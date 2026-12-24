@@ -148,6 +148,17 @@ test('蒸汽套裝搬運時跳躍、擊退與吸取物資，關門後不穿門',
   assert.ok(p.vy < -400);assert.ok(s.floor.enemies[0].knock<0);assert.equal(s.floor.enemies[1].knock,0);
   assert.equal(s.home.food,1);assert.equal(s.floor.loot[0].x,250);
 });
+test('旋風只吸取已落地的裝備，隔著關閉的電梯門也撿不到',()=>{
+  const s=wear('pilot'),p=s.hero;
+  p.x=180;
+  s.floor.enemies=[];
+  s.floor.loot=[drop(50,BASE,'blade'),{...drop(80,BASE,'boots'),toss:{left:.4,from:100}},drop(245,BASE,'coat')];
+  assert.ok(equipArt(p,4,'cyclone'));
+  step(s,{fifth:true},STEP);
+  assert.ok(p.owned.blade);
+  assert.ok(!p.owned.boots && !p.owned.coat);
+  assert.deepEqual(s.floor.loot.map(o=>o.type),['boots','coat']);
+});
 test('套裝主動技可換到任意一格，失去任一部位恢復原配置，重穿仍在冷卻',()=>{
   for(const id of ['fox','moon','pilot']) {
     const s=wear(id),p=s.hero,skill=activeSuit(p).skill,base=keys(p);

@@ -1,3 +1,5 @@
+import { clockBounds } from './raid-data.js';
+
 // 副本裝備僅分階級。套裝是穿搭方向，跨階同套也可成組。以下加成均為暫定試玩值。
 export const raidSets={
   clock:{name:'冷卻套',stat:'cool',label:'技能冷卻',steps:[8,17,28],color:'#80e4ff'},
@@ -17,6 +19,11 @@ const raidItemCount=Object.keys(raidItems).length;
 export const raidItemText=o=>(o.slot==='weapon'?'普攻 +1、':'')+'傷害 +'+o.power+'%、生命 +'+o.life;
 export const setValue=(style,v)=>style.stat==='life'?'+'+v:(style.stat==='cool'?'−':'+')+v+'%';
 export function validRaidGear(p) {
+  const r=p.raidDrop;
+  if(r!==undefined && (!r || typeof r.id!=='string' || !Object.hasOwn(raidItems,r.id) ||
+    !Number.isFinite(r.x) || r.x<clockBounds[0]+22 || r.x>clockBounds[1]-10 ||
+    ![r.xp,r.ticks,r.hits,r.dodges].every(n=>Number.isSafeInteger(n) && n>=0) ||
+    !r.ticks || !r.xp || r.hits+r.dodges>r.ticks)) return false;
   const g=p.raidGear;
   if(g===undefined) return true;
   return !!g && Array.isArray(g.owned) && g.owned.length<=raidItemCount &&

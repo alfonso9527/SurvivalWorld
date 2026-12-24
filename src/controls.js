@@ -1,6 +1,6 @@
 import { artKeys, artInputs } from './skill-bar.js';
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
-  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
+  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyZ:'pickup',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
 
 artKeys.forEach((k,i)=>keys['Key'+k]=artInputs[i]);
 
@@ -40,6 +40,9 @@ export function input(menu,active,sound) {
       });
       continue;
     }
+    if(b.dataset.key==='pickup') b.addEventListener('click',e=>{
+      if(!e.detail && !b.disabled && active('pickup')) pressOnce('pickup');
+    });
     b.addEventListener('pointerdown',e=>{
       if(b.disabled || !active(b.dataset.key) || e.button!==0) return;
       e.preventDefault();
@@ -58,6 +61,7 @@ export function input(menu,active,sound) {
     const set=new Set(held.values());
     i.axis=Number(set.has('right')||!!i.right)-Number(set.has('left')||!!i.left);
     i.attack=!!i.attack || set.has('attack');
+    if(set.has('pickup')) i.pickup=true;
     i.down=!!i.down || set.has('down');
     return i;
   }

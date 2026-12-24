@@ -1,3 +1,4 @@
+import { travelButton } from '../src/quest-route.js';
 import { questReply } from '../src/quest-contact.js';
 import { relayX } from '../src/quest-puzzles.js';
 import test from 'node:test';
@@ -145,7 +146,17 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
     assert.ok(questHas(s.hero,'kill'));
     reload();
     if(n===9) {
-      if(!s.hero.owned.blade) go(s,fieldErrand(s).x);
+      if(!s.hero.owned.blade) {
+        const goal=fieldErrand(s);
+        assert.equal(goal.phase,'loot');
+        go(s,goal.x);
+        tick(s,{},35);
+        assert.equal(s.hero.owned.blade,false);
+        go(s,goal.x);
+        assert.equal(fieldErrand(s).control,'pickup');
+        assert.equal(travelButton(s,fieldErrand(s)),'撿取鋼鋒短劍');
+        tick(s,{pickup:true});
+      }
       assert.ok(s.hero.owned.blade);
       if(!s.hero.wear.blade) toggleGear(s.hero,'blade');
       assert.ok(questHas(s.hero,'wear'));

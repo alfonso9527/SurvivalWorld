@@ -46,7 +46,9 @@ export function noteAction(s,t) {
     case 'rules':return show('對照這一層的危害，回艙到急救頁檢查可用防護。','.station');
     case 'navigation':return cabin(c.radar?'偵測已啟用，回地圖對照訊號。':'將接收器帶回艙內，選研發啟用偵測器。');
     case 'signals':return show('對照入口里程。地下診所進門後向右找接收器，向左留意微光。','.station');
-    case 'gear':return show(p.wear.blade?'武器已穿戴。往下看四套裝備的件數加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
+    case 'gear':
+      if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
+      return show(p.wear.blade?'武器已穿戴。往下看四套裝備的件數加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。',act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');

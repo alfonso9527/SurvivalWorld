@@ -56,11 +56,11 @@ export function paintErrand(c,q,cam,w,t,s,host=null) {
     rect(c,x-3,BASE-17,6,8,color);
     line(c,x-11,BASE-7,x+11,BASE-7,'#ce9253',2);
   }
-  if(!['gate','work','skill','back','exit'].includes(q.phase)) {
+  if(q.control!=='pickup' && !['gate','work','skill','back','exit'].includes(q.phase)) {
     const hunt=q.phase==='hunt',finish=q.phase==='finish',offer=q.phase==='offer';
     const color=hunt?'#ff7f75':finish?'#80ffe2':'#ffda69';
     const y=BASE-99+Math.round(Math.sin(3*t)*3);
-    if(!offer && !finish) plaque(x,y+26,q.destination,color);
+    if(!offer && !finish && q.phase!=='loot') plaque(x,y+26,q.destination,color);
     glow(c,x,y,23,color+'88');
     rect(c,x-9,y-11,18,22,'#122034');rect(c,x-11,y-9,22,18,'#122034');
     rect(c,x-8,y-10,16,20,color);rect(c,x-10,y-8,20,16,color);

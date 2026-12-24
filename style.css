@@ -1632,3 +1632,27 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
  .raidSets>div{grid-template-columns:1fr repeat(3,1.12fr);font-size:.78em}
  .raidSets>div b{grid-column:1/-1}
 }
+
+/* 地面裝備可用同一顆按鈕點按或長按，保留右側攻擊與跳躍區域。 */
+#pickGear{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);z-index:3;
+  display:flex;gap:.48em;align-items:center;justify-content:center;min-height:42px;padding:.5em .85em;
+  font-size:clamp(13px,1.32vw,19px);font-weight:900;white-space:nowrap;border:2px solid #ffdb83;
+  border-radius:10px;background:linear-gradient(#303451,#10192e);color:#fff3c3;box-shadow:0 3px #422b19,0 0 16px #ffcf664f;touch-action:none}
+#pickGear kbd{color:#25203b;background:#ffde95;text-shadow:none;padding:.12em .36em}
+#pickGear span{font-size:.88em;color:#ffde95}
+#pickGear.pressed{background:#6a4629}
+#game:has(#realmHUD.raidHUD[data-loot=on]:not([hidden])) :is(#bar .combatKeys,#bar .actionKeys,#pad .special,#pad [data-key=attack],#pad [data-key=eat]){visibility:hidden;pointer-events:none}
+#game:has(#realmHUD.raidHUD[data-loot=on]:not([hidden])) #vitals :is(#needs,#manaRate){display:none}
+@media (pointer:fine) and (min-width:761px) and (min-height:481px){
+  #pickGear{bottom:max(13%,calc(var(--base) + 4.3rem))}
+  .inRealm #pickGear{left:auto;right:var(--rim);bottom:var(--base);transform:none}
+}
+#realmHUD.raidHUD[data-loot=on] :is(i,#realmSupply){display:none}
+#realmHUD.raidHUD[data-loot=on]{border-color:#83dfc3}
+@media (pointer:coarse),(max-width:760px),(max-height:480px){
+  #pickGear{left:max(2.5%,env(safe-area-inset-left));bottom:calc(var(--base) + var(--rad) + .8rem);transform:none;min-width:80px;min-height:44px}
+  #pickGear :is(kbd,span){display:none}
+}
+@media (max-aspect-ratio:1/1){
+  #pickGear{left:calc(2.5% + var(--rad)*1.8);min-width:0;padding:.5em}
+}

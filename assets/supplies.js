@@ -1,4 +1,6 @@
-import { rect, line, poly, glow } from './paint.js';
+import { raidItems, raidSets } from '../src/raid-gear.js';
+import { tossDuration } from '../src/ground-gear.js';
+import { rect, line, poly, glow, textAt } from './paint.js';
 import { paintGear } from './gear-icons.js';
 import { gearItems } from '../src/equipment.js';
 import { supplyCases } from '../src/supplies.js';
@@ -60,12 +62,47 @@ export function drawSupplyCase(c,type,x,y) {
   rect(c,x-11,y-24,22,21,'#392c36');rect(c,x-10,y-23,20,19,'#493748');
   drawSnack(c,id,x,y-13);
 }
+// 從擊倒位置拋出，觸地後輕彈一次。動畫只讀物理步進，不改動物品座標。
 export function drawGearDrop(c,id,x,y,t) {
-  c.save();c.translate(Math.round(x),Math.round(y)-21);
-  glow(c,0,1,26,'#ffca48ae');
-  rect(c,-13,-13,26,26,'#76472b');rect(c,-12,-12,24,24,'#ffd46c');rect(c,-11,-11,22,22,'#19243b');
-  c.translate(-12,-12);paintGear(c,gearItems[id].slot,id);
+  const item=raidItems[id]??gearItems[id],color=raidSets[item.set]?.color??'#ffda76';
+  c.save();c.translate(Math.round(x),Math.round(y));
+  glow(c,0,0,23,color+'84');
+  c.translate(-12,-12);paintGear(c,item.slot,id);
   const rise=Math.round(t*9)%14;
   rect(c,23,5-rise,1,5,'#ffefb9');rect(c,21,7-rise,5,1,'#ffefb9');
+  c.restore();
+}
+export function drawGroundGear(c,o,t,cam,width,row) {
+  const item=raidItems[o.type]??gearItems[o.type],color=raidSets[item.set]?.color??'#ffda76';
+  const u=o.toss?1-o.toss.left/tossDuration:1;
+  const flight=Math.min(1,u/.75);
+  const x=o.toss?o.toss.from+(o.x-o.toss.from)*flight:o.x;
+  const lift=o.toss?(u<.75?24*(1-flight)+176*flight*(1-flight):8*Math.sin((u-.75)*4*Math.PI)):2*Math.sin(t*3+x);
+  const y=o.y-16-lift;
+  c.save();
+  glow(c,o.x,o.y-1,23,color+'b8',.2);
+  rect(c,o.x-10,o.y-2,20,2,color);
+  if(!o.toss) {
+    for(let i=0;i<4;i++) {
+      const phase=(t*.68+i/4)%1;
+      c.globalAlpha=Math.sin(phase*Math.PI);
+      rect(c,x+Math.sin(5*i+1)*16,o.y-5-phase*42,1,3,color);
+    }
+    c.globalAlpha=1;
+  }
+  c.save();
+  c.translate(x,y);c.rotate(Math.sin(flight*Math.PI)*.45);
+  if(item.set) c.scale(1.25,1.25);
+  drawGearDrop(c,o.type,0,0,t);
+  c.restore();
+  if(!o.toss) {
+    const name=item.set?item.name:'0階 '+item.name;
+    const half=Math.ceil(name.length*5.1)+6;
+    const tx=Math.max(cam+half+3,Math.min(cam+width-half-3,x));
+    const ty=o.y-61-row*20;
+    rect(c,tx-half,ty-9,half*2,17,'#081223ef');
+    rect(c,tx-half,ty+7,half*2,1,color);
+    textAt(c,name,tx,ty,10,color);
+  }
   c.restore();
 }
