@@ -87,12 +87,15 @@ test('不跳過前置、不跨職，拒收超階、畸形、冒用技能及無�
 test('技能樹顯示本階與鎖定招式，九階試招覆蓋全部項目，正式待就職不送技能',()=>{
   for(let t=0;t<=9;t++) {
     const s=swordTrial(t,false,true),p=s.hero,html=skillTreePage(p);
-    assert.equal(html.match(/data-tier=/g).length,10);
-    assert.equal(html.match(/data-act="learn-/g).length,65);
-    assert.doesNotMatch(html,/undefined|NaN/);
+    const pages=Array.from({length:10},(_,n)=>skillTreePage(p,n));
+    assert.equal(html,pages[t]);
+    assert.equal(html.match(/role="tab"/g).length,10);
+    assert.equal(html.match(/data-tier=/g).length,1);
+    assert.equal(pages.join('').match(/data-act="learn-/g).length,65);
+    assert.doesNotMatch(pages.join(''),/undefined|NaN/);
     for(const d of Object.values(swordTree)) {
       assert.equal(p.swordplay.sp?.[d.key],d.tier<=t?d.max:undefined);
-      assert.ok(html.includes(d.name));
+      assert.ok(pages[d.tier].includes(d.name));
     }
     roundTrip(s);
   }

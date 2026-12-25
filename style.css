@@ -769,9 +769,6 @@ dialog[open]:is([data-page=contract],[data-page=tree]){width:min(94vw,810px)}
 .pactCard small,.pactTree .entry small{color:var(--mint)}
 .pactCard summary,.pactTree summary,[data-page=feeding] summary{cursor:pointer;color:#96c2de;padding:.5em 0;font-size:.9em}
 .pactTree{margin:.48em 0}
-.pactTree summary{color:var(--gold);font-weight:bold;font-size:1em}
-.pactTree summary small{float:right;color:#afd2e5;font-size:.84em}
-.pactTree[open]{border-color:#53a99e}
 .pactTree section:last-child{border-bottom:none}
 .pactTree .entry .do{font-size:.82em}
 #bar [data-key] span{white-space:nowrap}
@@ -1694,10 +1691,6 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 }
 
 /* 刀客修行與隔離試演 */
-.swordPanel{padding:.75em 1em;margin-bottom:.7em;border:1px solid #386271;border-radius:.8em;background:linear-gradient(115deg,#103142,#17263d)}
-.swordPanel h2{margin:0;color:#99f4ef}
-.swordPanel p{margin:.45em 0;line-height:1.55}
-.swordPanel summary{cursor:pointer;color:#ffe399;font-weight:700;padding:.4em 0}
 .swordPanel .entry{align-items:center}
 .swordPanel .do{min-width:3.3em;min-height:2.75em}
 #trialBar.swordBar select{width:5em}
@@ -1714,16 +1707,67 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #realmHUD.swordHUD button{grid-row:1/3}
 }
 
-/* 刀客技能樹，學習時固定顯示 SP 與返回配置的按鈕。 */
-.bladeHeader{position:sticky;z-index:2;top:0;display:flex;align-items:center;justify-content:space-between;gap:.4em;flex-wrap:wrap;background:#10283b;border:1px solid #447487;border-radius:.6em;padding:.55em .72em;color:#bff9f0}
-.bladeHeader strong{color:#ffdb89}
-.bladeTree summary{border-left:3px solid #76cdd3}
-.bladeTree .entry em{display:block;font-size:.8em;color:#efc482}
-.bladeTree .entry button{min-height:38px;white-space:nowrap}
-@media(max-width:480px){.bladeHeader{font-size:.85em}.bladeTree{padding:.55em}#trialBar.swordBar button{padding:0 .45em}}
+@media(max-width:480px){#trialBar.swordBar button{padding:0 .45em}}
 .swordGauge.rippling:not(.charged) i{background:linear-gradient(#edfaff,#68bdf8,#657df0)}
 #bar [data-blade-cue]:not([data-blade-cue=""]),#pad [data-blade-cue]:not([data-blade-cue=""]){opacity:1;color:#fff0bb;border-color:#ffde84;box-shadow:0 0 10px #f4b84099}
 #bar [data-blade-cue]:not([data-blade-cue=""])::after,#pad [data-blade-cue]:not([data-blade-cue=""])::after{background:#ffdc7e;color:#282038;font-weight:900}
-.bladeRoutes .entry div{min-width:0;overflow-wrap:anywhere}
-.bladeRoutes .entry .do{flex-shrink:0;white-space:nowrap}
-.bladeRoute{color:#a4f5e4;line-height:1.55;background:#102c3d;border-left:2px solid #6ce1d6;padding:.55em .7em}
+
+/* 技能配置和轉職技能樹共用十階。切換時維持相同的選單尺寸，捲動時保留選頁列。 */
+#modal[open]:has(.skillTabs){width:min(95vw,810px);height:min(92dvh,800px)}
+#modal:has(.skillTabs) #content{flex:1;scroll-padding-top:3.8em;scrollbar-gutter:stable}
+.skillTabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.32em;position:sticky;top:0;z-index:3;background:#112337;padding:.22em 0 .52em}
+.skillTabs button{min-width:0;position:relative;border:1px solid #3e617b;border-radius:.4em;padding:.4em .08em;min-height:2.7em;font-weight:800;color:#d5eaf6;background:#182f46;white-space:nowrap}
+.skillTabs .futureTier{background:#101e30;border-style:dashed;color:#9eb5c7}
+.skillTabs button:hover{border-color:#92dfd8}
+.skillTabs button[aria-selected=true]{border-style:solid;border-color:#91ffeb;background:linear-gradient(#9cffe3,#56c8bf);color:#072835;box-shadow:inset 0 -3px #268b91}
+.skillTabs button:focus-visible{outline:2px solid #ffde90;outline-offset:-3px}
+.skillTabs button[aria-selected=true]:focus-visible{outline-color:#165f71}
+.skillTitle,.skillProgress,.bladeRoutes{display:flex;align-items:center;justify-content:space-between;gap:.6em}
+.skillTitle{padding:.35em .15em .7em}
+.skillTitle div{flex:1}
+.skillTitle strong{font-size:1.12em;color:#fff0c9}
+.skillTitle small{color:#acc8dc;margin-left:1em;font-size:.86em}
+.skillTitle b,.skillProgress b,.bladeRoutes b{color:var(--gold)}
+.skillTitle .do,.bladeRoutes .do,#skillTierPanel .pactTree .do{flex-shrink:0;min-height:38px}
+#content .tierLocked{color:#ffdb9b;margin:0 0 .65em;padding:.45em .75em;background:#412f2359;border-left:2px solid #dca55d}
+#skillTierPanel .loadout{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:.65em}
+#skillTierPanel .loadout button{font-size:.89em;min-height:3.3em;display:flex;flex-direction:column;align-items:center;gap:.3em;justify-content:center;overflow-wrap:anywhere}
+#skillTierPanel .loadout kbd{margin:0;color:#ebf8ff;font-size:.92em}
+.bladeRoutes,#content .bladeRoute{color:#baedec;line-height:1.45;background:#102f42;border-left:3px solid #6ce1d6;padding:.6em .8em;margin:.4em 0;font-size:.92em}
+.bladeRoutes span{display:block;margin-top:.18em}
+.skillProgress{padding:.24em 0 .6em;border-bottom:1px solid #375268}
+.skillProgress span,.pendingArt small{color:#b6cbde;font-size:.86em;flex:none}
+#skillTierPanel .entry>div:first-child,.bladeRoutes>div{min-width:0;overflow-wrap:anywhere}
+#skillTierPanel .entry:last-child{border-bottom:0}
+#skillTierPanel .entry .quick .do{min-width:2.7em;min-height:38px}
+#skillTierPanel .pactTree{margin-top:0}
+#skillTierPanel .pactTree .do{white-space:nowrap;max-width:none}
+#skillTierPanel .pactTree em{display:block;font-size:.83em;color:#efc482}
+.skillHelp{border-top:1px solid #315067}
+.skillHelp summary{cursor:pointer;color:#bcd6e9;font-weight:700;padding:.82em .18em}
+.skillHelp[open] summary{color:var(--mint)}
+#skillTierPanel .pactTop{margin-top:.7em}
+@media(max-width:650px){
+  #modal[open]:has(.skillTabs){padding:.8em;height:96dvh}
+  .skillTitle small{display:block;margin:.22em 0 0}
+  .skillTitle .do,.bladeRoutes .do{padding:.48em .55em;font-size:.88em}
+  #skillTierPanel .entry.art{display:block}
+  #skillTierPanel .art .quick{margin-top:.46em;gap:.3em}
+  #skillTierPanel .entry .quick .do{min-width:0;padding:.5em .15em}
+  #skillTierPanel .pactTree{padding:.5em .62em}
+  #skillTierPanel .pactTree .do{padding:.48em}
+}
+@media(max-width:520px){
+  .skillTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #modal:has(.skillTabs) #content{scroll-padding-top:6.8em}
+  #skillTierPanel .loadout{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #skillTierPanel .loadout button{min-height:3em}
+  .skillTitle{gap:.4em;font-size:.94em}
+}
+@media(max-height:450px){
+  #modal[open]:has(.skillTabs){padding:.5em .75em;height:97dvh}
+  #modal:has(.skillTabs) #edition{display:none}
+  #modal:has(.skillTabs) h1{font-size:1.12em;margin:0 0 .35em}
+  .skillTabs{position:static}
+  #modal:has(.skillTabs) #content{scroll-padding-top:0}
+}

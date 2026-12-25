@@ -2,24 +2,23 @@ import { routeKeys } from './blade-routes.js';
 import { swordPaths, swordStats, focusManaHint } from './sword-data.js';
 import { swordPoints } from './sword.js';
 import { swordSP, swordSchools } from './sword-tree.js';
-import { swordNewSkills, routesPanel } from './sword-tree-ui.js';
+import { swordNewSkills } from './sword-tree-ui.js';
 import { summonLevel } from './summon-data.js';
 
 export function swordPanel(p) {
   if(!p.swordplay) return '';
-  const {tier,level,max}=summonLevel(p.rank),points=swordPoints(p),stats=swordStats(p.swordplay.tree,p.swordplay.sp);
-  return '<section class="swordPanel"><h2>刀客　'+tier+' 階 '+level+' / '+max+' 級　·　刀術點 '+points+'</h2>'+
-    '<div class="pactOptions"><button class="do" data-act="tab-tree">轉職技能樹 · '+swordSP(p)+' SP</button>'+
-    '<a class="do" href="?training=blade&amp;tier=9&amp;build=full&amp;start=dojo" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
-    routesPanel(p)+
+  const points=swordPoints(p),stats=swordStats(p.swordplay.tree,p.swordplay.sp);
+  return '<section class="swordPanel"><details class="skillHelp" data-skill-fold="focus"><summary>劍心與連招說明</summary>'+
+    '<div class="pactOptions"><a class="do" href="?training=blade&amp;tier=9&amp;build=full&amp;start=dojo" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
+    '<p>按「套用連招」會替換指定欄位，已有的同招會交換位置。九階六招占用 J，劍心不足時可長按 J 暫用普攻。</p>'+
     '<p>0～8 階依序命中，1.6 秒內接亮起的招式，完成時回 8 MP、10 劍心。九階五套各按一次即可，終焉須有至少 1 劍心、1 MP，耗盡兩者、時停追斬，收刀時每敵追加總傷害 10 倍。</p>'+
     '<p>普攻免費，命中回 4 MP。技能消耗劍心，打空照扣。每段至少打中一敵就回一次劍心，殘影另計。J 換招後若劍心不足，長按 J 可暫用普攻，放開後再按就能施放原招。'+focusManaHint+'拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
     '<p>劍心 '+p.swordplay.focus+'%　·　25% 攻速 +15%，50% 新劍技冷卻 −15%，75% 殘影追擊。100% 極意時挑月、拔刀、千鋒與進化招式追加半傷，拔刀多一次追斬。受擊 −'+(p.swordplay.sp?.intentWell?15:25)+'。</p>'+
     '<p>連段 '+stats.window.toFixed(2)+' 秒 · 第三段 ×'+stats.third.toFixed(1)+
     ' · 拔刀射程 '+stats.range+' · 終結 ×'+stats.finish.toFixed(1)+
     ' · 架劍 '+stats.guard.toFixed(2)+' 秒 · 反擊 +'+stats.counter+'%</p>'+
-    '<details'+'><summary>刀術修行　·　每次轉階得 1 點</summary>'+
-    '<p>當階滿級到安全層公會二樓挑戰。每路最多 5 點，投入後固定。以下為每點試玩值。</p>'+
+    '</details><details class="skillHelp" data-skill-fold="paths"><summary>刀術修行 · 可用 '+points+' 點</summary>'+
+    '<p>當階滿級到安全層公會二樓挑戰。每次轉階得 1 點，每路最多 5 點，投入後固定。以下為每點試玩值。</p>'+
     Object.entries(swordPaths).map(([key,path])=>{
       const n=p.swordplay.tree[key];
       return '<div class="entry"><div><b>'+path.name+'　'+n+' / 5</b><span>'+path.desc+'</span></div>'+

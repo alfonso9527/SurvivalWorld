@@ -32,7 +32,7 @@ test('試演隔離、各轉技能樹與所有前置條件、SP 及升級上限',
   assert.equal(a.units.length,11);assert.equal(Object.keys(a.sp).length,Object.keys(contractTree).length-1);
   assert.equal(basicAttack(p).name,'神罰靈彈');
   assert.match(contractPage(p),/全部召喚/);
-  assert.match(skillTreePage(p),/靈魂契約Ⅲ/);
+  assert.match(skillTreePage(p,8),/靈魂契約Ⅲ/);
   for(const d of spiritList) assert.ok(d.skills.length<=3&&d.passives.split('、').length<=3);
   a.sp={};p.career.slots[2]=null;
   assert.equal(known(p,'awaken'),false);assert.match(learnContract(p,'thunderBolt'),/先學/);

@@ -1,3 +1,4 @@
+import { tierKeyboard } from './skill-tiers.js';
 import { bindRoute } from './blade-combo.js';
 import { timeStop } from './blade-end.js';
 import { learnSword } from './sword-tree.js';
@@ -189,10 +190,16 @@ function moveBag(cmd,size) {
   root.querySelector('[data-act="'+cmd+'"]:enabled')?.focus({preventScroll:true});
 }
 setupBag(el('content'),moveBag);
+// 在技能配置與技能樹間共用選頁。結束選單後再開，以角色當階為準。
+let selectedSkillTier=null;
 function refreshPanel(...args) {
   const inRaid=page==='raid' || page==='raidResult' || page==='duelPause' && match?.battle.duel.raid;
   const special=inRaid || ['promotion','duelPause','verdict'].includes(page);
-  panel(activeState(),special?'pause':args[0],args[1],page==='course'?study:args[2]);
+  const skills=page==='arts' || page==='tree';
+  const root=el('content');
+  const folds=skills && args[1]?[...root.querySelectorAll('[data-skill-fold][open]')].map(d=>d.dataset.skillFold):[];
+  panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:args[2]);
+  for(const id of folds) root.querySelector('[data-skill-fold="'+id+'"]')?.setAttribute('open','');
   if(courseDemo) el('editionText').textContent+=' · 教學試演，不存檔';
   if(emergencyDemo && ['aid','domestic'].includes(page)) {
     el('content').insertAdjacentHTML('afterbegin','<div class="quick drillControls"><b>試演專用</b><button class="do" data-act="drill-hour">快轉 1 小時（遊戲 1 天）</button><button class="do" data-act="drill-three">快轉 3 小時（遊戲 3 天）</button><button class="do" data-act="drill-haven">模擬抵達安全層</button></div>');
@@ -355,13 +362,13 @@ function openSubpage(name) {
     parents.length=index+1;
     return returnToParent();
   }
-  parents.push({page,scroll:el('content').scrollTop});
+  parents.push({page,scroll:el('content').scrollTop,skillTier:selectedSkillTier});
   display(name);
 }
 function returnToParent(message='') {
   const previous=parents.pop();
   display(previous?.page??(page==='attributes'?'character':''),message);
-  if(previous) el('content').scrollTop=previous.scroll;
+  if(previous && (previous.page!=='arts' && previous.page!=='tree' || previous.skillTier===selectedSkillTier)) el('content').scrollTop=previous.scroll;
 }
 function dismissPage() {
   if(state.dead || page==='arrival') return;
@@ -382,7 +389,7 @@ function display(name,message='',review=null) {
   walkingTo=null;page=name; controls.clear();farmPreview=null;
   el('confirm').hidden=false;
   if(page!=='contract') contractRequest='';
-  if(!page || page==='arrival' || page==='dead') parents.length=0;
+  if(!page || page==='arrival' || page==='dead') {parents.length=0;selectedSkillTier=null;}
   allocation=page==='attributes'?state.hero.attributes:null;
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
@@ -482,6 +489,7 @@ el('skipField').onclick=()=>{
   persist();
   ui.note('引導機已休息，可在「生存嚮導」恢復');
 };
+modal.addEventListener('keydown',tierKeyboard);
 modal.addEventListener('click',event=>{
   const task=event.target.closest('button[data-act^="quest-"]:enabled');
   if(task && event.detail<=1) return questCommand(task.dataset.act);
@@ -519,6 +527,13 @@ modal.addEventListener('click',event=>{
   if(match && (page!=='contract' || cmd.startsWith('tab-'))) return;
   const guide=openingGuide(state);
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
+  if((page==='arts' || page==='tree') && /^skillTier-[0-9]$/.test(cmd)) {
+    selectedSkillTier=Number(cmd.at(-1));
+    refreshPanel(page);
+    el('content').scrollTop=0;
+    el('skillTab'+selectedSkillTier)?.focus({preventScroll:true});
+    return;
+  }
   if(/^(bag|in|out)-/.test(cmd)) {
     if(event.detail<=1) moveBag(cmd,event.shiftKey?'all':bagSize);
     return;
@@ -611,9 +626,8 @@ modal.addEventListener('click',event=>{
     sound.play('bank');
     if(success) {display('');ui.note(message);return;}
     const box=el('content'),y=box.scrollTop;
-    const expanded=[...box.querySelectorAll('[data-tier][open]')].map(d=>d.dataset.tier);
     refreshPanel(page,message,contractRequest);
-    for(const d of box.querySelectorAll('[data-tier]')) d.open=expanded.includes(d.dataset.tier);
+    if(page==='tree') box.querySelector('[data-act="'+cmd+'"]:enabled')?.focus({preventScroll:true});
     box.scrollTop=y;
     return;
   }

@@ -1,3 +1,4 @@
+import { skillTier, tierFrame } from './skill-tiers.js';
 import { swordTreePage } from './sword-tree-ui.js';
 import { manaRateText } from './vitals.js';
 import { soulCapacity, contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
@@ -19,23 +20,22 @@ export function packSummary(p) {
     (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
     (a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
-export function skillTreePage(p) {
-  if(p.swordplay) return swordTreePage(p);
-  const a=p.pack;
-  return packSummary(p)+(awaitingTrial(p)?'<p>本階已滿級 · 已累積 '+p.xp+' 經驗。到星燈商街電梯公會二樓挑戰轉階。</p>':'')+'<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+
-  summonRoster.map((g,t)=>{
-    const locked=t>a.tier;
-    const rows=Object.values(contractTree).filter(d=>d.tier===t);
-    return '<details class="pactTree" data-tier="'+t+'"'+(t===a.tier?' open':'')+'><summary>'+t+' 轉　'+g.name+'<small>'+
-      (locked?'通過 '+t+' 階試煉開放':rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得')+'</small></summary>'+
-      rows.map(d=>{
-        const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
-        return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
-          (d.mp?'　'+d.mp+' MP'+(d.kind==='開關'?'/秒':''):'')+(d.seconds?' · '+d.seconds+' 秒':'')+'</span>'+
-          (d.requires&&!learned(p,d.requires)?'<em>前置 · '+contractTree[d.requires].name+'</em>':'')+'</div>'+
-          (t?pactButton('learn-'+d.key,n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習'),!!reason):'')+'</section>';
-      }).join('')+'</details>';
-  }).join('');
+export function skillTreePage(p,selected) {
+  if(p.swordplay) return swordTreePage(p,selected);
+  const t=skillTier(p,selected);
+  const rows=Object.values(contractTree).filter(d=>d.tier===t);
+  const progress=rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得';
+  return tierFrame(p,t,'<div class="pactTree"><div class="skillProgress"><b>契約技能</b><span>'+progress+'</span></div>'+
+    rows.map(d=>{
+      const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
+      const prior=contractTree[d.requires];
+      return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
+        (d.mp?'　'+d.mp+' MP'+(d.kind==='開關'?'/秒':''):'')+(d.seconds?' · '+d.seconds+' 秒':'')+'</span>'+
+        (prior&&!learned(p,d.requires)?'<em>前置 · '+prior.tier+' 階 '+prior.name+'</em>':'')+'</div>'+
+        (t?pactButton('learn-'+d.key,n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習'),!!reason):'')+'</section>';
+    }).join('')+'</div>'+
+    (awaitingTrial(p)?'<p>本階已滿級 · 已累積 '+p.xp+' 經驗。到星燈商街電梯公會二樓挑戰轉階。</p>':'')+
+    '<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+packSummary(p),true);
 }
 function pactCard(p,u,select) {
   const a=p.pack,d=spiritList[u.id],st=spiritStats(p,u),cost=entryCost(p,u),rest=u.egg||a.buff['legacy'+u.id];

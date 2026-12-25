@@ -1,5 +1,6 @@
+import { skillTier, tierFrame } from './skill-tiers.js';
 import { swordEvolution, swordTree } from './sword-tree.js';
-import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
+import { bladeDescription, cooldownLabel, routesPanel } from './sword-tree-ui.js';
 import { swordPanel } from './sword-ui.js';
 import { packPanel, packHint } from './summon-ui.js';
 import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
@@ -7,7 +8,7 @@ import { missionGuide } from './mission-guide.js';
 import { jobIcons } from '../assets/job-icons.js';
 import { attributeEditor } from './attribute-ui.js';
 import { talentCards } from './talent-ui.js';
-import { evolution } from './contract-data.js';
+import { evolution, contractArts } from './contract-data.js';
 import { artKeys, bindingKeys, primarySlot, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
 import { JOBS, BRANCHES, ART, artTitle, known, equippedArt, remaining, recharge } from './careers.js';
@@ -68,31 +69,51 @@ export function routesPage(s) {
     '<p>只累計目前分支的目標。每層可領一次，首次完成各分支可額外抽天賦。換樓前記得領取。</p>'+
     '<h2>天賦抽獎結果　·　'+p.traits.length+' 項</h2>'+talentCards(p);
 }
-export function artsPage(p) {
+export function artsPage(p,selected) {
   const order=[primarySlot,...artKeys.keys()];
   const slots=bindingKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  return swordPanel(p)+packPanel(p)+'<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
-    '<button class="do" data-act="jobDefaults">套用本職預設</button></div><div class="loadout">'+order.map(i=>{
+  const tiered=p.swordplay || p.pack,t=skillTier(p,selected);
+  const basicRow='<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
+    '<button class="do" data-act="jobDefaults">套用本職預設</button></div>';
+  const loadout='<div class="loadout">'+order.map(i=>{
     const key=slots[i];
     if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'"><kbd>J</kbd>'+basic.name+'</button>';
     const spec=ART[key]&&{...ART[key],name:artTitle(p,key)};
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
       (spec?'aria-label="卸下 '+bindingKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+bindingKeys[i]+'</kbd>'+
       (spec?spec.name+' ×':'空位')+'</button>';
-  }).join('')+'</div>'+
-    '<p>點技能旁的按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>'+
-    Object.entries(ART).filter(([key])=>known(p,key)).map(([key,spec])=>{
-      const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
-      spec={...spec,name:artTitle(p,key),desc:bladeDescription(p,key,spec.desc)+(upgrade?' '+upgrade.desc:'')};
-      const sec=cooldownLabel(p,key,remaining(p,key));
-      const buttons=order.map(n=>{
-        const c=bindingKeys[n];
-        return '<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+
-        (slots[n]===key?' disabled':'')+'>'+c+'</button>';
-      }).join('');
-      return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)||p.swordplay && swordTree[key]?'職業':'已學')+' · '+spec.name+'</b>　'+
-        (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
-        '<div class="quick">'+buttons+'</div></div>';
+  }).join('')+'</div>';
+  const help='<p>點技能旁的按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>';
+  function artRow(key,shared=false) {
+    let spec=ART[key];
+    if(!known(p,key)) {
+      const locked=t>skillTier(p);
+      return '<div class="entry pendingArt"><div><b>'+spec.name+'</b><span>'+spec.desc+'</span></div><small>'+(locked?'未開放':'未習得')+'</small></div>';
+    }
+    const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
+    spec={...spec,name:artTitle(p,key),desc:bladeDescription(p,key,spec.desc)+(upgrade?' '+upgrade.desc:'')};
+    const sec=cooldownLabel(p,key,remaining(p,key));
+    const buttons=order.map(n=>{
+      const c=bindingKeys[n];
+      return '<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+
+      (slots[n]===key?' disabled':'')+'>'+c+'</button>';
     }).join('');
+    const source=Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學';
+    return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(tiered && !shared?'':source+' · ')+spec.name+'</b>　'+
+      (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
+      '<div class="quick">'+buttons+'</div></div>';
+  }
+  const available=Object.keys(ART).filter(k=>known(p,k));
+  if(!tiered) return basicRow+loadout+help+available.map(k=>artRow(k)).join('');
+  // 進化技沿用原招式的頁次與鍵位。天賦、時裝與舊角色保留的技能不受分頁限制。
+  const tree=p.swordplay?swordTree:contractArts;
+  const keys=t?Object.keys(tree).filter(k=>tree[k].tier===t && (!p.swordplay || tree[k].art)):jobCombat[p.career.job].arts.filter(Boolean);
+  const shared=available.filter(k=>!jobOwns(p,k) && !tree[k]);
+  return tierFrame(p,t,loadout+(p.swordplay?routesPanel(p,t):'')+
+    '<div class="tierArts">'+keys.map(k=>artRow(k)).join('')+'</div>'+
+    (shared.length?'<details class="skillHelp" data-skill-fold="shared"><summary>共用技能 · 天賦與套裝（'+shared.length+'）</summary>'+
+      shared.map(k=>artRow(k,true)).join('')+'</details>':'')+
+    '<details class="skillHelp" data-skill-fold="help"><summary>普攻與按鍵設定 · 本職預設</summary>'+basicRow+help+'</details>'+
+    swordPanel(p)+packPanel(p,t));
 }

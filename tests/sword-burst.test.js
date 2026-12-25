@@ -80,8 +80,8 @@ test('劍技升級、星律減秒下限與副本套裝依序套用，技能樹�
   const q=raidTrial(9,'clock',true,true).hero;
   q.swordplay.focus=0;assert.equal(recharge(q,'swiftPierce'),.72);
   assert.equal(recharge(q,'moonCut'),1.08);
-  assert.match(swordTreePage(q),/疾風連斬[^<]*<\/b><span>[^<]*0\.72 秒/);
-  assert.match(swordTreePage(q),/挑月斬　1\.08 秒/);
+  assert.match(swordTreePage(q,1),/疾風連斬[^<]*<\/b><span>[^<]*0\.72 秒/);
+  assert.match(swordTreePage(q,0),/挑月斬　1\.08 秒/);
   assert.equal(cooldownLabel(q,'moonCut',1.08),1.1);
   assert.equal(cooldownLabel(q,'moonCut',.001),.1);
   assert.equal(cooldownLabel(q,'moonCut',0),0);
