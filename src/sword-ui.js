@@ -13,7 +13,7 @@ export function swordPanel(p) {
     '<a class="do" href="?training=blade&amp;tier=9&amp;build=full&amp;start=dojo" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
     routesPanel(p)+
     '<p>0～8 階依序命中，1.6 秒內接亮起的招式，完成時回 8 MP、10 劍心。九階五套各按一次即可，終焉須有至少 1 劍心、1 MP，耗盡兩者、時停追斬，收刀時每敵追加總傷害 10 倍。</p>'+
-    '<p>普攻命中回 4 MP。'+focusManaHint+'拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
+    '<p>普攻免費，命中回 4 MP。技能消耗劍心，打空照扣。每段至少打中一敵就回一次劍心，殘影另計。J 換招後若劍心不足，長按 J 可暫用普攻，放開後再按就能施放原招。'+focusManaHint+'拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
     '<p>劍心 '+p.swordplay.focus+'%　·　25% 攻速 +15%，50% 新劍技冷卻 −15%，75% 殘影追擊。100% 極意時挑月、拔刀、千鋒與進化招式追加半傷，拔刀多一次追斬。受擊 −'+(p.swordplay.sp?.intentWell?15:25)+'。</p>'+
     '<p>連段 '+stats.window.toFixed(2)+' 秒 · 第三段 ×'+stats.third.toFixed(1)+
     ' · 拔刀射程 '+stats.range+' · 終結 ×'+stats.finish.toFixed(1)+
@@ -41,7 +41,7 @@ export function swordPromotionPanel(p,page,report,demo,why) {
   return ['刀客轉階　·　問刀試煉',select+'<h2>'+tier+' 階刀客　'+level+' / '+max+' 級</h2>'+
     '<p>累積經驗 '+p.xp+'　·　剩餘刀術點 '+swordPoints(p)+'</p>'+
     (tier===9?'<p>已達最高階。</p>':'<p>五分鐘內擊敗 '+(tier+1)+' 階試煉刀客，解鎖「'+swordSchools[tier+1]+'」技能樹並取得 1 點刀術點。按 V 分配。入場回滿生命，MP 回滿，冷卻和劍心歸零，戰後歸還補給，失敗可重試。</p>'+
-    '<p>紅色刀痕會鎖定落刀範圍。走開、跳起，或在刀痕快滿時架劍，擋住後接拔刀斬。對手生命與出招節奏為試玩值。</p>'+
+    '<p>先長按 J 普攻蓄劍心。紅色刀痕會鎖定落刀範圍。走開、跳起，或在刀痕快滿時架劍，擋住後接拔刀斬。對手生命與出招節奏為試玩值。</p>'+
     (why?'<b>'+why+'</b>':start)),'返回大廳'];
 }
 export function setupSwordBar(tier,full=false,dojo=false) {
@@ -53,7 +53,7 @@ export function setupSwordBar(tier,full=false,dojo=false) {
   const select=bar.querySelector('select');
   select.value=tier;
   if(dojo || full && tier===9) bar.querySelector('span').textContent=full && tier===9?'刀客 · J/K/L/U/I 五套連招 · O 終焉':
-    full || !tier?'刀客 · '+routeKeys(tier)+(tier===6?' · 追斬亮起再按':' · 看提示接招'):'刀客 · 按 V 配點或選試招';
+    !tier?'長按 J 蓄心 · K → L → O':full?'刀客 · '+routeKeys(tier)+(tier===6?' · 追斬亮起再按':' · 看提示接招'):'刀客 · 按 V 配點或選試招';
   const mode=dojo?'&start=dojo':'';
   const suffix=full?'&build=full':'';
   select.onchange=()=>location.search='?training=blade&tier='+select.value+suffix+mode;

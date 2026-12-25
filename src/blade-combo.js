@@ -34,7 +34,7 @@ export function linkBlade(p,field,key,emit) {
     emit('note',tier+' 階連招完成 · MP +8　劍心 +10');
   }
 }
-// 一套只扣一次 MP 和自身冷卻。內部沿用原刀技、牆壁、命中、位移與延遲攻擊。
+// 一套只扣一次劍心、MP 和自身冷卻。內部沿用原刀技、牆壁、命中、位移與延遲攻擊。
 export function beginBook(p,field,key) {
   const m=bladeMotion(p.swordplay);
   m.link=m.draw=m.hold=null;

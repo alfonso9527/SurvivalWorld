@@ -24,7 +24,7 @@ export function bladeShape(a,key) {
   if(spec.hit && key!=='drawCut') spec.range+=spec.radial?6*(s.wideCircle||0):8*(s.farEdge||0);
   return spec;
 }
-export function swordStrike(p,key,base) {
+export function swordStrike(p,key,base,focus=p.swordplay.focus) {
   const a=p.swordplay,s=a.sp??{},stats=swordStats(a.tree,s);
   const spec=key?bladeShape(a,key):{...base};
   let scale=spec.scale??1,bonus=p.hp<p.max/2?.1*(s.unbroken||0):0;
@@ -32,7 +32,7 @@ export function swordStrike(p,key,base) {
     if(a.chain===2) scale=stats.third;
     else if(a.chain!==1) scale+=.2*(s.openEdge||0);
     bonus+=.06*(s.keenEdge||0)+(a.buff?.starArray?.35:0);
-    if(a.focus===100) bonus+=.1*(s.fullEdge||0);
+    if(focus===100) bonus+=.1*(s.fullEdge||0);
   } else {
     if(key==='drawCut' && s.longDraw) scale++;
     if(key==='drawCut'||key==='sunPierce') scale+=.4*(s.skyHeart||0);
@@ -49,25 +49,31 @@ export function swordStrike(p,key,base) {
   const motion=readMotion(a);
   if(key && motion?.perfect) scale*=1.5;
   else if(spec.charge && motion?.charge>.65) scale*=1.25;
-  if(a.focus>=75 && !spec.finish) spec.afterimage=true;
-  if(a.focus===100 && ['moonCut','drawCut','thousandCuts'].includes(key)) spec.doubleEdge=true;
+  if(focus>=75 && !spec.finish) spec.afterimage=true;
+  if(focus===100 && ['moonCut','drawCut','thousandCuts'].includes(key)) spec.doubleEdge=true;
   spec.scale=scale*(1+bonus)*(a.riposte?1+stats.counter/100:1);
   return spec;
 }
-// 命中後每次出手只結算一次，打空、拆障、無敵目標不觸發。
-export function swordContact(p,key) {
+// 每段沿用原招式的回復量。普攻在推進連段前取值，延遲斬不受下一招影響。
+export function bladeGain(a,key) {
+  const s=a.sp??{};
+  if(!key) return a.chain===2?10+6*(s.starFall||0):6;
+  if(key==='moonCut') return 16+4*(s.moonSpirit||0);
+  if(key==='windCut' && s.typhoon) return 12;
+  const gain=swordArts[key]?.gain||10;
+  return key==='swiftPierce' && s.swordPursuit?gain+6:gain;
+}
+// 普攻連段、完美拔刀獎勵、治療與加速每次出手只結算一次。
+export function swordContact(p,key,gain) {
   const a=p.swordplay,s=a.sp??{};
-  let gain=swordArts[key]?.gain||10,speed=swordArts[key]?.haste||0;
+  let speed=swordArts[key]?.haste||0;
   a.riposte=0;
   if(!key) {
     a.chain=a.chain%3+1;
     a.window=swordStats(a.tree,s).window;
-    gain=a.chain===3?10+6*(s.starFall||0):6;
     a.mp=Math.min(swordMana,a.mp+4);
     if(a.chain===3 && s.heavenStar) speed=2;
-  } else if(key==='moonCut') gain=16+4*(s.moonSpirit||0);
-  else if(key==='windCut' && s.typhoon) gain=12;
-  else if(key==='swiftPierce' && s.swordPursuit) {gain+=6;speed=1;}
+  } else if(key==='swiftPierce' && s.swordPursuit) speed=1;
   else if(key==='thousandCuts' && s.boundless) p.hp=Math.min(p.max,p.hp+10);
   gainFocus(a,gain+(key && readMotion(a)?.perfect?20:0));
   if(speed) p.career.sprint=Math.max(p.career.sprint,speed);

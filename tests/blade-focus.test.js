@@ -18,7 +18,7 @@ const quiet=()=>{},rng=()=>.71;
 function duel(tier=0) {
   const s=swordTrial(tier,false,true),p=s.hero,a=p.swordplay;
   const m={...monster(555),hp:900,max:900};
-  a.focus=0;
+  a.focus=5;
   Object.assign(p,{x:520,y:BASE,dir:1});
   Object.assign(s.floor,{open:true,started:true,aperture:1,blocks:[],ledges:[],objects:[],enemies:[m]});
   const press=(i={})=>fighterStep(s,i,STEP,quiet,rng);
@@ -37,8 +37,8 @@ test('刀客 0～9 階保留職業編號與六十五項配點，九階練習裝�
     assert.doesNotMatch(page,/劍士|劍意|飛劍|御劍|劍陣|萬劍歸宗|NaN|undefined/);
   }
 });
-test('劍心每 25 點強化一次，冷卻以出手當時為準，極意追擊不二次蓄力',()=>{
-  for(const focus of [0,24,25,49,50,74,75,99,100]) {
+test('劍心每 25 點強化一次，冷卻以出手當時為準，極意追擊和殘影分段蓄力',()=>{
+  for(const focus of [5,24,25,49,50,74,75,99,100]) {
     const {p,m,a,press,wait}=duel();
     a.focus=focus;
     assert.equal(bladeTempo(a),focus>=25?1.15:1);
@@ -46,7 +46,7 @@ test('劍心每 25 點強化一次，冷卻以出手當時為準，極意追擊�
     assert.equal(recharge(p,'moonCut'),cd);
     press({skill:true});wait(25);
     assert.equal(900-m.hp,2*attackPower(p)*(1+(focus>=75?.25:0)+(focus===100?.5:0)));
-    assert.equal(a.focus,Math.min(100,focus+16));
+    assert.equal(a.focus,Math.min(100,focus-5+16*(1+Number(focus>=75)+Number(focus===100))));
     assert.ok(Math.abs(p.career.timers.moonCut-(cd-25*STEP))<1e-8);
   }
 });
@@ -56,7 +56,7 @@ test('完美拔刀限定原技能、按時追擊仍付魔力，零階不能無�
   assert.equal(press({second:true}),undefined);wait(6);
   assert.equal(bladeCue(a),'追斬');
   assert.equal(press({second:true}),'drawCut');
-  assert.equal(900-m.hp,12.5*attackPower(p));assert.equal(a.focus,40);
+  assert.equal(900-m.hp,12.5*attackPower(p));assert.equal(a.focus,35);
   assert.ok(a.mp>83 && a.mp<85);
   wait(18);assert.equal(press({second:true}),undefined);
   const q=duel();q.press({second:true});q.wait(36);
@@ -101,24 +101,25 @@ test('踏風斬精準閃避與格擋只接一擊，正面受擊扣劍心，定�
 test('瞬影與終式在牆前停止，不穿關閉的電梯門，未標記的後來者不受傷',()=>{
   for(const n of [2,9]) {
     const {s,p,m,a,press,wait}=duel(n);
+    a.focus=n===9?20:10;
     if(n===9) equipArt(p,1,'worldCut');
     s.floor.blocks=[{x:542,w:10,h:100,hp:8,max:8}];
     press({second:true});assert.ok(p.x<=528);wait(48);
     assert.equal(a.focus,0);assert.equal(m.hp,900);
-    const r=duel(n);if(n===9) equipArt(r.p,1,'worldCut');r.p.x=GATE-45;r.s.floor.open=false;r.m.x=GATE+33;
+    const r=duel(n);r.a.focus=n===9?20:10;if(n===9) equipArt(r.p,1,'worldCut');r.p.x=GATE-45;r.s.floor.open=false;r.m.x=GATE+33;
     r.press({second:true});r.wait(48);
     assert.ok(r.p.x<=GATE-12);assert.equal(r.m.hp,900);
   }
-  const q=duel(9);q.press({fourth:true});q.wait(34);const prior=q.a.focus;
+  const q=duel(9);q.a.focus=20;q.press({fourth:true});q.wait(34);const prior=q.a.focus;
   const other=monster(q.m.x);q.s.floor.enemies=[other];q.wait(40);
   assert.equal(other.hp,other.max);assert.equal(q.a.focus,prior);
 });
-test('連段與殘影不重複計算擊殺或劍心，換樓後不帶出舊斬痕',()=>{
+test('擊殺後停止後續連斬與回復，換樓後不帶出舊斬痕',()=>{
   const {p,a,m,press,wait}=duel(1);
   a.focus=75;const kills=p.kills;
-  m.hp=1.3;press({second:true});wait(25);
-  assert.equal(p.kills,kills+1);assert.equal(a.focus,85);
-  const q=duel(9);q.press({fourth:true});q.wait(34);const hp=q.m.hp;
+  m.hp=.1;press({second:true});wait(25);
+  assert.equal(p.kills,kills+1);assert.equal(a.focus,80);
+  const q=duel(9);q.a.focus=20;q.press({fourth:true});q.wait(34);const hp=q.m.hp;
   q.s.floor={...q.s.floor};q.wait(45);assert.equal(q.m.hp,hp);
 });
 test('鏡像保護啟動後不吃殘影追擊的延遲斬傷',()=>{
@@ -154,7 +155,7 @@ test('舊五格和七格依比例換算、保留鍵位、資產和備份。損�
 test('隔離練習靶可重複試刀，不反擊、不產掉落或累積擊殺，普通試演仍會攻擊',()=>{
   const s=swordTrial(0,false,false,true),p=s.hero,f=s.floor,first=f.enemies[0];
   const hp=p.hp,kills=p.kills,home=structuredClone(s.home);
-  assert.equal(f.limit,null);first.hp=1;
+  assert.equal(f.limit,null);first.hp=1;p.swordplay.focus=5;
   step(s,{second:true},STEP,quiet,rng);
   assert.equal(first.hp,first.max);
   p.x=first.x-14;const x=first.x;

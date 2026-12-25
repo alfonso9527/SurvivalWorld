@@ -1,5 +1,5 @@
 import { artInputs } from '../src/skill-bar.js';
-import { bladeCost } from '../src/sword-focus.js';
+import { bladeCost, focusCost } from '../src/sword-focus.js';
 import { SWORDSMAN } from '../src/sword-data.js';
 import assert from 'node:assert/strict';
 import { raidTrial } from '../src/promotion-trial.js';
@@ -63,7 +63,7 @@ function measure(tier,job,set) {
     }
   }
   const match=beginRaid(s),p=match.battle.hero,d=match.battle.duel;
-  let prior=null,goal=clockCenter,seed=741;
+  let prior=null,goal=clockCenter,seed=741,holding=false;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   while(!d.result && d.ticks*STEP<900) {
     const x=p.x;
@@ -80,10 +80,13 @@ function measure(tier,job,set) {
     if(d.ticks%210===0 && !p.pack) input.skill=true;
     if(trained && tier===9) {
       input.skill=false;input.attack=false;
-      if(d.ticks%15===0) {
+      // 六鍵都是合招時，入場或受擊後以長按 J 的實際操作補足劍心。
+      if(p.swordplay.focus<focusCost(p.career.primary)) {
+        input.attack=true;input.attackStart=!holding;
+      } else if(d.ticks%15===0) {
         for(const slot of [4,5,0,1,2,3]) {
           const key=slot===5?p.career.primary:p.career.slots[slot];
-          if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp) continue;
+          if(p.swordplay.focus<focusCost(key) || p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp) continue;
           if(slot===4 && (!p.swordplay.focus || p.swordplay.mp<1)) continue;
           if(slot===5) input.attack=input.attackStart=true;
           else input[artInputs[slot]]=true;
@@ -93,15 +96,17 @@ function measure(tier,job,set) {
     } else if(trained && d.ticks%30===0 && !input.skill) {
       for(const slot of [1,2,4]) {
         const key=p.career.slots[slot];
-        if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp || p.swordplay.stance===key) continue;
+        if(p.swordplay.focus<focusCost(key) || p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp || p.swordplay.stance===key) continue;
         input[artInputs[slot]]=true;break;
       }
     } else if(p.swordplay && d.ticks%30===0 && !input.skill) {
-      if(p.swordplay.mp>=bladeCost(p.swordplay,'thousandCuts') && !p.career.timers.thousandCuts) input.fifth=true;
-      else if(p.swordplay.mp>=bladeCost(p.swordplay,'drawCut') && !p.career.timers.drawCut) input.second=true;
+      if(p.swordplay.focus>=focusCost('thousandCuts') && p.swordplay.mp>=bladeCost(p.swordplay,'thousandCuts') && !p.career.timers.thousandCuts) input.fifth=true;
+      else if(p.swordplay.focus>=focusCost('drawCut') && p.swordplay.mp>=bladeCost(p.swordplay,'drawCut') && !p.career.timers.drawCut) input.second=true;
     }
     if(d.ticks%420===0 && p.pack) input.second=true;
-    advanceRaid(match,tier?followRoom(d,p,match.battle.floor.enemies[0],input):input,()=>{},random);
+    const keys=tier?followRoom(d,p,match.battle.floor.enemies[0],input):input;
+    holding=trained && tier===9 && keys.attack && p.swordplay.focus<focusCost(p.career.primary);
+    advanceRaid(match,keys,()=>{},random);
   }
   const seconds=Math.round(d.ticks*STEP);
   console.log(tier+' 階 '+raidRooms[tier].name+' '+JOBS[job].name+' · '+(set?'攻擊六件':'鋼鋒短劍')+' · '+seconds+' 秒 · 中招 '+d.hits+' 次');

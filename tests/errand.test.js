@@ -261,6 +261,14 @@ test('七職在街上施放技能，召喚選單只計成功出戰，夥伴可�
     for(const cmd of ['job-'+j,'route-0','start']) assert.ok(newArrival(s,cmd,rng));
     getQuest(s);
     assert.ok(!questHas(s.hero,'skill'));
+    if(s.hero.swordplay) {
+      tick(s,{skill:true});assert.ok(!questHas(s.hero,'skill'));
+      const target=s.floor.enemies.find(m=>m.trail===2);
+      for(let i=0;i<150 && !s.hero.swordplay.focus;i++)
+        tick(s,{attack:true,axis:Math.sign(target.x-s.hero.x)});
+      assert.ok(s.hero.swordplay.focus>=5);
+      assert.ok(!questHas(s.hero,'skill'));
+    }
     tick(s,{skill:true});
     if(s.hero.pack) {
       assert.ok(!questHas(s.hero,'skill'));

@@ -66,6 +66,7 @@ test('七種職業只能替換天賦及已學會的技能，換欄保留各自�
     assert.ok(equipArt(p,dest,'echo'));assert.ok(known(p,key));
     const other=(i+1)%5,k=JOBS[other].skill;
     assert.ok(!equipArt(p,0,k));assert.ok(!known(p,k));assert.equal(menuCommand(s,'path-'+other),'');
+    if(p.swordplay) p.swordplay.focus=10;
     p.hp=20;run(s,{[source?'second':'skill']:true});assert.equal(remaining(p,key),ART[key].seconds);
     assert.ok(menuCommand(s,'equip-'+dest+'-'+key));assert.deepEqual(p.career.slots,[...(dest?['echo',key]:[key,'echo']),...jobCombat[i].arts.slice(2)]);
     assert.ok(!equipArt(p,0,'sprint'));assert.ok(equipArt(p,dest,'echo'));assert.ok(equipArt(p,dest,key));

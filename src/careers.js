@@ -1,5 +1,5 @@
 import { finalBlade } from './blade-routes.js';
-import { nextDraw, focusRate, readMotion } from './sword-focus.js';
+import { nextDraw, focusRate, readMotion, focusCost } from './sword-focus.js';
 import { advancedSwordArts, swordEvolution } from './sword-tree.js';
 import { SWORDSMAN, swordArts, focusManaHint } from './sword-data.js';
 import { freshSword, tickSword, prepareSword } from './sword.js';
@@ -21,7 +21,7 @@ export const JOBS=[
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
-  {name:'刀客',skill:'moonCut',passive:'劍心 · 消耗 MP 拔刀。連擊、格擋與精準閃避提升劍心，受擊降低。'+focusManaHint,mark:'刀'},
+  {name:'刀客',skill:'moonCut',passive:'劍心 · 普攻免費，施放技能消耗劍心。每段命中、格擋與精準閃避可恢復劍心，受擊降低。'+focusManaHint,mark:'刀'},
 ];
 export const ART={
   ...summonCommands,
@@ -165,6 +165,8 @@ export function beginArt(p,slot,emit,ctx={}) {
   const motion=readMotion(p.swordplay);
   if(motion?.stop || motion?.auto) return;
   if(p.carry && key!=='sprint' && !spec.carry) {emit('note','先放下家具');return;}
+  const focus=p.swordplay?focusCost(key):0;
+  if(focus && p.swordplay.focus<focus) {emit('note','需要 '+focus+' 劍心 · 長按 J 普攻蓄心');return;}
   if(remaining(p,key)>0 && !nextDraw(p.swordplay,key)) {emit('note',spec.name+'充能中');return;}
   if(key===finalBlade) {
     if(!p.swordplay.focus || p.swordplay.mp<1) {emit('note','終焉需要劍心與 MP，先命中敵人蓄力');return;}
@@ -189,6 +191,8 @@ export function beginArt(p,slot,emit,ctx={}) {
   }
   if(key==='echo') p.skill=recharge(p,key);
   else a.timers[key]=recharge(p,key);
+  // 所有施放條件都通過後才扣款，冷卻與拔刀判定使用出手時的劍心。
+  if(focus) p.swordplay.focus=key===finalBlade?0:p.swordplay.focus-focus;
   if(key==='heal') p.hp=Math.min(p.max,p.hp+30);
   if(spec.restore) p.hp=Math.min(p.max,p.hp+spec.restore);
   if(spec.guard) a.ward=Math.max(a.ward,spec.guard);

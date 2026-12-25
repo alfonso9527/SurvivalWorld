@@ -25,6 +25,7 @@ const run=(s,i)=>step(s,i,STEP,()=>{},rng);
 for(const [job,kit] of jobCombat.entries()) {
   test('本職預設招式皆可施放、互不刷新冷卻：'+kit.basic.name,()=>{
     const s=scenario(job),p=s.hero;
+    if(p.swordplay) p.swordplay.focus=10;
     assert.deepEqual(p.career.slots,kit.arts);
     assert.match(artsPage(p),new RegExp(kit.basic.name));
     assert.equal(new Set(kit.arts).size,5);
@@ -53,8 +54,9 @@ for(const [job,kit] of jobCombat.entries()) {
       run(s,{[artInputs[slot]]:true});
       assert.ok(remaining(p,k)<recharge(p,k),k);
     }
-    const timers={...p.career.timers};
+    const timers={...p.career.timers},focus=p.swordplay?.focus;
     assert.ok(removeArt(p,4));assert.ok(routeAction(s,'jobDefaults'));
+    assert.equal(p.swordplay?.focus,focus);
     assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
   });
 }

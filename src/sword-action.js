@@ -1,4 +1,4 @@
-import { bladeMotion, readMotion, manaOnHit } from './sword-focus.js';
+import { bladeMotion, readMotion, manaOnHit, gainFocus } from './sword-focus.js';
 import { swordContact } from './sword-combat.js';
 import { edges, inside, sealed, bound } from './physics.js';
 import { area } from './regions.js';
@@ -14,10 +14,17 @@ export function dojoTarget(m) {
 export const isDojoTarget=m=>dojoTargets.has(m);
 
 // 出刀時只標記當下確實能命中的目標，後續每段沿用原暴擊與傷害倍率。
-// 不複製擊殺、回血或劍心判定。試煉和副本各段仍經過自己的受擊規則。
+// 同一刀的多個目標共用段落。試煉和副本各段仍經過自己的受擊規則。
 export function stageBlade(a,spec,target,amount,critical,cast) {
   const m=bladeMotion(a);
-  const add=(delay,damage,finish=false)=>m.cuts.push({target,delay,damage,critical,finish,cast});
+  const add=(delay,damage,finish=false)=>{
+    let cut=m.cuts.find(c=>c.cast===cast && c.delay===delay);
+    if(!cut) {
+      cut={cast,delay,finish,targets:[]};
+      m.cuts.push(cut);
+    }
+    cut.targets.push({target,damage,critical});
+  };
   if(spec.finish) {
     add(.6,amount,true);
     return 0;
@@ -33,22 +40,27 @@ export function resolveBlades(s,dt,receive,impact,emit) {
   if(!m?.cuts.length) return;
   const f=area(s.floor);
   m.cuts=m.cuts.filter(cut=>{
-    const {target,damage,critical,cast}=cut;
-    if(cast.field!==f || target.hp<=0 || !f.enemies.includes(target)) return false;
+    const {cast,finish,targets}=cut;
+    if(cast.field!==f) return false;
     cut.delay-=dt;
     if(cut.delay>1e-9) return true;
-    if(!s.duel && sealed(s) && inside(p)!==inside(target)) return false;
-    const hp=target.hp;
-    if(receive) receive(target,damage,null,'hero',critical,cast.book);
-    else impact(target,damage,critical);
-    // 一般地圖已實際扣血，練習靶被擊倒後可能立刻補滿。試煉與副本還須確認沒有免傷。
-    if(receive && target.hp>=hp) return false;
-    manaOnHit(p.swordplay);
-    if(hp>target.hp && cut.finish && !cast.paid) {
-      cast.paid=true;
-      swordContact(p,cast.key);
-      emit('note','寂滅 · 收刀');
+    let landed=false;
+    for(const {target,damage,critical} of targets) {
+      if(target.hp<=0 || !f.enemies.includes(target)) continue;
+      if(!s.duel && sealed(s) && inside(p)!==inside(target)) continue;
+      if(receive) {
+        const hp=target.hp;
+        receive(target,damage,null,'hero',critical,cast.book);
+        if(target.hp>=hp) continue;
+      } else impact(target,damage,critical);
+      manaOnHit(p.swordplay);
+      landed=true;
     }
+    // 同一段命中多敵只蓄一次劍心，滿心的 MP 獎勵仍逐敵計算。
+    if(landed && finish) {
+      swordContact(p,cast.key,cast.gain);
+      emit('note','寂滅 · 收刀');
+    } else if(landed) gainFocus(p.swordplay,cast.gain);
     return false;
   });
   if(!s.duel) f.enemies=f.enemies.filter(enemy=>enemy.hp>0);

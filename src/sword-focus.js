@@ -1,3 +1,4 @@
+import { bookFor, finalBlade } from './blade-routes.js';
 import { swordArts, swordMana, focusManaPerHit } from './sword-data.js';
 
 // 瞬間動作只屬於本次戰鬥。對手參照、收刀特效與輸入狀態不能寫進角色存檔。
@@ -10,6 +11,23 @@ export function bladeMotion(a) {
 export const bladeTempo=a=>(1+(a?.stance==='swiftForm'?.08*a.sp.swiftForm:0)+(a?.focus>=25?.15:0)+(a?.buff?.edgeDomain?.25:0));
 export const focusRate=a=>(a.focus>=50?.85:1)*(a.buff?.edgeDomain?.8:1);
 export const bladeCost=(a,k)=>k==='thousandCuts' && a.sp?.boundless?14:swordArts[k]?.mp||0;
+// 暫定試玩值。刀客用天賦或套裝主動技也需劍心。終焉至少一點，啟動時全扣。
+export function focusCost(key) {
+  if(!key || key==='basic') return 0;
+  if(key===finalBlade) return 1;
+  if(bookFor(key)) return 20;
+  return swordArts[key]?.mp>=10?10:5;
+}
+// 自訂 J 只能在按下時劍心不足才轉為長按普攻。補足後仍等玩家鬆開，避免誤放技能。
+export function holdBasic(a,key,i,dt) {
+  if(!a) return false;
+  const m=bladeMotion(a);
+  if(!key || !i.attack) m.basicHold=null;
+  else if(i.attackStart) m.basicHold=a.focus<focusCost(key)?{key,age:0}:null;
+  if(!m.basicHold || m.basicHold.key!==key) return false;
+  m.basicHold.age+=dt;
+  return m.basicHold.age>=.25-1e-9;
+}
 // 每次實際扣血都獨立檢查劍心。普攻回魔與連招獎勵仍各自只結算一次。
 export function manaOnHit(a) {
   if(a?.focus!==100 || a.mp>=swordMana) return;
@@ -56,7 +74,7 @@ export function bladeCue(a) {
   if(m?.draw && nextDraw(a,m.draw.key)) return '追斬';
   return a.focus===100?'極意':a.focus>=75?'殘影':a.focus>=50?'速攻':a.focus>=25?'快劍':'劍心';
 }
-// 只有居合需要保留按住的鍵。放開時重新驗證鍵位、魔力和冷卻。
+// 只有居合需要保留按住的鍵。放開時重新驗證鍵位、魔力、劍心和冷卻。
 export function chargeSlot(p,i,slot,dt,equipped) {
   const a=p.swordplay,m=bladeMotion(a);
   if(m.finale>.18) return -1;
@@ -71,7 +89,7 @@ export function chargeSlot(p,i,slot,dt,equipped) {
   }
   if(slot>=0 && (i.heldArts & (1<<slot))) {
     const key=equipped(p,slot);
-    if(swordArts[key]?.charge && !p.carry && a.mp>=bladeCost(a,key) && !p.career.timers[key]) {
+    if(swordArts[key]?.charge && !p.carry && a.mp>=bladeCost(a,key) && a.focus>=focusCost(key) && !p.career.timers[key]) {
       m.hold={key,slot,age:0};
       return -1;
     }

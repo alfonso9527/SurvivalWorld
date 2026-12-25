@@ -37,7 +37,7 @@ test('零至八階的練習場能用實際按鍵逐段命中各自連招，包�
   for(let t=0;t<9;t++) {
     const s=swordTrial(t,false,true,true),p=s.hero,a=p.swordplay,messages=[];
     const emit=(kind,msg)=>{if(kind==='note') messages.push(msg);};
-    a.focus=0;
+    a.focus=10;
     for(const [i,k] of bladeRoutes[t].entries()) {
       if(i) assert.equal(readMotion(a).link?.next,k);
       const slot=routeSlots(t)[routeFor(t).indexOf(k)];
@@ -50,12 +50,12 @@ test('零至八階的練習場能用實際按鍵逐段命中各自連招，包�
 });
 test('超時、打空或非該組技能不能產生連招獎勵，配招不重置冷卻',()=>{
   const s=swordTrial(0,false,false,true),p=s.hero;
-  advance(s,{skill:true});
+  p.swordplay.focus=5;advance(s,{skill:true});
   assert.equal(readMotion(p.swordplay).link.next,'drawCut');
   for(let i=0;i<99;i++) advance(s);
   assert.equal(readMotion(p.swordplay).link,null);
   advance(s,{second:true});advance(s,{fifth:true});
-  assert.equal(p.swordplay.focus,36);
+  assert.equal(p.swordplay.focus,21);
   const old=structuredClone(p.career);
   assert.ok(!bindRoute(p,9));assert.deepEqual(p.career,old);
   p.dir=-1;advance(s,{skill:true});
@@ -68,7 +68,7 @@ test('五套合招只按一次、逐段用原命中邏輯，僅扣一套消耗�
     const emit=k=>{if(k==='swing') history.push(readMotion(a).auto?.current);};
     const cd=recharge(p,b.key);
     assert.equal(fighterStep(s,input(slot),STEP,emit,rng),b.key);
-    assert.equal(p.career.timers[b.key],cd);assert.equal(a.mp,100-swordArts[b.key].mp+1);
+    assert.equal(p.career.timers[b.key],cd);assert.equal(a.mp,100-swordArts[b.key].mp);
     for(let j=0;j<150;j++) fighterStep(s,{},STEP,emit,rng);
     assert.deepEqual(history,b.steps);assert.ok(target.hp<target.max);
     assert.deepEqual(Object.keys(p.career.timers),[b.key]);assert.ok(!readMotion(a).auto);
@@ -77,7 +77,7 @@ test('五套合招只按一次、逐段用原命中邏輯，僅扣一套消耗�
 });
 test('只學合招仍可用，不寫入未學的增益和技能，換區中斷未施放段落',()=>{
   const s=swordTrial(9),p=s.hero;
-  learnSword(p,'intentWell');learnSword(p,'worldCut');equipArt(p,0,'worldCut');
+  p.swordplay.focus=20;learnSword(p,'intentWell');learnSword(p,'worldCut');equipArt(p,0,'worldCut');
   s.floor.enemies=[foe(p.x+29)];
   fighterStep(s,{skill:true},STEP,quiet,rng);
   assert.ok(readMotion(p.swordplay).auto);assert.equal(p.swordplay.buff,undefined);assert.deepEqual(reload(s),s);
@@ -98,11 +98,13 @@ test('終焉凍結角色、敵人、樓層與其他冷卻，五套齊發接亂�
   assert.ok(q && q.targets.length===2);
   for(let i=0;i<335;i++) {
     advance(s,{axis:1,door:true,next:true,attack:true,attackStart:true,jump:true},emit);
+    if(i===13) assert.equal(a.focus,0);
+    if(i===14) assert.equal(a.focus,20);
     if(q.book>=0) seen.add(q.book);
   }
   assert.deepEqual([...seen],[0,1,2,3,4,5]);assert.ok(q.total>0);
   assert.deepEqual(f,before);assert.equal(p.x,origin);
-  assert.equal(p.career.timers.worldCut,prior);assert.equal(a.mp,0);assert.equal(a.focus,0);
+  assert.equal(p.career.timers.worldCut,prior);assert.equal(a.mp,0);assert.equal(a.focus,100);
   assert.equal(log.length,0);
   advance(s,{},emit);
   assert.equal(log.length,2);assert.equal(q.burst,q.total*10);

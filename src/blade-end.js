@@ -1,6 +1,6 @@
 import { bladeBooks, finalBlade } from './blade-routes.js';
-import { bladeMotion, readMotion } from './sword-focus.js';
-import { swordStrike } from './sword-combat.js';
+import { bladeMotion, readMotion, gainFocus } from './sword-focus.js';
+import { swordStrike, bladeGain } from './sword-combat.js';
 import { swordArts } from './sword-data.js';
 import { inside, sealed } from './physics.js';
 import { area } from './regions.js';
@@ -34,7 +34,9 @@ export function startEnd(s,targets) {
 function stopStrike(p,q,beat,random,mitigate) {
   const a=p.swordplay,m=bladeMotion(a);
   m.perfect=!!beat.perfect;
-  const spec=beat.key?swordStrike(p,beat.key):{scale:.65};
+  // 時停中的傷害仍採起手耗盡後的劍心，避免回復的劍心改變後半段倍率。
+  const spec=beat.key?swordStrike(p,beat.key,undefined,0):{scale:.65};
+  const before=q.total;
   m.perfect=false;
   const scale=spec.scale*(1+(spec.echo?.35:0)+(spec.afterimage?.25:0)+(spec.doubleEdge?.5:0));
   const extra=(activeSuit(p)?.elite||0)+(p.career.branch===0?2:0);
@@ -47,6 +49,7 @@ function stopStrike(p,q,beat,random,mitigate) {
     const loss=mitigate?mitigate(target,amount):amount;
     mark.loss+=loss;q.total+=loss;
   }
+  if(q.total>before) gainFocus(a,bladeGain(a,beat.key||'storm'));
   q.book=beat.book;
   q.label=beat.key?swordArts[bladeBooks[beat.book].key].name:'亂斬';
   q.key=beat.key;
@@ -67,13 +70,16 @@ export function advanceEnd(s,dt,emit,random,defeat,mitigate) {
   if(q.age+1e-8>=endTiming.impact && !q.paid) {
     q.paid=true;
     q.burst=q.total*10;
+    let landed=false;
     for(const {target,loss,x,y} of q.targets) {
       if(!q.field.enemies.includes(target) || target.hp<=0 || !loss || s.duel?.room?.mirrors) continue;
+      landed=true;
       target.hp=Math.max(0,target.hp-loss-q.burst);
       target.alert=true;target.hurt=.16;
       emit('critical','',x,y-(target.big?48:20),null,{amount:q.burst,source:'hero',critical:true,target,big:target.big,kind:target.kind});
       if(!target.hp && !s.duel) defeat(target);
     }
+    if(landed) gainFocus(p.swordplay,bladeGain(p.swordplay,finalBlade));
     if(!s.duel) q.field.enemies=q.field.enemies.filter(o=>o.hp>0);
     emit('bank','終焉 · 時停合計 '+Math.round(q.total)+'　每敵終結 '+Math.round(q.burst));
   }

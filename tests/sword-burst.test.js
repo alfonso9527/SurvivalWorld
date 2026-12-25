@@ -24,26 +24,31 @@ function target(tier=0) {
   return {p,m,frame};
 }
 
-test('零階零劍心起手，兩輪挑月拔刀之間能穿插踏風，準時按鍵可接招',()=>{
+test('零階五點劍心起手，兩輪挑月拔刀之間能穿插踏風，準時按鍵可接招',()=>{
   const {p,m,frame}=target();
   assert.deepEqual(swordKit.arts.map(k=>recharge(p,k)),[1.5,2,4,3,6]);
+  p.swordplay.focus=5;
   const inputs={0:'skill',12:'second',24:'third',89:'skill',90:'skill',131:'second',132:'second'};
   const cast=[];
   for(let i=0;i<180;i++) {
     const key=frame(inputs[i]);
     if(key) cast.push([i,key,p.swordplay.focus]);
   }
-  assert.deepEqual(cast,[[0,'moonCut',16],[12,'drawCut',26],[24,'windCut',36],[90,'moonCut',52],[132,'drawCut',62]]);
+  assert.deepEqual(cast,[[0,'moonCut',16],[12,'drawCut',21],[24,'windCut',26],[90,'moonCut',37],[132,'drawCut',42]]);
   assert.equal(1000-m.hp,16.25*attackPower(p));
 });
 
-test('打空不回劍心，魔力不足不進冷卻，零劍心也可用千鋒斬',()=>{
+test('打空扣劍心，魔力或劍心不足均不出招，千鋒斬命中補回十點',()=>{
   const {p,m,frame}=target();
-  m.x=850;frame('skill');p.swordplay.mp=3;frame('second');
-  assert.equal(p.swordplay.focus,0);
+  p.swordplay.focus=10;m.x=850;frame('skill');p.swordplay.mp=3;frame('second');
+  assert.equal(p.swordplay.focus,5);
+  p.swordplay.focus=0;
   assert.equal(remaining(p,'drawCut'),0);
   assert.ok(remaining(p,'moonCut')>0);
   m.x=552;p.swordplay.mp=18;frame('fifth');
+  assert.equal(1000-m.hp,0);assert.equal(remaining(p,'thousandCuts'),0);
+  assert.ok(p.swordplay.mp>=18);
+  p.swordplay.focus=10;frame('fifth');
   assert.equal(1000-m.hp,10*attackPower(p));
   assert.equal(remaining(p,'thousandCuts'),6);
   assert.equal(p.swordplay.focus,10);
@@ -54,7 +59,7 @@ test('九階終式先解放、斷嶽與回身再掠過敵人，收刀期間不�
   const keys=['worldCut','heavenGate','moonCut','myriadSwords'];
   assert.deepEqual(keys.map(k=>swordArts[k].scale),[20,6,2,13]);
   assert.deepEqual(keys.map(k=>recharge(p,k)),[8,4,1.5,7].map(n=>n*.85));
-  assert.equal(frame('fourth'),'worldCut');assert.equal(p.swordplay.mp,100-24+1);
+  assert.equal(frame('fourth'),'worldCut');assert.equal(p.swordplay.mp,100-24);
   for(let i=0;i<33;i++) frame('second');
   assert.ok(p.x>m.x);assert.equal(p.dir,-1);
   assert.ok(m.hp<1000);assert.equal(remaining(p,'heavenGate'),0);

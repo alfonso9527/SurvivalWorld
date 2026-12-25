@@ -28,8 +28,8 @@ export function currentStory(s,guide) {
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
   if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
-    '門外那位刀客叫岑鋒。去跟他打聲招呼吧！長按 J 連斬回 MP，K 挑月斬後接 L 拔刀斬。看到「追斬」再按 L！',
-    '快被打中時按 U 精準閃避或 I 架劍。命中能蓄劍心，受擊會掉。O 千鋒斬有 MP 就能用。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
+    '門外那位刀客叫岑鋒。去跟他打聲招呼吧！先長按 J 普攻蓄劍心、回 MP，K 挑月斬後接 L 拔刀斬。看到「追斬」再按 L！',
+    '快被打中時按 U 精準閃避或 I 架劍。普攻免費，技能會花劍心，每段命中都能蓄回來。受擊會掉劍心。O 千鋒斬用來清場。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
   ]};
   if(id==='freedom' && p.pack && index<scene.lines.length) {
     const name=summonRoster[p.pack.tier].name;

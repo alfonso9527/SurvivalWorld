@@ -1,9 +1,9 @@
-import { bladeRoutes, routeKeys, bookFor } from './blade-routes.js';
+import { bladeRoutes, routeKeys, bookFor, finalBlade } from './blade-routes.js';
 import { canBindRoute } from './blade-combo.js';
 import { swordSchools, swordTree, swordSP, swordLearnReason } from './sword-tree.js';
 import { swordKit, swordArts, focusManaHint } from './sword-data.js';
 import { bladeShape } from './sword-combat.js';
-import { bladeCost } from './sword-focus.js';
+import { bladeCost, focusCost } from './sword-focus.js';
 import { summonLevel, awaitingTrial } from './summon-data.js';
 import { bindingKeys } from './skill-bar.js';
 import { equippedArt, recharge, artTitle } from './careers.js';
@@ -16,6 +16,11 @@ export function cooldownLabel(p,key,seconds) {
 }
 const bladeSeconds=(p,key)=>Number(recharge(p,key).toFixed(2))+' 秒';
 
+function resourceCost(p,key) {
+  if(key===finalBlade) return '全部劍心與 MP';
+  const mp=bladeCost(p.swordplay,key);
+  return focusCost(key)+' 劍心'+(mp?' · '+mp+' MP':'');
+}
 export function routeText(p,t) {
   if(t===9) return 'J 疾風連牙（0～2） · K 流影裂空（3～5） · L 破曉（6） · U 百影斬（7） · I 終式・寂滅（8） · O 終焉';
   return bladeRoutes[t].map(k=>artTitle(p,k)).join(' → ');
@@ -23,7 +28,7 @@ export function routeText(p,t) {
 export function routesPanel(p) {
   const {tier}=summonLevel(p.rank);
   return '<details class="bladeRoutes"><summary>連招配置　·　0～'+tier+' 階</summary>'+
-    '<p>按「套用」會替換指定欄位，已有的同招會交換位置。九階六招會占用 J 普攻。卸下 J 可恢復普攻。</p>'+
+    '<p>按「套用」會替換指定欄位，已有的同招會交換位置。九階六招占用 J，劍心不足時可長按 J 暫用普攻。</p>'+
     Array.from({length:tier+1},(_,i)=>{
       const n=tier-i,ready=canBindRoute(p,n);
       return '<div class="entry"><div><b>'+n+' 階　'+(n===9?'五套連招與終焉':routeKeys(n))+'</b><span>'+routeText(p,n)+'</span></div>'+
@@ -36,7 +41,7 @@ function swordNode(p,d) {
   const base=d.base==='basic'?swordKit.basic.name:swordArts[d.base]?.name;
   const hotkey=active && bindingKeys.find((_,i)=>equippedArt(p,i)===d.key);
   const tag=hotkey?'　'+hotkey+' 已配置':active && n?'　可配置':'';
-  const info=active?'　'+(active.hit?(bookFor(d.key)?'尾刀 ×':'基礎 ×')+active.scale+' · ':'')+(active.mp?active.mp+' MP · ':'')+bladeSeconds(p,d.key):'';
+  const info=active?'　'+(active.hit?(bookFor(d.key)?'尾刀 ×':'基礎 ×')+active.scale+' · ':'')+resourceCost(p,d.key)+' · '+bladeSeconds(p,d.key):'';
   const cost=n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習');
   return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
     '<span>'+(base?base+' → '+d.name+'　':'')+d.desc+info+'</span>'+
@@ -46,10 +51,10 @@ function swordNode(p,d) {
 }
 export function swordTreePage(p) {
   const {tier,level,max}=summonLevel(p.rank);
-  const start='<div class="entry"><div><b>天生 · 劍心</b><span>命中、精準閃避與格擋累積劍心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。'+focusManaHint+'多段、群攻和殘影分開計算。</span></div></div>'+
+  const start='<div class="entry"><div><b>天生 · 劍心</b><span>普攻免費，施放技能消耗劍心。每段至少打中一敵就回一次劍心，精準閃避和格擋也能蓄心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。'+focusManaHint+'殘影也算一段。</span></div></div>'+
     ['basic',...swordKit.arts].map(k=>{
       const d=k==='basic'?swordKit.basic:swordArts[k];
-      return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+bladeCost(p.swordplay,k)+' MP')+'</b><span>'+d.desc+'</span></div></div>';
+      return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+resourceCost(p,k))+'</b><span>'+d.desc+'</span></div></div>';
     }).join('');
   return '<div class="bladeHeader"><b>刀客　'+tier+' 階 · '+level+' / '+max+' 級</b><strong>'+swordSP(p)+' SP</strong>'+
     '<button class="do" data-act="tab-arts">配置技能</button></div>'+
@@ -67,13 +72,13 @@ export function swordNewSkills(tier) {
     .map(d=>'<div class="entry"><div><b>'+d.name+'　·　'+d.kind+'　'+d.cost+' SP</b><span>'+d.desc+'</span></div></div>').join('');
 }
 export function bladeDescription(p,key,desc) {
-  if(!p.swordplay || !swordArts[key]) return desc;
-  const n=p.swordplay.sp?.[key],d=swordTree[key],cost=bladeCost(p.swordplay,key);
-  const mp=cost?'消耗 '+cost+' MP。':'';
+  if(!p.swordplay || !key) return desc;
+  const n=p.swordplay.sp?.[key],d=swordTree[key];
+  const cost=key===finalBlade?'':'消耗 '+resourceCost(p,key)+'。';
   if(d) {
     const shape=bladeShape(p.swordplay,key);
     const hint=shape.hit?(bookFor(key)?'尾刀 ':'')+(shape.radial?'周圍 ':'前方 ')+shape.range+' · 基礎 ×'+shape.scale+'。':'';
-    return 'Lv.'+n+'　'+mp+hint+desc;
+    return 'Lv.'+n+'　'+cost+hint+desc;
   }
-  return mp+desc;
+  return cost+desc;
 }

@@ -1,11 +1,11 @@
 import { linkBlade, beginBook, playBook } from './blade-combo.js';
 import { bookFor, finalBlade } from './blade-routes.js';
 import { startEnd, advanceEnd, endTargets, timeStop } from './blade-end.js';
-import { bladeTempo, breakFocus, chargeSlot, readMotion, manaOnHit } from './sword-focus.js';
+import { bladeTempo, breakFocus, chargeSlot, readMotion, manaOnHit, gainFocus, holdBasic } from './sword-focus.js';
 import { bladeTravel, resolveBlades, stageBlade, isDojoTarget } from './sword-action.js';
 import { swordArts } from './sword-data.js';
 import { parrySword, evadeBlade } from './sword.js';
-import { swordStrike, swordContact } from './sword-combat.js';
+import { swordStrike, swordContact, bladeGain } from './sword-combat.js';
 import { diving } from './world-rooms.js';
 import { liveRules, voyageSpeed } from './voyage.js';
 import { questDefeat, questSkill } from './quest-record.js';
@@ -288,12 +288,12 @@ function finishEnemy(s,f,m,emit,random) {
 function enemyNumber(m,amount,source,critical) {
   return {amount,source,critical,target:m,kind:m.kind,big:m.big,duel:m.duel};
 }
-function strike(s,emit,art,random,ctx) {
+function strike(s,emit,art,random,ctx,focus) {
   const p=s.hero, f=area(s.floor);
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
-  const spec=blade?swordStrike(p,art,base):base;
-  const cast=blade?{field:f,key:art,book:!!readMotion(p.swordplay)?.auto}:null,marked=[];
+  const spec=blade?swordStrike(p,art,base,focus):base;
+  const cast=blade?{field:f,key:art,gain:bladeGain(p.swordplay,art),book:!!readMotion(p.swordplay)?.auto}:null,marked=[];
   let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
@@ -332,7 +332,7 @@ function strike(s,emit,art,random,ctx) {
   const targets=spec?.limit?[...f.enemies].sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)):f.enemies;
   for(const m of targets) {
     if(spec?.limit && hits>=spec.limit) break;
-    if(!inFront(m) || Math.abs(p.y-m.y)>(radial?110:m.big?53:39)) continue;
+    if(m.hp<=0 || !inFront(m) || Math.abs(p.y-m.y)>(radial?110:m.big?53:39)) continue;
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
     const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
     hits++;
@@ -381,11 +381,13 @@ function strike(s,emit,art,random,ctx) {
   }
   if(blade) {
     if(!spec.finish && (s.duel?connected:hits)) {
-      swordContact(p,art);
+      swordContact(p,art,cast.gain);
       if(art) linkBlade(p,f,art,emit);
     }
     bladeTravel(s,spec,walls,marked);
   }
+  // 刀客另外裝備的天賦與套裝攻擊也按實際命中段數蓄心。
+  if(!blade && p.swordplay && (s.duel?connected:hits)) gainFocus(p.swordplay,bladeGain(p.swordplay,art));
   if(shot) emit('swing','',p.x,p.y,shot);
   if(spec?.heal && (!blade || !s.duel || connected)) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
@@ -579,8 +581,9 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   integrate(s,p,dt,obstacles(s),true,i.down);
   // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
   if(s.duel?.result==='loot') return null;
-  // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
+  // 單按技能失敗不補打普攻。刀客的自訂 J 缺劍心時可長按蓄心。
   const customAttack=i.attack && equippedArt(p,primarySlot);
+  const basicHeld=holdBasic(p.swordplay,customAttack,i,dt);
   let slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
   if(p.swordplay) slot=chargeSlot(p,i,slot,dt,equippedArt);
   const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
@@ -592,17 +595,18 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(p.pack) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
   const end=slot>=0 && equippedArt(p,slot)===finalBlade;
   const marks=end?endTargets(s):null;
+  const focus=p.swordplay?.focus;
   const art=slot<0?null:beginArt(p,slot,emit,end?{marks}:ctx);
   if(art===finalBlade) {startEnd(s,marks);return art;}
   if(art && bookFor(art)) beginBook(p,a,art);
   if(readMotion(p.swordplay)?.auto) {
-    playBook(s,art?0:dt,key=>strike(s,emit,key,random,ctx));
+    playBook(s,art?0:dt,key=>strike(s,emit,key,random,ctx,focus));
     return art;
   }
   if(p.pack && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
-  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx);
+  if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx,focus);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
-  if(!p.carry && !p.swing && i.attack && !customAttack && !readMotion(p.swordplay)?.hold) {
+  if(!p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];

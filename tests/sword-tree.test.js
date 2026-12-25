@@ -117,8 +117,8 @@ for(const [key,art] of Object.entries(advancedSwordArts)) {
     assert.equal(result,key);
     // 解放本身先給增益再計冷卻。寂滅先計合招冷卻，才由內部第一刀啟動解放。
     assert.equal(p.career.timers[key],key==='edgeDomain'?atCast*.8:atCast);
-    // 滿劍心時，首次命中立即回 1 MP。蓮華架等防禦招式照付全部 MP。
-    if(art.mp) assert.equal(a.mp,100-art.mp+Number(m.hp<m.max));
+    // 先支付劍心，首擊重新蓄滿後的下一段才有額外回魔。
+    if(art.mp) assert.equal(a.mp,100-art.mp);
     if(art.finish) {
       assert.ok(m.hp<500);
       for(let i=0;i<70;i++) fighterStep(s,{},STEP,none,rng);
@@ -144,7 +144,7 @@ for(const [key,art] of Object.entries(advancedSwordArts)) {
 }
 test('兩種劍式互斥，換鍵保留開關，卸下後停止；進化保留原冷卻',()=>{
   const p=swordTrial(9,false,true).hero,a=p.swordplay;
-  a.focus=0;assert.ok(equipArt(p,1,'swiftForm'));assert.ok(equipArt(p,2,'flyingForm'));
+  a.focus=10;assert.ok(equipArt(p,1,'swiftForm'));assert.ok(equipArt(p,2,'flyingForm'));
   beginArt(p,1,none);assert.equal(bladeTempo(a),1.24);
   beginArt(p,2,none);assert.equal(bladeTempo(a),1);assert.equal(basicAttack(p).range,158);
   assert.ok(equipArt(p,5,'flyingForm'));assert.equal(a.stance,'flyingForm');
@@ -161,7 +161,7 @@ test('劍舞、解放、三連進化及格擋按時限生效，不重複回復',
   const power=()=>swordStrike(p,null,basicAttack(p)).scale;
   const old=power();equipArt(p,1,'starArray');beginArt(p,1,none);
   assert.ok(power()>old);advanceArts(p,10);assert.ok(!a.buff.starArray);
-  p.hp=31;a.focus=0;equipArt(p,3,'bladeGuard');beginArt(p,3,none);assert.ok(parrySword(p,none));
+  p.hp=31;a.focus=5;equipArt(p,3,'bladeGuard');beginArt(p,3,none);assert.ok(parrySword(p,none));
   assert.equal(a.riposte,4.5);assert.equal(p.hp,37);assert.equal(a.focus,26);
   assert.ok(!parrySword(p,none));assert.equal(p.hp,37);
 });

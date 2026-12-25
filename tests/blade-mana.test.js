@@ -45,26 +45,26 @@ test('跨過 100 的首擊不追溯回魔，後續命中才生效，受擊跌出
   q.a.focus=99;q.frame({skill:true});close(q.net(),-5);
   assert.equal(q.a.focus,100);q.wait(12);close(q.net(),-5+2);
   const r=practice();
-  r.frame({skill:true});close(r.net(),-5+1);
+  r.frame({skill:true});close(r.net(),-5);
   breakFocus(r.p,5);r.wait(25);
-  assert.equal(r.a.focus,75);close(r.net(),-5+1);
+  assert.equal(r.a.focus,100);close(r.net(),-5);
 });
 test('五連斬每段實際扣血才回魔，換至 J 也生效，目標倒下、換圖及隔門取消後續回魔',()=>{
   for(const mode of ['全部','擊殺','換圖','關門']) {
     const {s,p,frame,wait,net}=practice(1);
     equipArt(p,5,'swiftPierce');
     if(mode==='擊殺') s.floor.enemies[0].hp=.1;
-    frame({attack:true,attackStart:true});close(net(),-6+1);
+    frame({attack:true,attackStart:true});close(net(),-6);
     if(mode==='換圖') s.floor={...s.floor};
     if(mode==='關門') {p.x=90;s.floor.open=false;}
-    wait(21);close(net(),-6+(mode==='全部'?6:1));
+    wait(21);close(net(),-6+(mode==='全部'?5:0));
   }
 });
-test('滿心挑月的本體、殘影及極意斬逐敵回魔，連招完成的原 8 MP 不重複',()=>{
+test('滿心挑月首段補回劍心，殘影及極意斬逐敵回魔，連招完成的原 8 MP 不重複',()=>{
   const {frame,net,wait}=practice(0,2);
-  frame({skill:true});wait(20);close(net(),-5+6);
+  frame({skill:true});wait(20);close(net(),-5+4);
   frame({second:true});frame({fifth:true});wait(20);
-  close(net(),-5-9-18+6*3+8);
+  close(net(),-5-9-18+4*3+8);
 });
 test('打空、拆障及格擋不回命中 MP，接近滿魔時不溢出',()=>{
   const q=practice(0,0);q.frame({skill:true});close(q.net(),-5);
@@ -85,7 +85,7 @@ test('副本只按實際受傷回魔，鏡像擋下的首擊與延遲段都不�
     advanceRaid(match,{skill:true},quiet,rng);
     if(phase==='首擊後') mirror();
     for(let n=0;n<22;n++) advanceRaid(match,{},quiet,rng);
-    close(a.mp,20+23*STEP*bladeRegen-5+({'命中':3,'首擊前':0,'首擊後':1}[phase]));
+    close(a.mp,20+23*STEP*bladeRegen-5+({'命中':2,'首擊前':0,'首擊後':0}[phase]));
   }
 });
 test('技能頁、初始被動與教學顯示命中回魔，短暫顯示實收 MP 後還原自然回復',()=>{
@@ -94,7 +94,8 @@ test('技能頁、初始被動與教學顯示命中回魔，短暫顯示實收 M
   for(const line of [JOBS[6].passive,artsPage(p),swordTreePage(p),lesson.text]) assert.ok(line.includes(focusManaHint));
   assert.match(noteAction(s,lesson).line,/滿劍心後.*額外回魔/);
   const render=()=>updateVitals(p,k=>nodes[k]??={style:{}},(k,v)=>texts[k]=v);
-  frame({skill:true});render();assert.equal(texts.manaRate,'命中+2');
-  wait(21);render();assert.equal(texts.manaRate,'命中+6');
-  wait(32);render();assert.equal(texts.manaRate,'+7/秒');
+  frame({skill:true});render();assert.equal(texts.manaRate,'+7/秒');
+  wait(12);render();assert.equal(texts.manaRate,'命中+2');
+  wait(9);render();assert.equal(texts.manaRate,'命中+4');
+  wait(42);render();assert.equal(texts.manaRate,'+7/秒');
 });

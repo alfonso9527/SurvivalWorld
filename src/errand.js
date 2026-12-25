@@ -109,9 +109,10 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     if([2,9,10].includes(n) && !has('kill')) {
       if(home && !f.open) return gate();
       const target=f.enemies.find(m=>m.trail===n);
-      return goal('hunt',target?.x??493,'紅記獵物',n===2 && !has('skill')?'用 K、L 或召喚作戰，再擊倒牠':'用 J 或技能擊倒牠');
+      const start=p.swordplay?'長按 J 普攻蓄心，再按 K 出招':'用 K、L 或召喚作戰，再擊倒牠';
+      return goal('hunt',target?.x??493,'紅記獵物',n===2 && !has('skill')?start:'用 J 或技能擊倒牠');
     }
-    if(n===2 && !has('skill')) return home && !f.open?gate():goal('skill',360,'主街','成功施放 K、L 或召喚夥伴');
+    if(n===2 && !has('skill')) return home && !f.open?gate():goal('skill',360,'主街',p.swordplay?'按 K 施放技能，缺劍心先普攻':'成功施放 K、L 或召喚夥伴');
     if(n===9 && !p.owned.blade) {
       if(home && !f.open) return gate();
       const x=f.loot.find(o=>o.type==='blade')?.x??490;

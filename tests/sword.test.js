@@ -59,23 +59,23 @@ test('三連劍長按命中每次計一次，第三段雙倍，超時或打空�
 });
 test('劍氣不穿障礙，資源不足不扣劍心或冷卻，換到 J 也要支付',()=>{
   const s=practice(),p=s.hero,a=p.swordplay;
-  s.floor.blocks=[{x:542,w:10,h:100,hp:8,max:8}];
+  a.focus=5;s.floor.blocks=[{x:542,w:10,h:100,hp:8,max:8}];
   press(s,{skill:true});assert.equal(a.focus,0);
   assert.ok(s.floor.blocks[0].hp<8);
   assert.equal(s.floor.enemies[0].hp,500);
   assert.ok(equipArt(p,primarySlot,'drawCut'));
   const input={attack:true,attackStart:true};
-  a.mp=1;press(s,input);
+  a.focus=5;a.mp=1;press(s,input);
   assert.equal(remaining(p,'drawCut'),0);assert.ok(a.mp>1 && a.mp<2);
   s.floor.blocks=[];p.career.timers.moonCut=0;a.mp=16;
   press(s,{skill:true});assert.equal(a.focus,16);
-  press(s,input);assert.equal(a.focus,26);assert.ok(remaining(p,'drawCut')>0);
+  press(s,input);assert.equal(a.focus,21);assert.ok(remaining(p,'drawCut')>0);
   press(s,{fifth:true});assert.equal(remaining(p,'thousandCuts'),0);
-  a.mp=19;press(s,{fifth:true});assert.equal(a.focus,46);assert.ok(a.mp>9 && a.mp<10);
+  a.mp=19;press(s,{fifth:true});assert.equal(a.focus,31);assert.ok(a.mp>9 && a.mp<10);
 });
 test('街頭格擋可防第一隻怪物，後續攻擊正常扣血',()=>{
   const s=practice(),p=s.hero,hp=p.hp;
-  const m=monster(p.x+17);s.floor.enemies=[m];
+  p.swordplay.focus=5;const m=monster(p.x+17);s.floor.enemies=[m];
   Object.assign(m,{wind:STEP,target:'hero'});
   step(s,{fourth:true},STEP,none,rng);
   assert.equal(p.hp,hp);assert.equal(p.swordplay.focus,20);
@@ -107,14 +107,14 @@ test('三路刀術依角色階級限制配點，實際作用、存檔及非法�
   for(const k of ['reach','guard','guard','guard']) assert.ok(trainSword(p,k));
   assert.ok(!trainSword(p,'reach'));assert.equal(swordPoints(p),0);
   assert.match(artsPage(p),/連鋒/);
-  beginArt(p,3,none);assert.equal(a.guard,.8);
+  a.focus=5;beginArt(p,3,none);assert.equal(a.guard,.8);
   reloadSword(s);
   for(const change of [q=>q.focus=101,q=>q.chain=3,q=>q.guard=3,q=>q.tree.guard=4,q=>q.tree.reach=-1]) {
     const copy=structuredClone(s);change(copy.hero.swordplay);
     assert.equal(storage(trialStore,none).write(copy),false);
   }
   const arena=practice(9),hero=arena.hero,m=arena.floor.enemies[0];
-  hero.swordplay.tree={...a.tree};hero.swordplay.focus=2;m.x=hero.x+185;
+  hero.swordplay.tree={...a.tree};hero.swordplay.focus=5;m.x=hero.x+185;
   press(arena,{second:true});assert.ok(m.hp<500);
 });
 test('刀客封頂保留超額經驗，問劍落敗或存檔失敗不改原角色',()=>{
@@ -173,5 +173,5 @@ test('十階公會副本均能以刀客攻擊，鏡像保護不累積劍心',()=
 function pressMirror(m,p) {
   const hp=m.battle.floor.enemies[0].hp;
   advanceRaid(m,{skill:true},none,rng);
-  assert.equal(p.swordplay.focus,6);assert.equal(m.battle.floor.enemies[0].hp,hp);
+  assert.equal(p.swordplay.focus,1);assert.equal(m.battle.floor.enemies[0].hp,hp);
 }
