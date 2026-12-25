@@ -151,7 +151,7 @@ function validRole(p,c,f,version) {
     && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
 }
 function valid(s,version=SAVE_VERSION) {
-  if(s?.duel || s?.hero?.duel || !basic(s) || !validGuild(s)) return false;
+  if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s)) return false;
   if(typeof s.home.manualStorage!=='boolean') return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
@@ -172,7 +172,7 @@ function valid(s,version=SAVE_VERSION) {
     && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
     && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
-    && validStory(p) && validLessons(p) && validCourse(p) && validGear(p)
+    && (p.raidCards===undefined || count(p.raidCards)) && validStory(p) && validLessons(p) && validCourse(p) && validGear(p)
     && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
     && list(f.events,e=>count(e) && e<EVENTS.length)
     && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])

@@ -1,3 +1,8 @@
+// 第 11 層梨安販售，使用同一筆電梯幣餘額。
+export const raidCardPrice=100;
+export const raidCardCount=p=>p.raidCards??0;
+export const hasRaidSkills=p=>!!(p.assassin || p.bow || p.swordplay || p.pack);
+
 // 終鐘守衛試玩表。領地、節奏、攻擊力和鐘甲曲線可獨立調整，不改世界難度。
 export const clockBounds=[416,1017];
 export const clockCenter=710;

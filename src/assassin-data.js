@@ -105,7 +105,7 @@ assassinBranch(9,[
   ['unbound','超越極速','突破每秒 8 次普攻的試玩上限。'],
   ['reaperEye','死神之眼','靈魂收割可對低血首領造成最多 5% 生命上限的處決傷害。',null,0,'reap']
 ]);
-export const assassinTier=p=>summonLevel(p.rank).tier;
+export const assassinTier=p=>p.raidForm?9:summonLevel(p.rank).tier;
 export const intentLimit=p=>[100,200,300,500,800,1200,2000,3500,6000,10000][assassinTier(p)];
 export const assassinSP=p=>availableSP(p.rank,p.assassin.sp,assassinTree);
 export const assassinReason=(p,k)=>skillRequirement(p.rank,assassinTier(p),p.assassin.sp,assassinTree,k);

@@ -4,7 +4,7 @@ import { forgePrices } from './gear-loot.js';
 import { gearIcon } from '../assets/gear-icons.js';
 import { guildLanding, guildHalls, guildTitle, guildDesk } from './guild-data.js';
 import { havenShops } from './haven-data.js';
-import { havenQuote } from './haven.js';
+import { havenQuote, havenOffers } from './haven.js';
 import { coinBalance } from './coins.js';
 import { GATE } from './data.js';
 import { walkDistance } from './street-distance.js';
@@ -29,16 +29,16 @@ export function drawForgeShelf(content) {
 
 export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
   const book=s.hero.quests,letter=book?.[10];
-  const greeting=shop.id==='guild' && letter?.done?
-    (letter.marks.includes('registered')?'歡迎回來。青岫一直替你留著燈。上二樓後走左邊的樓梯，三樓星門能挑戰同階首領。':'青岫的介紹信！最後一位隊員也回來了。過來登記吧。')+
+  const greeting=shop.id==='bazaar' && s.floor.n===11?'想先試試九階絕招嗎？帶一張卡去公會三樓，進星門前就能換招。':shop.id==='guild' && letter?.done?
+    (letter.marks.includes('registered')?'歡迎回來。青岫一直替你留著燈。上二樓後走左邊的樓梯，三樓星門可選 0～9 階首領，也能使用九階體驗卡。':'青岫的介紹信！最後一位隊員也回來了。過來登記吧。')+
     (book[3]?.marks.includes('note')?'小禾和哥哥在塔裡團聚了。':'')+
     (book[8]?.marks.includes('photo')?'謝謝你留下搜救隊唯一的合照。':''):shop.greeting;
   return '<div class="havenHost" style="--shop:'+shop.color+'"><b>'+shop.name+'　·　'+shop.job+' '+shop.host+'</b><p>'+greeting+'</p></div>'+
     sectionTitle('電梯幣 × '+coinBalance(s.home))+
-    shop.offers.map(id=>{
+    havenOffers(s,shop).map(id=>{
       const q=havenQuote(s,id);
       const price=q.price?'　−'+q.price+' 幣':q.gain?'　+'+q.gain+' 幣':'';
-      return entry(q.label,q.detail,action('haven-'+id,q.reason || q.label+price,!!q.reason));
+      return entry(q.label,q.detail,action('haven-'+id,q.reason || (id==='raidCard'?'購買 1 張':q.label)+price,!!q.reason));
     }).join('')+
     (shop.id==='forge'?forgeShelf(s,{action,sectionTitle}):'')+
     intro('試玩服務 · 點按即成交。關閉視窗後可繼續逛街。')+action('tab-map',s.hero.guild?'查看公會樓層':'查看商街地圖');
@@ -51,7 +51,7 @@ export function havenMap(s,{sectionTitle,row,intro}) {
     return sectionTitle('電梯公會　·　'+guildTitle(g.level))+
       intro('走到樓梯口，按 E、X 或點頭頂提示上下樓。一樓左側通往星燈商街。')+
       guildLanding(g.level).map(o=>row(o.label,distance(o.x))).join('')+
-      row(g.level===1?'接待員 · 星野':g.level===2?'召喚師試煉水晶':'副本入口 · '+roomForHero(s.hero).name,distance(guildDesk))+
+      row(g.level===1?'接待員 · 星野':g.level===2?'召喚師試煉水晶':'副本入口 · '+(s.hero.raidDrop?roomForHero(s.hero).name:'0～9 階選關'),distance(guildDesk))+
       sectionTitle('樓層導覽')+guildHalls.map((hall,i)=>row(guildTitle(i+1),hall.notice??'登記到站，領取研究資料')).join('');
   }
   return sectionTitle(s.floor.n+'F　星燈商街')+

@@ -54,8 +54,10 @@ export function readyFighter(p,x,dir) {
   Object.assign(p,{x,dir,y:BASE,vx:0,vy:0,grounded:true,jumpBuffer:0,grace:0,hurt:0,skill:0,swing:0,
     pulse:0,hp:p.max,duel:true,ice:0,knock:0});
   Object.assign(p.career,{timers:{},flash:0,sprint:0,ward:0,fx:''});
-  const a=p.pack;
-  if(!a) return;
+  if(p.pack) readySpirits(p);
+}
+export function readySpirits(p) {
+  const a=p.pack,dir=p.dir;
   Object.assign(a,{mp:maxMana(p),avatar:null,focus:0,rally:0,buff:{},shield:0,feast:0,clock:0});
   regroupPack(p);
   for(const u of a.units) Object.assign(u,{dx:(u.id%2?-1:1)*dir*Math.min(104,38+12*Math.floor(u.id/2)),hp:maxSpirit(p,u),attack:0,skill:0,second:0,third:0,

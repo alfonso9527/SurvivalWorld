@@ -30,12 +30,13 @@ import { beginPromotion, advancePromotion, settlePromotion } from './promotion.j
 import { paintRaidPreview } from '../assets/raid-fx.js';
 import { raidTier, beginRaid, advanceRaid, recordRaidVictory, settleRaid } from './raid.js';
 import { raidRooms } from './raid-rooms.js';
+import { changeRaidKey } from './raid-card.js';
 import { raidPanel, refreshRaid } from './raid-ui.js';
 import { promotionTrial, raidTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
 import { guildTarget } from './guild.js';
 import { drawForgeShelf } from './haven-ui.js';
-import { havenTrial, setupHavenBar } from './haven-trial.js';
+import { havenTrial, setupHavenBar, bazaarTrial, setupBazaarBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
 import { settleHealth } from './game.js';
 import { firstAid } from './first-aid.js';
@@ -113,7 +114,7 @@ const promotionDemo=training==='promotion';
 const lab=training==='compare'?combatLab(params.get('job')==='summoner'):null;
 if(lab && ['possession','burst'].includes(params.get('build'))) selectLabBuild(lab,params.get('build'));
 const raidDemo=training==='raid' || !!lab;
-const havenDemo=training==='haven';
+const havenDemo=training==='haven',bazaarDemo=havenDemo && params.get('start')==='bazaar';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
 const bagDemo=livingDemo && params.get('start')==='bag';
 const emergencyDemo=livingDemo && params.get('start')==='emergency';
@@ -131,7 +132,7 @@ const save=storage(()=>trial??localStorage,msg=>{
 });
 if(lab && bowGuest && (!params.has('build') || params.get('build')==='sun')) selectLabBuild(lab,'sun');
 if(lab && shadowGuest) selectLabBuild(lab,params.get('build')==='swarm'?'swarm':'list');
-const state=lab?lab.state:shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=lab?lab.state:shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):bazaarDemo?bazaarTrial(params.get('job')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -141,7 +142,7 @@ if(trial) {
   el('normalGame').hidden=false;
 }
 else setupAccount(state,save);
-let match=null,verdict='',raidReport=null;
+let match=null,verdict='',raidReport=null,raidChoice={};
 const demoTier=state.hero.assassin || state.hero.bow || state.hero.swordplay?summonLevel(state.hero.rank).tier:state.hero.pack?.tier;
 const activeState=()=>match?.battle??state;
 let page='', tick=0, time=0, prev=0, dirty=true;
@@ -222,9 +223,9 @@ function refreshPanel(...args) {
   if(page==='inventory') paintBag(el('content'),bagSize);
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
-    const [heading,body,ok]=lab && inRaid?labPanel(lab,!!match):inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set')):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
+    const [heading,body,ok]=lab && inRaid?labPanel(lab,!!match):inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set'),match?.battle.duel??raidChoice):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
-    if(page==='raid' && el('raidPreview')) paintRaidPreview(el('raidPreview'),raidTier(state.hero));
+    if(page==='raid' && el('raidPreview')) paintRaidPreview(el('raidPreview'),Number(el('raidPreview').dataset.tier??raidTier(state.hero)));
     el('confirm').textContent=ok;
     modal.dataset.page=page;
     drawContractFaces(el('content'));
@@ -486,6 +487,23 @@ function toggleMenu(name) {
 }
 // 單選僅更新確認按鈕。就職前不寫入角色、技能或存檔。
 modal.addEventListener('change',event=>{
+  if(!raidDemo && !match && page==='raid' && !state.hero.raidDrop) {
+    const field=event.target;
+    if(field.id==='raidRoom' && /^[0-9]$/.test(field.value)) {
+      raidChoice.tier=Number(field.value);
+      refreshPanel(page);
+      el('raidRoom').focus({preventScroll:true});
+      return;
+    }
+    if(raidChoice.useCard && field.matches('[data-raid-key]')) {
+      const slot=Number(field.dataset.raidKey);
+      const keys=changeRaidKey(state.hero,raidChoice.keys,slot,field.value || null);
+      if(!keys) return;
+      raidChoice.keys=keys;
+      for(const node of el('content').querySelectorAll('[data-raid-key]')) node.value=keys[node.dataset.raidKey]??'';
+      return;
+    }
+  }
   if(raidDemo && page==='raid' && ['raidTier','raidSet'].includes(event.target.id)) {
     location.search='?training=raid&tier='+el('raidTier').value+'&set='+el('raidSet').value+(shadowGuest?'&job=assassin':bowGuest?'&job=archer':swordGuest?'&job=blade'+(fullBlade?'&build=full':''):'');
     return;
@@ -567,8 +585,16 @@ modal.addEventListener('click',event=>{
     el('content').querySelector('[data-act="'+cmd+'"]')?.focus({preventScroll:true});
     return;
   }
+  if(cmd==='raid-choose' && !match && page==='raidResult') return display('raid');
+  if(!raidDemo && !match && page==='raid' && !state.hero.raidDrop && (cmd==='raid-normal' || cmd==='raid-preview')) {
+    raidChoice.useCard=cmd==='raid-preview';
+    refreshPanel(page);
+    el('content').querySelector('[data-act="'+cmd+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(cmd==='raid-gear' && !match && page==='raidResult') return display('gear');
-  const raidStart=cmd==='raid-start' && (page==='raid'||page==='raidResult');
+  const raidStart=raidChoice.useCard?cmd==='raid-card' && page==='raid' && !raidDemo && event.detail<=1:
+    cmd==='raid-start' && (page==='raid'||page==='raidResult');
   if(!match && (raidStart || cmd==='realm-start' && (page==='promotion'||page==='verdict'))) {
     return startBattle(raidStart);
   }
@@ -883,13 +909,15 @@ modal.addEventListener('click',event=>{
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 function startBattle(raidStart) {
-  match=raidStart?beginRaid(state):beginPromotion(state);
+  match=raidStart?beginRaid(state,raidChoice,save.write):beginPromotion(state);
+  if(!match && raidStart && raidChoice.useCard) return ui.note('體驗未開始，未扣卡。請確認持有數與存檔狀態。');
   if(!match) return display('');
   if(lab) {
     beginLabRun(lab);
     el('labLive').hidden=false;
     refreshLabClock(lab,el('labLive'));
   }
+  if(raidStart) refreshRaid(match);
   el('realmHUD').classList.toggle('raidHUD',raidStart);
   el('realmHUD').classList.toggle('swordHUD',!raidStart && !!state.hero.swordplay);
   el('realmHUD').setAttribute('aria-label',raidStart?raidRooms[match.battle.duel.tier].place:state.hero.assassin?'試影':state.hero.bow?'試弓':state.hero.swordplay?'問刀試煉':'萬靈神域');
@@ -904,6 +932,8 @@ function finishBattle(result) {
   if(lab) {
     finishLabRun(lab,result);
     el('labLive').hidden=true;
+  } else if(d.raid && d.useCard) {
+    raidReport={tier:d.tier,useCard:true,ticks:d.ticks,hits:d.hits,dodges:d.dodges,result};
   } else if(d.raid) {
     if(result==='won' && recordRaidVictory(state,match,save.write)) {
       tick=0;contractRequest='';
@@ -960,7 +990,10 @@ window.addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
 let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
-  if(kind==='promotion' || kind==='raid') {hallRequest=kind;return;}
+  if(kind==='promotion' || kind==='raid') {
+    if(kind==='raid') raidChoice={};
+    hallRequest=kind;return;
+  }
   if(kind==='contract') {contractRequest=message;return;}
   ui.note(message);
   sound.play(kind==='critical'?'hit':kind);
@@ -982,7 +1015,9 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?(state.floor.room>=0?'支線試玩 · 中央出口返回主街':'世界試玩 · 第一道路障前找支線'):practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
+const trialBar=shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:bazaarDemo?setupBazaarBar(state,()=>{
+  raidChoice={};display('raid');
+},()=>!match && (!page || page==='inspect') && shopAtHero(state)?.id==='bazaar'):havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 // 即使開著選單、劇情、神域或剛從休眠恢復，也先結算現實時限。
 function checkDeadline() {
   if(save.retired || !settleHealth(state,Date.now(),emit)) return false;
@@ -1104,6 +1139,7 @@ persist();
 if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
+else if(bazaarDemo) display('inspect');
 else if(raidDemo || state.hero.raidDrop && guildTarget(state)?.raid) display('raid');
 else if(promotionDemo) display('promotion');
 else if(domesticDemo) display('domestic','試演不存檔 · 先用木材發電、替飲水機注水，再試試洗衣和淋浴。');

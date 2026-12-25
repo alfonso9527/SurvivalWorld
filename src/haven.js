@@ -7,6 +7,7 @@ import { coinBalance, payCoins } from './coins.js';
 import { enjoyMeal, moodGain } from './survival.js';
 import { needRules, dinerMeal } from './provision-data.js';
 import { supplyQuote, buySupply } from './shop.js';
+import { raidCardPrice, raidCardCount, hasRaidSkills } from './raid-data.js';
 import { BASE } from './data.js';
 
 // 服務必須本人到場。散步居民和店員皆不加入怪物、碰撞或戰利品清單。
@@ -18,6 +19,9 @@ export function shopAtHero(s) {
   const shop=nearbyShop(p.x);
   return shop===guildEntrance?null:shop??null;
 }
+export function havenOffers(s,shop) {
+  return shop.id==='bazaar' && s.floor.n===11?['raidCard',...shop.offers]:shop.offers;
+}
 export function havenQuote(s,id) {
   const shop=shopAtHero(s);
   const {hero:p,home:h,elevator:c,floor:f}=s;
@@ -26,7 +30,13 @@ export function havenQuote(s,id) {
     const reason=p.owned[id]?(p.wear[id]?'穿戴中':'已擁有'):coinBalance(h)<price?'電梯幣不足':'';
     return {label:gearItems[id].name,detail:gearText(id),price,reason,equipment:true};
   }
-  if(!shop?.offers.includes(id)) return null;
+  if(!shop || !havenOffers(s,shop).includes(id)) return null;
+  if(id==='raidCard') {
+    const cards=raidCardCount(p);
+    const reason=!hasRaidSkills(p)?'此職業沒有九階技能':!Number.isSafeInteger(cards+1)?'持有已滿':
+      coinBalance(h)<raidCardPrice?'電梯幣不足':'';
+    return {label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，不發獎勵。',price:raidCardPrice,reason};
+  }
   if(['food','water','kits'].includes(id)) {
     const q=supplyQuote(s,'shop',id);
     return {label:'購買'+q.name,detail:q.destination+' × '+q.count,price:q.price,reason:q.reason,supply:true};
@@ -65,6 +75,9 @@ export function havenAction(s,id,write) {
       p.owned={...p.owned};p.wear={...p.wear};
       received=receiveGear(p,id);
       if(!received) return '';
+    } else if(id==='raidCard') {
+      p.raidCards=raidCardCount(p)+1;
+      received='獲得九階體驗卡 · 持有 '+p.raidCards+' 張';
     } else if(id==='supper') {
       const gain=enjoyMeal(p.needs,dinerMeal);
       received='已享用'+dinerMeal.name+(gain?' · 心情 +'+gain:'');

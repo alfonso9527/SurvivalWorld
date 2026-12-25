@@ -990,6 +990,8 @@ dialog[open]:is([data-page=shop],[data-page=materials]){width:min(95vw,48em);max
   #trialBar.farmTrial{display:flex;gap:6px}
   #trialBar.farmTrial strong{position:static;clip-path:none;width:auto}
   #trialBar.farmTrial button{height:36px;padding:0 .65em}
+  #trialBar.farmTrial select{width:6.5em;flex:none}
+  #trialBar.farmTrial:has(select) :is(strong,button){white-space:nowrap;flex:none}
 }
 @media(max-aspect-ratio:1/1){
   #trialBar.farmTrial+#game #scene{height:min(98vw,100% - 185px)}
@@ -1672,6 +1674,25 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 #content .raidIntro p{margin:.35em 0 .65em}
 .raidIntro small{color:#a4ecec}
 .raidIntro .do{padding:.7em 1.45em;background:#f3c778;color:#302214;font-weight:900;border:1px solid #ffe8b0}
+.raidGate,.raidKeys{padding:.75em .9em;margin:.6em 0;background:#13243b;border:1px solid #476884;border-radius:.8em}
+.raidGate,.raidGate label,.raidGate div,.raidKeys label{display:flex;align-items:center;gap:.55em}
+.raidGate{flex-wrap:wrap;justify-content:space-between}
+.raidGate label,.raidKeys label{font-weight:700;color:var(--mint);min-width:0}
+.raidGate label,.raidGate div{flex:1 1 auto}
+.raidGate select,.raidKeys select,.raidGate button{font:inherit;flex:1;min-width:0;min-height:40px;padding:.42em .52em;border-radius:.48em;border:1px solid #55758a;color:#d6edff;background:#0b192c;cursor:pointer}
+.raidGate button{white-space:nowrap;font-weight:700}
+.raidGate button[aria-pressed=true]{background:#22434a;color:var(--mint);border-color:var(--mint)}
+.raidGate button:last-child[data-act="raid-preview"][aria-pressed=true]{color:#f4dfff;background:#4b316a;border-color:#d7a8ff}
+.raidKeys summary{color:#ebcaff;font-weight:700;cursor:pointer}
+.raidKeys>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em 1em;margin:.8em 0}
+.raidKeys select{width:100%;font-weight:400}
+@media(max-width:680px){
+  .raidGate{padding:.6em}
+  .raidGate div,.raidGate label{flex-basis:100%}
+  .raidGate button,.raidGate select{font-size:.94em;padding:.4em .2em}
+  .raidKeys>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+}
+@media(max-width:380px){.raidKeys>div{grid-template-columns:minmax(0,1fr)}}
 .raidDemo{display:flex;align-items:center;flex-wrap:wrap;gap:.5em 1em}
 .raidDemo select{color:#fbedd5;background:#28354d;border:1px solid #746e69;border-radius:.4em;padding:.4em}
 @media(max-width:940px){

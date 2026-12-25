@@ -24,7 +24,7 @@ function burstPreview(p) {
 }
 export function packSummary(p) {
   const a=p.pack,{tier,level,max}=summonLevel(p.rank);
-  return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+spLeft(p)+' SP</b></div>'+
+  return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+(p.raidForm?'九階體驗':spLeft(p)+' SP')+'</b></div>'+
     '<div class="pactGauge"><i style="width:'+100*a.mp/maxMana(p)+'%"></i></div><div><b>'+manaLine(p)+'</b>'+
     (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻提供加成</b><b>'+(a.active||a.avatar?'同步主攻 ':'主人主攻 ')+heroAttackPower(p).toFixed(1)+'</b><b>攻擊 +'+a.possession.attack.toFixed(1)+'</b><b>生命上限 +'+a.possession.life+'</b>':'')+
     (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+

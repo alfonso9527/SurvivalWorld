@@ -1,7 +1,11 @@
 import { STEP } from './data.js';
 import { summonLevel } from './summon-data.js';
 import { raidXP } from './raid.js';
-import { raidLife } from './raid-data.js';
+import { raidLife, raidCardCount, raidCardPrice } from './raid-data.js';
+import { raidCardKit, raidSkillLevels } from './raid-card.js';
+import { JOBS, artTitle } from './careers.js';
+import { bindingKeys, primarySlot } from './skill-bar.js';
+import { basicAttack } from './job-combat.js';
 import { raidRooms, towerRules, pianoKeys } from './raid-rooms.js';
 import { nearbyGear } from './ground-gear.js';
 import { raidItems, raidSets, raidStats, setValue, raidItemText } from './raid-gear.js';
@@ -16,7 +20,7 @@ export function raidWardrobe(p) {
     }).join('');
     return '<div style="--tint:'+set.color+'"><b>'+set.name+' '+n+'/6</b> '+set.label+thresholds+'</div>';
   }).join('');
-  const stats=life?'傷害 +'+power+'%　生命 +'+life+(speed?'　攻速 +'+speed+'%':'')+(cool?'　冷卻 −'+cool+'%':''):'公會三樓 · 挑戰同階首領';
+  const stats=life?'傷害 +'+power+'%　生命 +'+life+(speed?'　攻速 +'+speed+'%':'')+(cool?'　冷卻 −'+cool+'%':''):'公會三樓 · 自選 0～9 階';
   return '<section class="raidSets"><strong>'+stats+'</strong>'+effects+
     '<small>0～9 階可混搭，同套取最高件數效果。傷害、攻速與冷卻也作用於契約獸。</small></section>';
 }
@@ -77,7 +81,7 @@ export function refreshRaid(match) {
     update('realmCast',o.toss?'裝備掉落中…':nearbyGear(match.battle)?'按 Z 或點「撿取」取得裝備':o.x>p.x?'向右走近裝備 →':'← 向左走近裝備');
     return;
   }
-  update('realmName',d.tier+'階 '+info.name+' · '+info.phases[d.phase-1]+'　'+Math.ceil(100*m.hp/m.max)+'%');
+  update('realmName',(d.useCard?'體驗 · ':'')+d.tier+'階 '+info.name+' · '+info.phases[d.phase-1]+'　'+Math.ceil(100*m.hp/m.max)+'%');
   update('realmSupply','補給 × '+(p.food+p.kits));
   const {cast,detail,meter}=raidReadout(d,p);
   update('realmCast',cast);
@@ -95,10 +99,31 @@ function demoRaidChoices(tier,set) {
     options(raidRooms.map((room,n)=>[n,n+' 階 '+room.name]),tier)+'</select></label>'+
     '<label>試穿 <select id="raidSet">'+options([['','基本裝備'],...Object.entries(raidSets).map(([k,v])=>[k,v.name])],set)+'</select></label></div>';
 }
-export function raidPanel(s,page,report,demo,set) {
+function raidGate(p,selected,useCard,kit) {
+  const rooms=raidRooms.map((room,n)=>'<option value="'+n+'"'+(selected===n?' selected':'')+'>'+n+' 階 · '+room.name+'</option>').join('');
+  const mode=(key,label,on)=>'<button type="button" data-act="raid-'+key+'" aria-pressed="'+on+'">'+label+'</button>';
+  return '<section class="raidGate" aria-label="副本選關"><label>挑戰關卡<select id="raidRoom">'+rooms+'</select></label>'+
+    '<div>'+mode('normal','正式挑戰',!useCard)+(kit?mode('preview','九階體驗 × '+raidCardCount(p),useCard):'')+'</div></section>';
+}
+function raidKeyPanel(p,kit,keys=kit.keys) {
+  const sample=structuredClone(p);
+  const job=sample.assassin||sample.bow||sample.swordplay||sample.pack;
+  job.sp=raidSkillLevels(kit);
+  const list=Object.keys(kit.arts);
+  const rows=[primarySlot,0,1,2,3,4].map(i=>{
+    const options=[null,...list].map(k=>'<option value="'+(k??'')+'"'+(keys[i]===k?' selected':'')+'>'+
+      (k?artTitle(sample,k):i===primarySlot?basicAttack(sample).name:'空位')+'</option>').join('');
+    return '<label>'+bindingKeys[i]+'<select data-raid-key="'+i+'">'+options+'</select></label>';
+  });
+  return '<details class="raidKeys"><summary>本場技能 · '+JOBS[p.career.job].name+'　調整按鍵</summary><div>'+
+    rows.join('')+'</div><p>重複選招會交換按鍵，離場恢復原配置。'+kit.tip+'</p></details>';
+}
+export function raidPanel(s,page,report,demo,set,choice={}) {
   const p=s.hero,{tier,level,max}=summonLevel(p.rank);
-  const selected=p.raidDrop?raidItems[p.raidDrop.id].tier:page==='raidResult'?report.tier??tier:tier;
-  const info=raidRooms[selected];
+  const options=page==='raidResult'?report:choice;
+  const selected=p.raidDrop?raidItems[p.raidDrop.id].tier:options.tier??tier;
+  const info=raidRooms[selected],kit=!demo && raidCardKit(p),useCard=!!(kit && options.useCard);
+  const choose='<button class="do" type="button" data-act="raid-choose">重新選關</button>';
   const button=(key,text)=>'<button class="do" type="button" data-act="raid-'+key+'">'+text+'</button>';
   const back='返回大廳';
   const hint='<p>'+info.guide+'</p>';
@@ -109,24 +134,33 @@ export function raidPanel(s,page,report,demo,set) {
       '<b style="color:'+raidSets[item.set].color+'">'+item.name+'</b><span>走近裝備，按 Z 或點「撿取」。</span><small>'+keep+'</small></div>'+
       (paused?button('leave','先回大廳'):button('start',selected?'回'+info.place+'撿取':'回鐘塔撿取')),paused?'繼續撿取':back];
   }
-  if(page==='duelPause') return [info.name+' · 暫停',hint+
+  if(page==='duelPause') return [(useCard?'九階體驗 · ':'')+info.name+' · 暫停',hint+
+    (useCard?'<p>體驗中，不發獎勵。放棄或重新整理不退卡。</p>':'')+
     '<p>按 Q 補血，按鍵盤 Esc 或下方按鈕繼續。放棄或重新整理會回到公會，沒有戰利品。</p>'+
     button('leave','放棄挑戰'),'繼續戰鬥'];
   if(page==='raidResult') {
     const {ticks,hits,dodges,loot,result}=report;
     const score='<p>用時 '+elapsedRaid(ticks)+'　閃過 '+dodges+' 招　被擊中 '+hits+' 次</p>';
+    if(useCard) return ['九階體驗 · '+(result==='won'?'挑戰成功':'挑戰失敗'),
+      '<div class="raidPrize"><b>'+selected+' 階 · '+info.name+'</b>'+score+
+      '<small>已恢復原本技能。體驗場不發經驗、裝備或擊殺數。剩餘 '+raidCardCount(p)+' 張。</small></div>'+choose,back];
     if(result==='failed') return ['戰利品未儲存',score+'<p>寫入失敗，請確認儲存空間或其他分頁的進度。'+(p.raidDrop?'可重新載入後從三樓星門返回副本撿取。':'原存檔保留。')+'</p>',back];
-    if(!loot) return [info.name+' · 挑戰失敗',score+hint+button('start','再次挑戰'),back];
+    if(!loot) return [info.name+' · 挑戰失敗',score+hint+'<div class="quick">'+button('start','再次挑戰')+(demo?'':choose)+'</div>',back];
     const {item,message,xp}=loot;
     return ['已撿取戰利品',score+'<div class="raidPrize"><small>'+(demo?'試演限定 · ':'')+'經驗 +'+xp+'</small>'+
       '<b style="color:'+raidSets[item.set].color+'">'+item.name+'</b><span>'+raidItemText(item)+'</span><small>'+message+'</small></div>'+
-      '<div class="quick">'+button('gear','查看裝備')+button('start','再次挑戰')+'</div>',back];
+      '<div class="quick">'+button('gear','查看裝備')+button('start','再次挑戰')+(demo?'':choose)+'</div>',back];
   }
-  return ['公會三樓 · '+info.place,(demo?demoRaidChoices(tier,set):'')+
-    '<div class="raidIntro" style="--boss:'+info.color+'"><canvas id="raidPreview" aria-label="'+info.name+' · '+info.place+'" width="312" height="205"></canvas><small>'+tier+' 階　'+level+' / '+max+' 級　·　單一首領</small><h2>'+info.name+'</h2><strong>'+(info.title?info.title+' · ':'')+info.rule+'</strong>'+
-    '<b>生命 '+raidLife(tier).toLocaleString('zh-TW')+'　·　滿級約 5～10 分鐘，強裝約 3 分鐘</b>'+
-    '<p>經驗 +'+raidXP(p,tier)+'　·　掉落 1 件 '+tier+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。</p>'+
-    button('start','進入'+info.place)+'</div><div class="raidArts">'+Object.values(info.moves).map(o=>'<span>'+o.name+'</span>').join('')+'</div>'+hint+
-    '<p>公會分身帶入裝備、技能與出戰名單，入場回滿，補給會歸還。失敗可重試，離場不保留戰況。角色原有疾病倒數仍會繼續。</p>'+
+  const cards=raidCardCount(p);
+  const reward=useCard?'沿用本人屬性與裝備，借用本職九階技能。體驗不發獎勵，離場不退卡。':
+    '經驗 +'+raidXP(p,selected)+'　·　掉落 1 件 '+selected+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。';
+  const enter=useCard?(cards?button('card','使用 1 張並進場'):'<b>請到 11 層交易市場向梨安購買，每張 '+raidCardPrice+' 電梯幣。</b>'):
+    button('start','進入'+info.place);
+  return ['公會三樓 · '+info.place,(demo?demoRaidChoices(tier,set):raidGate(p,selected,useCard,kit))+
+    '<div class="raidIntro" style="--boss:'+info.color+'"><canvas id="raidPreview" data-tier="'+selected+'" aria-label="'+info.name+' · '+info.place+'" width="312" height="205"></canvas><small>本人 '+tier+' 階　'+level+' / '+max+' 級　·　'+(useCard?'九階體驗':demo?'獨立試演':'正式挑戰')+'</small><h2>'+selected+' 階 '+info.name+'</h2><strong>'+(info.title?info.title+' · ':'')+info.rule+'</strong>'+
+    '<b>生命 '+raidLife(selected).toLocaleString('zh-TW')+'</b><p>'+reward+'</p>'+enter+'</div>'+
+    (useCard?raidKeyPanel(p,kit,options.keys):'')+
+    '<div class="raidArts">'+Object.values(info.moves).map(o=>'<span>'+o.name+'</span>').join('')+'</div>'+hint+
+    '<p>'+(useCard?'體驗只更換本場技能與職業資源，原角色不會轉階。':'公會分身帶入裝備、技能與出戰名單。')+'入場回滿，補給會歸還。離場不保留戰況，原有疾病倒數仍會繼續。</p>'+
     raidWardrobe(p)+'<p>套裝加成、機關與首領的連擊減傷均為試玩值。</p>',back];
 }

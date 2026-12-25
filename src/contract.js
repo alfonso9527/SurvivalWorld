@@ -10,7 +10,7 @@ import { rankLife } from './talents.js';
 export const activeUnits=p=>p.pack.units.filter(u=>u.out && u.hp>0);
 export const hasUnit=(p,id)=>!!p.pack?.units[id]?.out;
 export const spiritHealth=tier=>tier===0?16:32+4*tier;
-export const maxMana=p=>100+attributeValue(p,'int')*4+p.pack.tier**2*28+learned(p,'spring')*60;
+export const maxMana=p=>p.raidForm?.mana??100+attributeValue(p,'int')*4+p.pack.tier**2*28+learned(p,'spring')*60;
 export const maxSpirit=(p,u)=>baseSpiritStats(p,u).max;
 export const bonusOf=(p,id)=>hasUnit(p,id)?learned(p,'symbiosis'):0;
 const attackField=id=>[2,4,6,7,9,10].includes(id)?'magic':'physical';
@@ -73,7 +73,7 @@ export function newSpirit(p,id) {
 }
 export function syncPack(p) {
   if(p.career.job!==SUMMONER) return;
-  const tier=summonLevel(p.rank).tier;
+  const tier=p.raidForm?9:summonLevel(p.rank).tier;
   const a=p.pack??={tier,active:false,units:[],sp:{},mp:0,souls:0,food:{life:0,power:0,guard:0,magic:0,regen:0,bonus:0},
     order:[],focus:0,rally:0,element:-1,cycle:0,phase:0,riding:false,double:false,
     buff:{},infuse:false,barrier:false,avatar:null,shield:0,feast:0,devour:0,clock:0};

@@ -3,6 +3,7 @@ import { bowEvade } from './bow-state.js';
 import { timeStop } from './blade-end.js';
 import { breakFocus } from './sword-focus.js';
 import { parrySword } from './sword.js';
+import { borrowRaidSkills } from './raid-card.js';
 import { raidRooms } from './raid-rooms.js';
 import { roomState, roomInput, inspectMask, stepRoom, roomPower } from './raid-rules.js';
 import { tossGear, advanceDrops, nearbyGear } from './ground-gear.js';
@@ -15,19 +16,22 @@ import { shareDamage } from './pack-defense.js';
 import { ordinaryBossXP, xpGain, applyExperience } from './workshop.js';
 import { receiveRaidItem } from './equipment.js';
 import { rollRaidItem, raidItems } from './raid-gear.js';
-import { bladeBookReference, clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, clockImpact, clockReference, raidExperienceFactor } from './raid-data.js';
+import { raidCardCount, bladeBookReference, clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, clockImpact, clockReference, raidExperienceFactor } from './raid-data.js';
 
 export const raidTier=p=>summonLevel(p.rank).tier;
 export const raidXP=(p,tier)=>xpGain(p,ordinaryBossXP)*raidExperienceFactor(tier);
-export function beginRaid(s) {
-  if(!guildTarget(s)?.raid || s.duel) return null;
-  const battle=structuredClone(s),p=battle.hero,waiting=p.raidDrop;
-  const tier=waiting?raidItems[waiting.id].tier:raidTier(p),max=raidLife(tier);
+export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys}={},write) {
+  if(!guildTarget(s)?.raid || s.duel || typeof useCard!=='boolean' || !Number.isInteger(tier) || !raidRooms[tier]) return null;
+  const waiting=s.hero.raidDrop,cards=raidCardCount(s.hero);
+  if(useCard && (waiting || !Number.isSafeInteger(cards) || cards<1 || typeof write!=='function')) return null;
+  if(waiting) tier=raidItems[waiting.id].tier;
+  const battle=structuredClone(s),p=battle.hero,max=raidLife(tier);
   // 避開兩側機關，讀取待撿物與原鐘塔沿用舊起點。
   readyFighter(p,clockCenter-(tier && !waiting?62:105),1);
+  if(useCard && !borrowRaidSkills(p,keys)) return null;
   const boss={...monster(clockCenter,true),kind:raidRooms[tier].id,hp:max,max,clockCore:100*(tier+1),ice:0};
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
-  battle.duel={raid:true,tier,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
+  battle.duel={raid:true,tier,useCard,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
     wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay),dodges:0,hits:0};
   if(tier) battle.duel.room=roomState(tier);
   if(waiting) {
@@ -36,7 +40,13 @@ export function beginRaid(s) {
     Object.assign(battle.duel,{ticks,dodges,hits,result:'loot'});
     battle.floor.loot.push({x,y:boss.y,type:id});
   }
-  return {battle,origin:s.hero};
+  if(useCard) {
+    // 分身準備妥當後才扣卡。寫檔衝突不入場，任何時候都不把分身存回公會。
+    const hero={...s.hero,raidCards:cards-1};
+    if(!write({...s,hero})) return null;
+    s.hero.raidCards=p.raidCards=hero.raidCards;
+  }
+  return {battle,origin:s.hero,tier};
 }
 // 紅框和安全帶只在起手時取座標。繪圖和命中讀同一份範圍，不在落招時追蹤玩家。
 export function raidTarget(key,x) {
@@ -171,13 +181,13 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
 // 擊倒時先存經驗及地上的唯一物件。角色可先離場，下次進星門直接回到拾取階段。
 function clearedTower(s,match,result) {
   const b=match?.battle;
-  return b?.duel?.raid && b.duel.result===result && b.floor.enemies[0]?.hp===0 &&
+  return b?.duel?.raid && !b.duel.useCard && !b.hero.raidForm && match.tier===b.duel.tier &&
+    b.floor.enemies[0]?.kind===raidRooms[match.tier]?.id && b.duel.result===result && b.floor.enemies[0]?.hp===0 &&
     b.hero.hp>0 && match.origin===s.hero && guildTarget(s)?.raid;
 }
 export function recordRaidVictory(s,match,write,random=Math.random) {
   if(!clearedTower(s,match,'won') || s.hero.raidDrop) return false;
   const b=match.battle,d=b.duel;
-  if(d.tier!==raidTier(s.hero)) return false;
   const p=structuredClone(s.hero),xp=raidXP(p,d.tier);
   const item=match.item??=rollRaidItem(p,d.tier,random);
   const o=tossGear(b,b.floor.enemies[0].x,item.id);

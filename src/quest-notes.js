@@ -56,7 +56,7 @@ export function noteAction(s,t) {
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。',act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');
-    case 'haven':return show(havenNumber(f.n+1)?'下一站是安全層。抵達後入塔，先把介紹信交給星野。':'安全層在第 11、21、31 層依序出現。進塔後走右側樓梯。','.station');
+    case 'haven':return show(havenNumber(f.n+1)?'下一站是安全層。抵達後入塔，把介紹信交給星野。11 層交易市場有九階體驗卡，三樓星門可選 0～9 階，只有正式挑戰發獎勵。':'安全層在第 11、21、31 層依序出現。進塔後走右側樓梯。','.station');
     default:return null;
   }
 }

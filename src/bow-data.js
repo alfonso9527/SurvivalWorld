@@ -115,7 +115,7 @@ bowBranch(9,[
 // 神弓共鳴隨十二神影生效，保留舊配點鍵。可用 SP 依技能費用重算，不另寫入補償。
 bowTree.godMirrors.cost=0;
 bowTree.godMirrors.kind='固有被動';
-export const bowTier=p=>summonLevel(p.rank).tier;
+export const bowTier=p=>p.raidForm?9:summonLevel(p.rank).tier;
 export const bowCapacity=p=>bowTier(p)===9?10000:bowTier(p)>=6?200:100;
 export const arrowLimit=p=>p.bow.sp.godQuiver?10000:[30,50,100,200,500,1000,2000,3000,5000,5000][bowTier(p)];
 export const bowSP=p=>availableSP(p.rank,p.bow.sp,bowTree);
