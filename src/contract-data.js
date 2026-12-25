@@ -1,5 +1,9 @@
 import { skillTerms } from './skill-points.js';
 // 所有耗魔、冷卻、成長係數與階級門檻均為試玩設定。技能進化保留原欄位及冷卻鍵。
+// 暫定試玩倍率。原生攻擊力與靈魂爆發的每魂係數各自獨立。
+export const spiritAttackScale=10;
+export const spiritBaseAttack=tier=>tier===0?1:2+tier;
+export const spiritAttackHint='試玩期間，召喚物的物攻與魔攻提高至原本的 '+spiritAttackScale+' 倍，契約面板已計入。';
 export const soulCapacity=100;
 export const soulBurstPerSoul=10;
 export const soulBurstFormula='出戰召喚物主攻擊力總和 ×（靈魂數量 × '+soulBurstPerSoul+'）';

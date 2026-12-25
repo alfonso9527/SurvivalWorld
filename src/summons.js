@@ -1,11 +1,11 @@
 import { raidPower } from './raid-gear.js';
 import { barrierTargets } from './barriers.js';
-import { soulCapacity, learned, spiritList } from './contract-data.js';
+import { soulCapacity, learned, spiritList, spiritBaseAttack, spiritAttackScale } from './contract-data.js';
 import { sustain, maxSpirit, activeUnits, hasUnit, bonusOf, maxMana, baseSpiritStats } from './contract.js';
 import { encounterRange, visibleEnemies, spiritTurn, pulsePack, elementHit } from './spirit-ai.js';
 
 export const spiritTiming={interval:.9,cooldown:5,basic:.15,skill:.3};
-export const spiritDamage=(tier,special,rally=false)=>(tier===0?1:2+tier)*(special?2:1)*(rally?2:1);
+export const spiritDamage=(tier,special,rally=false)=>spiritBaseAttack(tier)*spiritAttackScale*(special?2:1)*(rally?2:1);
 export function packEncounter(p,enemies,walls,limits,damage,hitBarrier) {
   const a=p.pack,{left,right,foes}=visibleEnemies(p,enemies,walls,limits);
   // 所有連鎖、持續傷害與指令均經同一擊倒出口。先扣血再追擊，避免重入重複結算。

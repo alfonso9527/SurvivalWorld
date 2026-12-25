@@ -2,7 +2,7 @@ import { heroAttackPower } from './attack-power.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 import { raidTempo, raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
-import { spiritList, contractTree, learned, soulCapacity, soulBurstPerSoul } from './contract-data.js';
+import { spiritList, contractTree, learned, soulCapacity, soulBurstPerSoul, spiritAttackScale, spiritBaseAttack } from './contract-data.js';
 import { attributeValue } from './attributes.js';
 import { gearItems } from './equipment.js';
 import { rankLife } from './talents.js';
@@ -39,11 +39,13 @@ export function baseSpiritStats(p,u) {
   const str=value('str','力'),agi=value('agi','敏'),vit=value('vit','體'),int=value('int','智'),spr=value('spr','精');
   const growth=Math.sqrt(p.rank)-1,base=1+.05*learned(p,'master')+.015*learned(p,'lord')*(a.tier+1);
   const food=u.id===8?a.food:{};
-  const atk=(t?2+t:1)+growth*.13+(food.power||0)*.3;
+  const atk=spiritBaseAttack(t)+growth*.13+(food.power||0)*.3;
   const crit=learned(p,'master2')?Math.sqrt(attributeValue(p,'luk'))*.005:0;
   return {
     max:Math.floor((spiritHealth(t)+growth+vit*.6+learned(p,'well')*8+(food.life||0)*3)*base),
-    physical:(atk+str*.16)*base,magic:(atk+int*.16+(food.magic||0)*.4)*base,
+    // 屬性、成長和餵食都先算入原生攻擊，附生同步後不再乘倍率。
+    physical:(atk+str*.16)*base*spiritAttackScale,
+    magic:(atk+int*.16+(food.magic||0)*.4)*base*spiritAttackScale,
     armor:vit*.02+(food.guard||0)*.03,resist:spr*.025,
     speed:230+agi*2,rate:(1+agi*.012)*raidTempo(p),critical:Math.min(.5,crit+agi*.003),
     multiplier:1.5+str*.006,recovery:(1+spr*.009)/raidCooldown(p)

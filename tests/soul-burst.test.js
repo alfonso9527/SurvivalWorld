@@ -87,7 +87,7 @@ test('九階試打契約頁與實戰共用傷害，附生、鳳凰共生和套�
     const r=beginRaid(lab.state),p=r.battle.hero;
     if(enhanced) assert.equal(beginArt(p,4,noop),'possession');
     const power=soulBurstStats(p).power;
-    assert.equal(Math.round(power),enhanced?7865838:713076);
+    assert.equal(Math.round(power),enhanced?78460384:7130762);
     assert.ok(contractPage(p).includes(Math.round(power).toLocaleString('zh-TW')));
     const hits=[];
     advanceRaid(r,{third:true},(k,t,x,y,c,data)=>{if(data?.source==='hero') hits.push(data.amount);},()=>.73);

@@ -7,8 +7,12 @@ import { newArrival, prepareRecreation } from '../src/routes.js';
 import { jobScreen } from './role-fixture.js';
 import { SUMMONER, summonRoster, summonLevel } from '../src/summon-data.js';
 import { shareDamage } from '../src/pack-defense.js';
-import { summonAction, maxSpirit, entryCost } from '../src/contract.js';
-import { spiritList } from '../src/contract-data.js';
+import { summonAction, maxSpirit, entryCost, spiritStats } from '../src/contract.js';
+import { spiritList, spiritAttackHint } from '../src/contract-data.js';
+import { spiritTurn } from '../src/spirit-ai.js';
+import { floorCourses } from '../src/course-data.js';
+import { errandStories } from '../src/errand-data.js';
+import { noteAction } from '../src/quest-notes.js';
 import { award, needed } from '../src/workshop.js';
 import { equipArt, known, remaining } from '../src/careers.js';
 import { storage } from '../src/save.js';
@@ -227,14 +231,42 @@ test('雙犬同時命中各自送出特效，普攻不誤播技能，連續繪�
   }
 });
 
-test('各階試演顯示原有試玩數值，僅召喚師可在技能頁查看',()=>{
+test('十一隻夥伴物攻與魔攻的成長、配點和餵食合計後放大十倍，讀檔不重複套用',()=>{
+  const s=create(4900),p=s.hero;
+  Object.assign(p.attributes.base,{str:25,int:16});
+  Object.assign(p.pack.food,{power:3,magic:2});
+  const copy=reload(s);
+  for(const {id,tier,inherit} of spiritList) {
+    const stat=spiritStats(p,p.pack.units[id]);
+    const weight=k=>inherit==='全'||inherit[0]===k?1:inherit[1]===k?.75:.4;
+    const base=(tier?2+tier:1)+69*.13+(id===8?.9:0);
+    assert.ok(Math.abs(stat.physical-(base+.8*weight('力'))*10)<1e-8);
+    assert.ok(Math.abs(stat.magic-(base+.64*weight('智')+(id===8?.8:0))*10)<1e-8);
+    assert.deepEqual(spiritStats(copy.hero,copy.hero.pack.units[id]),stat);
+  }
+});
+test('黑犬普攻及自動技實際命中使用新攻擊力，傷害不再多乘十倍',()=>{
+  const p=create().hero,u=p.pack.units[0],hits=[];
+  p.attributes.base.str=25;
+  summonAction(p,'on',0);
+  const ctx={p,foes:[monster(p.x+20)],left:-100,right:100,random:()=>.99,dt:STEP,emit:()=>{},hit:(_,n)=>hits.push(n)};
+  spiritTurn(ctx,u);u.attack=0;spiritTurn(ctx,u);
+  assert.deepEqual(hits,[36,18]);
+});
+test('第二層委託、契約筆記與召喚師回顧共用十倍試玩說明',()=>{
+  const s=create(),steps=floorCourses.find(c=>c.n===2).steps;
+  assert.match(spiritAttackHint,/物攻與魔攻.*10 倍/);
+  for(const line of [errandStories[2].ask,steps.find(t=>t.id==='pact').text,noteAction(s,{id:'keys'}).line])
+    assert.ok(line.includes(spiritAttackHint));
+});
+test('各階試演顯示十倍召喚物攻擊力，僅召喚師可在技能頁查看',()=>{
   assert.doesNotMatch(artsPage(create(1,0).hero),/summonGuide/);
   for(let tier=0;tier<10;tier++) {
     const s=create(1+99*tier+50*tier*(tier-1));
     const page=artsPage(s.hero),stats=demoStats(tier);
     assert.equal(page.match(/<option value=/g).length,10);
     assert.ok(page.includes('value="'+tier+'" selected'));
-    const damage=tier?tier+2:1;
+    const damage=(tier?tier+2:1)*10;
     assert.ok(stats.includes('每隻普攻 '+damage+'　自動技 '+damage*2+'<'));
     for(const spec of summonRoster[tier].members) {
       assert.ok(stats.includes(spec.name+' · '+spec.skill));
@@ -249,7 +281,8 @@ test('一至九階左右施法使用真實落點，普攻不誤播自動技，�
     const s=create(1+99*tier+50*tier*(tier-1)),p=s.hero;
     p.x=400;
     const spec=summonRoster[tier].members[0],u=p.pack.units[tier+1];
-    const m={...monster(p.x+dir*38),hp:300,max:300};
+    // 同一個靶要先承受整套自動技，接著再驗證普攻及左右落點。
+    const m={...monster(p.x+dir*38),hp:3000,max:3000};
     s.floor.enemies=[m];
     for(const special of [true,false]) {
       const hp=m.hp,x=m.x,y=m.y-19;
