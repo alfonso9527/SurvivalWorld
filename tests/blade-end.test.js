@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { floorCourses } from '../src/course-data.js';
+import { errandStories } from '../src/errand-data.js';
+import { noteAction } from '../src/quest-notes.js';
 import { swordTrial } from '../src/sword-trial.js';
 import { step, fighterStep } from '../src/game.js';
 import { STEP, BASE, monster, GATE } from '../src/data.js';
@@ -87,7 +90,13 @@ test('只學合招仍可用，不寫入未學的增益和技能，換區中斷�
   for(let n=0;n<80;n++) fighterStep(s,{},STEP,quiet,rng);
   assert.equal(next.hp,next.max);assert.ok(!readMotion(p.swordplay).auto);
 });
-test('終焉五套合招每段在減傷後各乘十，後續二十四擊亂斬維持原傷害，收刀按總和乘十',()=>{
+test('第二層委託、技能筆記、回顧和終焉技能說明顯示百倍收刀',()=>{
+  const s=swordTrial(9,false,true),steps=floorCourses.find(c=>c.n===2).steps;
+  assert.match(errandStories[2].ask,/終焉.*收刀.*100 倍/);
+  for(const line of [steps.find(t=>t.id==='keys').text,noteAction(s,{id:'keys'}).line,swordArts.bladeEnd.desc])
+    assert.match(line,/五套合招各造成 10 倍.*收刀.*全體時停總傷害的 100 倍/);
+});
+test('終焉五套合招每段在減傷後各乘十，後續二十四擊亂斬維持原傷害，收刀按總和乘一百',()=>{
   const s=scene(),p=s.hero;
   s.floor.enemies.length=1;
   advance(s,{fifth:true});
@@ -110,13 +119,13 @@ test('終焉五套合招每段在減傷後各乘十，後續二十四擊亂斬�
   assert.deepEqual(counts,[...bladeBooks.map(b=>b.steps.length),24]);
   assert.equal(calls,q.index);
   assert.equal(q.total,bladeBooks.flatMap(b=>b.steps).length*20+24*2);
-  assert.equal(q.burst,q.total*10);
-  assert.equal(s.floor.enemies[0].hp,1e6-q.total*11);
+  assert.equal(q.burst,q.total*100);
+  assert.equal(s.floor.enemies[0].hp,1e6-q.total*101);
   captions.length=0;
   endCaption(brush,q,320);
-  assert.equal(captions[0],'終焉　× 10');
+  assert.equal(captions[0],'終焉　× 100');
 });
-test('終焉凍結角色、敵人、樓層與其他冷卻，五套齊發接亂斬，全區每人追加同一筆十倍終結',()=>{
+test('終焉凍結角色、敵人、樓層與其他冷卻，五套齊發接亂斬，全區每人追加同一筆百倍終結',()=>{
   const s=scene(),p=s.hero,a=p.swordplay,f=s.floor;
   p.career.timers.worldCut=4;p.look=makeLook('moon');
   a.mp=33;a.focus=41;
@@ -137,10 +146,10 @@ test('終焉凍結角色、敵人、樓層與其他冷卻，五套齊發接亂�
   assert.equal(p.career.timers.worldCut,prior);assert.equal(a.mp,0);assert.equal(a.focus,100);
   assert.equal(log.length,0);
   advance(s,{},emit);
-  assert.equal(log.length,2);assert.equal(q.burst,q.total*10);
+  assert.equal(log.length,2);assert.equal(q.burst,q.total*100);
   for(const [n,o] of q.targets.entries()) {
     assert.equal(log[n].amount,q.burst);
-    assert.equal(o.target.hp,1e6-o.loss-q.total*10);
+    assert.equal(o.target.hp,1e6-o.loss-q.total*100);
   }
   for(let i=0;i<21;i++) advance(s,{},emit);
   assert.equal(log.length,2);assert.ok(!timeStop(p));
@@ -175,8 +184,10 @@ test('終焉鎖定原有目標，一次擊殺結算，後來者不受傷，換�
   advance(t,{fifth:true});t.floor={...t.floor};advance(t);
   assert.ok(!timeStop(t.hero));
 });
-test('終焉在冷卻套與滿心下仍固定 30 秒，副本機關、首領前搖與出招時鐘暫停，十倍不二次遞減',()=>{
+test('終焉在冷卻套與滿心下仍固定 30 秒，副本機關、首領前搖與出招時鐘暫停，百倍不二次遞減',()=>{
   const r=beginRaid(raidTrial(9,'clock',true,true)),s=r.battle,d=s.duel,p=s.hero,m=s.floor.enemies[0];
+  // 讓測試首領能撐過收刀，檢查完整扣血量與時停解除後的出招時鐘。
+  m.hp=m.max=1e8;
   p.swordplay.focus=100;
   assert.equal(recharge(p,finalBlade),30);
   const run=(i={})=>advanceRaid(r,i,quiet,rng);
@@ -186,7 +197,7 @@ test('終焉在冷卻套與滿心下仍固定 30 秒，副本機關、首領前�
   for(let i=0;i<357;i++) run();
   assert.ok(!timeStop(p));assert.deepEqual(d.room,room);
   assert.equal(d.ticks,ticks);assert.equal(d.rest,rest);assert.ok(q.total>0);
-  assert.ok(Math.abs(m.hp-(before-q.total*11))<1e-7);
+  assert.ok(Math.abs(m.hp-(before-q.total*101))<1e-7);
   run();assert.equal(d.ticks,ticks+1);
 });
 test('首領倒下後只進一次拾取流程，舊檔可保留三個原九階鍵位',()=>{

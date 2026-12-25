@@ -80,18 +80,18 @@ test('實際終焉收刀只計一次，時停計入試打、副本計時凍結�
   assert.equal(m.battle.duel.ticks,at);
   const stat=labStats(l.run);
   assert.ok(stat.seconds-stat.game>=5.94);
-  assert.equal(m.battle.duel.result,'');
-  assert.ok(boss.hp>0 && boss.hp<prior);
-  assert.equal(stop.burst,stop.total*10);
-  assert.ok(Math.abs(prior-boss.hp-stop.total*11)<1e-7);
+  assert.equal(m.battle.duel.result,'won');
+  assert.equal(stop.burst,stop.total*100);
+  assert.ok(stop.total+stop.burst>prior);
+  assert.equal(boss.hp,0);
   assert.equal(stat.damage,Math.round(boss.max-boss.hp));
   assert.equal(stat.dps,Math.round((boss.max-boss.hp)/stat.seconds));
-  finishLabRun(l,'leave');
+  finishLabRun(l,'won');
   assert.equal(l.scores.get(0)[0].damage,stat.damage);
   assert.deepEqual(before,l.state);
   assert.equal(beginRaid(l.state).battle.floor.enemies[0].hp,boss.max);
 });
-test('終焉十倍收刀擊破殘血首領，試打不把溢傷算入成績',()=>{
+test('終焉百倍收刀擊破殘血首領，試打不把溢傷算入成績',()=>{
   const l=combatLab();selectLabBuild(l,'finish');
   const m=beginRaid(l.state),boss=m.battle.floor.enemies[0];
   beginLabRun(l);
