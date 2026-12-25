@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.56.3</title>
+  <title>SurvivalWorld · 電梯求生 v0.57.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=cd766ce7bc34">
+  <link rel="stylesheet" href="style.css?v=e262c8c0c910">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -19,7 +19,7 @@
       <output id="notice" aria-live="polite"></output>
     </div>
     <section id="realmHUD" aria-label="萬靈神域" hidden>
-      <div><b id="realmName"></b><span id="realmTime"></span><i><em id="realmLife"></em></i></div>
+      <div><b id="realmName"></b><span id="realmTime"></span><i><em id="realmLife"></em></i><output id="labLive" hidden aria-live="off"></output></div>
       <small id="realmCast"></small><span id="raidRule" hidden></span>
       <button data-menu="provisions" id="realmSupply">補給</button>
       <button data-menu="pause">暫停</button>
@@ -262,6 +262,8 @@
     "./src/careers.js": "./src/careers.js?v=2d7e06eb5bcc",
     "./src/coins.js": "./src/coins.js?v=47f6dd1a23f3",
     "./src/combat-feedback.js": "./src/combat-feedback.js?v=50b162795952",
+    "./src/combat-lab-ui.js": "./src/combat-lab-ui.js?v=f56fb80b1597",
+    "./src/combat-lab.js": "./src/combat-lab.js?v=9e844360402a",
     "./src/contract-cast.js": "./src/contract-cast.js?v=168c77f6a385",
     "./src/contract-data.js": "./src/contract-data.js?v=c74cbb13dc0f",
     "./src/contract-save.js": "./src/contract-save.js?v=d35c31f181c8",
@@ -269,11 +271,11 @@
     "./src/contract-ui.js": "./src/contract-ui.js?v=4b0db6fcddad",
     "./src/contract.js": "./src/contract.js?v=c55ddead8cb6",
     "./src/controls.js": "./src/controls.js?v=e7f9cd184918",
-    "./src/course-data.js": "./src/course-data.js?v=d793d23fe088",
+    "./src/course-data.js": "./src/course-data.js?v=ae5d40385fbc",
     "./src/course-progress.js": "./src/course-progress.js?v=2f69d02aaf98",
     "./src/course-trial.js": "./src/course-trial.js?v=89a4d52e2bbd",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=05473ff09b9b",
+    "./src/data.js": "./src/data.js?v=f566a0c2e484",
     "./src/destinations.js": "./src/destinations.js?v=70cfa538ec76",
     "./src/disaster-data.js": "./src/disaster-data.js?v=2d4364dc58ce",
     "./src/disaster-save.js": "./src/disaster-save.js?v=e2aace120efe",
@@ -289,7 +291,7 @@
     "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
     "./src/equipment-ui.js": "./src/equipment-ui.js?v=c1ad00aec935",
     "./src/equipment.js": "./src/equipment.js?v=e38be86f3bf6",
-    "./src/errand-data.js": "./src/errand-data.js?v=6d6576b070d1",
+    "./src/errand-data.js": "./src/errand-data.js?v=c531637e26c6",
     "./src/errand.js": "./src/errand.js?v=f67b0f6cf3c1",
     "./src/expedition.js": "./src/expedition.js?v=378cebbd2030",
     "./src/expiry.js": "./src/expiry.js?v=c5f6e3be1de0",
@@ -366,7 +368,7 @@
     "./src/quest-contact.js": "./src/quest-contact.js?v=c6dc776f1841",
     "./src/quest-field.js": "./src/quest-field.js?v=242565cc6512",
     "./src/quest-lines.js": "./src/quest-lines.js?v=02822b14f021",
-    "./src/quest-notes.js": "./src/quest-notes.js?v=5d4bb80d04b3",
+    "./src/quest-notes.js": "./src/quest-notes.js?v=777f90bbc6bb",
     "./src/quest-puzzles.js": "./src/quest-puzzles.js?v=df9e5ac7cf2d",
     "./src/quest-record.js": "./src/quest-record.js?v=be6173744463",
     "./src/quest-route.js": "./src/quest-route.js?v=2a25bf307523",
@@ -429,6 +431,6 @@
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a"
   }
 }</script>
-  <script type="module" src="src/main.js?v=b0bd9a794161"></script>
+  <script type="module" src="src/main.js?v=21bb430a586a"></script>
 </body>
 </html>

@@ -1771,3 +1771,62 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   .skillTabs{position:static}
   #modal:has(.skillTabs) #content{scroll-padding-top:0}
 }
+
+/* 雙職業試打沿用星門場景、職業圖示和正式戰鬥介面。 */
+#modal[open]:has(.labBoard){width:min(740px,96vw);max-height:94dvh;padding:1em 1.2em}
+#modal:has(.labBoard) #edition{display:none}
+#modal:has(.labBoard) #content{padding-right:.2em}
+#modal:has(.labBoard) footer button{min-height:42px}
+.labBoard{color:#d9e6f4;font-variant-numeric:tabular-nums}
+.labBoss{display:flex;align-items:center;gap:1.2em;border-radius:.7em;border:1px solid #49657e;background:linear-gradient(108deg,#203b52,#142439 62%,#21203b);overflow:hidden}
+.labBoard .labBoss #raidPreview{margin:0;border:0;border-radius:0;width:29%;max-width:184px;height:auto;float:none}
+.labBoss small{color:var(--mint);font-weight:800;letter-spacing:.08em}
+#content .labBoss h2{font-size:1.55em;color:#fff4dd;margin:.15em 0 .25em;letter-spacing:.07em}
+.labBoss b{color:var(--gold)}
+.labChoice,.labRow{display:flex;align-items:center;gap:.5em;margin:.64em 0}
+.labChoice button{flex:1;display:flex;min-width:0;align-items:center;justify-content:center;gap:.5em;padding:.55em .25em;min-height:40px;border-radius:.5em;border:1px solid #425e78;color:#bccde1;background:#18293e;font-weight:700}
+.labChoice button:hover{color:white;border-color:#94fff2}
+.labChoice button[aria-pressed=true]{background:#133a41;color:#86ffdf;border-color:#5ddac9}
+.labJobs svg{width:1.55em;height:1.55em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.labJobs button{font-size:1.08em;min-height:46px}
+.labJobs button[aria-pressed=true]{background:linear-gradient(150deg,#a6ffe5,#61c9c3);color:#0b2737;box-shadow:inset 0 -3px #31928e}
+.labLoadout{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3em}
+.labLoadout span{display:flex;flex-direction:column;gap:.28em;align-items:center;justify-content:center;text-align:center;color:#f6dc9f;background:#091829;border:1px solid #263d53;padding:.5em .15em;border-radius:.4em;font-size:.89em;font-weight:bold}
+.labLoadout kbd{margin:0;color:#e1efff}
+.labRow{justify-content:space-between;gap:.3em}
+.labRow small{font-size:.82em;color:#adbfd3}
+.labRow button{white-space:nowrap;background:none;color:#9cebdc;font-size:.86em;text-decoration:underline;text-underline-offset:3px;padding:.4em .1em}
+#content .labTip{font-size:.9em;color:#d9eafa;margin:.32em 0 .72em}
+.labLimit{border-top:1px solid #324760;padding-top:.8em;margin-bottom:1em}
+.labLimit button[aria-pressed=true]{color:#ffe1a3;background:#392f26;border-color:#e7b275}
+.labEmpty,.labScore{padding:.8em .9em;border-radius:.5em;border:1px dashed #365065;color:#aec3d6;font-size:.88em}
+.labScore{margin:.45em 0;border:1px solid #3b5264;background:#102236}
+.labScore summary{display:grid;grid-template-columns:1fr auto 5em;align-items:center;text-align:right;gap:.6em;cursor:pointer}
+.labScore summary span:first-child{text-align:left}
+.labScore summary b{color:#f3f7ff}
+.labScore summary span:first-child:before{content:'▸ ';color:var(--mint)}
+.labScore[open] summary span:first-child:before{content:'▾ '}
+.labScore strong,.labPause strong{color:var(--mint);font-size:1.16em}
+.labScore>div{margin-top:.7em}
+.labHelp summary{color:#a5c7dd;font-size:.88em;padding:.8em .1em .2em;cursor:pointer}
+#labLive{grid-column:1/-1;color:#92f4da;font-size:.84em;font-weight:800;font-variant-numeric:tabular-nums;margin-top:.23em}
+@media(max-width:600px){
+  #modal[open]:has(.labBoard){padding:.75em .8em;max-height:96dvh}
+  .labBoss{font-size:.86em;gap:.7em;padding-block:.24em}
+  .labBoard .labBoss #raidPreview{width:34%}
+  #content .labBoss h2{font-size:1.33em}
+  .labLoadout{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .labLoadout span{flex-direction:row;padding:.53em .05em;font-size:.85em}
+  .labRow small,.labRow button{font-size:.78em}
+  .labScore summary{grid-template-columns:1fr auto}
+  .labScore summary span:first-child{grid-column:1/-1}
+  .labScore summary strong{text-align:left}
+  .labChoice{gap:.35em}
+  .labChoice button{font-size:.92em}
+  .labJobs button{font-size:1em;min-height:42px}
+}
+@media(max-height:450px){
+  #modal[open]:has(.labBoard){padding:.5em .8em;max-height:97dvh}
+  #modal:has(.labBoard) h1{font-size:1.1em;margin:0}
+  .labBoard .labBoss #raidPreview{width:108px}
+}

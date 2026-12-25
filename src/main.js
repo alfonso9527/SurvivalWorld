@@ -1,3 +1,5 @@
+import { combatLab, selectLabBuild, beginLabRun, recordLabFrame, finishLabRun } from './combat-lab.js';
+import { labPanel, refreshLabClock } from './combat-lab-ui.js';
 import { tierKeyboard } from './skill-tiers.js';
 import { bindRoute } from './blade-combo.js';
 import { timeStop } from './blade-end.js';
@@ -100,7 +102,8 @@ const bladeAliases=['blade','swordsman'];
 const swordDemo=bladeAliases.includes(training),swordGuest=bladeAliases.includes(params.get('job'));
 const fullBlade=params.get('build')==='full';
 const promotionDemo=training==='promotion';
-const raidDemo=training==='raid';
+const lab=training==='compare'?combatLab(params.get('job')==='summoner'):null;
+const raidDemo=training==='raid' || !!lab;
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
 const bagDemo=livingDemo && params.get('start')==='bag';
@@ -117,7 +120,7 @@ const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
-const state=swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),swordGuest,fullBlade):promotionDemo?promotionTrial(params.get('tier'),swordGuest,fullBlade):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=lab?lab.state:swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),swordGuest,fullBlade):promotionDemo?promotionTrial(params.get('tier'),swordGuest,fullBlade):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -208,7 +211,7 @@ function refreshPanel(...args) {
   if(page==='inventory') paintBag(el('content'),bagSize);
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
-    const [heading,body,ok]=inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set')):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
+    const [heading,body,ok]=lab && inRaid?labPanel(lab,!!match):inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set')):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
     if(page==='raid' && el('raidPreview')) paintRaidPreview(el('raidPreview'),raidTier(state.hero));
     el('confirm').textContent=ok;
@@ -237,6 +240,16 @@ function refreshPanel(...args) {
     el('secondary').hidden=false;
     const parent=parents.at(-1).page;
     el('secondary').textContent=parent==='pause'?'返回暫停選單':'返回'+titles[parent];
+  }
+  if(lab && !match) {
+    el('featureTip').hidden=true;
+    if(page==='raid') {
+      el('secondary').hidden=false;
+      el('secondary').textContent='調整技能 · V';
+    } else {
+      el('confirm').textContent='返回試打';
+      if(!parents.length) el('secondary').hidden=true;
+    }
   }
   if(page==='pause' && playerGuide()?.phase) el('secondary').hidden=true;
   if(page==='course') {
@@ -378,6 +391,9 @@ function dismissPage() {
 }
 
 function display(name,message='',review=null) {
+  if(lab && !match && (!name || name==='raid')) {
+    name='raid';parents.length=0;selectedSkillTier=null;
+  }
   if(match && name==='pause') name='duelPause';
   if(match && name && !['duelPause','contract','provisions'].includes(name)) return;
   reviewPlan=review;
@@ -417,6 +433,11 @@ function toggleMenu(name) {
   if(match) {
     if(name==='pause') return page?display(''):display('duelPause');
     if(!page && match.battle.duel.result!=='loot' && (name==='inventory'||name==='provisions')) return display('provisions');
+    return;
+  }
+  if(lab) {
+    if(name==='pause') return dismissPage();
+    if(name==='arts') {parents.length=0;display(page==='arts'?'raid':'arts');}
     return;
   }
   if(page==='course') {
@@ -464,6 +485,7 @@ modal.addEventListener('change',event=>{
   el('confirm').disabled=false;
 });
 el('confirm').onclick=()=>{
+  if(lab && !match && page==='raid') return startBattle(true);
   if(page==='attributes') {
     if(commitAttributes(state,allocation,save.write)) return returnToParent('已分配屬性點數');
     return returnToParent('配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
@@ -490,6 +512,10 @@ el('skipField').onclick=()=>{
   ui.note('引導機已休息，可在「生存嚮導」恢復');
 };
 modal.addEventListener('keydown',tierKeyboard);
+if(lab) modal.addEventListener('toggle',event=>{
+  const box=event.target;
+  if(box.open && box.matches('.labScore,.labHelp')) box.scrollIntoView({block:'nearest'});
+},true);
 modal.addEventListener('click',event=>{
   const task=event.target.closest('button[data-act^="quest-"]:enabled');
   if(task && event.detail<=1) return questCommand(task.dataset.act);
@@ -505,19 +531,21 @@ modal.addEventListener('click',event=>{
   const button=event.target.closest('[data-act]');
   if(!button || button.disabled || state.dead) return;
   const cmd=button.dataset.act;
+  if(lab && !match && page==='raid' && cmd.startsWith('lab-')) {
+    if(cmd==='lab-minute' || cmd==='lab-full') lab.limit=cmd==='lab-minute'?60:0;
+    else if(cmd==='lab-reset') selectLabBuild(lab,lab.id,true);
+    else if(cmd.startsWith('lab-pick-')) selectLabBuild(lab,cmd.slice(9));
+    else return;
+    const y=el('content').scrollTop;
+    refreshPanel(page);
+    el('content').scrollTop=y;
+    el('content').querySelector('[data-act="'+cmd+'"]')?.focus({preventScroll:true});
+    return;
+  }
   if(cmd==='raid-gear' && !match && page==='raidResult') return display('gear');
   const raidStart=cmd==='raid-start' && (page==='raid'||page==='raidResult');
   if(!match && (raidStart || cmd==='realm-start' && (page==='promotion'||page==='verdict'))) {
-    match=raidStart?beginRaid(state):beginPromotion(state);
-    if(!match) return display('');
-    el('realmHUD').classList.toggle('raidHUD',raidStart);
-    el('realmHUD').classList.toggle('swordHUD',!raidStart && !!state.hero.swordplay);
-    el('realmHUD').setAttribute('aria-label',raidStart?raidRooms[match.battle.duel.tier].place:state.hero.swordplay?'問刀試煉':'萬靈神域');
-    // 神域對戰隱藏探索頭像，將同一個補給按鈕暫時移回戰鬥量條。
-    el('vitals').prepend(el('needs'));
-    tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
-    display('');ui.note(match.battle.duel.result==='loot'?'走近裝備，按 Z 或點「撿取」':raidStart?raidRooms[match.battle.duel.tier].place+' · '+raidRooms[match.battle.duel.tier].rule:state.hero.swordplay?'問刀試煉 · 跳過刀痕或架劍反擊':'萬靈神域　·　擊倒試煉師');sound.play('arrive');
-    return;
+    return startBattle(raidStart);
   }
   if(match && (cmd==='realm-leave'||cmd==='raid-leave') && page==='duelPause') return finishBattle('leave');
   if(match && page==='provisions' && cmd.startsWith('meal-use-')) {
@@ -817,10 +845,29 @@ modal.addEventListener('click',event=>{
   if(guide || cmd==='recall') {display('');ui.note(message);}
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
+function startBattle(raidStart) {
+  match=raidStart?beginRaid(state):beginPromotion(state);
+  if(!match) return display('');
+  if(lab) {
+    beginLabRun(lab);
+    el('labLive').hidden=false;
+    refreshLabClock(lab,el('labLive'));
+  }
+  el('realmHUD').classList.toggle('raidHUD',raidStart);
+  el('realmHUD').classList.toggle('swordHUD',!raidStart && !!state.hero.swordplay);
+  el('realmHUD').setAttribute('aria-label',raidStart?raidRooms[match.battle.duel.tier].place:state.hero.swordplay?'問刀試煉':'萬靈神域');
+  // 神域對戰隱藏探索頭像，將同一個補給按鈕暫時移回戰鬥量條。
+  el('vitals').prepend(el('needs'));
+  tick=0;el('game').classList.add('inRealm');el('realmHUD').hidden=false;
+  display('');ui.note(match.battle.duel.result==='loot'?'走近裝備，按 Z 或點「撿取」':raidStart?raidRooms[match.battle.duel.tier].place+' · '+raidRooms[match.battle.duel.tier].rule:state.hero.swordplay?'問刀試煉 · 跳過刀痕或架劍反擊':'萬靈神域　·　擊倒試煉師');sound.play('arrive');
+}
 function finishBattle(result) {
   const d=match.battle.duel;
   verdict=result;
-  if(d.raid) {
+  if(lab) {
+    finishLabRun(lab,result);
+    el('labLive').hidden=true;
+  } else if(d.raid) {
     if(result==='won' && recordRaidVictory(state,match,save.write)) {
       tick=0;contractRequest='';
       emit('break',raidRooms[d.tier].name+'倒下！經驗 +'+state.hero.raidDrop.xp,match.battle.floor.enemies[0].x,BASE-60);
@@ -838,9 +885,11 @@ function finishBattle(result) {
   el('portraitHUD').append(el('needs'));
   el('game').classList.remove('inRealm');el('realmHUD').hidden=true;
   view.sync(state);
-  display(result==='leave'?'':d.raid?'raidResult':'verdict');
+  display(lab?'raid':result==='leave'?'':d.raid?'raidResult':'verdict');
+  if(lab) el('content').querySelector('.labScore')?.scrollIntoView({block:'nearest'});
 }
 el('secondary').onclick=()=>{
+  if(lab && !match && page==='raid') return display('arts');
   if(parents.length || page==='attributes') return returnToParent();
   openSubpage(page==='pause'?'inventory':'pause');
 };
@@ -949,7 +998,8 @@ function frame(now) {
       }
       if(match) {
         const result=match.battle.duel.raid?advanceRaid(match,inputFrame,emit):advancePromotion(match,inputFrame,emit);
-        if(result) {finishBattle(result);break;}
+        const timed=lab && recordLabFrame(lab,match.battle);
+        if(result || timed) {finishBattle(result || 'timed');break;}
         if(!stopped) view.advance(match.battle);
         tick-=STEP;
         if(contractRequest) {
@@ -1001,7 +1051,10 @@ function frame(now) {
   const realNow=Date.now();
   refreshCalendar(state,el,realNow);
   refreshHealth(state,el,realNow,!!(page || story.open || match),false);
-  if(match?.battle.duel.raid) refreshRaid(match);
+  if(match?.battle.duel.raid) {
+    refreshRaid(match);
+    if(lab) refreshLabClock(lab,el('labLive'));
+  }
   else if(match) refreshRealm(match);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);

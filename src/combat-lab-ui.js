@@ -1,0 +1,64 @@
+import { labBuilds, labKeys, labStats } from './combat-lab.js';
+import { raidRooms } from './raid-rooms.js';
+import { raidLife } from './raid-data.js';
+import { jobIcons } from '../assets/job-icons.js';
+import { artKeys } from './skill-bar.js';
+import { swordPoints } from './sword.js';
+
+const labNumber=n=>n.toLocaleString('zh-TW');
+const labResult={won:'擊破',timed:'滿 60 秒',lost:'落敗',leave:'提前結束'};
+const labKeyNames=['J',...artKeys];
+function labChoice(cmd,label,on) {
+  return '<button type="button" data-act="lab-'+cmd+'" aria-pressed="'+on+'">'+label+'</button>';
+}
+function labLoadout(keys) {
+  return '<div class="labLoadout">'+keys.map((name,i)=>'<span><kbd>'+labKeyNames[i]+'</kbd>'+name+'</span>').join('')+'</div>';
+}
+function labScores(lab) {
+  const rows=lab.scores.get(lab.limit)??[];
+  const title='<div class="labRow"><strong>試打紀錄</strong><small>本頁暫存 · 點成績看明細</small></div>';
+  if(!rows.length) return title+'<div class="labEmpty">完成試打或從暫停選單結束後，可在這裡比較兩職輸出。</div>';
+  return title+rows.map(r=>{
+    const build=labBuilds[r.id];
+    return '<details class="labScore"><summary><span><b>'+(build.blade?'刀客':'召喚師')+' · '+build.name+'</b>　'+labResult[r.result]+'</span>'+
+      '<strong>'+labNumber(r.dps)+' DPS</strong><span>'+r.seconds.toFixed(1)+' 秒</span></summary>'+
+      '<div>扣血 '+labNumber(r.damage)+'　最佳 10 秒 '+(r.peak===null?'未滿 10 秒':labNumber(r.peak))+'　副本計時 '+r.game.toFixed(1)+' 秒</div>'+
+      labLoadout(r.keys)+'</details>';
+  }).join('');
+}
+export function labPanel(lab,pause) {
+  if(pause) {
+    const r=labStats(lab.run);
+    return ['試打暫停','<div class="labPause"><strong>'+labNumber(r.dps)+' DPS</strong><p>試打 '+r.seconds.toFixed(1)+' 秒　副本計時 '+r.game.toFixed(1)+' 秒</p>'+
+      '<p>已造成 '+labNumber(r.damage)+' 傷害。暫停期間不計時。</p>'+
+      '<button class="do" data-act="raid-leave">結束本場並查看紀錄</button></div>','繼續試打'];
+  }
+  const p=lab.state.hero,blade=!!p.swordplay,info=raidRooms[9];
+  const choose=(isBlade,label)=>labChoice('pick-'+lab.last[Number(isBlade)],
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[isBlade?'moonCut':'summon']+'"/></svg>'+label,isBlade===blade);
+  const builds=Object.entries(labBuilds).filter(([,v])=>v.blade===blade)
+    .map(([id,v])=>labChoice('pick-'+id,v.name,lab.id===id)).join('');
+  const tip=blade?(lab.id==='scroll'?'開場長按 J 蓄劍心，放開再按可出招。':'長按 J 普攻蓄劍心，亮起「追斬」時再按同一鍵。'):
+    '召喚物會自動攻擊。長按 J 發射靈彈，增益技能需自行施放。';
+  const note=blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
+  return ['雙職業試打','<section class="labBoard">'+
+    '<div class="labBoss"><canvas id="raidPreview" width="312" height="205" aria-label="'+info.name+'"></canvas><div>'+
+    '<small>世界終點　/　9 階 999 級</small><h2>'+info.name+'</h2><b>'+labNumber(raidLife(9))+' HP</b>　攻擊套 6 件</div></div>'+
+    '<div class="labChoice labJobs" role="group" aria-label="選擇職業">'+choose(true,'刀客')+choose(false,'召喚師')+'</div>'+
+    '<div class="labChoice" role="group" aria-label="技能預設">'+builds+'</div>'+
+    labLoadout(labKeys(p))+'<div class="labRow"><small>'+note+'　·　試打不寫入存檔</small><button data-act="lab-reset">還原預設</button></div>'+
+    '<p class="labTip">'+tip+'</p>'+
+    '<div class="labChoice labLimit" role="group" aria-label="試打時間">'+labChoice('full','完整挑戰',!lab.limit)+labChoice('minute','60 秒試打',!!lab.limit)+'</div>'+
+    labScores(lab)+'<details class="labHelp"><summary>操作與計時規則</summary>'+
+    '<p>A、D 移動，空白鍵跳躍，Esc 暫停。手機使用畫面按鍵。'+info.guide+'</p>'+
+    '<p>平均 DPS 用首領實際扣血除以試打秒數。終焉時停計入試打，副本鐘會暫停。兩種模式分開記錄，點成績可看當場按鍵、最佳連續 10 秒傷害與副本計時。重新整理會清除成績與自訂配置。沒有經驗、掉落或死亡懲罰。</p></details></section>',
+    '開始試打 · '+(blade?'刀客':'召喚師')];
+}
+export function refreshLabClock(lab,node) {
+  const r=lab.run;
+  if(r.frames && node.dataset.frame===String(Math.floor(r.frames/6))) return;
+  node.dataset.frame=String(Math.floor(r.frames/6));
+  const {seconds,dps}=labStats(r);
+  const text=(lab.limit?'剩 '+Math.ceil(lab.limit-seconds):'試打 '+Math.floor(seconds))+' 秒 · '+labNumber(dps)+' DPS';
+  if(node.textContent!==text) node.textContent=text;
+}

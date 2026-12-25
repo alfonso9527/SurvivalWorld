@@ -1,0 +1,79 @@
+import { raidTrial } from './promotion-trial.js';
+import { trainSword } from './sword.js';
+import { equipArt, equippedArt, removeArt, artTitle } from './careers.js';
+import { primarySlot, artKeys } from './skill-bar.js';
+import { basicAttack } from './job-combat.js';
+import { STEP } from './data.js';
+
+// 只建立獨立試演角色。沿用同階星門的屬性、技能樹和六件攻擊套。
+const handArts=['edgeDomain','swiftPierce','sunPierce','drawCut'];
+export const labBuilds={
+  manual:{name:'手動連招',blade:true,keys:[...handArts,'thousandCuts']},
+  finish:{name:'終焉混搭',blade:true,keys:[...handArts,'bladeEnd']},
+  scroll:{name:'九階六招',blade:true},
+  boost:{name:'全軍增益',blade:false,keys:['rallyPack','infuse','sanctum','rage','overload']},
+  focus:{name:'集火指令',blade:false}
+};
+function labFighter(id) {
+  const build=labBuilds[id],s=raidTrial(9,'fang',build.blade,true),p=s.hero;
+  // 兩職使用相同補給。九階六招保留原試演未分配的刀術點。
+  p.food=p.keep.food=5;
+  if(build.keys) {
+    if(build.blade) {
+      removeArt(p,primarySlot);
+      for(let i=0;i<9;i++) trainSword(p,i<5?'reach':'chain');
+    }
+    build.keys.forEach((key,i)=>{
+      if(equippedArt(p,i)!==key && !equipArt(p,i,key)) throw Error('試打預設技能無法配置：'+key);
+    });
+  }
+  return s;
+}
+export function labKeys(p) {
+  return [primarySlot,...artKeys.keys()].map(i=>{
+    const k=equippedArt(p,i);
+    return k?artTitle(p,k):i===primarySlot?basicAttack(p).name:'空位';
+  });
+}
+export function combatLab(summoner=false) {
+  const id=summoner?'boost':'manual';
+  return {id,state:labFighter(id),heroes:new Map(),last:['boost','manual'],scores:new Map(),limit:0,run:null};
+}
+export function selectLabBuild(lab,id,reset=false) {
+  if(!Object.hasOwn(labBuilds,id) || lab.run) return false;
+  lab.heroes.set(lab.id,lab.state.hero);
+  lab.id=id;
+  lab.last[Number(labBuilds[id].blade)]=id;
+  lab.state.hero=(!reset && lab.heroes.get(id)) || labFighter(id).hero;
+  return true;
+}
+const labWindow=Math.round(10/STEP);
+export function beginLabRun(lab) {
+  lab.run={frames:0,ticks:0,damage:0,peak:0,history:new Float64Array(labWindow),keys:labKeys(lab.state.hero)};
+}
+// 每個實際模擬幀只記一次首領扣血，包含召喚物、延遲命中及終焉收刀。
+// 時停算入試打，暫停及開選單不走幀。星門自身的鐘仍依正式規則凍結。
+export function recordLabFrame(lab,battle) {
+  const r=lab.run,m=battle.floor.enemies[0],i=r.frames%labWindow;
+  r.ticks=battle.duel.ticks;
+  r.damage=m.max-Math.max(0,m.hp);
+  r.frames++;
+  if(r.frames>=labWindow) r.peak=Math.max(r.peak,r.damage-r.history[i]);
+  r.history[i]=r.damage;
+  return lab.limit>0 && r.frames>=Math.round(lab.limit/STEP);
+}
+export function labStats(run) {
+  const seconds=run.frames*STEP;
+  return {seconds,game:run.ticks*STEP,damage:Math.round(run.damage),
+    dps:seconds?Math.round(run.damage/seconds):0,peak:run.frames>=labWindow?Math.round(run.peak):null};
+}
+export function finishLabRun(lab,result) {
+  const r=lab.run;
+  lab.run=null;
+  if(!r.frames) return;
+  const row={id:lab.id,limit:lab.limit,result,keys:r.keys,...labStats(r)};
+  const rows=lab.scores.get(lab.limit)??[];
+  // 提前離場與落敗可回顧，保留同一配置上次完整試打以便比對。
+  const partial=v=>v.result==='leave' || v.result==='lost';
+  lab.scores.set(lab.limit,[row,...rows.filter(v=>v.id!==row.id || !partial(v) && partial(row))]);
+}
