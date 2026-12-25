@@ -81,7 +81,9 @@ export function updatePack(ctx,dt,emit,random) {
     if(u.egg) {
       u.egg=tick(u.egg);
       if(!u.egg) {
-        u.lives++;u.hp=maxSpirit(p,u);u.out=a.active=true;u.revived=4;
+        u.lives++;u.hp=maxSpirit(p,u);u.revived=4;
+        if(a.possession) a.possession.phoenix=true;
+        else u.out=a.active=true;
         emit('note','鳳凰涅槃 · 第 '+u.lives+' 次');
       }
     }

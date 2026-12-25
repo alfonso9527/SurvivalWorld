@@ -9,7 +9,7 @@ const pactInk={
   revive:'#96fcff',balance:'#77ffbe',purify:'#a6f9ff',resonate:'#ffbc63',
   overload:'#55cfff',barrier:'#6fb5ff',convert:'#9c91ff',nourish:'#de8bff',
   soulBurst:'#d37aff',awaken:'#ffb94f',immortal:'#ffdf68',remake:'#9bf4ff',
-  sanctum:'#ffdd82',avatar:'#a582ff',unite:'#ffbb52'
+  sanctum:'#ffdd82',avatar:'#a582ff',unite:'#ffbb52',possession:'#6affee'
 };
 export function pactColor(fx) {
   return fx.key==='imbue'?pactSpectrum[fx.id??0]:pactInk[fx.key];
@@ -125,7 +125,21 @@ export function drawPactCast(c,fx,front) {
     c.beginPath();c.moveTo(u,cy);c.quadraticCurveTo((u+v)/2,cy-bend,v,cy);
     c.strokeStyle=color;c.lineWidth=2;c.stroke();
   };
-  if(key==='focusPack'||key==='bind'||key==='explode') {
+  if(key==='possession') {
+    // 夥伴沿弧線收束到召喚師胸口，使用施放前的座標。
+    pactSigil(c,x,y,65-26*ease,col,t);
+    fx.xs.forEach((u,j)=>{
+      const h=28+j%4*12,w=j%2?'#ffcc73':col;
+      const orb=v=>[u+(x-u)*v,cy-6-Math.sin(v*Math.PI)*h];
+      const v=Math.min(1,t*1.4);
+      for(let i=0;i<6;i++) {
+        const [dx,dy]=orb(Math.max(0,v-i*.035));
+        rect(c,dx,dy,3-i*.3,3-i*.3,w);
+      }
+      pactStar(c,...orb(v),4+wave*3,w);
+    });
+    glow(c,x,cy,54*wave+1,'#fff6b2ac');
+  } else if(key==='focusPack'||key==='bind'||key==='explode') {
     for(const v of targets) {
       if(key==='bind') pactSigil(c,v.x,v.y+23,30,col,-t);
       if(key==='explode') pactPortal(c,v.x,v.y,17+18*ease,t,col);

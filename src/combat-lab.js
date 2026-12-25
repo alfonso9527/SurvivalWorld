@@ -12,7 +12,8 @@ export const labBuilds={
   finish:{name:'終焉混搭',blade:true,keys:[...handArts,'bladeEnd']},
   scroll:{name:'九階六招',blade:true},
   boost:{name:'全軍增益',blade:false,keys:['rallyPack','infuse','sanctum','rage','overload']},
-  focus:{name:'集火指令',blade:false}
+  focus:{name:'集火指令',blade:false},
+  possession:{name:'萬靈附生',blade:false,keys:['summon','bind','sanctum','blink','possession']}
 };
 function labFighter(id) {
   const build=labBuilds[id],s=raidTrial(9,'fang',build.blade,true),p=s.hero;

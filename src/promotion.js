@@ -1,3 +1,4 @@
+import { endPossession } from './possession.js';
 import { swordRival, swordDecision, swordDuelDamage } from './sword-duel.js';
 import { freshSword } from './sword.js';
 import { BASE, newHero, STEP } from './data.js';
@@ -35,6 +36,7 @@ function pactRival(tier) {
   return p;
 }
 export function readyFighter(p,x,dir) {
+  endPossession(p);
   delete p.guild;
   if(p.swordplay) {
     const {tree,sp}=p.swordplay;

@@ -1,3 +1,4 @@
+import { startPossession } from './possession.js';
 import { learned } from './contract-data.js';
 import { activeUnits, maxMana, maxSpirit, deploy, entryCost, hasUnit } from './contract.js';
 export const selectionCasts=['imbue','awaken','nourish','avatar'];
@@ -8,6 +9,8 @@ export function contractHeal(p,target,amount) {
 export function awakenTime(p) {return 8+2*learned(p,'lineage');}
 export function castContract(p,key,spec,ctx={},targets=[]) {
   const a=p.pack,b=a.buff,list=activeUnits(p),lvl=learned(p,key),id=ctx.id,u=a.units[id];
+  if(key==='possession') return startPossession(p);
+  if(a.possession && ['avatar','rallyPack','revive','remake'].includes(key)) return '萬靈附生中，結束後夥伴會自動歸隊';
   const dead=a.units.filter(v=>!v.hp&&!v.egg&&!b['legacy'+v.id]);
   const mp=spec.kind==='開關'?0:spec.mp||0;
   if(spec.kind==='開關'&&!a[key]&&a.mp<spec.mp) return '魔力不足';

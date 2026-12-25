@@ -1,3 +1,4 @@
+import { endPossession } from './possession.js';
 import { finalBlade } from './blade-routes.js';
 import { nextDraw, focusRate, readMotion, focusCost } from './sword-focus.js';
 import { advancedSwordArts, swordEvolution } from './sword-tree.js';
@@ -138,7 +139,7 @@ export function artTitle(p,k) {return p.pack?evolved(p,k,ART[k]?.name):swordEvol
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
 export function recharge(p,k) {
   if(k==='summon') return 0;
-  if(k===finalBlade) return ART[k].seconds;
+  if(k===finalBlade || k==='possession') return ART[k].seconds;
   const blade=!!p.swordplay && Object.hasOwn(swordArts,k);
   const level=blade?p.swordplay.sp?.[k]||1:p.pack && contractArts[k]?learned(p,k):1;
   const minimum=blade && swordArts[k].hit?1:2;
@@ -153,8 +154,9 @@ export function advanceArts(p,dt) {
   for(const k of Object.keys(a.timers)) {
     const left=a.timers[k]-dt;
     // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。
-    a.timers[k]=left<1e-9 && p.swordplay && Object.hasOwn(swordArts,k)?0:Math.max(0,left);
+    a.timers[k]=left<1e-9 && (k==='possession' || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
   }
+  if(p.pack?.possession && !a.timers.possession) endPossession(p);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
 }
 export function beginArt(p,slot,emit,ctx={}) {
@@ -173,20 +175,21 @@ export function beginArt(p,slot,emit,ctx={}) {
     if(!ctx?.marks?.length) {emit('note','沒有可追擊的目標');return;}
   }
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
+  if(p.pack?.possession && ['avatar','awaken','nourish'].includes(key)) {emit('note','附生結束後才能指定夥伴');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
   let cast;
   if(Object.hasOwn(summonCommands,key) || Object.hasOwn(contractArts,key)) {
     // 保留瞬移起點與收隊前的位置。只在施法成功時向畫面傳送當下的座標。
     const from=p.x,targets=[],units=p.pack.units;
-    const before=units.map(u=>({x:p.x+u.dx,hp:u.hp}));
+    const before=units.map(u=>({x:p.x+u.dx,hp:u.hp,out:u.out}));
     const reason=castContract(p,key,spec,ctx,targets);
     if(reason) {emit('note',reason);return;}
-    const members=units.filter(u=>u.out && u.hp &&
+    const members=units.filter(u=>(key==='possession'?before[u.id].out:u.out) && u.hp &&
       (!['revive','remake'].includes(key)||!before[u.id].hp));
     cast={key,from,x:p.x,y:p.y,targets,id:ctx.id,
       on:key==='ride'?p.pack.riding:p.pack[key]!==false,
-      xs:members.map(u=>key==='pullBack'?before[u.id].x:p.x+u.dx),
+      xs:members.map(u=>key==='pullBack'||key==='possession'?before[u.id].x:p.x+u.dx),
       chosen:key==='avatar'?p.x:p.x+(units[ctx.id]?.dx||0)};
   }
   if(key==='echo') p.skill=recharge(p,key);

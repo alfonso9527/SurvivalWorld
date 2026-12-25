@@ -1,3 +1,4 @@
+import { validPossession } from './possession.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
 import { soulCapacity, contractTree, learned } from './contract-data.js';
 import { syncPack, maxMana, maxSpirit, spiritHealth, spLeft, refreshPack } from './contract.js';
@@ -37,7 +38,7 @@ export function validPack(p) {
     Array.isArray(a.order) && a.order.length===size && new Set(a.order).size===size &&
     a.order.every(id=>natural(id)&&id<size) &&
     Array.isArray(a.units) && a.units.length===size && a.units.every((u,id)=>unitOK(p,u,id)) &&
-    a.active===a.units.some(u=>u.out) && (!a.riding || a.units[4]?.out && learned(p,'ride')) &&
+    a.active===a.units.some(u=>u.out) && validPossession(p) && (!a.riding || a.units[4]?.out && learned(p,'ride')) &&
     (a.avatar===null || learned(p,'avatar') && a.buff.avatar>0 && a.avatar.id<size &&
       natural(a.avatar.id) && unitOK(p,a.avatar,a.avatar.id));
 }

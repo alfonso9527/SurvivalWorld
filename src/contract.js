@@ -12,6 +12,8 @@ export const spiritHealth=tier=>tier===0?16:32+4*tier;
 export const maxMana=p=>100+attributeValue(p,'int')*4+p.pack.tier**2*28+learned(p,'spring')*60;
 export const maxSpirit=(p,u)=>spiritStats(p,u).max;
 export const bonusOf=(p,id)=>hasUnit(p,id)?learned(p,'symbiosis'):0;
+// 夥伴普攻和附生共用同一項主攻屬性。
+export const spiritAttack=(id,stat)=>[2,4,6,7,9,10].includes(id)?stat.magic:stat.physical;
 export function spiritStats(p,u) {
   const d=spiritList[u.id],a=p.pack,t=d.tier;
   const inherit=(1+learned(p,'master')*.1+learned(p,'master2')*.25+learned(p,'eternal')*.1);
@@ -110,6 +112,7 @@ export function summonAction(p,op,id) {
   const a=p.pack;
   if(!a || p.career.stage!=='play') return '尚未就職';
   const u=a.units[id];
+  if(a.possession && op!=='priority') return '萬靈附生中，結束後夥伴會自動歸隊';
   if(op==='allOff') {withdrawPack(p);return '已全體收回';}
   if(op==='priority' && u) {
     a.order=[id,...a.order.filter(i=>i!==id)];return '魔力耗盡時優先收回'+spiritList[id].name;

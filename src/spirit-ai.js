@@ -1,5 +1,5 @@
 import { learned, spiritList } from './contract-data.js';
-import { hasUnit, maxSpirit, maxMana, bonusOf, spiritStats, activeUnits } from './contract.js';
+import { hasUnit, maxSpirit, maxMana, bonusOf, spiritStats, spiritAttack, activeUnits } from './contract.js';
 import { contractHeal } from './contract-cast.js';
 import { summonRoster } from './summon-data.js';
 
@@ -160,7 +160,7 @@ export function spiritTurn(ctx,u) {
   }
   const bad=m.ice||m.venom||m.fire||m.bleed||m.weakness;
   const critical=random()<stat.critical+(bad?.04*learned(p,'weak'):0)+(a.rally&&learned(p,'rally1')?.2:0);
-  const main=[2,4,6,7,9,10].includes(id)?stat.magic:stat.physical;
+  const main=spiritAttack(id,stat);
   let power=main*(1+(special?1:0))*(critical?stat.multiplier+(b.rage?.6:0)+(a.rally&&learned(p,'rally1')?.5:0):1)*
     (1+(awake?.8+.15*learned(p,'lineage'):0)+(a.rally?1:0)+(u.revived?.25:0)+(u.fed?.55:0)+(b.sacrifice?.3:0)+
       (b.sanctum?.4:0)+(b.rainbow?.25:0)+(b.absorb?.2:0)+(bad?.1*learned(p,'weak'):0)+low*.12*learned(p,'wild')+

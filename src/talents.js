@@ -14,9 +14,13 @@ export function talentNotice(p,text) {
   if(t.log.length>80) t.log.pop();
   return text;
 }
+export function heroLifeLimit(p) {
+  const hasRam=p.pack?.units[8]?.out || p.pack?.possession?.ids.includes(8);
+  const vitality=hasRam?10*(p.pack.sp.symbiosis||0):0;
+  return Math.max(1,p.talent.baseLife+talentStat(p,'life')+vitality+raidStats(p).life+10*(p.pack?.sp.well||0)-p.talent.debt);
+}
 export function rankLife(p,fill=true) {
-  const vitality=p.pack?.units[8]?.out?10*(p.pack.sp.symbiosis||0):0;
-  const now=Math.max(1,p.talent.baseLife+talentStat(p,'life')+vitality+raidStats(p).life+10*(p.pack?.sp.well||0)-p.talent.debt);
+  const now=heroLifeLimit(p)+(p.pack?.possession?.life||0);
   // 新增生命時補上差額，失去加成時只截斷上限。
   p.hp=Math.min(now,p.hp+(fill?Math.max(0,now-p.max):0));
   p.max=now;
@@ -130,11 +134,13 @@ export function changeGene(p,id,forced=false) {
   return old+' → '+heldLabel(p,plan.out);
 }
 export const taipeiDay=(now=Date.now())=>Math.floor((now+28800000)/86400000);
-export const sacrificeCost=p=>Math.ceil(p.max/4);
+// 借來的生命不作為永久天賦獻祭的本金。
+const sacrificeLife=p=>p.max-(p.pack?.possession?.life||0);
+export const sacrificeCost=p=>Math.ceil(sacrificeLife(p)/4);
 export function drawReason(p,kind,day=taipeiDay()) {
   if(kind==='crystal' && !p.talent.crystals) return '缺少結晶';
   if(kind==='daily' && (!p.traits.includes(14) || p.talent.day>=day)) return '今日已抽';
-  if(kind==='blood' && (!p.traits.includes(15) || p.max<=sacrificeCost(p))) return '生命上限不足';
+  if(kind==='blood' && (!p.traits.includes(15) || sacrificeLife(p)<=sacrificeCost(p))) return '生命上限不足';
   if(!['blood','crystal','daily'].includes(kind)) return '無效來源';
   if(openPool(p).length<(kind==='blood'?2:1)) return '剩餘天賦不足';
   return '';

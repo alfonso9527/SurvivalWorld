@@ -227,7 +227,9 @@ export function makeView(canvas) {
     }
     if(!stop && p.swordplay && !s.dead && !s.travel) bladeAfterimages(c,p,t,hero);
     if(!stop) shadow(p.x,19);
-    const {cargo,hint,scale}=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
+    const layout=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
+    const extra=p.pack?.possession?Math.max(0,82-layout.cargo):0;
+    const cargo=layout.cargo+extra,hint=layout.hint+extra,scale=layout.scale;
     if(p.carry) {
       const item=placement(s);
       if(item) {

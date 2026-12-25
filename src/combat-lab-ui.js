@@ -2,7 +2,8 @@ import { labBuilds, labKeys, labStats } from './combat-lab.js';
 import { raidRooms } from './raid-rooms.js';
 import { raidLife } from './raid-data.js';
 import { jobIcons } from '../assets/job-icons.js';
-import { artKeys } from './skill-bar.js';
+import { artKeys, primarySlot } from './skill-bar.js';
+import { equippedArt } from './careers.js';
 import { swordPoints } from './sword.js';
 
 const labNumber=n=>n.toLocaleString('zh-TW');
@@ -38,8 +39,12 @@ export function labPanel(lab,pause) {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[isBlade?'moonCut':'summon']+'"/></svg>'+label,isBlade===blade);
   const builds=Object.entries(labBuilds).filter(([,v])=>v.blade===blade)
     .map(([id,v])=>labChoice('pick-'+id,v.name,lab.id===id)).join('');
-  const tip=blade?(lab.id==='scroll'?'開場長按 J 蓄劍心，放開再按可出招。':'長按 J 普攻蓄劍心，亮起「追斬」時再按同一鍵。'):
+  let tip=blade?(lab.id==='scroll'?'開場長按 J 蓄劍心，放開再按可出招。':'長按 J 普攻蓄劍心，亮起「追斬」時再按同一鍵。'):
     '召喚物會自動攻擊。長按 J 發射靈彈，增益技能需自行施放。';
+  if(lab.id==='possession') {
+    const key=labKeyNames.find((_,i)=>equippedArt(p,i?i-1:primarySlot)==='possession');
+    tip=key?'按 '+key+' 召回夥伴，附生 30 秒。'+(equippedArt(p,primarySlot)?'卸下 J 的招式可恢復靈彈。':'長按 J 發射強化靈彈。'):'已換下萬靈附生，可按「還原預設」。';
+  }
   const note=blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
   return ['雙職業試打','<section class="labBoard">'+
     '<div class="labBoss"><canvas id="raidPreview" width="312" height="205" aria-label="'+info.name+'"></canvas><div>'+

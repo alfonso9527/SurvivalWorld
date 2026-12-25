@@ -1,3 +1,4 @@
+import { possessionBack, possessionCrown } from './possession.js';
 import { readMotion } from '../src/sword-focus.js';
 import { swordCombo, swordAngle } from './sword.js';
 import { SUMMONER } from '../src/summon-data.js';
@@ -82,6 +83,8 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const gloves=fabrics[look.gloves]||(p.wear.magnet?fabrics.fox:p.wear.grip?fabrics.pilot:null);
   const shoes=fabrics[look.shoes]||(p.wear.greaves?fabrics.tide:null);
   const weapon=look.weapon||(p.wear.blade?'blade':p.wear.hammer?'hammer':p.swordplay?'practiceBlade':'');
+  const possessed=summoner && !dead && p.pack?.possession;
+  if(possessed) possessionBack(c,p,t,bob,stride);
   if(look.back) drawAccessory(c,look.back,t,bob,stride);
   else {
     const trail=Math.round(Math.sin(t*8)*2);
@@ -146,6 +149,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     c.rotate(p.swordplay?.guard?-1.32:-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
   }
   if(!raised) drawHead();
+  if(possessed) possessionCrown(c,p,t,hx);
   if(!p.carry) {
     const left=-10-Math.round(walk*3),wrist=-12+Math.round(walk*2);
     mitten(c,left,wrist,gloves);

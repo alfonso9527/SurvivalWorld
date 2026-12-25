@@ -1,3 +1,4 @@
+import { endPossession } from './possession.js';
 import { linkBlade, beginBook, playBook } from './blade-combo.js';
 import { bookFor, finalBlade } from './blade-routes.js';
 import { startEnd, advanceEnd, endTargets, timeStop } from './blade-end.js';
@@ -226,6 +227,7 @@ function die(s, emit, cause) {
   delete p.escort;
   delete p.guild;
   p.hp=p.kits=0;p.keep={};
+  endPossession(p);
   withdrawPack(p);
   s.dead=cause;
   emit('dead');

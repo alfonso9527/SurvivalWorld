@@ -15,7 +15,7 @@ export function makeCombatFeedback() {
   }
   function cast(data) {
     if(casts.length>=6) casts.shift();
-    const grand=['unite','avatar','sanctum','soulBurst','awaken'].includes(data.key);
+    const grand=['possession','unite','avatar','sanctum','soulBurst','awaken'].includes(data.key);
     casts.push({...data,age:0,life:grand?.85:.57});
   }
   function hit(x,y,event) {

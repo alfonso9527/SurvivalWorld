@@ -26,7 +26,7 @@ export const hasDevice=(h,type)=>h.items.some(o=>o.type===type && works(o));
 export const capacity=h=>12+12*h.store;
 export const stored=h=>h.wood+h.herb+h.gem;
 export const needed=p=>3+p.rank;
-export const attackPower=p=>1+gearBonus(p,'hit')+talentStat(p,'hit')+fashionStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
+export const attackPower=p=>1+(p.pack?.possession?.attack||0)+gearBonus(p,'hit')+talentStat(p,'hit')+fashionStat(p,'hit')+Number(p.career.job===0 && p.hp<=p.max/2);
 export const pulseRange=()=>114;
 export const pulsePower=p=>3+Number(p.career.job===2)+gearBonus(p,'pulse')+talentStat(p,'pulse');
 export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carry?gearBonus(p,'haul')+talentStat(p,'haul')+fashionStat(p,'haul'):0)+gearBonus(p,'speed')+(p.career.branch===1?20:0)+(p.career.sprint?115:0);
