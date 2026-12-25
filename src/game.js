@@ -1,5 +1,6 @@
 import { swordArts } from './sword-data.js';
-import { swordStrike, swordContact, parrySword } from './sword.js';
+import { parrySword } from './sword.js';
+import { swordStrike, swordContact, bladeTempo } from './sword-combat.js';
 import { diving } from './world-rooms.js';
 import { liveRules, voyageSpeed } from './voyage.js';
 import { questDefeat, questSkill } from './quest-record.js';
@@ -262,7 +263,7 @@ function finishEnemy(s,f,m,emit,random) {
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
   if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
-    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
+    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.swordplay?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -285,7 +286,7 @@ function strike(s,emit,art,random,ctx) {
   const p=s.hero, f=area(s.floor);
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
-  const spec=blade?swordStrike(p.swordplay,art,base):base;
+  const spec=blade?swordStrike(p,art,base):base;
   let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
@@ -294,7 +295,7 @@ function strike(s,emit,art,random,ctx) {
   let hits=0;
   if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
-  p.swing=.34/(art?1:raidTempo(p))/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
+  p.swing=.34/(art?1:raidTempo(p)*bladeTempo(p.swordplay))/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
   const spirit=!art && p.career.job===SUMMONER;
   if(!spirit) emit('swing');
   if(missRate(p) && random()<missRate(p)) {
@@ -329,7 +330,8 @@ function strike(s,emit,art,random,ctx) {
     const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
     hits++;
     const critical=luckyRoll(p,'critical',random);
-    const dealt=(damage+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack?1:raidPower(p));
+    const execution=blade && spec.execute && m.hp<m.max*.4?2:1;
+    const dealt=(damage*execution+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack?1:raidPower(p));
     if(spirit) {
       shot.x=m.x;shot.y=m.y-19;shot.impact=true;
       boltHit(ctx,m,dealt,shot,critical);
@@ -357,9 +359,9 @@ function strike(s,emit,art,random,ctx) {
     emit(critical?'critical':'hit','',m.x,m.y-19,null,enemyNumber(m,dealt,'hero',critical));
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
-  if(blade && (s.duel?connected:hits)) swordContact(p.swordplay,art);
+  if(blade && (s.duel?connected:hits)) swordContact(p,art);
   if(shot) emit('swing','',p.x,p.y,shot);
-  if(spec?.heal) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
+  if(spec?.heal && (!blade || !s.duel || connected)) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
   if(!s.duel) f.enemies=f.enemies.filter(m=>m.hp>0);
 }

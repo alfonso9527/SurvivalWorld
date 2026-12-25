@@ -1,3 +1,5 @@
+import { swordEvolution, swordTree } from './sword-tree.js';
+import { bladeDescription } from './sword-tree-ui.js';
 import { swordPanel } from './sword-ui.js';
 import { packPanel, packHint } from './summon-ui.js';
 import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
@@ -81,15 +83,15 @@ export function artsPage(p) {
   }).join('')+'</div>'+
     '<p>點技能旁的按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>'+
     Object.entries(ART).filter(([key])=>known(p,key)).map(([key,spec])=>{
-      const upgrade=evolution(p,key);
-      spec={...spec,name:artTitle(p,key),desc:spec.desc+(upgrade?' '+upgrade.desc:'')};
+      const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
+      spec={...spec,name:artTitle(p,key),desc:bladeDescription(p,key,spec.desc)+(upgrade?' '+upgrade.desc:'')};
       const sec=Math.ceil(remaining(p,key));
       const buttons=order.map(n=>{
         const c=bindingKeys[n];
         return '<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+
         (slots[n]===key?' disabled':'')+'>'+c+'</button>';
       }).join('');
-      return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學')+' · '+spec.name+'</b>　'+
+      return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)||p.swordplay && swordTree[key]?'職業':'已學')+' · '+spec.name+'</b>　'+
         (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
         '<div class="quick">'+buttons+'</div></div>';
     }).join('');

@@ -1,10 +1,11 @@
+import { skillTerms } from './skill-points.js';
 // 所有耗魔、冷卻、成長係數與階級門檻均為試玩設定。技能進化保留原欄位及冷卻鍵。
 export const soulCapacity=100;
 export const contractTree={};
 function branch(tier,rows) {
   for(const [key,name,kind,desc,mp=0,seconds=0,requires='',base=''] of rows) {
     contractTree[key]={tier,key,name,kind,desc,mp,seconds,requires,base,
-      cost:Math.max(1,tier*5),max:['主動','被動','開關'].includes(kind)?3:1};
+      ...skillTerms(tier,kind)};
   }
 }
 branch(0,[

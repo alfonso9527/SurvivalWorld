@@ -1,3 +1,4 @@
+import { availableSP, skillRequirement } from './skill-points.js';
 import { raidTempo, raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
 import { spiritList, contractTree, learned } from './contract-data.js';
@@ -29,15 +30,10 @@ export function spiritStats(p,u) {
   };
 }
 export function spLeft(p) {
-  return p.rank-1-Object.entries(p.pack.sp).reduce((n,[k,v])=>n+contractTree[k].cost*v,0);
+  return availableSP(p.rank,p.pack.sp,contractTree);
 }
 export function learnReason(p,k) {
-  const d=Object.hasOwn(contractTree,k)&&contractTree[k];
-  if(!p.pack || !d || !d.tier || d.tier>p.pack.tier) return '尚未開放';
-  if(learned(p,k)>=d.max) return '已滿級';
-  if(d.requires && !learned(p,d.requires)) return '先學'+contractTree[d.requires].name;
-  if(d.cost>spLeft(p)) return 'SP 不足';
-  return '';
+  return p.pack?skillRequirement(p.rank,p.pack.tier,p.pack.sp,contractTree,k):'尚未開放';
 }
 export function learnContract(p,k) {
   const why=learnReason(p,k);

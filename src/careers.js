@@ -1,3 +1,4 @@
+import { advancedSwordArts, swordEvolution } from './sword-tree.js';
 import { SWORDSMAN, swordArts } from './sword-data.js';
 import { freshSword, tickSword, prepareSword } from './sword.js';
 import { raidCooldown } from './raid-gear.js';
@@ -18,7 +19,7 @@ export const JOBS=[
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
-  {name:'劍士',skill:'moonCut',passive:'劍意 · 連斬或格擋蓄力，最多 5 點。格擋後可反擊。',mark:'劍'},
+  {name:'劍士',skill:'moonCut',passive:'劍意 · 連斬或格擋蓄力，初始上限 5 點。格擋後可反擊。',mark:'劍'},
 ];
 export const ART={
   ...summonCommands,
@@ -75,6 +76,7 @@ export function known(p,k) {
   if(Object.hasOwn(suitArts,k)) return activeSuit(p)?.skill===k;
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   if(Object.hasOwn(contractArts,k)) return p.career.job===SUMMONER && learned(p,k)>0;
+  if(Object.hasOwn(advancedSwordArts,k)) return p.career.job===SWORDSMAN && !!p.swordplay?.sp?.[k];
   if(jobOwns(p,k)) return true;
   if(Object.hasOwn(summonCommands,k)) return false;
   const i=JOBS.findIndex(j=>j.skill===k);
@@ -87,8 +89,9 @@ export function equippedArt(p,slot) {
   return style && known(p,style)?style:baseArt(a,slot);
 }
 function stopUnequipped(p) {
-  if(!p.pack) return;
   const keys=bindingKeys.map((_,i)=>equippedArt(p,i));
+  if(p.swordplay?.stance && !keys.includes(p.swordplay.stance)) delete p.swordplay.stance;
+  if(!p.pack) return;
   for(const k of ['infuse','barrier']) if(!keys.includes(k)) p.pack[k]=false;
   if(!keys.includes('ride')) p.pack.riding=false;
 }
@@ -129,9 +132,9 @@ export function removeArt(p,slot) {
   stopUnequipped(p);
   return true;
 }
-export function artTitle(p,k) {return p.pack?evolved(p,k,ART[k]?.name):ART[k]?.name;}
+export function artTitle(p,k) {return p.pack?evolved(p,k,ART[k]?.name):swordEvolution(p,k)?.name??ART[k]?.name;}
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
-export const recharge=(p,k)=>k==='summon'?0:raidCooldown(p)*Math.max(2,ART[k].seconds-(p.pack&&contractArts[k]?learned(p,k)-1:0)-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
+export const recharge=(p,k)=>k==='summon'?0:raidCooldown(p)*Math.max(2,ART[k].seconds-(p.pack&&contractArts[k]?learned(p,k)-1:0)-(p.swordplay?.sp?.[k]?p.swordplay.sp[k]-1:0)-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
 export function advanceArts(p,dt) {
   const a=p.career;
   if(p.swordplay) tickSword(p.swordplay,dt);
@@ -170,7 +173,8 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(spec.speed) a.sprint=Math.max(a.sprint,spec.speed);
   if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
   a.fx=key;a.flash=.42;
-  emit('place',artTitle(p,key)+(spec.kind==='開關'?(p.pack[key]?' 開啟':' 關閉'):''),undefined,undefined,cast);
+  const enabled=p.swordplay?p.swordplay.stance===key:p.pack?.[key];
+  emit('place',artTitle(p,key)+(spec.kind==='開關'?(enabled?' 開啟':' 關閉'):''),undefined,undefined,cast);
   return key;
 }
 export function progressMission(s,index,emit) {

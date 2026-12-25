@@ -8,20 +8,20 @@ import { guildDesk } from './guild-data.js';
 import { summonAction, maxMana, learnReason, learnContract } from './contract.js';
 
 // 各階試演共用正式轉階入口，只使用記憶體存檔。
-export function promotionTrial(raw,sword=false) {
-  return guildTrial(/^[0-8]$/.test(String(raw))?Number(raw):0,2,sword);
+export function promotionTrial(raw,sword=false,full=false) {
+  return guildTrial(/^[0-8]$/.test(String(raw))?Number(raw):0,2,sword,full);
 }
-export function raidTrial(raw,set,sword=false) {
+export function raidTrial(raw,set,sword=false,full=false) {
   const tier=/^[0-9]$/.test(String(raw))?Number(raw):0;
-  const s=guildTrial(tier,3,sword);
+  const s=guildTrial(tier,3,sword,full);
   if(Object.hasOwn(raidSets,set)) for(const o of raidPools[tier].filter(item=>item.set===set)) {
     receiveRaidItem(s.hero,o);
     if(equippedItem(s.hero,o.slot)!==o.id) toggleGear(s.hero,o.id);
   }
   return s;
 }
-function guildTrial(tier,level,sword) {
-  const s=sword?swordTrial(tier):contractTrial(tier);
+function guildTrial(tier,level,sword,full) {
+  const s=sword?swordTrial(tier,false,full):contractTrial(tier);
   s.floor=floorState(11);
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});

@@ -1,3 +1,4 @@
+import { swordTreePage } from './sword-tree-ui.js';
 import { manaRateText } from './vitals.js';
 import { soulCapacity, contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
 import { activeUnits, maxMana, entryCost, unitDrain, spiritStats, spLeft, learnReason, offerings } from './contract.js';
@@ -19,6 +20,7 @@ export function packSummary(p) {
     (a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
 export function skillTreePage(p) {
+  if(p.swordplay) return swordTreePage(p);
   const a=p.pack;
   return packSummary(p)+(awaitingTrial(p)?'<p>本階已滿級 · 已累積 '+p.xp+' 經驗。到星燈商街電梯公會二樓挑戰轉階。</p>':'')+'<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+
   summonRoster.map((g,t)=>{

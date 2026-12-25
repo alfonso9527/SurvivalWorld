@@ -1,6 +1,7 @@
 import { rect, line, poly, glow } from './paint.js';
 import { BASE } from '../src/data.js';
-import { swordArts, swordStats } from '../src/sword-data.js';
+import { bladeShape } from '../src/sword-combat.js';
+import { advancedBladeEffect, bladeField } from './sword-arts.js';
 
 // 練習劍只佔用空的武器外觀。刃紋、護手與劍穗隨手腕一起旋轉。
 export function practiceBlade(c) {
@@ -41,6 +42,7 @@ export function swordCombo(c,a,phase) {
 }
 export function swordAura(c,p,t) {
   const a=p.swordplay;
+  bladeField(c,p,t);
   if(!a.guard && !a.riposte) return;
   c.save();c.translate(p.x,p.y-21);c.scale(p.dir,1);
   if(a.guard) {
@@ -57,12 +59,14 @@ export function swordAura(c,p,t) {
   c.restore();
 }
 export function drawSwordArt(c,p,k,f) {
-  const a=p.swordplay,range=swordArts[k].range,u=1-(1-f)**3;
+  const a=p.swordplay,spec=bladeShape(a,k),range=spec.range,u=1-(1-f)**3;
+  if(spec.style) return advancedBladeEffect(c,spec,f);
   if(k==='moonCut') {
+    if(spec.radial) bladeArc(c,0,-2,range,42,1.1,3.9,8,'#a1dfff');
     bladeArc(c,3,6,range-5,57,.89-u*2.39,1.6,14,'#2ebcd7');
     bladeArc(c,5,5,range-16,46,1-u*2.39,1,4,'#98fff0');
   } else if(k==='drawCut') {
-    const x=u*swordStats(a.tree).range;
+    const x=u*range;
     glow(c,x,0,31,'#89bfffaa');
     for(let j=-1;j<=1;j++) line(c,x*.32,j*8+5,x,j*5-5,j?'#91d9ff':'#ffffff',j?1:3);
     bladeArc(c,x-21,0,22,40,-1.39,2.78,9,'#5199fd');

@@ -36,7 +36,11 @@ function pactRival(tier) {
 }
 export function readyFighter(p,x,dir) {
   delete p.guild;
-  if(p.swordplay) p.swordplay=freshSword(p.swordplay.tree);
+  if(p.swordplay) {
+    const {tree,sp}=p.swordplay;
+    p.swordplay=freshSword(tree);
+    if(sp) p.swordplay.sp=sp;
+  }
   Object.assign(p,{x,dir,y:BASE,vx:0,vy:0,grounded:true,jumpBuffer:0,grace:0,hurt:0,skill:0,swing:0,
     pulse:0,hp:p.max,duel:true,ice:0,knock:0});
   Object.assign(p.career,{timers:{},flash:0,sprint:0,ward:0,fx:''});

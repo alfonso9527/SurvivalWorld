@@ -1,3 +1,5 @@
+import { artInputs } from '../src/skill-bar.js';
+import { bladeCost } from '../src/sword-combat.js';
 import { SWORDSMAN } from '../src/sword-data.js';
 import assert from 'node:assert/strict';
 import { raidTrial } from '../src/promotion-trial.js';
@@ -47,8 +49,9 @@ function followRoom(d,p,m,input) {
 
 // 使用固定種子、正常鍵位與物理更新。看到地面預警才選擇落點，過程不更改血量或位置。
 function measure(tier,job,set) {
+  const trained=job===SWORDSMAN && process.argv.includes('--trained');
   const special=job===SUMMONER || job===SWORDSMAN;
-  const s=special?raidTrial(tier,set,job===SWORDSMAN):havenTrial(true),h=s.hero;
+  const s=special?raidTrial(tier,set,job===SWORDSMAN,trained):havenTrial(true),h=s.hero;
   if(!special) {
     Object.assign(h,{guild:{level:3},x:clockCenter,rank:summonTierEnd(tier)});
     h.career.job=job;h.career.branch=0;
@@ -75,7 +78,13 @@ function measure(tier,job,set) {
     const input={attack:true,axis:Math.abs(goal-x)>6?Math.sign(goal-x):0,eat:p.hp<45,
       jump:d.wind>0 && d.wind<.29 && d.mark.key==='wave' && p.grounded};
     if(d.ticks%210===0 && !p.pack) input.skill=true;
-    if(p.swordplay && d.ticks%30===0 && !input.skill) {
+    if(trained && d.ticks%30===0 && !input.skill) {
+      for(const slot of [1,2,4]) {
+        const key=p.career.slots[slot];
+        if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.intent || p.swordplay.stance===key) continue;
+        input[artInputs[slot]]=true;break;
+      }
+    } else if(p.swordplay && d.ticks%30===0 && !input.skill) {
       if(p.swordplay.intent===5 && !p.career.timers.thousandCuts) input.fifth=true;
       else if(p.swordplay.intent>=2 && !p.career.timers.drawCut) input.second=true;
     }

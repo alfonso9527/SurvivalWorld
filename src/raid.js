@@ -24,7 +24,7 @@ export function beginRaid(s) {
   const boss={...monster(clockCenter,true),kind:raidRooms[tier].id,hp:max,max,clockCore:100*(tier+1),ice:0};
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
-    wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack),dodges:0,hits:0};
+    wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay),dodges:0,hits:0};
   if(tier) battle.duel.room=roomState(tier);
   if(waiting) {
     const {ticks,dodges,hits,id,x}=waiting;

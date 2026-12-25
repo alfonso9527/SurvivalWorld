@@ -1,3 +1,4 @@
+import { bladeBasic } from './sword-combat.js';
 import { swordKit, swordArts } from './sword-data.js';
 import { evolved } from './contract-data.js';
 import { summonKit } from './summon-data.js';
@@ -42,7 +43,7 @@ export const newJobArts={
   railgun:hit('穿甲砲','前方 290 範圍，造成 3.5 倍普攻傷害，可貫穿敵人但不能穿牆',20,gold,290,3.5)
 };
 const starterBasic={name:'攻擊',desc:'近距離普通攻擊。',range:64,color:'#65ecfd'};
-export const basicAttack=p=>p.pack?{...summonKit.basic,name:evolved(p,'basic',summonKit.basic.name),
+export const basicAttack=p=>p.swordplay?bladeBasic(p):p.pack?{...summonKit.basic,name:evolved(p,'basic',summonKit.basic.name),
   desc:p.pack.sp.chainBolt?'連鎖命中並回魔。'+(p.pack.sp.prismBolt?'附加元素。':'')+(p.pack.sp.echoBolt?'夥伴追擊。':'')+(p.pack.sp.thunderBolt?'追加天罰。':''):summonKit.basic.desc}:jobCombat[p.career?.job]?.basic??starterBasic;
 export const jobOwns=(p,k)=>jobCombat[p.career?.job]?.arts.includes(k)??false;
 // 升級舊配置時只填底層的空格，不移動既有技能或時裝覆蓋。

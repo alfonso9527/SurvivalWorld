@@ -1,6 +1,8 @@
 import { newHero, STEP, BASE } from './data.js';
 import { summonTierEnd } from './summon-data.js';
-import { SWORDSMAN, swordKit, swordArts } from './sword-data.js';
+import { bladeShape } from './sword-combat.js';
+import { swordTree } from './sword-tree.js';
+import { SWORDSMAN, swordKit } from './sword-data.js';
 import { freshSword, parrySword } from './sword.js';
 import { realmBounds } from './promotion-data.js';
 
@@ -9,6 +11,7 @@ export function swordRival(tier) {
   const r=newHero(0,()=>.45,true);
   Object.assign(r,{rank:summonTierEnd(tier-1)+1,color:3,swordplay:freshSword(),max:100+28*tier});
   Object.assign(r.career,{job:SWORDSMAN,stage:'play',slots:[...swordKit.arts]});
+  r.swordplay.sp=Object.fromEntries(Object.values(swordTree).filter(d=>d.tier<=tier).map(d=>[d.key,d.max]));
   return r;
 }
 export function swordDuelDamage(emit) {
@@ -37,8 +40,9 @@ export function swordDecision(r,p,d,emit,guard) {
   if(!r.swing) r.dir=dir;
   if(gap>72) return {axis:dir};
   if(d.decision>0) return {};
-  const pattern=d.tier<4?['moonCut','drawCut','windCut']:['drawCut','windCut','moonCut','thousandCuts'];
-  const key=pattern[d.pattern++%pattern.length],spec=swordArts[key];
+  const signature=['','swiftPierce','cragCut','flyingBlade','shadowChase','rainBlades','sunPierce','thunderCut','fallingSky','worldCut'][d.tier];
+  const pattern=[signature,'moonCut','drawCut',d.tier<4?'windCut':'thousandCuts'];
+  const key=pattern[d.pattern++%pattern.length],spec=bladeShape(r.swordplay,key);
   r.vx=0;r.dir=dir;
   d.mark={key,left:Math.max(realmBounds[0],r.x-(spec.radial||dir<0?spec.range:13)),
     right:Math.min(realmBounds[1],r.x+(spec.radial||dir>0?spec.range:13))};
