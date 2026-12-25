@@ -1,3 +1,4 @@
+import { finalBlade } from './blade-routes.js';
 import { advanceMotion, startDraw, gainFocus, readMotion, bladeCost } from './sword-focus.js';
 import { validSwordSkills } from './sword-tree.js';
 import { lotusTime, bladeAnswer } from './sword-combat.js';
@@ -53,6 +54,9 @@ export function prepareSword(p,key,emit) {
   if(key==='storedEdge' && a.mp===swordMana) {emit('note','魔力已滿');return false;}
   a.mp-=cost;
   startDraw(a,key,emit);
+  if(key===finalBlade) {
+    a.focus=0;a.mp=0;
+  }
   if(key==='bladeGuard') a.guard=Math.max(a.guard,swordStats(a.tree,s).guard);
   if(key==='lotusGuard') a.guard=Math.max(a.guard,lotusTime(a));
   if(key==='storedEdge') a.mp=Math.min(swordMana,a.mp+(s.deepStore?50:30));

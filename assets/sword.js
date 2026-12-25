@@ -1,5 +1,6 @@
 import { rect, line, poly, glow } from './paint.js';
 import { BASE } from '../src/data.js';
+import { readMotion } from '../src/sword-focus.js';
 import { bladeShape } from '../src/sword-combat.js';
 import { advancedBladeEffect, bladeField } from './sword-arts.js';
 
@@ -59,6 +60,7 @@ export function swordAura(c,p,t) {
   c.restore();
 }
 export function drawSwordArt(c,p,k,f) {
+  k=readMotion(p.swordplay)?.auto?.current??k;
   const a=p.swordplay,spec=bladeShape(a,k),range=spec.range,u=1-(1-f)**3;
   if(spec.dash) {
     bladeArc(c,0,0,31,28,f*4-2.3,2,6,spec.color);

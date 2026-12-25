@@ -11,6 +11,8 @@ function visit(path) {
   if(seen.has(path)) return;
   seen.add(path);
   const source=read(path).replace(/^import \{[^}]+\} from '([^']+)';\s*$/gm,(_,url)=>{
+    // 離線版移除匯入陳述，別名會變成未宣告變數或誤讀其他模組的同名資料。
+    if(/\bas\b/.test(_.slice(0,_.indexOf('}')))) throw Error('單檔建置不支援匯入別名，請使用原名 '+path);
     visit(resolve(dirname(path),url));
     return '';
   }).replace(/^export (?=function |const )/gm,'');

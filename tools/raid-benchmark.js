@@ -78,7 +78,19 @@ function measure(tier,job,set) {
     const input={attack:true,axis:Math.abs(goal-x)>6?Math.sign(goal-x):0,eat:p.hp<45,
       jump:d.wind>0 && d.wind<.29 && d.mark.key==='wave' && p.grounded};
     if(d.ticks%210===0 && !p.pack) input.skill=true;
-    if(trained && d.ticks%30===0 && !input.skill) {
+    if(trained && tier===9) {
+      input.skill=false;input.attack=false;
+      if(d.ticks%15===0) {
+        for(const slot of [4,5,0,1,2,3]) {
+          const key=slot===5?p.career.primary:p.career.slots[slot];
+          if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp) continue;
+          if(slot===4 && (!p.swordplay.focus || p.swordplay.mp<1)) continue;
+          if(slot===5) input.attack=input.attackStart=true;
+          else input[artInputs[slot]]=true;
+          break;
+        }
+      }
+    } else if(trained && d.ticks%30===0 && !input.skill) {
       for(const slot of [1,2,4]) {
         const key=p.career.slots[slot];
         if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp || p.swordplay.stance===key) continue;

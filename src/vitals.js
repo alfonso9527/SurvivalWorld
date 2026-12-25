@@ -1,5 +1,5 @@
 import { swordMana, bladeRegen } from './sword-data.js';
-import { bladeCue } from './sword-focus.js';
+import { bladeCue, readMotion } from './sword-focus.js';
 import { maxMana, manaGain, manaDrain } from './contract.js';
 import { learned, soulCapacity } from './contract-data.js';
 
@@ -27,7 +27,7 @@ export function updateVitals(p,el,put) {
   if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
   if(p.swordplay) {
     put('manaValue',Math.floor(p.swordplay.mp)+' / '+swordMana);
-    put('manaRate','+'+bladeRegen+'/秒');
+    put('manaRate',readMotion(p.swordplay)?.stop?'時停':'+'+bladeRegen+'/秒');
     fill('manaFill',p.swordplay.mp,swordMana);
   } else if(p.pack) {
     const max=maxMana(p);

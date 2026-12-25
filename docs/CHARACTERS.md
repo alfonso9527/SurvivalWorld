@@ -2,11 +2,11 @@
 
 ## 刀客轉職技能樹
 
-v0.55.0。刀客為編號 6 的一般職業，主打近身快斬、拔刀與收刀反擊。原有角色沿用同一職業編號與技能代號。1～9 階沿用召喚師各階的項目數及類型，共 62 項，包括 21 招主動、2 個開關、1 招特殊、21 項被動、1 項特殊被動、10 項進化和 6 項強化。
+v0.56.0。刀客為編號 6 的一般職業，主打近身快斬、拔刀與收刀反擊。原有角色沿用同一職業編號與技能代號。1～8 階沿用召喚師各階的項目數及類型，九階新增三個項目。全樹共 65 項，包括 23 招主動、2 個開關、2 招特殊、21 項被動、1 項特殊被動、10 項進化和 6 項強化。
 
 ### 初始技能
 
-[零階練習](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=0) · [九階試招](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full) · [戰鬥規則](RULES.md#v0550-刀客與劍心)
+[零階練習](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=0) · [九階試招](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full) · [戰鬥規則](RULES.md#v0560-刀客連招與終焉)
 
 | 預設鍵 | 名稱 | 範圍 | MP | 冷卻（秒） | 效果 |
 |---|---|---|---|---|---|
@@ -25,7 +25,32 @@ v0.55.0。刀客為編號 6 的一般職業，主打近身快斬、拔刀與收�
 
 ### 分階試招
 
-點階級即可使用學滿該階與前階技能的隔離角色。九階試招場特別配置 K 一線天、L 終式・寂滅、U 瞬影斬、I 居合・一閃、O 劍心解放。要試九階其他招式，可在技能頁改配，或進入[九階街區](https://alfonso9527.github.io/SurvivalWorld/?training=blade&tier=9&build=full)。
+點階級即可試玩，使用獨立角色。按 V 可套用「連招配置」。手動連招依序命中，每段限時 1.6 秒，接完回 8 MP 與 10 劍心。下表用初始名稱，已進化的技能自動沿用。九階六招配置會把普攻換成疾風連牙。
+
+| 試招場 | 建議鍵位 | 連招順序 |
+|---|---|---|
+| [0 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=0&build=full) | K → L → O | 挑月斬 → 拔刀斬 → 千鋒斬 |
+| [1 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=1&build=full) | K → L → U | 疾風連斬 → 挑月斬 → 踏風斬 |
+| [2 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=2&build=full) | K → L → U | 瞬影斬 → 挑月斬 → 震劍 |
+| [3 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=3&build=full) | K → L → U | 居合・一閃 → 回風劍 → 拔刀斬 |
+| [4 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=4&build=full) | K → L → U | 血月斬 → 殘影追刃 → 拔刀斬 |
+| [5 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=5&build=full) | K → L → U | 穿雲 → 裂空斬 → 千鋒斬 |
+| [6 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=6&build=full) | K → L → L → L | 日輪劍 → 無間居合 → 無間居合 → 無間居合（兩次追斬） |
+| [7 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=7&build=full) | K → L → U | 迅雷斬 → 極速劍舞 → 封步斬 |
+| [8 階](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=8&build=full) | K → L → U | 劍心解放 → 斷嶽斬 → 回身斬 |
+
+[九階試招](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full) · [九階街區](https://alfonso9527.github.io/SurvivalWorld/?training=blade&tier=9&build=full) · [九階同階首領](https://alfonso9527.github.io/SurvivalWorld/?training=raid&job=blade&tier=9&build=full)
+
+| 鍵 | 九階技能 | 一鍵施放內容 |
+|---|---|---|
+| J | 疾風連牙 | 依序打出 0、1、2 階連招 |
+| K | 流影裂空 | 依序打出 3、4、5 階連招 |
+| L | 破曉 | 6 階連招及破曉加速 |
+| U | 百影斬 | 7 階連招及八連斬 |
+| I | 終式・寂滅 | 8 階連招及穿身收刀 |
+| O | 終焉 | 耗盡劍心與 MP，時停鎖定全圖，五套合招、亂斬、十倍收刀。冷卻固定 30 秒 |
+
+### 各階項目
 
 | 階級 | 新增可配置招式 | 新增被動 | 進化與強化 |
 |---|---|---|---|
@@ -37,7 +62,7 @@ v0.55.0。刀客為編號 6 的一般職業，主打近身快斬、拔刀與收�
 | [6 階 · 無間](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=6&build=full) | 日輪劍、無間居合、長鋒式 | 凝神、拔刀心法 | 鏡心架、聚氣 |
 | [7 階 · 劍舞](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=7&build=full) | 極速劍舞、迅雷斬、封步斬 | 定心、餘勢、靜刃 | 旋風斬 |
 | [8 階 · 解放](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=8&build=full) | 劍心解放、斷嶽斬、回身斬 | 澄空、透光 | 萬鋒斬、玉碎 |
-| [9 階 · 刀聖](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full) | 終式・寂滅、百影斬、破曉 | 不折、首尾相接、劍道宗師 | 無影連劍、無極劍 |
+| [9 階 · 刀聖](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full) | 疾風連牙、流影裂空、破曉、百影斬、終式・寂滅、終焉 | 不折、首尾相接、劍道宗師 | 無影連劍、無極劍 |
 
 ### 刀術資料表
 
@@ -99,9 +124,12 @@ v0.55.0。刀客為編號 6 的一般職業，主打近身快斬、拔刀與收�
 | 8 | 透光 | 被動 | 40 | 3 | — | — | — | — | — | 單體劍技每級增傷 9%。 |
 | 8 | 萬鋒斬 | 進化 | 40 | 1 | 圓舞 | — | — | — | — | 千鋒斬半徑 +38，倍率 +2。 |
 | 8 | 玉碎 | 強化 | 40 | 1 | 裂空斬 | — | — | — | — | 裂空斬額外凝滯 1 秒，倍率 +1。 |
-| 9 | 終式・寂滅 | 主動 | 45 | 3 | 定心 | 24 | 10 | 前方 346 | 20 | 瞬身掠過前方敵人，留下斬痕，收刀時一次結算。 |
-| 9 | 百影斬 | 主動 | 45 | 3 | — | 20 | 9 | 周圍 224 | 13 | 周身連斬八次，敵人生命低於四成時傷害翻倍。 |
-| 9 | 破曉 | 主動 | 45 | 3 | — | 10 | 6 | 前方 252 | 6 | 前方疾斬，命中得 24 劍心並加速 4 秒。 |
+| 9 | 疾風連牙 | 主動 | 45 | 3 | — | 18 | 8 | 依段落 | 依段落 | 一鍵施放 0～2 階三套連招，從挑月到震劍。 |
+| 9 | 流影裂空 | 主動 | 45 | 3 | — | 20 | 9 | 依段落 | 依段落 | 一鍵施放 3～5 階三套連招，居合起手、千鋒收尾。 |
+| 9 | 破曉 | 主動 | 45 | 3 | — | 10 | 6 | 前方 252 | 尾刀 6 | 一鍵施放 6 階日輪與無間居合雙追斬，最後破曉加速。 |
+| 9 | 百影斬 | 主動 | 45 | 3 | — | 20 | 9 | 周圍 224 | 尾刀 13 | 一鍵施放 7 階迅雷、劍舞、封步，最後八連斬，四成生命以下雙倍。 |
+| 9 | 終式・寂滅 | 主動 | 45 | 3 | 定心 | 24 | 10 | 前方 346 | 尾刀 20 | 一鍵施放 8 階解放、斷嶽、回身，最後穿身收刀結算。 |
+| 9 | 終焉 | 特殊 | 45 | 1 | — | 全部 | 30 | 全圖 | 總和 ×10 | 各至少 1 點，耗盡現有劍心與 MP，時停追擊全圖，五套連招後亂斬，收刀對每個目標追加總傷害 10 倍。固定冷卻 30 秒。 |
 | 9 | 不折 | 被動 | 45 | 3 | — | — | — | — | — | 生命低於一半時，普攻和劍技每級增傷 10%。 |
 | 9 | 首尾相接 | 被動 | 45 | 3 | — | — | — | — | — | 第三段普攻倍率每級 +0.4。 |
 | 9 | 劍道宗師 | 被動 | 45 | 3 | — | — | — | — | — | 所有傷害劍技倍率每級 +0.3。 |

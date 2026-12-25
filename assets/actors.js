@@ -68,7 +68,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     p={...p,wear};
   }
   const motion=readMotion(p.swordplay);
-  const sheathe=!dead && !p.carry && (motion?.hold || motion?.finale>.08 || motion?.draw?.age>.2);
+  const sheathe=!dead && !p.carry && (p.sheatheEnd!==undefined || motion?.hold || motion?.finale>.08 || motion?.draw?.age>.2);
   const phase=Math.max(0,1-p.swing/.34);
   const summoner=p.career?.job===SUMMONER;
   const caster=summoner && !dead && !p.carry;
@@ -130,12 +130,15 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     c.save();c.translate(-9,-12);c.rotate(-2.38);handWeapon(c,weapon);c.restore();
   }
   if(sheathe) {
-    const slide=motion.finale?Math.min(1,Math.max(0,(motion.finale-.18)*3)):0;
+    const slide=p.sheatheEnd??(motion.finale?Math.min(1,Math.max(0,(motion.finale-.18)*3)):0);
     c.save();c.translate(4,-13);c.rotate(-.25);
     rect(c,-33,-3,38,6,'#09152c');rect(c,-32,-2,36,3,'#336083');
     rect(c,-31,-2,4,4,'#f3c45b');rect(c,1,-3,3,6,'#ffe8a3');
     const h=5+slide*22;
-    if(slide) rect(c,4,-2,h-4,3,'#c7faff');
+    if(slide) {
+      rect(c,4,-2,h-4,3,'#c7faff');
+      if(p.sheatheEnd!==undefined) line(c,4,-2,h,-2,'#ffffff');
+    }
     rect(c,h,-5,2,10,'#ffcc6a');rect(c,h+2,-2,11,4,'#37859e');
     mitten(c,h+6,0,gloves);c.restore();
   } else if(!p.swing && !p.carry && weapon && !dead) {

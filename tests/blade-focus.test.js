@@ -25,11 +25,11 @@ function duel(tier=0) {
   function wait(n,i) {for(let t=0;t<n;t++) press(i);}
   return {s,p,a,m,press,wait};
 }
-test('刀客 0～9 階保留職業編號與六十二項配點，九階練習提供拔刀、終式、穿身、居合、解放',()=>{
+test('刀客 0～9 階保留職業編號與六十五項配點，九階練習裝入五套刀法與終焉',()=>{
   const s=swordTrial(9,false,true,true),p=s.hero;
   assert.deepEqual([p.career.job,JOBS[p.career.job].name,JOBS[p.career.job].mark],[6,'刀客','刀']);
-  assert.equal(Object.keys(swordTree).length,62);
-  assert.deepEqual(p.career.slots,['drawCut','worldCut','cragCut','flyingBlade','edgeDomain']);
+  assert.equal(Object.keys(swordTree).length,65);
+  assert.deepEqual([p.career.primary,...p.career.slots],['firstScroll','secondScroll','heavenGate','myriadSwords','worldCut','bladeEnd']);
   assert.equal(p.swordplay.focus,100);
   assert.ok(s.floor.started && s.floor.open);
   for(const page of [swordTreePage(p),artsPage(p)]) {
@@ -101,24 +101,25 @@ test('踏風斬精準閃避與格擋只接一擊，正面受擊扣劍心，定�
 test('瞬影與終式在牆前停止，不穿關閉的電梯門，未標記的後來者不受傷',()=>{
   for(const n of [2,9]) {
     const {s,p,m,a,press,wait}=duel(n);
-    s.floor.blocks=[{x:542,w:10,h:100,hp:1,max:1}];
+    if(n===9) equipArt(p,1,'worldCut');
+    s.floor.blocks=[{x:542,w:10,h:100,hp:8,max:8}];
     press({second:true});assert.ok(p.x<=528);wait(48);
     assert.equal(a.focus,0);assert.equal(m.hp,900);
-    const r=duel(n);r.p.x=GATE-45;r.s.floor.open=false;r.m.x=GATE+33;
+    const r=duel(n);if(n===9) equipArt(r.p,1,'worldCut');r.p.x=GATE-45;r.s.floor.open=false;r.m.x=GATE+33;
     r.press({second:true});r.wait(48);
     assert.ok(r.p.x<=GATE-12);assert.equal(r.m.hp,900);
   }
-  const q=duel(9);q.press({second:true});
+  const q=duel(9);q.press({fourth:true});q.wait(34);const prior=q.a.focus;
   const other=monster(q.m.x);q.s.floor.enemies=[other];q.wait(40);
-  assert.equal(other.hp,other.max);assert.equal(q.a.focus,0);
+  assert.equal(other.hp,other.max);assert.equal(q.a.focus,prior);
 });
 test('連段與殘影不重複計算擊殺或劍心，換樓後不帶出舊斬痕',()=>{
   const {p,a,m,press,wait}=duel(1);
   a.focus=75;const kills=p.kills;
   m.hp=1.3;press({second:true});wait(25);
   assert.equal(p.kills,kills+1);assert.equal(a.focus,85);
-  const q=duel(9);q.press({second:true});
-  q.s.floor={...q.s.floor};q.wait(45);assert.equal(q.m.hp,900);
+  const q=duel(9);q.press({fourth:true});q.wait(34);const hp=q.m.hp;
+  q.s.floor={...q.s.floor};q.wait(45);assert.equal(q.m.hp,hp);
 });
 test('鏡像保護啟動後不吃殘影追擊的延遲斬傷',()=>{
   const match=beginRaid(raidTrial(3,'',true,true)),s=match.battle;

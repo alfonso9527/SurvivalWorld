@@ -1,10 +1,12 @@
+import { bladeRoutes, routeKeys, bookFor } from './blade-routes.js';
+import { canBindRoute } from './blade-combo.js';
 import { swordSchools, swordTree, swordSP, swordLearnReason } from './sword-tree.js';
 import { swordKit, swordArts } from './sword-data.js';
 import { bladeShape } from './sword-combat.js';
 import { bladeCost } from './sword-focus.js';
 import { summonLevel, awaitingTrial } from './summon-data.js';
 import { bindingKeys } from './skill-bar.js';
-import { equippedArt, recharge } from './careers.js';
+import { equippedArt, recharge, artTitle } from './careers.js';
 
 // 短冷卻劍招在最後兩秒顯示十分位。還不能施放時至少顯示 0.1 秒。
 export function cooldownLabel(p,key,seconds) {
@@ -14,13 +16,27 @@ export function cooldownLabel(p,key,seconds) {
 }
 const bladeSeconds=(p,key)=>Number(recharge(p,key).toFixed(2))+' 秒';
 
+export function routeText(p,t) {
+  if(t===9) return 'J 疾風連牙（0～2） · K 流影裂空（3～5） · L 破曉（6） · U 百影斬（7） · I 終式・寂滅（8） · O 終焉';
+  return bladeRoutes[t].map(k=>artTitle(p,k)).join(' → ');
+}
+export function routesPanel(p) {
+  const {tier}=summonLevel(p.rank);
+  return '<details class="bladeRoutes"><summary>連招配置　·　0～'+tier+' 階</summary>'+
+    '<p>按「套用」會替換指定欄位，已有的同招會交換位置。九階六招會占用 J 普攻。卸下 J 可恢復普攻。</p>'+
+    Array.from({length:tier+1},(_,i)=>{
+      const n=tier-i,ready=canBindRoute(p,n);
+      return '<div class="entry"><div><b>'+n+' 階　'+(n===9?'五套連招與終焉':routeKeys(n))+'</b><span>'+routeText(p,n)+'</span></div>'+
+        '<button class="do" data-act="routeBlade-'+n+'" '+(ready?'':'disabled')+'>'+(ready?'套用':'未習得')+'</button></div>';
+    }).join('')+'</details>';
+}
 function swordNode(p,d) {
   const n=p.swordplay.sp?.[d.key]||0,reason=swordLearnReason(p,d.key),active=d.art;
   const prior=d.requires?swordTree[d.requires].name:'';
   const base=d.base==='basic'?swordKit.basic.name:swordArts[d.base]?.name;
   const hotkey=active && bindingKeys.find((_,i)=>equippedArt(p,i)===d.key);
   const tag=hotkey?'　'+hotkey+' 已配置':active && n?'　可配置':'';
-  const info=active?'　'+(active.hit?'基礎 ×'+active.scale+' · ':'')+(active.mp?active.mp+' MP · ':'')+bladeSeconds(p,d.key):'';
+  const info=active?'　'+(active.hit?(bookFor(d.key)?'尾刀 ×':'基礎 ×')+active.scale+' · ':'')+(active.mp?active.mp+' MP · ':'')+bladeSeconds(p,d.key):'';
   const cost=n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習');
   return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
     '<span>'+(base?base+' → '+d.name+'　':'')+d.desc+info+'</span>'+
@@ -38,12 +54,12 @@ export function swordTreePage(p) {
   return '<div class="bladeHeader"><b>刀客　'+tier+' 階 · '+level+' / '+max+' 級</b><strong>'+swordSP(p)+' SP</strong>'+
     '<button class="do" data-act="tab-arts">配置技能</button></div>'+
     (awaitingTrial(p)?'<p>本階滿級，累積 '+p.xp+' 經驗。前往公會二樓挑戰問刀試煉。</p>':'')+
-    '<p>升 1 級得 1 SP。每級費用為技能階級 × 5 SP，投入後固定。主動技每升一級冷卻縮短 1 秒，攻擊劍技最低 1 秒，其餘最低 2 秒。顯示秒數已計入配裝、劍心與當前增益。進化保留原按鍵與冷卻。數值暫定。</p>'+
+    '<p>升 1 級得 1 SP。每級費用為技能階級 × 5 SP，投入後固定。主動技每升一級冷卻縮短 1 秒，攻擊劍技最低 1 秒，其餘最低 2 秒。終焉固定 30 秒。其餘秒數已計入配裝、劍心與當前增益。進化保留原按鍵與冷卻。數值暫定。</p>'+
     swordSchools.map((name,t)=>{
       const rows=Object.values(swordTree).filter(d=>d.tier===t);
       const title=t>tier?'通過 '+t+' 階試煉開放':t?rows.filter(d=>p.swordplay.sp?.[d.key]).length+' / '+rows.length+' 已習得':'天生與初始六招';
       return '<details class="pactTree bladeTree" data-tier="'+t+'"'+(tier===t?' open':'')+'><summary>'+t+' 階　'+name+
-        '<small>'+title+'</small></summary>'+(t?rows.map(d=>swordNode(p,d)).join(''):start)+'</details>';
+        '<small>'+title+'</small></summary>'+'<p class="bladeRoute">'+(t===9?'六招配置 · ':'推薦 '+routeKeys(t)+'　')+routeText(p,t)+'</p>'+(t?rows.map(d=>swordNode(p,d)).join(''):start)+'</details>';
     }).join('');
 }
 export function swordNewSkills(tier) {
@@ -56,7 +72,7 @@ export function bladeDescription(p,key,desc) {
   const mp=cost?'消耗 '+cost+' MP。':'';
   if(d) {
     const shape=bladeShape(p.swordplay,key);
-    const hint=shape.hit?(shape.radial?'周圍 ':'前方 ')+shape.range+' · 基礎 ×'+shape.scale+'。':'';
+    const hint=shape.hit?(bookFor(key)?'尾刀 ':'')+(shape.radial?'周圍 ':'前方 ')+shape.range+' · 基礎 ×'+shape.scale+'。':'';
     return 'Lv.'+n+'　'+mp+hint+desc;
   }
   return mp+desc;

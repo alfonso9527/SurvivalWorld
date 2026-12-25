@@ -29,12 +29,13 @@ function learn(p,...keys) {
   for(const k of keys) assert.match(learnSword(p,k),/已學習/,k);
 }
 const subjects=(tree,t)=>Object.values(tree).filter(d=>d.tier===t);
-test('刀客 1～9 階逐階對照召喚師項目、SP 費用、解鎖和等級上限',()=>{
+test('刀客 1～8 階對照召喚師項目，九階六招，逐級驗證 SP 費用、解鎖和等級上限',()=>{
   const p=swordTrial(0).hero;
   assert.equal(swordSP(p),98);
   for(let t=1;t<=9;t++) {
     const rows=subjects(swordTree,t);
-    assert.deepEqual(rows.map(d=>d.kind).sort(),subjects(contractTree,t).map(d=>d.kind).sort());
+    if(t<9) assert.deepEqual(rows.map(d=>d.kind).sort(),subjects(contractTree,t).map(d=>d.kind).sort());
+    else assert.deepEqual(rows.filter(d=>d.art).map(d=>d.name),['疾風連牙','流影裂空','破曉','百影斬','終式・寂滅','終焉']);
     assert.ok(rows.every(d=>swordLearnReason(p,d.key)==='尚未開放'));
     p.rank=summonTierEnd(t-1)+1;
     for(const d of rows) {
@@ -50,8 +51,8 @@ test('刀客 1～9 階逐階對照召喚師項目、SP 費用、解鎖和等級�
     }
     p.rank=summonTierEnd(t);
   }
-  assert.equal(Object.keys(p.swordplay.sp).length,62);
-  assert.equal(swordSP(p),1584);
+  assert.equal(Object.keys(p.swordplay.sp).length,65);
+  assert.equal(swordSP(p),1269);
   assert.ok(validSword(p));
 });
 test('既有刀客按累計等級取得 SP，原有三路點數、配置、冷卻和劍心保持',()=>{
@@ -87,7 +88,7 @@ test('技能樹顯示本階與鎖定招式，九階試招覆蓋全部項目，�
   for(let t=0;t<=9;t++) {
     const s=swordTrial(t,false,true),p=s.hero,html=skillTreePage(p);
     assert.equal(html.match(/data-tier=/g).length,10);
-    assert.equal(html.match(/data-act="learn-/g).length,62);
+    assert.equal(html.match(/data-act="learn-/g).length,65);
     assert.doesNotMatch(html,/undefined|NaN/);
     for(const d of Object.values(swordTree)) {
       assert.equal(p.swordplay.sp?.[d.key],d.tier<=t?d.max:undefined);
@@ -111,13 +112,16 @@ for(const [key,art] of Object.entries(advancedSwordArts)) {
       assert.equal(a.mp,art.mp-1);assert.equal(p.career.timers[key],undefined);
       a.mp=100;
     }
+    const atCast=recharge(p,key);
     const result=fighterStep(s,{second:true},STEP,none,rng);
     assert.equal(result,key);
-    assert.equal(p.career.timers[key],recharge(p,key));
+    // 解放本身先給增益再計冷卻。寂滅先計合招冷卻，才由內部第一刀啟動解放。
+    assert.equal(p.career.timers[key],key==='edgeDomain'?atCast*.8:atCast);
     if(art.mp) assert.equal(a.mp,100-art.mp);
     if(art.finish) {
-      assert.equal(m.hp,500);
-      for(let i=0;i<36;i++) fighterStep(s,{},STEP,none,rng);
+      assert.ok(m.hp<500);
+      for(let i=0;i<70;i++) fighterStep(s,{},STEP,none,rng);
+      assert.ok(p.x>m.x);
     }
     if(art.hit) assert.ok(m.hp<500,key);
     if(art.kind==='開關') assert.equal(a.stance,key);
@@ -156,7 +160,7 @@ test('劍舞、解放、三連進化及格擋按時限生效，不重複回復',
   const power=()=>swordStrike(p,null,basicAttack(p)).scale;
   const old=power();equipArt(p,1,'starArray');beginArt(p,1,none);
   assert.ok(power()>old);advanceArts(p,10);assert.ok(!a.buff.starArray);
-  p.hp=31;a.focus=0;beginArt(p,3,none);assert.ok(parrySword(p,none));
+  p.hp=31;a.focus=0;equipArt(p,3,'bladeGuard');beginArt(p,3,none);assert.ok(parrySword(p,none));
   assert.equal(a.riposte,4.5);assert.equal(p.hp,37);assert.equal(a.focus,26);
   assert.ok(!parrySword(p,none));assert.equal(p.hp,37);
 });

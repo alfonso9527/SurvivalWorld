@@ -1,3 +1,5 @@
+import { timeStop } from './blade-end.js';
+import { endCamera, endCaption, endScene } from '../assets/blade-end.js';
 import { bladeAfterimages } from '../assets/sword-arts.js';
 import { swordWarning } from '../assets/sword.js';
 import { inWorldRoom } from './world-rooms.js';
@@ -103,7 +105,9 @@ export function makeView(canvas) {
     }
     if(s.travel || s.dead) feedback.clear();
     shake=Math.max(0,shake-24*dt);
-    const {cam,lift,x,y,walk,stride}=motion.sample(s,w,alpha,shake*Math.sin(115*t));
+    const stop=!s.dead && !s.travel && timeStop(s.hero);
+    const {cam:baseCam,lift,x,y,walk,stride}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
+    const cam=stop && !s.duel?endCamera(stop,baseCam,w):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y};
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
@@ -221,8 +225,8 @@ export function makeView(canvas) {
       }
       c.restore();
     }
-    if(p.swordplay && !s.dead && !s.travel) bladeAfterimages(c,p,t,hero);
-    shadow(p.x,19);
+    if(!stop && p.swordplay && !s.dead && !s.travel) bladeAfterimages(c,p,t,hero);
+    if(!stop) shadow(p.x,19);
     const {cargo,hint,scale}=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
     if(p.carry) {
       const item=placement(s);
@@ -236,8 +240,8 @@ export function makeView(canvas) {
     }
     if(!p.swing || s.travel || s.dead) shot=null;
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
-    else hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
-    artEffect(c,p,t);
+    else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
+    if(!stop) artEffect(c,p,t);
     if(s.duel && !s.duel.raid) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
     for(const fx of feedback.casts) drawPactCast(c,fx,true);
     for(const v of particles) {
@@ -289,10 +293,12 @@ export function makeView(canvas) {
     if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
+    if(stop) endScene(c,p,stop,cam,w,t,hero);
     if(feedback.numbers.length) drawDamage(c,feedback.numbers,cam,w,lift);
     feedback.advance(dt);
     c.restore();
     fade(c,0,0,w,85,'#050d1dca','#06102500');
+    if(stop) endCaption(c,stop,w);
     if(p.hurt>.48) {
       c.globalAlpha=(p.hurt-.48)*3;
       fade(c,0,0,w,75,'#ed3959aa','#ff334400');

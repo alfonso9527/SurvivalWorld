@@ -1,0 +1,86 @@
+import { bladeBooks, finalBlade } from './blade-routes.js';
+import { bladeMotion, readMotion } from './sword-focus.js';
+import { swordStrike } from './sword-combat.js';
+import { swordArts } from './sword-data.js';
+import { inside, sealed } from './physics.js';
+import { area } from './regions.js';
+import { luckyRoll, criticalFactor } from './luck.js';
+import { activeSuit } from './fashion-power.js';
+import { raidPower } from './raid-gear.js';
+import { attackPower } from './workshop.js';
+
+// 時間皆為戰鬥秒。每卷依原招式分配時點，最後一卷後才有亂斬與入鞘。
+export const endTiming={start:.24,book:.72,storm:3.84,sheathe:5,impact:5.6,done:5.94};
+const beats=bladeBooks.flatMap(({steps},book)=>steps.map((key,i)=>({
+  at:endTiming.start+(book+i/steps.length)*endTiming.book,book,key,
+  perfect:key==='sunPierce' && steps[i-1]===key
+})));
+for(let n=0;n<24;n++) beats.push({at:endTiming.storm+n*.046,book:5,key:''});
+export const timeStop=p=>readMotion(p?.swordplay)?.stop;
+export function endTargets(s) {
+  if(s.hero.guild || s.duel?.room?.mirrors || s.duel?.result || s.travel) return [];
+  return area(s.floor).enemies.filter(m=>m.hp>0 && (s.duel || s.floor.room>=0 || !sealed(s) || inside(m)===inside(s.hero)));
+}
+export function startEnd(s,targets) {
+  const p=s.hero,m=bladeMotion(p.swordplay);
+  m.hold=m.link=m.draw=null;
+  m.trace=m.finale=m.dodge=0;
+  m.stop={field:area(s.floor),age:0,index:0,book:-1,label:'時停',total:0,
+    targets:targets.map(target=>({target,x:target.x,y:target.y,loss:0})).sort((a,b)=>a.x-b.x),paid:false};
+  p.swing=0;
+}
+// 時停中先記錄傷害再一次扣血。使用副本同一條減傷曲線，收刀不再次遞減。
+// 角色的戰鬥位置由當段鎖定目標決定，身體落腳點保留在原地，不把瞬移寫入存檔。
+function stopStrike(p,q,beat,random,mitigate) {
+  const a=p.swordplay,m=bladeMotion(a);
+  m.perfect=!!beat.perfect;
+  const spec=beat.key?swordStrike(p,beat.key):{scale:.65};
+  m.perfect=false;
+  const scale=spec.scale*(1+(spec.echo?.35:0)+(spec.afterimage?.25:0)+(spec.doubleEdge?.5:0));
+  const extra=(activeSuit(p)?.elite||0)+(p.career.branch===0?2:0);
+  const base=attackPower(p)*scale,power=raidPower(p);
+  for(const mark of q.targets) {
+    const target=mark.target;
+    if(target.hp<=0 || !q.field.enemies.includes(target)) continue;
+    const execute=spec.execute && target.hp-mark.loss<target.max*.4?2:1;
+    const amount=(base*execute+(target.big?extra:0))*power*(luckyRoll(p,'critical',random)?criticalFactor:1);
+    const loss=mitigate?mitigate(target,amount):amount;
+    mark.loss+=loss;q.total+=loss;
+  }
+  q.book=beat.book;
+  q.label=beat.key?swordArts[bladeBooks[beat.book].key].name:'亂斬';
+  q.key=beat.key;
+}
+export function advanceEnd(s,dt,emit,random,defeat,mitigate) {
+  const p=s.hero,m=readMotion(p.swordplay),q=m?.stop;
+  if(!q) return false;
+  if(q.field!==area(s.floor) || s.dead || s.travel || p.hp<=0 || s.duel?.result) {m.stop=null;return false;}
+  q.age+=dt;
+  // 冷卻從按鍵那一刻起算。時停只推進終焉本身，技能套裝和劍心都不能縮短它。
+  p.career.timers[finalBlade]=Math.max(0,swordArts[finalBlade].seconds-q.age);
+  while(q.index<beats.length && beats[q.index].at<=q.age+1e-8) {
+    const beat=beats[q.index++];
+    if(beat.book!==q.book || beat.book===5 && q.index%6===0) emit('swing');
+    stopStrike(p,q,beat,random,mitigate);
+  }
+  if(q.age>=endTiming.sheathe) q.label='收刀';
+  if(q.age+1e-8>=endTiming.impact && !q.paid) {
+    q.paid=true;
+    q.burst=q.total*10;
+    for(const {target,loss,x,y} of q.targets) {
+      if(!q.field.enemies.includes(target) || target.hp<=0 || !loss || s.duel?.room?.mirrors) continue;
+      target.hp=Math.max(0,target.hp-loss-q.burst);
+      target.alert=true;target.hurt=.16;
+      emit('critical','',x,y-(target.big?48:20),null,{amount:q.burst,source:'hero',critical:true,target,big:target.big,kind:target.kind});
+      if(!target.hp && !s.duel) defeat(target);
+    }
+    if(!s.duel) q.field.enemies=q.field.enemies.filter(o=>o.hp>0);
+    emit('bank','終焉 · 時停合計 '+Math.round(q.total)+'　每敵終結 '+Math.round(q.burst));
+  }
+  if(q.paid) q.label='終焉';
+  if(q.age+1e-8>=endTiming.done) {
+    m.stop=null;
+    p.career.flash=0;
+  }
+  return true;
+}

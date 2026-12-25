@@ -1,3 +1,4 @@
+import { finalBlade } from './blade-routes.js';
 import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
 import { bladeCost, nextDraw, readMotion, bladeCue } from './sword-focus.js';
 import { inWorldRoom, diving } from './world-rooms.js';
@@ -326,7 +327,7 @@ export function hud(avatar) {
     const site=portal(s);
     const enabled=!!primary || (guide?guide.control==='door':interactionEnabled(s,site));
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
-    const hint=el('hint'), action=primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
+    const hint=el('hint'), action=readMotion(p.swordplay)?.stop?null:primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
     if(hint.disabled!==waiting) hint.disabled=waiting;
@@ -366,15 +367,17 @@ export function hud(avatar) {
 
         const short=p.swordplay && bladeCost(p.swordplay,k)>p.swordplay.mp;
         const cue=k && p.swordplay && (nextDraw(p.swordplay,k) || readMotion(p.swordplay)?.hold?.key===k);
-        const prompt=cue && !short?bladeCue(p.swordplay):'';
-        const cooldown=prompt || (cd?cooldownLabel(p,k,cd)+'秒':short?bladeCost(p.swordplay,k)+'MP':'');
+        const link=readMotion(p.swordplay)?.link;
+        const missing=k===finalBlade && !cd?(!p.swordplay.focus?'蓄心':p.swordplay.mp<1?'1MP':''):'';
+        const prompt=cue && !short?bladeCue(p.swordplay):k && !short && !cd && link?.next===k?'接招':'';
+        const cooldown=prompt || missing || (cd?cooldownLabel(p,k,cd)+'秒':short?bladeCost(p.swordplay,k)+'MP':'');
         if(el.dataset.bladeCue!==prompt) el.dataset.bladeCue=prompt;
         const active=k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
         const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+bladeDescription(p,k,ART[k].desc):'配置技能';
         if(el.title!==title) el.title=title;
-        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.swordplay?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:short && !cd?' 需要 '+bladeCost(p.swordplay,k)+' MP':cooldown?' 冷卻 '+cooldown:'');
+        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.swordplay?' 已開啟':' 出戰中'):'')+(missing?' 需要劍心與 MP':prompt?' '+prompt:short && !cd?' 需要 '+bladeCost(p.swordplay,k)+' MP':cooldown?' 冷卻 '+cooldown:'');
         if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }

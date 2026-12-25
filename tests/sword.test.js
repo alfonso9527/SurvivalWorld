@@ -71,7 +71,7 @@ test('劍氣不穿障礙，資源不足不扣劍心或冷卻，換到 J 也要�
   press(s,{skill:true});assert.equal(a.focus,16);
   press(s,input);assert.equal(a.focus,26);assert.ok(remaining(p,'drawCut')>0);
   press(s,{fifth:true});assert.equal(remaining(p,'thousandCuts'),0);
-  a.mp=19;press(s,{fifth:true});assert.equal(a.focus,36);assert.ok(a.mp<2);
+  a.mp=19;press(s,{fifth:true});assert.equal(a.focus,46);assert.ok(a.mp>9 && a.mp<10);
 });
 test('街頭格擋可防第一隻怪物，後續攻擊正常扣血',()=>{
   const s=practice(),p=s.hero,hp=p.hp;

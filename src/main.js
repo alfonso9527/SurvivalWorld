@@ -1,3 +1,5 @@
+import { bindRoute } from './blade-combo.js';
+import { timeStop } from './blade-end.js';
 import { learnSword } from './sword-tree.js';
 import { swordTrial } from './sword-trial.js';
 import { setupSwordBar } from './sword-ui.js';
@@ -403,6 +405,7 @@ function display(name,message='',review=null) {
   }
 }
 function toggleMenu(name) {
+  if(timeStop(activeState().hero) && name!=='pause') return;
   if(save.retired || story.open || el('accountDialog').open) return;
   if(match) {
     if(name==='pause') return page?display(''):display('duelPause');
@@ -775,6 +778,14 @@ modal.addEventListener('click',event=>{
     }
     return;
   }
+  if(cmd.startsWith('routeBlade-')) {
+    if(page!=='arts' || match || event.detail>1) return;
+    const hero=structuredClone(state.hero);
+    if(!bindRoute(hero,Number(cmd.slice(11)))) return refreshPanel(page,'請先習得這組技能');
+    if(!save.write({...state,hero})) return refreshPanel(page,'寫入失敗，原配置已保留');
+    Object.assign(state.hero,hero);
+    return refreshPanel(page,'連招已配置，冷卻保持不變');
+  }
   if(cmd.startsWith('sword-')) {
     if(page!=='arts' || match || event.detail>1) return;
     const hero=structuredClone(state.hero);
@@ -900,10 +911,14 @@ function frame(now) {
   const dt=Math.min((now-prev)/1000,.1);prev=now;
   const talking=syncStory();
   if(!page && !talking) {
-    time+=dt;tick+=dt;
+    if(!timeStop(activeState().hero)) time+=dt;
+    tick+=dt;
     while(tick>=STEP && !state.dead) {
       const guide=playerGuide();
-      const raw=controls.poll();
+      const stopped=timeStop(activeState().hero);
+      const pressed=controls.poll();
+      if(stopped) walkingTo=null;
+      const raw=stopped?{}:pressed;
       const target=guide??((walkingTo || raw.door)?missionCue():null);
       if(walkingTo) {
         const chat=walkingTo.host;
@@ -921,7 +936,7 @@ function frame(now) {
       if(match) {
         const result=match.battle.duel.raid?advanceRaid(match,inputFrame,emit):advancePromotion(match,inputFrame,emit);
         if(result) {finishBattle(result);break;}
-        view.advance(match.battle);
+        if(!stopped) view.advance(match.battle);
         tick-=STEP;
         if(contractRequest) {
           if(contractRequest==='summon') contractRequest='';
@@ -938,7 +953,7 @@ function frame(now) {
       }
       // 試演準備期不讓高耗魔夥伴因等待而被收回。
       if(trial && !state.floor.started && state.hero.pack) state.hero.pack.mp=maxMana(state.hero);
-      view.advance(state);
+      if(!stopped) view.advance(state);
       tick-=STEP;
       if(contractRequest && !state.dead && !state.travel) {
         if(contractRequest==='summon') contractRequest='';

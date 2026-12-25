@@ -49,25 +49,23 @@ test('打空不回劍心，魔力不足不進冷卻，零劍心也可用千鋒�
   assert.equal(p.swordplay.focus,10);
 });
 
-test('九階終式掠過敵人，收刀前不能重出招，收刀一次結算，接破曉、圓月與百影斬',()=>{
+test('九階終式先解放、斷嶽與回身再掠過敵人，收刀期間不重出招',()=>{
   const {p,m,frame}=target(9);
   const keys=['worldCut','heavenGate','moonCut','myriadSwords'];
   assert.deepEqual(keys.map(k=>swordArts[k].scale),[20,6,2,13]);
   assert.deepEqual(keys.map(k=>recharge(p,k)),[8,4,1.5,7].map(n=>n*.85));
-  assert.equal(frame('second'),'worldCut');assert.ok(p.x>m.x);assert.equal(p.dir,-1);
-  assert.equal(p.swordplay.mp,76);
-  for(let i=0;i<35;i++) frame('fifth');
-  assert.equal(m.hp,1000);assert.equal(remaining(p,'heavenGate'),0);
-  frame();assert.ok(m.hp<980);
+  assert.equal(frame('fourth'),'worldCut');assert.equal(p.swordplay.mp,76);
+  for(let i=0;i<33;i++) frame('second');
+  assert.ok(p.x>m.x);assert.equal(p.dir,-1);
+  assert.ok(m.hp<1000);assert.equal(remaining(p,'heavenGate'),0);
+  for(let i=0;i<32;i++) frame('second');
   const hp=m.hp;
+  assert.equal(remaining(p,'heavenGate'),0);
+  for(let i=0;i<5;i++) frame();
+  assert.ok(m.hp<hp);
+  const after=m.hp;
   for(let i=0;i<15;i++) frame();
-  assert.equal(m.hp,hp);
-  for(const [i,key] of ['fifth','skill','third'].entries()) {
-    assert.equal(frame(key),keys[i+1]);assert.equal(p.swordplay.focus,100);
-    assert.equal(remaining(p,keys[i+1]),recharge(p,keys[i+1]));
-    for(let j=1;j<12;j++) frame();
-  }
-  assert.ok(m.hp<hp-25);
+  assert.equal(m.hp,after);assert.equal(frame('second'),'heavenGate');
 });
 
 test('劍技升級、星律減秒下限與副本套裝依序套用，技能樹顯示實際秒數',()=>{
@@ -92,9 +90,9 @@ test('舊檔已起算的長冷卻走完後才改用新秒數',()=>{
   const p=db.read().hero;
   advanceArts(p,21);
   assert.equal(remaining(p,'worldCut'),.5);
-  assert.equal(beginArt(p,1,quiet),undefined);
+  assert.equal(beginArt(p,3,quiet),undefined);
   assert.equal(p.swordplay.focus,100);
-  advanceArts(p,.5);assert.equal(beginArt(p,1,quiet),'worldCut');
+  advanceArts(p,.5);assert.equal(beginArt(p,3,quiet),'worldCut');
   assert.equal(remaining(p,'worldCut'),6.8);
 });
 

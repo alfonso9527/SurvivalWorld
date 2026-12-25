@@ -39,7 +39,7 @@ export function resolveBlades(s,dt,receive,impact,emit) {
     if(cut.delay>1e-9) return true;
     if(!s.duel && sealed(s) && inside(p)!==inside(target)) return false;
     const hp=target.hp;
-    if(receive) receive(target,damage,null,'hero',critical);
+    if(receive) receive(target,damage,null,'hero',critical,cast.book);
     else impact(target,damage,critical);
     if(hp>target.hp && cut.finish && !cast.paid) {
       cast.paid=true;

@@ -1,7 +1,8 @@
+import { routeKeys } from './blade-routes.js';
 import { swordPaths, swordStats } from './sword-data.js';
 import { swordPoints } from './sword.js';
 import { swordSP, swordSchools } from './sword-tree.js';
-import { swordNewSkills } from './sword-tree-ui.js';
+import { swordNewSkills, routesPanel } from './sword-tree-ui.js';
 import { summonLevel } from './summon-data.js';
 
 export function swordPanel(p) {
@@ -10,6 +11,8 @@ export function swordPanel(p) {
   return '<section class="swordPanel"><h2>刀客　'+tier+' 階 '+level+' / '+max+' 級　·　刀術點 '+points+'</h2>'+
     '<div class="pactOptions"><button class="do" data-act="tab-tree">轉職技能樹 · '+swordSP(p)+' SP</button>'+
     '<a class="do" href="?training=blade&amp;tier=9&amp;build=full&amp;start=dojo" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
+    routesPanel(p)+
+    '<p>0～8 階依序命中，1.6 秒內接亮起的招式，完成時回 8 MP、10 劍心。九階五套各按一次即可，終焉須有至少 1 劍心、1 MP，耗盡兩者、時停追斬，收刀時每敵追加總傷害 10 倍。</p>'+
     '<p>普攻命中回 4 MP。拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
     '<p>劍心 '+p.swordplay.focus+'%　·　25% 攻速 +15%，50% 新劍技冷卻 −15%，75% 殘影追擊。100% 極意時挑月、拔刀、千鋒與進化招式追加半傷，拔刀多一次追斬。受擊 −'+(p.swordplay.sp?.intentWell?15:25)+'。</p>'+
     '<p>連段 '+stats.window.toFixed(2)+' 秒 · 第三段 ×'+stats.third.toFixed(1)+
@@ -49,8 +52,8 @@ export function setupSwordBar(tier,full=false,dojo=false) {
     '</select><button data-build>'+(full?'配點':'試招')+'</button><button data-test="promotion">轉階</button><button data-test="raid">副本</button><button data-retry>重試</button><span>不存檔 · '+(full?'已學當階刀術，按 V 換招':'按 V 配點或選試招預習')+'</span>';
   const select=bar.querySelector('select');
   select.value=tier;
-  if(dojo) bar.querySelector('span').textContent=full && tier===9?'刀客 · K 追斬 · L 終式 · U 穿身 · I 蓄力 · O 解放':
-    full && tier===3?'刀客 · 按住 L 蓄力，亮起金光時放開':'刀客 · 看按鍵提示出招 · V 配置技能';
+  if(dojo || full && tier===9) bar.querySelector('span').textContent=full && tier===9?'刀客 · J/K/L/U/I 五套連招 · O 終焉':
+    full || !tier?'刀客 · '+routeKeys(tier)+(tier===6?' · 追斬亮起再按':' · 看提示接招'):'刀客 · 按 V 配點或選試招';
   const mode=dojo?'&start=dojo':'';
   const suffix=full?'&build=full':'';
   select.onchange=()=>location.search='?training=blade&tier='+select.value+suffix+mode;

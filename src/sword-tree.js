@@ -87,9 +87,12 @@ swordBranch(8,[
   ['jadeRain','玉碎','強化','裂空斬額外凝滯 1 秒，倍率 +1。',null,'rainBlades']
 ]);
 swordBranch(9,[
-  ['worldCut','終式・寂滅','主動','瞬身掠過前方敵人，留下斬痕，收刀時一次結算。',[10,24,'finish',346,20,{dash:346,finish:true}],'intentWell'],
-  ['myriadSwords','百影斬','主動','周身連斬八次，敵人生命低於四成時傷害翻倍。',[9,20,'flurry',224,13,{strikes:8,radial:true,execute:true}]],
-  ['heavenGate','破曉','主動','前方疾斬，命中得 24 劍心並加速 4 秒。',[6,10,'pierce',252,6,{gain:24,haste:4}]],
+  ['firstScroll','疾風連牙','主動','一鍵施放 0～2 階三套連招，從挑月到震劍。',[8,18,'relay']],
+  ['secondScroll','流影裂空','主動','一鍵施放 3～5 階三套連招，居合起手、千鋒收尾。',[9,20,'relay']],
+  ['heavenGate','破曉','主動','一鍵施放 6 階日輪與無間居合雙追斬，最後破曉加速。',[6,10,'pierce',252,6,{gain:24,haste:4}]],
+  ['myriadSwords','百影斬','主動','一鍵施放 7 階迅雷、劍舞、封步，最後八連斬，四成生命以下雙倍。',[9,20,'flurry',224,13,{strikes:8,radial:true,execute:true}]],
+  ['worldCut','終式・寂滅','主動','一鍵施放 8 階解放、斷嶽、回身，最後穿身收刀結算。',[10,24,'finish',346,20,{dash:346,finish:true}],'intentWell'],
+  ['bladeEnd','終焉','特殊','各至少 1 點，耗盡現有劍心與 MP，時停追擊全圖，五套連招後亂斬，收刀對每個目標追加總傷害 10 倍。固定冷卻 30 秒。',[30,0,'end']],
   ['unbroken','不折','被動','生命低於一半時，普攻和劍技每級增傷 10%。'],
   ['endsMeet','首尾相接','被動','第三段普攻倍率每級 +0.4。'],
   ['masterBlade','劍道宗師','被動','所有傷害劍技倍率每級 +0.3。'],

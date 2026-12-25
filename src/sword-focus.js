@@ -24,6 +24,7 @@ export function advanceMotion(a,dt) {
   const m=readMotion(a);
   if(!m) return;
   for(const k of ['dodge','trace','finale']) m[k]=Math.max(0,m[k]-dt);
+  if(m.link && (m.link.time-=dt)<=0) m.link=null;
   if(m.draw) {
     m.draw.age+=dt;
     if(m.draw.age>.56) m.draw=null;
@@ -36,7 +37,9 @@ export function nextDraw(a,key) {
 }
 export function bladeCue(a) {
   const m=readMotion(a);
+  if(m?.stop) return m.stop.label;
   if(m?.finale>.18) return '收刀';
+  if(m?.auto) return swordArts[m.auto.key].name;
   if(m?.hold) return m.hold.age<.35?'蓄力':m.hold.age<=.65?'放開':'蓄滿';
   if(m?.draw && nextDraw(a,m.draw.key)) return '追斬';
   return a.focus===100?'極意':a.focus>=75?'殘影':a.focus>=50?'速攻':a.focus>=25?'快劍':'劍心';

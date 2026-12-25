@@ -21,3 +21,6 @@ export const clockImpact=tier=>46.45*(tier+1)**2;
 const swordReference=[22,16,23,20,26,17,31,28,21,32];
 export const clockReference=(tier,pack,sword=false)=>sword?swordReference[tier]:pack?[30,100,265,530,940,1400,2260,2860,3930,10300][tier]:12;
 export const raidPhaseTitle=['巡鐘','逆擺','午夜'];
+
+// 九階一次展開多個基礎技能，副本內以同一倍率換算，不套用於手動招式。試玩值。
+export const bladeBookReference=15;

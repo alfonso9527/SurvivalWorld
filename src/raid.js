@@ -1,3 +1,4 @@
+import { timeStop } from './blade-end.js';
 import { breakFocus } from './sword-focus.js';
 import { parrySword } from './sword.js';
 import { raidRooms } from './raid-rooms.js';
@@ -12,7 +13,7 @@ import { shareDamage } from './pack-defense.js';
 import { ordinaryBossXP, xpGain, applyExperience } from './workshop.js';
 import { receiveRaidItem } from './equipment.js';
 import { rollRaidItem, raidItems } from './raid-gear.js';
-import { clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, clockImpact, clockReference, raidExperienceFactor } from './raid-data.js';
+import { bladeBookReference, clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, clockImpact, clockReference, raidExperienceFactor } from './raid-data.js';
 
 export const raidTier=p=>summonLevel(p.rank).tier;
 export const raidXP=(p,tier)=>xpGain(p,ordinaryBossXP)*raidExperienceFactor(tier);
@@ -111,15 +112,23 @@ function clockStep(d,m,p,emit) {
 // 沒有鎖血或最低戰鬥時間。冰凍時鐘芯更脆，招式時序仍與預警同步。
 function clockDamage(d,emit) {
   const curve=n=>Math.pow(n/d.reference,n<d.reference ? .24 : .46);
-  return (m,amount,cue,source='hero',critical=false)=>{
-    if(m.hp<=0 || amount<=0 || d.room?.mirrors) return;
+  const mitigate=(m,amount,book=true)=>{
+    // 每套包含多招。先換算九階合招的原始輸出，收刀仍按時停實際傷害總和乘十。
+    if(book) amount/=bladeBookReference;
+    if(m.hp<=0 || amount<=0 || d.room?.mirrors) return 0;
     const delta=curve(d.raw+amount)-curve(d.raw);
     d.raw+=amount;
-    const loss=Math.min(m.hp,delta*clockImpact(d.tier)*roomPower(d)*(d.open?1.5:1)*(m.ice?1.06:1));
+    return delta*clockImpact(d.tier)*roomPower(d)*(d.open?1.5:1)*(m.ice?1.06:1);
+  };
+  const hit=(m,amount,cue,source='hero',critical=false,book=false)=>{
+    const loss=Math.min(m.hp,mitigate(m,amount,book));
+    if(!loss) return;
     m.hp-=loss;
     m.hurt=.12;
     emit(critical?'critical':'hit','',m.x,m.y-48,cue,{amount:loss,source,critical,target:m,big:true});
   };
+  hit.mitigate=mitigate;
+  return hit;
 }
 export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   const {battle:s}=match,d=s.duel,p=s.hero,m=s.floor.enemies[0];
@@ -130,12 +139,18 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     return '';
   }
   if(d.result) return d.result;
+  if(timeStop(p)) {
+    fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
+    if(!timeStop(p) && m.hp<=0) d.result='won';
+    return d.result;
+  }
   if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
   d.ticks++;
   if(input.eat) eat(s,emit);
   const keys=roomInput(d,p,input);
   if(d.tier===3) inspectMask(d,m,p,keys,emit);
   fighterStep(s,keys,STEP,emit,random,clockDamage(d,emit));
+  if(timeStop(p)) return '';
   if(m.hp>0) {
     if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
     else clockStep(d,m,p,emit);

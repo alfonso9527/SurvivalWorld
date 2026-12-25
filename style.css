@@ -1724,3 +1724,6 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .swordGauge.rippling:not(.charged) i{background:linear-gradient(#edfaff,#68bdf8,#657df0)}
 #bar [data-blade-cue]:not([data-blade-cue=""]),#pad [data-blade-cue]:not([data-blade-cue=""]){opacity:1;color:#fff0bb;border-color:#ffde84;box-shadow:0 0 10px #f4b84099}
 #bar [data-blade-cue]:not([data-blade-cue=""])::after,#pad [data-blade-cue]:not([data-blade-cue=""])::after{background:#ffdc7e;color:#282038;font-weight:900}
+.bladeRoutes .entry div{min-width:0;overflow-wrap:anywhere}
+.bladeRoutes .entry .do{flex-shrink:0;white-space:nowrap}
+.bladeRoute{color:#a4f5e4;line-height:1.55;background:#102c3d;border-left:2px solid #6ce1d6;padding:.55em .7em}

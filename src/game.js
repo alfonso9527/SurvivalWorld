@@ -1,3 +1,6 @@
+import { linkBlade, beginBook, playBook } from './blade-combo.js';
+import { bookFor, finalBlade } from './blade-routes.js';
+import { startEnd, advanceEnd, endTargets, timeStop } from './blade-end.js';
 import { bladeTempo, breakFocus, chargeSlot, readMotion } from './sword-focus.js';
 import { bladeTravel, resolveBlades, stageBlade, isDojoTarget } from './sword-action.js';
 import { swordArts } from './sword-data.js';
@@ -290,7 +293,7 @@ function strike(s,emit,art,random,ctx) {
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
   const spec=blade?swordStrike(p,art,base):base;
-  const cast=blade?{field:f,key:art}:null,marked=[];
+  const cast=blade?{field:f,key:art,book:!!readMotion(p.swordplay)?.auto}:null,marked=[];
   let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
@@ -350,7 +353,7 @@ function strike(s,emit,art,random,ctx) {
     }
     if(s.duel) {
       const before=m.hp;
-      ctx.hit(m,dealt,null,'hero',critical);
+      ctx.hit(m,dealt,null,'hero',critical,cast?.book);
       if(m.hp<before) connected=true;
       if(art==='frost') m.ice=2;
       if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
@@ -373,7 +376,10 @@ function strike(s,emit,art,random,ctx) {
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
   if(blade) {
-    if(!spec.finish && (s.duel?connected:hits)) swordContact(p,art);
+    if(!spec.finish && (s.duel?connected:hits)) {
+      swordContact(p,art);
+      if(art) linkBlade(p,f,art,emit);
+    }
     bladeTravel(s,spec,walls,marked);
   }
   if(shot) emit('swing','',p.x,p.y,shot);
@@ -510,6 +516,10 @@ function evacuate(s,random,emit) {
 // 主街與公會試煉共用移動、技能、靈魂彈與契約。試煉改由雙方角色承傷，不進行怪物結算。
 export function fighterStep(s,i,dt,emit,random,receive) {
   const p=s.hero,f=s.floor,a=area(f);
+  if(timeStop(p)) {
+    advanceEnd(s,dt,emit,random,target=>finishEnemy(s,a,target,emit,random),receive?.mitigate);
+    return null;
+  }
   const confined=!s.duel && groundedByIllness(p) && inCabin(s);
   const still=immobile(p);
   const startX=p.x;
@@ -523,6 +533,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
       if(target.hp<=0) finishEnemy(s,a,target,emit,random);
     },emit);
     if(motion.finale>.18) i={};
+    if(motion.auto && (still || p.carry || s.travel || a!==motion.auto.field)) motion.auto=null;
+    if(motion.auto) i={axis:i.axis,jump:i.jump,down:i.down};
     if(still) motion.hold=null;
   }
   p.pulse=Math.max(0,p.pulse-dt);
@@ -574,7 +586,15 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);
   },(target,cue)=>damageBarrier(s,target,emit,cue)):receive?{hit:receive}:null;
   if(p.pack) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
-  const art=slot<0?null:beginArt(p,slot,emit,ctx);
+  const end=slot>=0 && equippedArt(p,slot)===finalBlade;
+  const marks=end?endTargets(s):null;
+  const art=slot<0?null:beginArt(p,slot,emit,end?{marks}:ctx);
+  if(art===finalBlade) {startEnd(s,marks);return art;}
+  if(art && bookFor(art)) beginBook(p,a,art);
+  if(readMotion(p.swordplay)?.auto) {
+    playBook(s,art?0:dt,key=>strike(s,emit,key,random,ctx));
+    return art;
+  }
   if(p.pack && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
   if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
@@ -606,6 +626,10 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const p=s.hero, f=s.floor;
   if(!exploring(p)) return;
+  if(timeStop(p)) {
+    advanceEnd(s,dt,emit,random,target=>finishEnemy(s,area(f),target,emit,random));
+    return;
+  }
   if(!f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
     const before=missRate(p);
     p.health.awake+=dt;
@@ -660,6 +684,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const art=fighterStep(s,i,dt,emit,random);
   if(art && !inCabin(s) && f.room===-1 && !s.duel) questSkill(p);
+  if(timeStop(p)) return;
   // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。
   if(p.guild) {
     const hall=guildHall(p.guild.level);

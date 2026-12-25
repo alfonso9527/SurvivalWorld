@@ -1,3 +1,4 @@
+import { bindRoute } from './blade-combo.js';
 import { dojoTarget } from './sword-action.js';
 import { swordTree, swordLearnReason, learnSword } from './sword-tree.js';
 import { equipArt } from './careers.js';
@@ -21,7 +22,8 @@ export function swordTrial(raw,selection=false,full=false,dojo=false) {
       while(!swordLearnReason(p,d.key)) learnSword(p,d.key);
     }
     const choices=Object.values(swordTree).filter(d=>d.tier===tier && d.art);
-    for(const [i,d] of choices.entries()) equipArt(p,[1,2,4][i],d.key);
+    if(tier===9) bindRoute(p,tier);
+    else for(const [i,d] of choices.entries()) equipArt(p,[1,2,4][i],d.key);
     p.swordplay.focus=100;
   }
   p.keep.food=p.food=5;
@@ -34,9 +36,7 @@ export function swordTrial(raw,selection=false,full=false,dojo=false) {
     Object.assign(s.floor,{open:true,started:true,aperture:1,ledges:[],blocks:[],objects:[],loot:[],limit:null,
       enemies:[55,129,203].map(dx=>dojoTarget({...monster(p.x+dx),hp:350,max:350}))});
     s.floor.world.collapse={kind:'none',inner:0,outer:0};
-    if(full && tier===9) {
-      ['drawCut','worldCut','cragCut','flyingBlade','edgeDomain'].forEach((key,i)=>equipArt(p,i,key));
-    }
+    if(full && tier<9) bindRoute(p,tier);
   }
   return s;
 }

@@ -1,4 +1,5 @@
-import { nextDraw, focusRate } from './sword-focus.js';
+import { finalBlade } from './blade-routes.js';
+import { nextDraw, focusRate, readMotion } from './sword-focus.js';
 import { advancedSwordArts, swordEvolution } from './sword-tree.js';
 import { SWORDSMAN, swordArts } from './sword-data.js';
 import { freshSword, tickSword, prepareSword } from './sword.js';
@@ -137,6 +138,7 @@ export function artTitle(p,k) {return p.pack?evolved(p,k,ART[k]?.name):swordEvol
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
 export function recharge(p,k) {
   if(k==='summon') return 0;
+  if(k===finalBlade) return ART[k].seconds;
   const blade=!!p.swordplay && Object.hasOwn(swordArts,k);
   const level=blade?p.swordplay.sp?.[k]||1:p.pack && contractArts[k]?learned(p,k):1;
   const minimum=blade && swordArts[k].hit?1:2;
@@ -160,8 +162,14 @@ export function beginArt(p,slot,emit,ctx={}) {
   const a=p.career,key=equippedArt(p,slot),spec=ART[key];
   if(!key) {emit('note','空欄位，請到技能頁配置');return;}
   if(!known(p,key)) return;
+  const motion=readMotion(p.swordplay);
+  if(motion?.stop || motion?.auto) return;
   if(p.carry && key!=='sprint' && !spec.carry) {emit('note','先放下家具');return;}
   if(remaining(p,key)>0 && !nextDraw(p.swordplay,key)) {emit('note',spec.name+'充能中');return;}
+  if(key===finalBlade) {
+    if(!p.swordplay.focus || p.swordplay.mp<1) {emit('note','終焉需要劍心與 MP，先命中敵人蓄力');return;}
+    if(!ctx?.marks?.length) {emit('note','沒有可追擊的目標');return;}
+  }
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
