@@ -1,3 +1,4 @@
+import { validItinerary } from './floor-log.js';
 import { martialHealth } from './combat-attributes.js';
 import { assassinArts, validAssassin } from './assassin-data.js';
 import { bowArts, validBow } from './bow-data.js';
@@ -18,7 +19,7 @@ import { isGearDrop } from './gear-loot.js';
 import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
 import { upgradeLiving, validLiving } from './living.js';
-import { upgradeNeeds, upgradeMood, validNeeds } from './survival.js';
+import { upgradeNeeds, upgradeMood, validNeeds, inCabin } from './survival.js';
 import { validCoins } from './coins.js';
 import { validPatrol } from './patrol.js';
 import { validDisaster } from './disaster-save.js';
@@ -30,7 +31,7 @@ import { validCity } from './outbreak.js';
 import { validLessons } from './field-guide.js';
 import { validStory } from './story.js';
 import { migrateJourney, validJourney, worldById } from './destinations.js';
-import { CABIN_FIELDS, migrateElevator } from './elevator.js';
+import { CABIN_FIELDS, migrateElevator, stayReady } from './elevator.js';
 import { migrateWorld, validWorld } from './world.js';
 import { validAttributes, legacyAttributes } from './attributes.js';
 import { gearFlags, validGear } from './equipment.js';
@@ -152,6 +153,13 @@ function validRole(p,c,f,version) {
 }
 function valid(s,version=SAVE_VERSION) {
   if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s)) return false;
+  // 共用原有的逐層校驗。角色不會留在已離開的公會、房間或旅途中。
+  if(s.itinerary!==undefined) {
+    const hero={...s.hero,guild:undefined,salvage:undefined};
+    const archived={...s,hero,travel:0,destination:undefined,deathFloor:undefined,deathWorld:undefined,itinerary:undefined};
+    if(!validItinerary(s,floor=>valid({...archived,floor}))) return false;
+  }
+  if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
   if(typeof s.home.manualStorage!=='boolean') return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
@@ -164,7 +172,7 @@ function valid(s,version=SAVE_VERSION) {
   if(targets.length && (!f.tutorial || targets.length!==1 || targets[0].hp<=0 ||
       p.career?.stage!=='loaded' || !f.open || f.room!==-1 || s.travel)) return false;
   return (version<12 || validJourney(s) && validDisaster(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
-      (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && s.deathFloor+1===f.n) &&
+      (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && (s.deathFloor+1===f.n || s.itinerary?.top===f.n && s.deathFloor>0 && s.deathFloor<f.n)) &&
       s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))

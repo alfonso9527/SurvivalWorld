@@ -1,4 +1,4 @@
-// 第 11 層梨安販售，使用同一筆電梯幣餘額。
+// 各安全層的梨安販售，使用同一筆電梯幣餘額。
 export const raidCardPrice=100;
 export const raidCardCount=p=>p.raidCards??0;
 export const hasRaidSkills=p=>!!(p.assassin || p.bow || p.swordplay || p.pack);

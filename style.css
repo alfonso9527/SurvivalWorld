@@ -1907,3 +1907,14 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #trialBar:is(.archerBar,.assassinBar)+#game #scene{top:min(48%,calc(100% - var(--base) - var(--rad)*3 - 2.35rem - 56px - min(27.1vw,23.4% - 43px)))}
 }
 #bar kbd,.labLoadout kbd,#skillTierPanel kbd,#experience,.skillTitle small{font-family:"Consolas","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+
+/* 商街整批購卡與電梯回訪 */
+.cardOrder,.stopTip{padding:.8em;border:1px solid #40716f;border-radius:.55em;background:#102631;margin:.55em 0}
+.cardOrder b,.stopTip b{color:var(--mint)}
+.cardOrder p,.stopTip p{font-size:.92em;margin:.4em 0;line-height:1.55}
+.stopTip strong{color:var(--gold)}
+.cardAmount{display:grid;grid-template-columns:2.9em minmax(0,1fr) 2.9em 4.1em;gap:.36em;margin:.7em 0 .45em}
+.cardAmount .do{min-width:0;padding:.45em 0;min-height:38px}
+#cardQuantity{border:1px solid #45768a;background:#091c2b;color:white;border-radius:.35em;min-width:0;font-size:16px;text-align:center}
+.cardOrder>.do{width:100%;border-color:var(--mint);white-space:normal;overflow-wrap:anywhere}
+.cardOrder>.do:disabled{border-color:#314455}

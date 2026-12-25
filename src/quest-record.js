@@ -14,7 +14,7 @@ export function validQuestRecord(p) {
     const n=Number(key),story=errandStories[n];
     if(!story || String(n)!==key || typeof r?.done!=='boolean' || !Array.isArray(r.marks) ||
         new Set(r.marks).size!==r.marks.length || r.done===(p.commission===n)) return false;
-    if(r.returnedAt!==undefined && (!r.done || !Number.isSafeInteger(r.returnedAt) || r.returnedAt<n)) return false;
+    if(r.returnedAt!==undefined && (!r.done || !Number.isSafeInteger(r.returnedAt) || r.returnedAt<1)) return false;
     if(r.done && !r.marks.includes('legacy') && !requiredMarks[n].every(k=>r.marks.includes(k))) return false;
     const allowed=[...story.flags,...errandExtra(n),'legacy'];
     const escort=n===10 && r.marks.includes('found') && !r.marks.includes('safe');

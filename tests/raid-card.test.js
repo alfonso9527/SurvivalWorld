@@ -32,12 +32,13 @@ function win(m) {
   assert.equal(m.battle.duel.result,'won');
 }
 
-test('僅 11 層市場可買，每張 100 電梯幣。缺錢、異地、上限與寫入失敗不動帳',()=>{
+test('各安全層市場可買，每張 100 電梯幣。缺錢、異地、上限與寫入失敗不動帳',()=>{
   const s=bazaarTrial('blade'),buy=write=>havenAction(s,'raidCard',write);
   assert.equal(havenQuote(s,'raidCard').price,100);
   const before=structuredClone(s);
   assert.equal(buy(()=>false),'');assert.deepEqual(s,before);
-  s.floor.n=21;assert.equal(buy(assert.fail),'');s.floor.n=11;
+  s.floor.n=21;assert.equal(havenQuote(s,'raidCard').price,100);
+  s.floor.n=12;assert.equal(buy(assert.fail),'');s.floor.n=11;
   s.hero.x=140;assert.equal(buy(assert.fail),'');s.hero.x=before.hero.x;
   s.hero.raidCards=Number.MAX_SAFE_INTEGER;assert.equal(buy(assert.fail),'');delete s.hero.raidCards;
   s.home.elevatorCoins=99;assert.equal(buy(assert.fail),'');s.home.elevatorCoins=200;

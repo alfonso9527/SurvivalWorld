@@ -1,3 +1,4 @@
+import { nextFloorNumber } from './floor-log.js';
 import { voyageReport } from './voyage-ui.js';
 import { squall } from './voyage.js';
 import { diving } from './world-rooms.js';
@@ -87,9 +88,10 @@ export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
   const {home:h,elevator:c,floor:f,hero:p}=s,aboard=inside(p)&&f.room<0;
   const cost=c.radar?3:1;
   const title=c.radar?'導航模組 · 指定重訪':'偵測模組 · 解析隱藏規則';
-  const fixed=havenNumber(f.n+1);
+  const fixed=havenNumber(nextFloorNumber(s));
   const course=fixed?'安全層':c.target?worldById(c.target).name:'隨機';
-  return sectionTitle('電梯研究 · 偵測 Lv.'+(c.radar??0))+
+  return entry('回訪樓層','回到曾經探索的原場景，不需導航模組。',action('tab-stops','選擇樓層'))+
+    sectionTitle('電梯研究 · 偵測 Lv.'+(c.radar??0))+
     row('研究資料',h.research??0)+intro('在末日世界的補給站取樣，回電梯後自動入庫。所有消耗與產量均為試玩值。')+
     (!aboard?intro('回到電梯內即可操作。'):'')+
     (c.radar!==2?entry(title,commissionPack(s,'radar')?'接收器提供研究資料':'消耗 '+cost+' 份研究資料',action('research','研發',!aboard || !commissionPack(s,'radar') && !(h.research>=cost))):

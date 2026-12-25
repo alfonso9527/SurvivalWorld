@@ -1,3 +1,4 @@
+import { nextFloorNumber, validReturn } from './floor-log.js';
 import { summonLevel } from './summon-data.js';
 import { specialStops, voyageTicket, validTicket } from './voyage.js';
 import { havenNumber, havenProfile, atHaven } from './haven-data.js';
@@ -44,13 +45,14 @@ export function drawDestination({previousWorld,forceChange=false,random=Math.ran
   return choices[Math.floor(roll*choices.length)];
 }
 export function nextStop(previous,profile) {
-  const same=previous?.id===profile.id;
+  // 回訪商街後可能直接前往另一座安全層。只有原世界還有下一區才能續行。
+  const same=previous?.id===profile.id && previous.region<profile.regions.length;
   return {id:profile.id,visit:same?previous.visit:(previous?.visit??0)+1,
     region:same?previous.region+1:1};
 }
 export function planDestination(s,random,forceChange=false,policy=drawDestination) {
   const previousWorld=s.floor.world;
-  const profile=havenNumber(s.floor.n+1)?havenProfile:policy({floorNumber:s.floor.n,previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
+  const profile=havenNumber(nextFloorNumber(s))?havenProfile:policy({floorNumber:nextFloorNumber(s)-1,previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
   const stop={...nextStop(previousWorld,profile),packVersion,seed:Math.floor(random()*4294967296)};
   if(stop.id==='outbreak') stop.cityVersion=cityLayoutVersion;
   if(profile!==havenProfile && ['loaded','play'].includes(s.hero.career.stage) && !s.dead) {
@@ -64,10 +66,11 @@ export function validJourney(s) {
   if(atHaven(f) && (!havenNumber(f.n) || f.limit!==null || f.stay?.required!==0 || f.enemies.length ||
     f.resting?.length || f.rooms?.length || f.events?.length || f.sites?.length || f.zones?.length ||
     f.gifts?.trial==='active' || f.registered!==undefined && typeof f.registered!=='boolean')) return false;
-  if(d?.id===havenProfile.id && !havenNumber(f.n+1)) return false;
+  if(d?.id===havenProfile.id && !havenNumber(nextFloorNumber(s))) return false;
   if(!validStop(f.world) || worldById(f.world.id).theme!==f.theme) return false;
   if(deathFloor===undefined ? deathWorld!==undefined : !validStop(deathWorld)) return false;
   if(!s.travel) return d===undefined;
+  if(d?.returnFloor!==undefined) return !s.dead && validReturn(s,d);
   if(s.dead || !validStop(d) || !Number.isInteger(d.seed) || d.seed<0 || d.seed>=4294967296) return false;
   if(d.packVersion!==undefined && d.packVersion!==packVersion) return false;
   if(d.cityVersion!==undefined && (d.id!=='outbreak' || d.cityVersion!==cityLayoutVersion)) return false;

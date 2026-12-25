@@ -9,7 +9,7 @@ import { luckyRoll, rareGems } from './luck.js';
 import { visitTalentRoom, talentChest } from './talent-events.js';
 import { progressMission } from './careers.js';
 import { BASE, GATE, LENGTH, monster, drop } from './data.js';
-import { area, EVENTS } from './regions.js';
+import { area, EVENTS, eventPeriod } from './regions.js';
 import { CABIN_RIGHT, inside, bound, near, edges, obstacles } from './physics.js';
 import { award, deposit, hasDevice } from './workshop.js';
 
@@ -125,7 +125,7 @@ export function expeditionTick(s,dt,emit,random=Math.random) {
     }
   }
   f.float=Math.max(0,f.float-dt);
-  if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*45) return;
+  if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*eventPeriod) return;
   const id=f.events[f.ev++];
   const [lo,hi]=edges(s);
   const x=bound(p.x+110,Math.max(GATE+80,lo+70),hi-120);

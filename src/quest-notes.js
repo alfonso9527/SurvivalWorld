@@ -1,3 +1,4 @@
+import { nextFloorNumber } from './floor-log.js';
 import { assassinHint } from './assassin-data.js';
 import { arrowRule } from './bow-data.js';
 import { soulBurstFormula, spiritAttackHint } from './contract-data.js';
@@ -48,7 +49,7 @@ export function noteAction(s,t) {
     case 'fusion':return show(questHas(p,'amber')?'將兩份不同的樣本配對。':'找出可用配方。預覽不會消耗天賦，正式融合會。','[data-act^="review-fuse-"]');
     case 'clinic':return show('先核對樓層和剩餘時間。若可報名，預覽守衛任務後可以返回。',act('review-join'));
     case 'rules':return show('對照本層階級、支線、公開與隱藏規則，再確認防護。','.station');
-    case 'navigation':return cabin(c.radar?'偵測已啟用，回地圖對照訊號。':'將接收器帶回艙內，選研發啟用偵測器。');
+    case 'navigation':return cabin(c.radar?'偵測已啟用。選「回訪樓層」回到原場景，已崩塌的樓層無法回訪。':'將接收器帶回艙內，選研發啟用偵測器。');
     case 'signals':return show('對照入口里程。地下診所進門後向右找接收器，向左留意微光。','.station');
     case 'gear':
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
@@ -56,7 +57,7 @@ export function noteAction(s,t) {
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。',act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');
-    case 'haven':return show(havenNumber(f.n+1)?'下一站是安全層。抵達後入塔，把介紹信交給星野。11 層交易市場有九階體驗卡，三樓星門可選 0～9 階，兩種模式通關經驗相同，只有正式挑戰掉裝備。':'安全層在第 11、21、31 層依序出現。進塔後走右側樓梯。','.station');
+    case 'haven':return show(havenNumber(nextFloorNumber(s))?'下一站是安全層。抵達後入塔，把介紹信交給星野。每座安全層的交易市場都能一次買多張九階體驗卡，三樓星門可選 0～9 階，兩種模式通關經驗相同，只有正式挑戰掉裝備。':'安全層在第 11、21、31 層依序出現。進塔後走右側樓梯。','.station');
     default:return null;
   }
 }

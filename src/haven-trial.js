@@ -7,7 +7,7 @@ import { ASSASSIN } from './assassin-data.js';
 import { raidCardPrice } from './raid-data.js';
 import { guildDesk, guildEntrance } from './guild-data.js';
 import { kitchenTrial } from './kitchen-trial.js';
-import { floorState } from './data.js';
+import { BASE, floorState } from './data.js';
 import { havenShops } from './haven-data.js';
 
 // 商街試演走正式安全層生成邏輯，只使用記憶體存檔。
@@ -64,4 +64,38 @@ export function setupHavenBar(open) {
   reset.onclick=retry;
   document.body.prepend(bar);
   return {retry};
+}
+
+// 試演只建立一份獨立行程，購買和出發仍由正式流程處理。
+export function returnTrial() {
+  const s=bazaarTrial('blade');
+  const make=(n,id)=>{
+    const f=floorState(n,()=>.31,{destination:{id,visit:n,region:1}});
+    f.started=true;f.rich=false;f.elapsed=f.stay.elapsed=f.stay.required;
+    return f;
+  };
+  s.floor=make(21,'haven');
+  s.itinerary={top:21,legacy:0,stops:[make(11,'haven'),make(19,'twilight'),make(20,'market')]};
+  s.hero.x=140;
+  s.home.elevatorCoins=1000;
+  return s;
+}
+export function setupReturnBar(s,open,available) {
+  const bar=document.createElement('section');
+  bar.id='trialBar';bar.className='farmTrial';
+  bar.innerHTML='<strong>回訪試演<small>不存檔</small></strong><button>回電梯</button><button>交易市場</button><button>重播</button>';
+  const [cabin,shop,replay]=bar.querySelectorAll('button');
+  const ready=()=>available() && s.floor.world.id==='haven' && !s.hero.carry;
+  const go=market=>{
+    if(!ready()) return;
+    Object.assign(s.hero,{x:market?havenShops.find(o=>o.id==='bazaar').x:140,y:BASE,vx:0,vy:0,grounded:true});
+    Object.assign(s.floor,{started:true,open:market,aperture:market?1:0});
+    open(market?'inspect':'stops');
+  };
+  cabin.onclick=()=>go(false);
+  shop.onclick=()=>go(true);
+  const retry=()=>location.reload();
+  replay.onclick=retry;
+  document.body.prepend(bar);
+  return {retry,sync:()=>{cabin.disabled=shop.disabled=!ready();}};
 }

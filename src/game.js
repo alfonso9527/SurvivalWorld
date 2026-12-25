@@ -1,3 +1,4 @@
+import { nextFloorNumber, canRevisit, advancePast, exchangeFloor } from './floor-log.js';
 import { martialTempo } from './combat-attributes.js';
 import { bowHold, bowEvade } from './bow-state.js';
 import { bowContext, bowUpdate } from './bow-combat.js';
@@ -50,7 +51,7 @@ import { levelNotice } from './attributes.js';
 import { gearBonus } from './equipment.js';
 import { artInputs, primarySlot } from './skill-bar.js';
 import { activeSuit, fashionStat, suitArts } from './fashion-power.js';
-import { exploring, arriveForJob } from './progression.js';
+import { exploring, arriveForJob, inProfession } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
 import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCargo, finishDelivery } from './building.js';
@@ -184,24 +185,48 @@ function depart(s,emit,random) {
   s.travel=1.25;
   emit('leave',s.hero.career.stage==='haul'?'尚未交貨 · 下一層繼續首趟搬運':'');
 }
-function nextFloor(s,random,tutorial) {
+// 由回訪頁直接出發，寫入失敗不扣驅動電力、不變更已選航線。
+export function revisitFloor(s,n,write) {
+  if(!inProfession(s.hero) || s.hero.guild || s.duel || s.floor.arena || !canRevisit(s,n) ||
+     departureReason(s,inCabin(s)) || collapsed(s.floor) || timeStop(s.hero)) return false;
+  // 回訪前只會改動當前場景與入庫資料，舊地圖到站時才交換。
+  const next={...s,hero:structuredClone(s.hero),floor:structuredClone(s.floor),
+    elevator:structuredClone(s.elevator),home:structuredClone(s.home)};
+  if(!drawDrive(next.elevator)) return false;
+  bank(next,()=>{});
+  delete next.elevator.target;
+  next.destination={returnFloor:n};
+  next.travel=1.25;
+  if(!write(next)) return false;
+  Object.assign(s.hero,next.hero);
+  Object.assign(s,{elevator:next.elevator,home:next.home,floor:next.floor,travel:next.travel,destination:next.destination});
+  return true;
+}
+function nextFloor(s,random,tutorial,intruders=[]) {
   const destination=s.destination??planDestination(s,random,true);
+  if(destination.returnFloor!==undefined) {
+    const n=destination.returnFloor;
+    // 只有尚未保存過街景的舊版安全層需要還原固定商街。
+    delete s.destination;
+    return exchangeFloor(s,null,intruders,n)??{...floorState(n),started:true,registered:true};
+  }
   // 舊檔可能已在前往殭屍都市的途中，這趟維持原生成順序。
   const legacyCity=destination.id==='outbreak' && destination.cityVersion===undefined;
   const legacyPacks=destination.packVersion===undefined;
-  const next=floorState(s.floor.n+1,mapRandom(destination.seed),{destination,tutorial,legacyCity,legacyPacks});
+  const next=floorState(nextFloorNumber(s),mapRandom(destination.seed),{destination,tutorial,legacyCity,legacyPacks});
   delete s.destination;
-  return next;
+  return exchangeFloor(s,next,intruders);
 }
 function arrive(s, random, emit) {
   const f=s.floor;
   const tutorial=s.hero.career.stage==='haul' || !!s.dead;
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
-  s.floor=nextFloor(s,random,tutorial);
+  const returning=s.destination?.returnFloor!==undefined;
+  s.floor=nextFloor(s,random,tutorial,intruders);
   if(s.hero.bow) s.hero.bow.intent=0;
   if(s.hero.assassin) s.hero.assassin.intent=0;
   const spoiled=s.home.spoiled??0;
-  travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
+  travelBenefits(s,f.world.id,!returning && !s.dead && !collapsed(f));
   const lost=(s.home.spoiled??0)-spoiled;
   if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
   for(const m of intruders) delete m.patrol;
@@ -209,7 +234,7 @@ function arrive(s, random, emit) {
   if(atHaven(s.floor)) intruders.length=0;
   s.floor.enemies.push(...intruders);
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
-  s.elevator.door=Math.min(100,s.elevator.door+(hasDevice(s.elevator,'generator')?20:0));
+  if(!returning) s.elevator.door=Math.min(100,s.elevator.door+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
   if(!s.dead) arriveForJob(s.hero);
   prepareQuestFloor(s);
@@ -680,6 +705,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     advanceEnd(s,dt,emit,random,target=>finishEnemy(s,area(f),target,emit,random));
     return;
   }
+  advancePast(s,dt);
   if(!f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
     const before=missRate(p);
     p.health.awake+=dt;

@@ -1,3 +1,4 @@
+import { nextFloorNumber } from './floor-log.js';
 import { shadowCost } from './assassin-state.js';
 import { readBow, bowCost } from './bow-state.js';
 import { finalBlade } from './blade-routes.js';
@@ -77,7 +78,7 @@ export function promptFor(s,site=portal(s)) {
   const context=contextTarget(s);
   if(context) return ['X','inspect',context.label+(!context.fixed && !context.done && !context.cabin && nearestItem(s)===context.o?' · F 搬走':'')];
   if(area(f).enemies.some(m=>near(p,m,Math.max(75,basicAttack(p).range)) && (f.open || inside(p)===inside(m)))) return ['J','attack',artTitle(p,equippedArt(p,primarySlot)) || basicAttack(p).name];
-  if(!departureReason(s,f.room===-1 && inside(p))) return ['R','next','前往下一層'];
+  if(!departureReason(s,f.room===-1 && inside(p))) return ['R','next',nextFloorNumber(s)>f.n+1?'前往 '+nextFloorNumber(s)+'F':'前往下一層'];
   if(collapsing(f) && inside(p)) return f.open && !gateBlocked(s) && s.elevator.door?['E','door','關閉電梯門']:null;
   const item=nearestItem(s);
   if(item) return ['F','moveItem','搬起'+GOODS[item.type].name];
@@ -273,7 +274,7 @@ export function hud(avatar) {
     el('stayClock').hidden=!ready && !s.travel && (!f.started || !!guide && !guide.preview || stayReady(f));
     put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):status);
     const hazard=f.started && hazardLabel(f);
-    put('worldClock',p.guild?(p.guild.to?'前往 '+guildHall(p.guild.to).name:guildHall(p.guild.level).name):atHaven(f)?'和平區 · 永不崩塌':world+(havenNumber(f.n+1)?' · 下站安全層':'')+(hazard?' · '+hazard:f.float?' · 靈潮':''));
+    put('worldClock',p.guild?(p.guild.to?'前往 '+guildHall(p.guild.to).name:guildHall(p.guild.level).name):atHaven(f)?'和平區 · 永不崩塌':world+(havenNumber(nextFloorNumber(s))?' · 下站安全層':'')+(hazard?' · '+hazard:f.float?' · 靈潮':''));
     el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
     const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';

@@ -13,6 +13,7 @@ export const DISTRICTS=[
   {name:'機械港', rooms:['反應爐','維修廠'], color:'#7de7ff', bonus:'gear'},
   {name:'舊城車站', rooms:['屋頂花園','地下診所'], color:'#ff9c91', bonus:'food'},
 ];
+export const eventPeriod=45;
 export const EVENTS=[
   {name:'補給空投',description:'在你附近投下藥草和零件'},
   {name:'獸群追擊',description:'霜牙豹與緋翼蝠從附近出現'},

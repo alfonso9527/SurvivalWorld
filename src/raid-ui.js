@@ -159,7 +159,7 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
   const cards=raidCardCount(p);
   const reward='經驗 +'+raidXP(p,selected)+'　·　'+(useCard?'沿用本人屬性與裝備，借用本職九階技能。不掉裝備、不計擊殺，離場不退卡。':
     '掉落 1 件 '+selected+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。');
-  const enter=useCard?(cards?button('card','使用 1 張並進場'):'<b>請到 11 層交易市場向梨安購買，每張 '+raidCardPrice+' 電梯幣。</b>'):
+  const enter=useCard?(cards?button('card','使用 1 張並進場'):'<b>請到任一安全層交易市場向梨安購買，每張 '+raidCardPrice+' 電梯幣。</b>'):
     button('start','進入'+info.place);
   return ['公會三樓 · '+info.place,(demo?demoRaidChoices(tier,set):raidGate(p,selected,useCard,kit))+
     '<div class="raidIntro" style="--boss:'+info.color+'"><canvas id="raidPreview" data-tier="'+selected+'" aria-label="'+info.name+' · '+info.place+'" width="312" height="205"></canvas><small>本人 '+tier+' 階　'+level+' / '+max+' 級　·　'+(useCard?'九階體驗':demo?'獨立試演':'正式挑戰')+'</small><h2>'+selected+' 階 '+info.name+'</h2><strong>'+(info.title?info.title+' · ':'')+info.rule+'</strong>'+

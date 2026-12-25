@@ -1,7 +1,7 @@
 import { forgePrices, receiveGear } from './gear-loot.js';
 import { gearItems, gearText } from './equipment.js';
 import { guildDesk, guildEntrance } from './guild-data.js';
-import { atHaven, nearbyShop } from './haven-data.js';
+import { atHaven, havenNumber, nearbyShop } from './haven-data.js';
 import { inProfession } from './progression.js';
 import { coinBalance, payCoins } from './coins.js';
 import { enjoyMeal, moodGain } from './survival.js';
@@ -20,9 +20,9 @@ export function shopAtHero(s) {
   return shop===guildEntrance?null:shop??null;
 }
 export function havenOffers(s,shop) {
-  return shop.id==='bazaar' && s.floor.n===11?['raidCard',...shop.offers]:shop.offers;
+  return shop.id==='bazaar' && atHaven(s.floor) && havenNumber(s.floor.n)?['raidCard',...shop.offers]:shop.offers;
 }
-export function havenQuote(s,id) {
+export function havenQuote(s,id,quantity=1) {
   const shop=shopAtHero(s);
   const {hero:p,home:h,elevator:c,floor:f}=s;
   if(shop?.id==='forge' && Object.hasOwn(forgePrices,id)) {
@@ -33,9 +33,11 @@ export function havenQuote(s,id) {
   if(!shop || !havenOffers(s,shop).includes(id)) return null;
   if(id==='raidCard') {
     const cards=raidCardCount(p);
-    const reason=!hasRaidSkills(p)?'此職業沒有九階技能':!Number.isSafeInteger(cards+1)?'持有已滿':
-      coinBalance(h)<raidCardPrice?'電梯幣不足':'';
-    return {label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',price:raidCardPrice,reason};
+    const price=Number.isSafeInteger(quantity)?quantity*raidCardPrice:0;
+    const reason=!hasRaidSkills(p)?'此職業沒有九階技能':
+      !Number.isSafeInteger(quantity) || quantity<1 || !Number.isSafeInteger(price)?'張數無效':
+      !Number.isSafeInteger(cards+quantity)?'持有已滿':coinBalance(h)<price?'電梯幣不足':'';
+    return {label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',price,reason};
   }
   if(['food','water','kits'].includes(id)) {
     const q=supplyQuote(s,'shop',id);
@@ -57,8 +59,9 @@ export function havenQuote(s,id) {
   return {label,detail,price,gain,reason:reason || (coinBalance(h)<price?'電梯幣不足':'')};
 }
 // 重新核對交易與餘額，先存再生效，保留引導機追蹤的角色身分。
-export function havenAction(s,id,write) {
-  const q=havenQuote(s,id);
+export function havenAction(s,id,write,quantity=1) {
+  if(id!=='raidCard' && quantity!==1) return '';
+  const q=havenQuote(s,id,quantity);
   if(!q || q.reason) return '';
   const next={...s,hero:{...s.hero,needs:{...s.hero.needs}},home:{...s.home},floor:{...s.floor},elevator:{...s.elevator}};
   const {hero:p,home:h,elevator:c,floor:f}=next;
@@ -76,8 +79,8 @@ export function havenAction(s,id,write) {
       received=receiveGear(p,id);
       if(!received) return '';
     } else if(id==='raidCard') {
-      p.raidCards=raidCardCount(p)+1;
-      received='獲得九階體驗卡 · 持有 '+p.raidCards+' 張';
+      p.raidCards=raidCardCount(p)+quantity;
+      received='獲得九階體驗卡 × '+quantity+' · 持有 '+p.raidCards+' 張';
     } else if(id==='supper') {
       const gain=enjoyMeal(p.needs,dinerMeal);
       received='已享用'+dinerMeal.name+(gain?' · 心情 +'+gain:'');

@@ -4,6 +4,7 @@ import { forgePrices } from './gear-loot.js';
 import { gearIcon } from '../assets/gear-icons.js';
 import { guildLanding, guildHalls, guildTitle, guildDesk } from './guild-data.js';
 import { havenShops } from './haven-data.js';
+import { raidCardPrice, raidCardCount } from './raid-data.js';
 import { havenQuote, havenOffers } from './haven.js';
 import { coinBalance } from './coins.js';
 import { GATE } from './data.js';
@@ -29,7 +30,7 @@ export function drawForgeShelf(content) {
 
 export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
   const book=s.hero.quests,letter=book?.[10];
-  const greeting=shop.id==='bazaar' && s.floor.n===11?'想先試試九階絕招嗎？帶一張卡去公會三樓，進星門前就能換招。':shop.id==='guild' && letter?.done?
+  const greeting=shop.id==='bazaar'?'每座安全層都能買九階體驗卡。帶卡去公會三樓，進星門前就能換招。':shop.id==='guild' && letter?.done?
     (letter.marks.includes('registered')?'歡迎回來。青岫一直替你留著燈。上二樓後走左邊的樓梯，三樓星門可選 0～9 階首領，也能使用九階體驗卡。':'青岫的介紹信！最後一位隊員也回來了。過來登記吧。')+
     (book[3]?.marks.includes('note')?'小禾和哥哥在塔裡團聚了。':'')+
     (book[8]?.marks.includes('photo')?'謝謝你留下搜救隊唯一的合照。':''):shop.greeting;
@@ -38,7 +39,8 @@ export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
     havenOffers(s,shop).map(id=>{
       const q=havenQuote(s,id);
       const price=q.price?'　−'+q.price+' 幣':q.gain?'　+'+q.gain+' 幣':'';
-      return entry(q.label,q.detail,action('haven-'+id,q.reason || (id==='raidCard'?'購買 1 張':q.label)+price,!!q.reason));
+      if(id==='raidCard' && !q.reason) return cardOrder(s,q,action);
+      return entry(q.label,q.detail,action('haven-'+id,q.reason || q.label+price,!!q.reason));
     }).join('')+
     (shop.id==='forge'?forgeShelf(s,{action,sectionTitle}):'')+
     intro('試玩服務 · 點按即成交。關閉視窗後可繼續逛街。')+action('tab-map',s.hero.guild?'查看公會樓層':'查看商街地圖');
@@ -58,4 +60,34 @@ export function havenMap(s,{sectionTitle,row,intro}) {
     intro('安全層沒有怪物，不會崩塌。靠近櫃檯按 X、E 或點「交談」。到高塔入口進塔後找星野。回到左側電梯關妥門即可換樓。')+
     row('電梯',distance(GATE-60))+havenShops.map((shop,i)=>
       row((i+1)+'　'+shop.name+' · '+shop.host,distance(shop.x))).join('');
+}
+
+// 張數可直接輸入。最多只填入張數，仍要按購買才會結帳。
+function cardOrder(s,q,action) {
+  const max=Math.min(Math.floor(coinBalance(s.home)/raidCardPrice),Number.MAX_SAFE_INTEGER-raidCardCount(s.hero));
+  return '<section class="cardOrder"><b>'+q.label+'</b><p>'+q.detail+'</p><div class="cardAmount">'+
+    '<button type="button" class="do" data-count="-1" aria-label="減少一張">−</button>'+
+    '<input id="cardQuantity" aria-label="體驗卡張數" type="number" inputmode="numeric" min="1" max="'+max+'" value="1">'+
+    '<button type="button" class="do" data-count="1" aria-label="增加一張">＋</button>'+
+    '<button type="button" class="do" data-count="max">最多</button></div>'+
+    action('haven-raidCard','購買 1 張　−'+q.price+' 幣')+'</section>';
+}
+export function setupCardOrder(s,root) {
+  const input=root.querySelector('#cardQuantity');
+  if(!input) return;
+  const buy=root.querySelector('[data-act="haven-raidCard"]'),max=Number(input.max);
+  const adjust=root.querySelectorAll('.cardAmount button');
+  const update=()=>{
+    const n=input.valueAsNumber,q=havenQuote(s,'raidCard',n);
+    buy.disabled=!q || !!q.reason;
+    buy.textContent=buy.disabled?(q?.reason || '無法購買'):'購買 '+n+' 張　−'+q.price+' 幣';
+    for(const b of adjust) b.disabled=b.dataset.count==='-1'?n<=1:n>=max;
+  };
+  input.oninput=update;
+  for(const b of adjust) b.onclick=()=>{
+    const n=Math.floor(input.valueAsNumber || 0);
+    input.value=b.dataset.count==='max'?max:Math.max(1,Math.min(max,n+Number(b.dataset.count)));
+    update();
+  };
+  update();
 }

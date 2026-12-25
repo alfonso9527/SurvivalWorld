@@ -1,3 +1,4 @@
+import { nextFloorNumber } from './floor-log.js';
 import { diving, routePosition } from './world-rooms.js';
 import { squall } from './voyage.js';
 import { commissionPack, questMark } from './quest-record.js';
@@ -46,7 +47,7 @@ export function fieldCommand(s,cmd) {
   const [op,key]=cmd.split('-');
   if(op==='course') {
     if(key==='random') {delete c.target;return '恢復隨機穿越';}
-    if(havenNumber(f.n+1) || !canNavigate(c,f.world,key)) return '';
+    if(havenNumber(nextFloorNumber(s)) || !canNavigate(c,f.world,key)) return '';
     c.target=key;
     return '已設定下次主動換樓目標，出發時扣 1 格電力';
   }
