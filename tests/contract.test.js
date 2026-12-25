@@ -98,7 +98,11 @@ for(const [key,d] of Object.entries(contractArts)) test(d.tier+' 轉可配置、
   if(key==='awaken') assert.ok(a.units[4].awake);
   if(key==='ride') assert.equal(a.riding,true);
   if(key==='blink') assert.ok(p.x>400);
-  if(key==='soulBurst') assert.equal(a.souls,0);
+  if(key==='soulBurst') {
+    assert.equal(activeUnits(p).length,0);
+    assert.equal(s.floor.enemies.length,0);
+    assert.equal(a.souls,a.sp.recycle*a.units.length+2*(1+a.sp.harvest));
+  }
   if(key==='sacrifice') assert.equal(a.souls,95);
 });
 test('目標取消、資源不足或相同冷卻中的技能都不扣款',()=>{

@@ -41,8 +41,13 @@ export function labPanel(lab,pause) {
     .map(([id,v])=>labChoice('pick-'+id,v.name,lab.id===id)).join('');
   let tip=blade?(lab.id==='scroll'?'開場長按 J 蓄劍心，放開再按可出招。':'長按 J 普攻蓄劍心，亮起「追斬」時再按同一鍵。'):
     '召喚物會自動攻擊。長按 J 發射靈彈，增益技能需自行施放。';
+  const keyOf=art=>labKeyNames.find((_,i)=>equippedArt(p,i?i-1:primarySlot)===art);
+  if(lab.id==='burst') {
+    const burst=keyOf('soulBurst'),link=keyOf('possession'),revive=keyOf('revive');
+    tip=burst?(link?'先按 '+link+' 附生，再按 ':'按 ')+burst+' 引爆。出戰夥伴全部陣亡。'+(revive?'按 '+revive+' 復甦，鳳凰會自行涅槃。':'可在契約頁復甦。'):'已換下靈魂爆發，可按「還原預設」。';
+  }
   if(lab.id==='possession') {
-    const key=labKeyNames.find((_,i)=>equippedArt(p,i?i-1:primarySlot)==='possession');
+    const key=keyOf('possession');
     tip=key?'按 '+key+' 附生，夥伴留場同步攻擊力 30 秒。'+(equippedArt(p,primarySlot)?'卸下 J 的招式可恢復靈彈。':'長按 J 發射強化靈彈。'):'已換下萬靈附生，可按「還原預設」。';
   }
   const note=blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';

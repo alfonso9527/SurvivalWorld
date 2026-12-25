@@ -47,6 +47,7 @@ test('第二層對話、技能筆記與回顧預告附生留場並同步攻擊�
   const lesson=floorCourses[1].steps.find(t=>t.id==='keys');
   const reminder=noteAction({hero:{pack:{}}},lesson);
   for(const line of [errandStories[2].ask,lesson.text,reminder.line]) {
+    assert.match(line,/靈魂爆發.*陣亡.*復甦/);
     assert.match(line,/萬靈附生.*留.*場.*攻擊力/);
     assert.doesNotMatch(line,/自動歸隊|召回夥伴/);
   }

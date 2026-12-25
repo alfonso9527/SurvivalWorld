@@ -2,7 +2,7 @@ import { heroAttackPower } from './attack-power.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 import { raidTempo, raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
-import { spiritList, contractTree, learned } from './contract-data.js';
+import { spiritList, contractTree, learned, soulCapacity } from './contract-data.js';
 import { attributeValue } from './attributes.js';
 import { gearItems } from './equipment.js';
 import { rankLife } from './talents.js';
@@ -19,6 +19,17 @@ export function spiritStats(p,u) {
   const stat=baseSpiritStats(p,u);
   if(p.pack.possession && u.out && u.hp>0) stat[attackField(u.id)]=heroAttackPower(p);
   return stat;
+}
+// 計入所有正在作戰的個體。化身有自己的攻擊，附生期間採用同步後的主攻。
+export function fieldSpirits(p) {
+  const members=activeUnits(p),{avatar}=p.pack;
+  if(avatar?.out && avatar.hp>0) members.push(avatar);
+  return members;
+}
+export function soulBurstStats(p) {
+  const members=fieldSpirits(p),{souls}=p.pack;
+  const attack=members.reduce((sum,u)=>sum+spiritAttack(u.id,spiritStats(p,u)),0);
+  return {members,attack,souls,power:attack*souls};
 }
 // 附生取值和存檔驗證只查原生屬性，避免同步後的攻擊回灌到主人身上。
 export function baseSpiritStats(p,u) {
@@ -84,6 +95,20 @@ export function refreshPack(p) {
   if(!a.active) a.focus=0;
   // 切換土螻只調整上限，避免重複收放回滿生命。
   if(learned(p,'symbiosis')) rankLife(p,false);
+}
+// 扣血致死與主動獻祭共用陣亡結算。臨時化身消散，不複製本體的涅槃或回魂。
+export function fallSpirits(p,members) {
+  const a=p.pack;
+  for(const u of members) {
+    u.out=false;u.hp=u.shield=u.flash=0;
+    if(u===a.avatar) {
+      a.avatar=null;delete a.buff.avatar;
+      continue;
+    }
+    if(u.id===9 && u.lives<5) u.egg=7;
+    a.souls=Math.min(soulCapacity,a.souls+learned(p,'recycle'));
+  }
+  refreshPack(p);
 }
 export function dismissSpirit(p,u) {
   u.out=false;u.dx=u.aim=u.flash=0;

@@ -97,12 +97,15 @@ test('優先打柱前怪物，沒有對手再拆柱，同一根密室柱只結�
 });
 
 test('靈魂爆發能單獨打柱，成功才消耗魂力；同一發不傷柱後怪物',()=>{
-  const s=field(contractTrial(7)),a=s.hero.pack;
+  const s=field(readyTrial(7)),a=s.hero.pack;
+  const u=a.units[8];u.attack=3;
   const b=s.floor.blocks[0];b.x=900;
   tick(s,{third:true});assert.equal(a.souls,100);assert.equal(remaining(s.hero,'soulBurst'),0);
+  assert.ok(u.out && u.hp);
   b.x=680;s.floor.enemies=[monster(738)];
   tick(s,{third:true});
-  assert.equal(a.souls,0);assert.equal(b.hp,3);
+  assert.equal(a.souls,a.sp.recycle);assert.equal(b.hp,3);
+  assert.equal(u.hp,0);assert.ok(!u.out);
   assert.equal(s.floor.enemies[0].hp,s.floor.enemies[0].max);
 });
 

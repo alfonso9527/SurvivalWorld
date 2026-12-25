@@ -153,6 +153,14 @@ export function drawPactCast(c,fx,front) {
       for(const u of sites) link(u,x,75*wave,'#ffe199');
       pactWings(c,x,cy-20,t,col);
     } else {
+      // 從參與爆發的出戰位置引出魂光，沿弧線匯進契印。
+      for(const u of sites) {
+        const v=Math.min(1,t*2.5),h=48+Math.abs(x-u)*.18;
+        if(v<1) {
+          link(u,x,h,col+'77');
+          pactStar(c,u+(x-u)*v,cy-2*v*(1-v)*h,4+wave*3,'#ffe6ff');
+        }
+      }
       for(let j=0;j<7;j++) {
         const a=j*.898+t*3.2;
         pactGem(c,x+Math.cos(a)*59*ease,cy-17+Math.sin(a)*54*ease,10,col);

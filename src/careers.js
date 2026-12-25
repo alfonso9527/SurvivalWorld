@@ -6,7 +6,7 @@ import { SWORDSMAN, swordArts, focusManaHint } from './sword-data.js';
 import { freshSword, tickSword, prepareSword } from './sword.js';
 import { raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonCommands, summonRoster } from './summon-data.js';
-import { syncPack } from './contract.js';
+import { syncPack, fieldSpirits } from './contract.js';
 import { contractArts, learned, evolved } from './contract-data.js';
 import { castContract, selectionCasts } from './contract-cast.js';
 import { jobCombat, newJobArts, jobOwns, fillJobArts } from './job-combat.js';
@@ -182,13 +182,14 @@ export function beginArt(p,slot,emit,ctx={}) {
     // 保留瞬移起點與收隊前的位置。只在施法成功時向畫面傳送當下的座標。
     const from=p.x,targets=[],units=p.pack.units;
     const before=units.map(u=>({x:p.x+u.dx,hp:u.hp}));
+    const origins=key==='soulBurst'?fieldSpirits(p).map(u=>p.x+u.dx):null;
     const reason=castContract(p,key,spec,ctx,targets);
     if(reason) {emit('note',reason);return;}
     const members=units.filter(u=>u.out && u.hp &&
       (!['revive','remake'].includes(key)||!before[u.id].hp));
     cast={key,from,x:p.x,y:p.y,targets,id:ctx.id,
       on:key==='ride'?p.pack.riding:p.pack[key]!==false,
-      xs:members.map(u=>key==='pullBack'?before[u.id].x:p.x+u.dx),
+      xs:origins??members.map(u=>key==='pullBack'?before[u.id].x:p.x+u.dx),
       chosen:key==='avatar'?p.x:p.x+(units[ctx.id]?.dx||0)};
   }
   if(key==='echo') p.skill=recharge(p,key);
@@ -202,7 +203,8 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
   a.fx=key;a.flash=.42;
   const enabled=p.swordplay?p.swordplay.stance===key:p.pack?.[key];
-  emit('place',artTitle(p,key)+(spec.kind==='開關'?(enabled?' 開啟':' 關閉'):''),undefined,undefined,cast);
+  const title=artTitle(p,key)+(key==='soulBurst'?' · '+cast.xs.length+' 隻獻祭':'');
+  emit('place',title+(spec.kind==='開關'?(enabled?' 開啟':' 關閉'):''),undefined,undefined,cast);
   return key;
 }
 export function progressMission(s,index,emit) {

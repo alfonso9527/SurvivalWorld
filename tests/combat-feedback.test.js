@@ -59,14 +59,14 @@ test('窮奇撕裂確實顯示三段，流血另算，沒有多算一次技能�
   assert.equal([...first,...second].reduce((n,v)=>n+v.amount,0),10000-m.hp);
 });
 test('柱面命中沿用實扣耐久，牆後敵人不出數字，失敗施法沒有殘影',()=>{
-  const s=field(contractTrial(7),[600]);
+  const s=field(readyTrial(7),[600]);
   s.floor.blocks=[{x:556,w:24,h:150,hp:1,max:4}];
   const {numbers,casts}=tick(s,{third:true});
   assert.deepEqual(casts[0].targets.map(v=>v.x),[544]);
   assert.equal(numbers.length,1);assert.equal(numbers[0].amount,1);
   assert.equal(numbers[0].kind,'pillar');
   assert.deepEqual(tick(s,{third:true}).casts,[]);
-  const empty=field(contractTrial(7),[]);
+  const empty=field(readyTrial(7),[]);
   assert.deepEqual(tick(empty,{third:true}),{numbers:[],casts:[]});
 });
 test('指定夥伴在選擇成功時才播一次，躍遷與束縛保留施放時位置',()=>{

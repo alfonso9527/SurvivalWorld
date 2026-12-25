@@ -3,7 +3,7 @@ import { skillTier, tierFrame } from './skill-tiers.js';
 import { swordTreePage } from './sword-tree-ui.js';
 import { manaRateText } from './vitals.js';
 import { soulCapacity, contractTree, spiritList, learned, elements, phoenixForms, awakeningEffects } from './contract-data.js';
-import { activeUnits, maxMana, entryCost, unitDrain, spiritStats, spLeft, learnReason, offerings } from './contract.js';
+import { activeUnits, maxMana, entryCost, unitDrain, spiritStats, soulBurstStats, spLeft, learnReason, offerings } from './contract.js';
 import { gearItems } from './equipment.js';
 import { summonLevel, summonRoster, awaitingTrial } from './summon-data.js';
 import { drawSpiritFrame, spiritTexture } from '../assets/spirit-atlas.js';
@@ -14,13 +14,19 @@ function pactButton(cmd,label,off=false,style='') {
 export function manaLine(p) {
   return 'MP '+Math.floor(p.pack.mp)+' / '+maxMana(p)+'　'+manaRateText(p);
 }
+function burstPreview(p) {
+  if(!learned(p,'soulBurst')) return '';
+  const {members,souls,power}=soulBurstStats(p);
+  const value=members.length && souls?'基礎傷害 '+Math.round(power).toLocaleString('zh-TW'):members.length?'靈魂不足':'尚無夥伴出戰';
+  return '<b>靈魂爆發 · '+members.length+' 隻 · '+value+'</b>';
+}
 export function packSummary(p) {
   const a=p.pack,{tier,level,max}=summonLevel(p.rank);
   return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+spLeft(p)+' SP</b></div>'+
     '<div class="pactGauge"><i style="width:'+100*a.mp/maxMana(p)+'%"></i></div><div><b>'+manaLine(p)+'</b>'+
-    (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻</b><b>同步主攻 '+heroAttackPower(p).toFixed(1)+'</b><b>攻擊 +'+a.possession.attack.toFixed(1)+'</b><b>生命上限 +'+a.possession.life+'</b>':'')+
+    (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻提供加成</b><b>'+(a.active||a.avatar?'同步主攻 ':'主人主攻 ')+heroAttackPower(p).toFixed(1)+'</b><b>攻擊 +'+a.possession.attack.toFixed(1)+'</b><b>生命上限 +'+a.possession.life+'</b>':'')+
     (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
-    (a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
+    burstPreview(p)+(a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
 export function skillTreePage(p,selected) {
   if(p.swordplay) return swordTreePage(p,selected);

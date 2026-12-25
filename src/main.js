@@ -103,7 +103,7 @@ const swordDemo=bladeAliases.includes(training),swordGuest=bladeAliases.includes
 const fullBlade=params.get('build')==='full';
 const promotionDemo=training==='promotion';
 const lab=training==='compare'?combatLab(params.get('job')==='summoner'):null;
-if(lab && params.get('build')==='possession') selectLabBuild(lab,'possession');
+if(lab && ['possession','burst'].includes(params.get('build'))) selectLabBuild(lab,params.get('build'));
 const raidDemo=training==='raid' || !!lab;
 const havenDemo=training==='haven';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
