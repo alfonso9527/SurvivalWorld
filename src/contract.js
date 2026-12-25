@@ -2,7 +2,7 @@ import { heroAttackPower } from './attack-power.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 import { raidTempo, raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
-import { spiritList, contractTree, learned, soulCapacity } from './contract-data.js';
+import { spiritList, contractTree, learned, soulCapacity, soulBurstPerSoul } from './contract-data.js';
 import { attributeValue } from './attributes.js';
 import { gearItems } from './equipment.js';
 import { rankLife } from './talents.js';
@@ -29,7 +29,7 @@ export function fieldSpirits(p) {
 export function soulBurstStats(p) {
   const members=fieldSpirits(p),{souls}=p.pack;
   const attack=members.reduce((sum,u)=>sum+spiritAttack(u.id,spiritStats(p,u)),0);
-  return {members,attack,souls,power:attack*souls};
+  return {members,attack,souls,power:attack*(souls*soulBurstPerSoul)};
 }
 // 附生取值和存檔驗證只查原生屬性，避免同步後的攻擊回灌到主人身上。
 export function baseSpiritStats(p,u) {

@@ -1,6 +1,8 @@
 import { skillTerms } from './skill-points.js';
 // 所有耗魔、冷卻、成長係數與階級門檻均為試玩設定。技能進化保留原欄位及冷卻鍵。
 export const soulCapacity=100;
+export const soulBurstPerSoul=10;
+export const soulBurstFormula='出戰召喚物主攻擊力總和 ×（靈魂數量 × '+soulBurstPerSoul+'）';
 export const contractTree={};
 function branch(tier,rows) {
   for(const [key,name,kind,desc,mp=0,seconds=0,requires='',base=''] of rows) {
@@ -67,7 +69,7 @@ branch(7,[
   ['reservoir','靈魂儲存','特殊被動','擊殺收集靈魂，最多儲存 100 點。'],
   ['convert','靈魂轉化','主動','消耗 10 靈魂恢復大量魔力。',0,6,'reservoir'],
   ['nourish','靈魂餌食','主動','消耗 10 靈魂強化指定夥伴。',0,10,'reservoir'],
-  ['soulBurst','靈魂爆發','主動','耗盡靈魂，對周圍每個敵人造成「出戰召喚物主攻擊力總和 × 靈魂數量」的基礎傷害。施放後參與者全部陣亡，化身消散。升級縮短冷卻。',0,10,'reservoir'],
+  ['soulBurst','靈魂爆發','主動','耗盡靈魂，對周圍每個敵人造成「'+soulBurstFormula+'」的基礎傷害。施放後參與者全部陣亡，化身消散。升級縮短冷卻。',0,10,'reservoir'],
   ['harvest','靈魂收割','被動','擊殺取得更多靈魂，精英與首領額外加成。',0,0,'reservoir'],
   ['recycle','萬物轉生','被動','夥伴陣亡時回收部分靈魂。',0,0,'reservoir'],
   ['soulOffer','靈魂獻祭','進化','獻祭先消耗 5 靈魂替代生命。',0,0,'sacrifice','sacrifice']

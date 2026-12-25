@@ -24,16 +24,16 @@ function blast(p,count=1) {
   const result=beginArt(p,2,(...args)=>events.push(args),{foes,hit});
   return {result,hits,events};
 }
-test('七階爆發依當下隊伍加總物攻與魔攻，無額外技能等級倍率，每個目標各結算一次',()=>{
+test('七階爆發每點靈魂造成出戰主攻總和的十倍傷害，無額外技能等級倍率，每個目標各結算一次',()=>{
   for(const souls of [1,37,100]) for(const level of [1,2,3]) {
     const p=group([0,2,3,5],7).hero,a=p.pack;
     a.sp.soulBurst=level;a.souls=souls;
     summonAction(p,'off',3);
     const attack=spiritStats(p,a.units[0]).physical+spiritStats(p,a.units[2]).magic+spiritStats(p,a.units[5]).physical;
-    assert.equal(soulBurstStats(p).power,attack*souls);
+    assert.equal(soulBurstStats(p).power,attack*(souls*10));
     const {hits,result}=blast(p,3);
     assert.equal(result,'soulBurst');
-    assert.deepEqual(hits,Array(3).fill(attack*souls));
+    assert.deepEqual(hits,Array(3).fill(attack*(souls*10)));
     assert.ok(a.units[3].hp && !a.units[3].out);
     assert.equal(activeUnits(p).length,0);
     assert.equal(remaining(p,'soulBurst'),11-level);
@@ -56,7 +56,7 @@ test('出戰化身獨立貢獻一次，待命本體、鳳凰蛋與陣亡者不�
   a.units[1].hp=0;a.units[9].hp=0;a.units[9].egg=6;
   assert.ok(equipArt(p,0,'avatar'));
   assert.equal(beginArt(p,0,noop,{id:2}),'avatar');
-  const power=(spiritStats(p,a.units[0]).physical+spiritStats(p,a.avatar).magic)*a.souls;
+  const power=(spiritStats(p,a.units[0]).physical+spiritStats(p,a.avatar).magic)*(a.souls*10);
   assert.deepEqual(blast(p).hits,[power]);
   assert.equal(a.avatar,null);assert.equal(a.buff.avatar,undefined);
   assert.equal(a.souls,a.sp.recycle);
@@ -69,7 +69,7 @@ test('附生後只取目前出戰者的同步主攻，額外獲得的靈魂留�
   assert.equal(beginArt(p,4,noop),'possession');
   summonAction(p,'off',0);summonAction(p,'off',1);summonAction(p,'on',4);
   a.souls=21;
-  const power=attackPower(p)*2*21;
+  const power=attackPower(p)*2*210;
   const hits=[];
   assert.equal(beginArt(p,2,noop,{foes:[{hp:9},{hp:9}],hit:(m,n)=>{
     hits.push(n);a.souls+=3;
@@ -87,7 +87,7 @@ test('九階試打契約頁與實戰共用傷害，附生、鳳凰共生和套�
     const r=beginRaid(lab.state),p=r.battle.hero;
     if(enhanced) assert.equal(beginArt(p,4,noop),'possession');
     const power=soulBurstStats(p).power;
-    assert.equal(Math.round(power),enhanced?786584:71308);
+    assert.equal(Math.round(power),enhanced?7865838:713076);
     assert.ok(contractPage(p).includes(Math.round(power).toLocaleString('zh-TW')));
     const hits=[];
     advanceRaid(r,{third:true},(k,t,x,y,c,data)=>{if(data?.source==='hero') hits.push(data.amount);},()=>.73);

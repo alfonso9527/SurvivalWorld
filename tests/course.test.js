@@ -43,9 +43,11 @@ test('十個樓層都有明確教學，功能頁和舊指南皆能找到對應�
   for(const id of [...Object.keys(titles),...lessons.map(t=>t.id)])
     assert.ok(steps.some(t=>t.page===id || t.id===related[id]),'尚未安排教學 · '+id);
 });
-test('第二層對話、技能筆記與回顧預告附生留場並同步攻擊力',()=>{
+test('第二層對話、技能筆記與回顧預告靈魂爆發倍率與附生同步攻擊力',()=>{
   const lesson=floorCourses[1].steps.find(t=>t.id==='keys');
   const reminder=noteAction({hero:{pack:{}}},lesson);
+  assert.match(errandStories[2].ask,/每點靈魂.*10 倍/);
+  for(const line of [lesson.text,reminder.line]) assert.match(line,/主攻擊力總和 ×（靈魂數量 × 10）/);
   for(const line of [errandStories[2].ask,lesson.text,reminder.line]) {
     assert.match(line,/靈魂爆發.*陣亡.*復甦/);
     assert.match(line,/萬靈附生.*留.*場.*攻擊力/);
