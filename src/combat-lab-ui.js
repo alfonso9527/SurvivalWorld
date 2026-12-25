@@ -1,3 +1,4 @@
+import { abilityKeys, abilityNames, pointsLeft } from './attributes.js';
 import { labBuilds, labKeys, labStats } from './combat-lab.js';
 import { raidRooms } from './raid-rooms.js';
 import { raidLife } from './raid-data.js';
@@ -15,6 +16,9 @@ function labChoice(cmd,label,on) {
 function labLoadout(keys) {
   return '<div class="labLoadout">'+keys.map((name,i)=>'<span><kbd>'+labKeyNames[i]+'</kbd>'+name+'</span>').join('')+'</div>';
 }
+function labPoints(spent) {
+  return abilityKeys.filter(k=>spent[k]).map(k=>abilityNames[k]+' '+labNumber(spent[k])).join('　') || '未投入自由點';
+}
 function labScores(lab) {
   const rows=lab.scores.get(lab.limit)??[];
   const title='<div class="labRow"><strong>試打紀錄</strong><small>本頁暫存 · 點成績看明細</small></div>';
@@ -24,7 +28,7 @@ function labScores(lab) {
     return '<details class="labScore"><summary><span><b>'+(build.archer?'弓箭手':build.blade?'刀客':'召喚師')+' · '+build.name+'</b>　'+labResult[r.result]+'</span>'+
       '<strong>'+labNumber(r.dps)+' DPS</strong><span>'+r.seconds.toFixed(1)+' 秒</span></summary>'+
       '<div>扣血 '+labNumber(r.damage)+'　最佳 10 秒 '+(r.peak===null?'未滿 10 秒':labNumber(r.peak))+'　副本計時 '+r.game.toFixed(1)+' 秒</div>'+
-      labLoadout(r.keys)+'</details>';
+      '<div>自由點　'+labPoints(r.spent)+'</div>'+labLoadout(r.keys)+'</details>';
   }).join('');
 }
 export function labPanel(lab,pause) {
@@ -57,12 +61,14 @@ export function labPanel(lab,pause) {
     '<small>世界終點　/　9 階 999 級</small><h2>'+info.name+'</h2><b>'+labNumber(raidLife(9))+' HP</b>　攻擊套 6 件</div></div>'+
     '<div class="labChoice labJobs" role="group" aria-label="選擇職業">'+choose(true,'刀客')+choose(false,'召喚師')+choose(2,'弓箭手')+'</div>'+
     '<div class="labChoice" role="group" aria-label="技能預設">'+builds+'</div>'+
+    '<div class="labAttributes"><div>'+labPoints(p.attributes.spent)+'<span>可用 '+labNumber(pointsLeft(p))+' 點 · 僅扣試演幣</span></div>'+
+    '<button type="button" data-act="tab-attributes">屬性配點 · C</button></div>'+
     labLoadout(labKeys(p))+'<div class="labRow"><small>'+note+'　·　試打不寫入存檔</small><button data-act="lab-reset">還原預設</button></div>'+
     '<p class="labTip">'+tip+'</p>'+
     '<div class="labChoice labLimit" role="group" aria-label="試打時間">'+labChoice('full','完整挑戰',!lab.limit)+labChoice('minute','60 秒試打',!!lab.limit)+'</div>'+
     labScores(lab)+'<details class="labHelp"><summary>操作與計時規則</summary>'+
     '<p>A、D 移動，空白鍵跳躍，Esc 暫停。手機使用畫面按鍵。'+info.guide+'</p>'+
-    '<p>平均 DPS 用首領實際扣血除以試打秒數。終焉時停計入試打，副本鐘會暫停。兩種模式分開記錄，點成績可看當場按鍵、最佳連續 10 秒傷害與副本計時。重新整理會清除成績與自訂配置。沒有經驗、掉落或死亡懲罰。</p></details></section>',
+    '<p>平均 DPS 用首領實際扣血除以試打秒數。終焉時停計入試打，副本鐘會暫停。兩種模式分開記錄，點成績可看當場按鍵、配點、最佳連續 10 秒傷害與副本計時。每套預設各自保留配點，還原預設會重置該套技能和配點。重新整理會清除成績與自訂配置。沒有經驗、掉落或死亡懲罰。</p></details></section>',
     '開始試打 · '+(p.bow?'弓箭手':blade?'刀客':'召喚師')];
 }
 export function refreshLabClock(lab,node) {

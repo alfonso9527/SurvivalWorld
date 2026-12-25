@@ -67,7 +67,8 @@ import { showLessonTip, showLessonCompletion } from './field-guide-ui.js';
 import { currentStory, turnStory } from './story.js';
 import { setupStory } from './story-ui.js';
 import { resumePractice } from './practice.js';
-import { adjustAttributes, commitAttributes, pointsLeft } from './attributes.js';
+import { adjustAttributes } from './attributes.js';
+import { attributePlan, editAllocation, saveAllocation, canAllocate, resetPrice } from './attribute-plan.js';
 import { attributeEditor } from './attribute-ui.js';
 import { JOBS } from './careers.js';
 import { setupEquipment } from './equipment-ui.js';
@@ -207,7 +208,7 @@ function refreshPanel(...args) {
   const skills=page==='arts' || page==='tree';
   const root=el('content');
   const folds=skills && args[1]?[...root.querySelectorAll('[data-skill-fold][open]')].map(d=>d.dataset.skillFold):[];
-  panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:args[2]);
+  panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:args[2]);
   for(const id of folds) root.querySelector('[data-skill-fold="'+id+'"]')?.setAttribute('open','');
   if(courseDemo) el('editionText').textContent+=' · 教學試演，不存檔';
   if(emergencyDemo && ['aid','domestic'].includes(page)) {
@@ -252,6 +253,10 @@ function refreshPanel(...args) {
     if(page==='raid') {
       el('secondary').hidden=false;
       el('secondary').textContent='調整技能 · V';
+    } else if(page==='attributes') {
+      el('heading').textContent='試打配點 · '+(state.hero.bow?'弓箭手':state.hero.swordplay?'刀客':'召喚師');
+      el('secondary').hidden=false;
+      el('secondary').textContent='返回試打';
     } else {
       el('confirm').textContent='返回試打';
       if(!parents.length) el('secondary').hidden=true;
@@ -412,7 +417,7 @@ function display(name,message='',review=null) {
   el('confirm').hidden=false;
   if(page!=='contract') contractRequest='';
   if(!page || page==='arrival' || page==='dead') {parents.length=0;selectedSkillTier=null;}
-  allocation=page==='attributes'?state.hero.attributes:null;
+  allocation=page==='attributes'?attributePlan(state,!!trial):null;
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
     if(page==='map' && !state.floor.tutorial && !state.floor.arena) finishFieldStep(state,'scan');
@@ -443,6 +448,8 @@ function toggleMenu(name) {
   }
   if(lab) {
     if(name==='pause') return dismissPage();
+    if(name==='character' && page==='raid') return openSubpage('attributes');
+    if(name==='character' && page==='attributes') return returnToParent();
     if(name==='arts') {parents.length=0;display(page==='arts'?'raid':'arts');}
     return;
   }
@@ -490,11 +497,17 @@ modal.addEventListener('change',event=>{
   el('confirm').textContent='確認就職 · '+job.name;
   el('confirm').disabled=false;
 });
-el('confirm').onclick=()=>{
-  if(lab && !match && page==='raid') return startBattle(true);
+el('confirm').onclick=event=>{
+  if(lab && !match && page==='raid') {
+    if(event.detail<=1) startBattle(true);
+    return;
+  }
   if(page==='attributes') {
-    if(commitAttributes(state,allocation,save.write)) return returnToParent('已分配屬性點數');
-    return returnToParent('配點未儲存，已保留原屬性。請檢查儲存空間或其他分頁。');
+    if(saveAllocation(state,allocation,save.write)) {
+      if(allocation.reset) sound.play('bank');
+      return returnToParent(allocation.reset?'已重新配置 · 扣除 '+resetPrice+(trial?' 試演電梯幣':' 電梯幣'):'已分配屬性點數');
+    }
+    return returnToParent('配點未儲存，已保留原屬性與電梯幣。請檢查儲存空間或其他分頁。');
   }
   if(page==='recreate') return display('character');
   if(page==='arrival') {
@@ -673,17 +686,20 @@ modal.addEventListener('click',event=>{
   const birth=page==='arrival' && state.hero.career.stage==='talent';
   if(cmd.startsWith('attr-') && (birth || page==='attributes')) {
     const [,op,key]=cmd.split('-'),p=state.hero;
-    const next=adjustAttributes(p,birth?p.attributes:allocation,key,op);
-    if(!next) return;
-    if(birth) {p.attributes=next;persist();}
-    else {
-      allocation=next;
-      el('confirm').disabled=pointsLeft({...p,attributes:next})===pointsLeft(p);
+    if(birth) {
+      const next=adjustAttributes(p,p.attributes,key,op);
+      if(!next) return;
+      p.attributes=next;persist();
+    } else {
+      if(!editAllocation(state,allocation,cmd)) return;
+      el('confirm').disabled=!canAllocate(p,allocation);
+      el('confirm').textContent=allocation.reset?'確認洗點 · '+resetPrice+' 電梯幣':'確認分配';
     }
     const content=el('content'),top=content.scrollTop;
-    content.innerHTML=attributeEditor(p,next);
+    content.innerHTML=birth?attributeEditor(p):attributeEditor(p,allocation.draft,state.home,allocation);
     content.scrollTop=top;
-    content.querySelector('[data-act="'+cmd+'"]')?.focus({preventScroll:true});
+    const focus=op==='wash'?'attr-cancel':op==='cancel'?'attr-wash':cmd;
+    content.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
     return;
   }
   if(page==='gear' && cmd.startsWith('gear-')) {

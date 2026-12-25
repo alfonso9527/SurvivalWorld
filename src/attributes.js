@@ -27,23 +27,23 @@ export function validAttributes(p) {
   return !!a && Number.isSafeInteger(p.rank) && p.rank>0 && Number.isInteger(a.free) && a.free>=1 && a.free<=30 &&
     Number.isSafeInteger(pointBudget(p)) && fields(a.base,1,30) && fields(a.spent,0,pointBudget(p)) && pointsLeft(p)>=0;
 }
-// 出生前的草稿可調回零。出生後只能收回這一次尚未確定的投入。
-export function adjustAttributes(p,draft,key,op) {
+// 免費調整只撤回草稿。洗點預覽另以投入全零的角色計算，付款前不寫回本人。
+export function adjustAttributes(p,draft,key,op,amount=1) {
   if(!validAttributes(p)) return null;
   const floor=p.career.stage==='talent'?abilityRecord(()=>0):p.attributes.spent;
   const candidate={...p,attributes:draft};
   if(!draft || draft.base!==p.attributes.base || draft.free!==p.attributes.free ||
     !validAttributes(candidate) || abilityKeys.some(k=>draft.spent[k]<floor[k])) return null;
   if(op==='reset') return {...draft,spent:{...floor}};
-  if(!Object.hasOwn(abilityNames,key)) return null;
+  if(!Object.hasOwn(abilityNames,key) || !Number.isSafeInteger(amount) || amount<=0) return null;
   const left=pointsLeft(candidate);
-  const delta=op==='more'?1:op==='less'?-1:op==='max'?left:0;
+  const delta=op==='more'?Math.min(amount,left):op==='less'?-Math.min(amount,draft.spent[key]-floor[key]):op==='max'?left:0;
   if(!delta || delta>left || draft.spent[key]+delta<floor[key]) return null;
   return {...draft,spent:{...draft.spent,[key]:draft.spent[key]+delta}};
 }
 export function commitAttributes(s,draft,write) {
   const p=s.hero,a=p.attributes;
-  if(s.dead || s.travel || !['haul','loaded','play'].includes(p.career.stage) || !draft ||
+  if(s.dead || s.duel || p.duel || s.travel || !['haul','loaded','play'].includes(p.career.stage) || !draft ||
     draft.free!==a.free || draft.base!==a.base) return false;
   const hero={...p,attributes:draft};
   if(!validAttributes(hero) || pointsLeft(hero)>=pointsLeft(p) ||

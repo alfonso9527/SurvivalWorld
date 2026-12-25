@@ -1,3 +1,4 @@
+import { abilityKeys } from './attributes.js';
 import { raidTrial } from './promotion-trial.js';
 import { trainSword } from './sword.js';
 import { equipArt, equippedArt, removeArt, artTitle } from './careers.js';
@@ -40,7 +41,10 @@ export function labKeys(p) {
 }
 export function combatLab(summoner=false) {
   const id=summoner?'boost':'manual';
-  return {id,state:labFighter(id),heroes:new Map(),last:['boost','manual','sun'],scores:new Map(),limit:0,run:null};
+  const state=labFighter(id);
+  // 只屬於本次試打分頁，換預設共用餘額，與正式家園隔離。
+  state.home.elevatorCoins=1000;
+  return {id,state,heroes:new Map(),last:['boost','manual','sun'],scores:new Map(),limit:0,run:null};
 }
 export function selectLabBuild(lab,id,reset=false) {
   if(!Object.hasOwn(labBuilds,id) || lab.run) return false;
@@ -52,7 +56,7 @@ export function selectLabBuild(lab,id,reset=false) {
 }
 const labWindow=Math.round(10/STEP);
 export function beginLabRun(lab) {
-  lab.run={frames:0,ticks:0,damage:0,peak:0,history:new Float64Array(labWindow),keys:labKeys(lab.state.hero)};
+  lab.run={frames:0,ticks:0,damage:0,peak:0,history:new Float64Array(labWindow),keys:labKeys(lab.state.hero),spent:{...lab.state.hero.attributes.spent}};
 }
 // 每個實際模擬幀只記一次首領扣血，包含召喚物、延遲命中及終焉收刀。
 // 時停算入試打，暫停及開選單不走幀。星門自身的鐘仍依正式規則凍結。
@@ -74,9 +78,10 @@ export function finishLabRun(lab,result) {
   const r=lab.run;
   lab.run=null;
   if(!r.frames) return;
-  const row={id:lab.id,limit:lab.limit,result,keys:r.keys,...labStats(r)};
+  const row={id:lab.id,limit:lab.limit,result,keys:r.keys,spent:r.spent,...labStats(r)};
   const rows=lab.scores.get(lab.limit)??[];
   // 提前離場與落敗可回顧，保留同一配置上次完整試打以便比對。
   const partial=v=>v.result==='leave' || v.result==='lost';
-  lab.scores.set(lab.limit,[row,...rows.filter(v=>v.id!==row.id || !partial(v) && partial(row))]);
+  const same=v=>v.id===row.id && abilityKeys.every(k=>v.spent[k]===row.spent[k]);
+  lab.scores.set(lab.limit,[row,...rows.filter(v=>!same(v) || !partial(v) && partial(row))]);
 }

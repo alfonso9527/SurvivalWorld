@@ -14,6 +14,19 @@ function borrowedStats(p,units) {
   }
   return {attack,life,hp};
 }
+// 洗點不能藉機重新附生。保留出戰名單和剩餘時間，只截掉超過新上限的借用值。
+export function limitPossession(p) {
+  const a=p.pack,form=a.possession;
+  if(!form) return;
+  const stats=borrowedStats(p,form.ids.map(id=>a.units[id]));
+  form.attack=Math.min(form.attack,stats.attack);
+  form.life=Math.min(form.life,stats.life);
+  if(form.hp>form.life) {
+    p.hp*=(form.owner+form.life)/(form.owner+form.hp);
+    form.hp=form.life;
+  }
+  rankLife(p,false);
+}
 export function startPossession(p) {
   const a=p.pack,units=activeUnits(p);
   if(!learned(p,'possession') || a.tier!==9 || a.possession || p.hp<=0) return '目前無法附生';
