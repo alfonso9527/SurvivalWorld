@@ -1,3 +1,4 @@
+import { bladeAfterimages } from '../assets/sword-arts.js';
 import { swordWarning } from '../assets/sword.js';
 import { inWorldRoom } from './world-rooms.js';
 import { expeditionRoom, expeditionWeather } from '../assets/expedition.js';
@@ -220,6 +221,7 @@ export function makeView(canvas) {
       }
       c.restore();
     }
+    if(p.swordplay && !s.dead && !s.travel) bladeAfterimages(c,p,t,hero);
     shadow(p.x,19);
     const {cargo,hint,scale}=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
     if(p.carry) {

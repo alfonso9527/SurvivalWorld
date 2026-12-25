@@ -152,7 +152,7 @@ test('其餘五職的 25 個技能在左右方向都能繪製',()=>{
     artEffect(c,{x:80,y:230,dir,career:{fx,flash:.3}},.1);check(fx);
   }
 });
-test('劍士五招雙向演出、練習劍、三段揮劍與試煉預警不改戰鬥資料',()=>{
+test('刀客五招雙向演出、練習劍、三段揮劍與試煉預警不改戰鬥資料',()=>{
   const p=swordTrial(4).hero;
   for(const dir of [-1,1]) for(const fx of p.career.slots) {
     Object.assign(p.career,{fx,flash:.3});

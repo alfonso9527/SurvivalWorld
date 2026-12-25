@@ -1,3 +1,4 @@
+import { breakFocus } from './sword-focus.js';
 import { newHero, STEP, BASE } from './data.js';
 import { summonTierEnd } from './summon-data.js';
 import { bladeShape } from './sword-combat.js';
@@ -6,7 +7,7 @@ import { SWORDSMAN, swordKit } from './sword-data.js';
 import { freshSword, parrySword } from './sword.js';
 import { realmBounds } from './promotion-data.js';
 
-// 劍士試煉採用同職招式。起手時鎖定方向，在預告的區域內落劍，節奏與生命均為試玩值。
+// 刀客試煉採用同職招式。起手時鎖定方向，在預告的區域內落刀，節奏與生命均為試玩值。
 export function swordRival(tier) {
   const r=newHero(0,()=>.45,true);
   Object.assign(r,{rank:summonTierEnd(tier-1)+1,color:3,swordplay:freshSword(),max:100+28*tier});
@@ -32,7 +33,7 @@ export function swordDecision(r,p,d,emit,guard) {
     Object.assign(r.career,{fx:key,flash:.42});
     if(p.x>=left && p.x<=right && p.y>BASE-45 && !p.hurt && !p.career.ward && !parrySword(p,emit)) {
       const loss=Math.max(1,8+d.tier+(key==='thousandCuts'?5:0)-guard);
-      p.hp=Math.max(0,p.hp-loss);p.hurt=.38;
+      p.hp=Math.max(0,p.hp-loss);breakFocus(p,loss);p.hurt=.38;
       emit('hurt','',p.x,p.y-18,null,{amount:loss,source:'hurt'});
     }
     return {};

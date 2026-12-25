@@ -1,3 +1,4 @@
+import { nextDraw, focusRate } from './sword-focus.js';
 import { advancedSwordArts, swordEvolution } from './sword-tree.js';
 import { SWORDSMAN, swordArts } from './sword-data.js';
 import { freshSword, tickSword, prepareSword } from './sword.js';
@@ -19,7 +20,7 @@ export const JOBS=[
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
-  {name:'劍士',skill:'moonCut',passive:'劍意 · 高爆發、短冷卻。連斬或格擋蓄力，初始上限 5 點。格擋後可反擊。',mark:'劍'},
+  {name:'刀客',skill:'moonCut',passive:'劍心 · 消耗 MP 拔刀。連擊、格擋與精準閃避提升劍心，受擊降低。',mark:'刀'},
 ];
 export const ART={
   ...summonCommands,
@@ -142,7 +143,7 @@ export function recharge(p,k) {
   const seconds=Math.max(minimum,ART[k].seconds-(level-1)-(k==='echo'?talentStat(p,'haste'):0));
   // 星律的減秒仍以 2 秒為限，較快的劍技保留原速。最後再計入副本冷卻套。
   const styled=seconds<=2?seconds:Math.max(2,seconds-(activeSuit(p)?.haste||0));
-  return raidCooldown(p)*styled;
+  return raidCooldown(p)*styled*(blade && swordArts[k].kind!=='開關'?focusRate(p.swordplay):1);
 }
 export function advanceArts(p,dt) {
   const a=p.career;
@@ -160,7 +161,7 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(!key) {emit('note','空欄位，請到技能頁配置');return;}
   if(!known(p,key)) return;
   if(p.carry && key!=='sprint' && !spec.carry) {emit('note','先放下家具');return;}
-  if(remaining(p,key)>0) {emit('note',spec.name+'充能中');return;}
+  if(remaining(p,key)>0 && !nextDraw(p.swordplay,key)) {emit('note',spec.name+'充能中');return;}
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;

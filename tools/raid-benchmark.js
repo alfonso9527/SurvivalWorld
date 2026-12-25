@@ -1,5 +1,5 @@
 import { artInputs } from '../src/skill-bar.js';
-import { bladeCost } from '../src/sword-combat.js';
+import { bladeCost } from '../src/sword-focus.js';
 import { SWORDSMAN } from '../src/sword-data.js';
 import assert from 'node:assert/strict';
 import { raidTrial } from '../src/promotion-trial.js';
@@ -81,12 +81,12 @@ function measure(tier,job,set) {
     if(trained && d.ticks%30===0 && !input.skill) {
       for(const slot of [1,2,4]) {
         const key=p.career.slots[slot];
-        if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.intent || p.swordplay.stance===key) continue;
+        if(p.career.timers[key] || bladeCost(p.swordplay,key)>p.swordplay.mp || p.swordplay.stance===key) continue;
         input[artInputs[slot]]=true;break;
       }
     } else if(p.swordplay && d.ticks%30===0 && !input.skill) {
-      if(p.swordplay.intent===5 && !p.career.timers.thousandCuts) input.fifth=true;
-      else if(p.swordplay.intent>=2 && !p.career.timers.drawCut) input.second=true;
+      if(p.swordplay.mp>=bladeCost(p.swordplay,'thousandCuts') && !p.career.timers.thousandCuts) input.fifth=true;
+      else if(p.swordplay.mp>=bladeCost(p.swordplay,'drawCut') && !p.career.timers.drawCut) input.second=true;
     }
     if(d.ticks%420===0 && p.pack) input.second=true;
     advanceRaid(match,tier?followRoom(d,p,match.battle.floor.enemies[0],input):input,()=>{},random);

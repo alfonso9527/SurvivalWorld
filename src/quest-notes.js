@@ -19,7 +19,7 @@ export function noteAction(s,t) {
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，離開前帶好物資。','.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。打開屬性配點，查看剩下的自由點數。',act('tab-attributes'));
-    case 'keys':return show(p.swordplay?'挑月斬命中得 2 點劍意，立刻接拔刀斬。趁兩秒冷卻用三連劍蓄力，或架劍格擋後反擊。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。','.loadout');
+    case 'keys':return show(p.swordplay?'拔刀斬後看按鍵閃光再按一次。三連劍回 MP，精準閃避、架劍或命中能蓄劍心。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。','.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'先從街上收集物資，再點格子或拖曳存取。',p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));

@@ -60,6 +60,10 @@ export function swordAura(c,p,t) {
 }
 export function drawSwordArt(c,p,k,f) {
   const a=p.swordplay,spec=bladeShape(a,k),range=spec.range,u=1-(1-f)**3;
+  if(spec.dash) {
+    bladeArc(c,0,0,31,28,f*4-2.3,2,6,spec.color);
+    return;
+  }
   if(spec.style) return advancedBladeEffect(c,spec,f);
   if(k==='moonCut') {
     if(spec.radial) bladeArc(c,0,-2,range,42,1.1,3.9,8,'#a1dfff');

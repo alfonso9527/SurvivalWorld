@@ -1,5 +1,5 @@
 import { advancedSwordArts } from './sword-tree.js';
-import { validSword } from './sword.js';
+import { validSword, migrateSword } from './sword.js';
 import { validExploration } from './world-rooms.js';
 import { validCourse } from './course-progress.js';
 import { validGrid, validUnit, newGrid } from './grid.js';
@@ -45,7 +45,7 @@ import { adventure, baseCamp, trialFloor, WIDTH, DISTRICTS, EVENTS } from './reg
 import { RESOURCES, DYES } from './workshop.js';
 
 // 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=24;
+const SAVE_VERSION=25;
 const KEY='survivalworld:prototype:v1';
 const backupKey=v=>KEY+':backup-v'+v;
 const count=n=>Number.isSafeInteger(n) && n>=0;
@@ -201,6 +201,9 @@ export function storage(getStore,notify) {
       observed=true;
       if(old===null) return null;
       const data=JSON.parse(old);
+      if(data.version<25 && !migrateSword(data.state.hero)) {
+        stop('舊刀客資料異常，已保留原檔。');return null;
+      }
       if(data.version<22) data.state.home.manualStorage??=false;
       if(data.version<21 && data.state.calendarStart===undefined) data.state.calendarStart=Date.now();
       if(data.version<15) upgradeNeeds(data.state);

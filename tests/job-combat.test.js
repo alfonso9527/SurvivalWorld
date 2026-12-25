@@ -36,7 +36,6 @@ for(const [job,kit] of jobCombat.entries()) {
       const m=target(650),rear=target(550);
       s.floor.enemies=[m,rear];s.floor.loot=[drop(760,BASE,'gem')];
       const oldPower=attackPower(p),spec=newJobArts[k],hp=p.hp;
-      if(spec?.cost) p.swordplay.intent=spec.cost;
       if(k==='mendPack') {
         p.pack.units[0].hp-=5;
       }
@@ -82,7 +81,6 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     for(const [slot,key] of kit.arts.entries()) {
       if(!newJobArts[key]?.hit) continue;
       const s=scenario(job),p=s.hero,m=target(655);
-      if(newJobArts[key].cost) p.swordplay.intent=newJobArts[key].cost;
       s.floor.enemies=[m];s.floor.blocks=[{x:630,w:10,h:150,hp:4,max:4}];
       run(s,{[artInputs[slot]]:true});assert.equal(m.hp,100,key);
       p.career.timers[key]=0;p.carry={type:'box',id:'測試',x:p.x};

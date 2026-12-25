@@ -92,7 +92,7 @@ export function artsPage(p) {
         (slots[n]===key?' disabled':'')+'>'+c+'</button>';
       }).join('');
       return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)||p.swordplay && swordTree[key]?'職業':'已學')+' · '+spec.name+'</b>　'+
-        (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
+        (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
         '<div class="quick">'+buttons+'</div></div>';
     }).join('');
 }

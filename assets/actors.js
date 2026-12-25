@@ -1,3 +1,4 @@
+import { readMotion } from '../src/sword-focus.js';
 import { swordCombo, swordAngle } from './sword.js';
 import { SUMMONER } from '../src/summon-data.js';
 import { castPose, grimoire, palmSeal, spiritBolt } from './spirit-cast.js';
@@ -66,12 +67,15 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
       if(w[slot]) wear[id]=true;
     p={...p,wear};
   }
+  const motion=readMotion(p.swordplay);
+  const sheathe=!dead && !p.carry && (motion?.hold || motion?.finale>.08 || motion?.draw?.age>.2);
   const phase=Math.max(0,1-p.swing/.34);
   const summoner=p.career?.job===SUMMONER;
   const caster=summoner && !dead && !p.carry;
   const cast=caster && p.swing?castPose(phase):null;
   const angle=p.swordplay?swordAngle(p,phase):(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
   c.save();c.translate(p.x,p.y);c.scale(cast && shot?shot.dir:p.dir,1);
+  if(sheathe) {c.translate(1,2);c.rotate(.1);}
   if(dead) { c.rotate(Math.PI/2); c.translate(-24,31); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
   const look=p.look||{},fabric=fabrics[look.suit];
@@ -120,12 +124,21 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const face=headFrame(p.color,look.hat,dead || (!p.swing && t%3.8>3.68),look.hair,look.face);
   const drawHead=()=>c.drawImage(face,hx-face.width/2,-chinHeight-face.height);
   // 抬劍經過眼睛時，劍身從角色背後揮過。
-  const raised=!summoner && p.swing && angle<-.4;
+  const raised=!sheathe && !summoner && p.swing && angle<-.4;
   // 施法時武器移至背側，保留已穿戴的外觀，讓出前手與法印的位置。
   if(cast && weapon) {
     c.save();c.translate(-9,-12);c.rotate(-2.38);handWeapon(c,weapon);c.restore();
   }
-  if(!p.swing && !p.carry && weapon && !dead) {
+  if(sheathe) {
+    const slide=motion.finale?Math.min(1,Math.max(0,(motion.finale-.18)*3)):0;
+    c.save();c.translate(4,-13);c.rotate(-.25);
+    rect(c,-33,-3,38,6,'#09152c');rect(c,-32,-2,36,3,'#336083');
+    rect(c,-31,-2,4,4,'#f3c45b');rect(c,1,-3,3,6,'#ffe8a3');
+    const h=5+slide*22;
+    if(slide) rect(c,4,-2,h-4,3,'#c7faff');
+    rect(c,h,-5,2,10,'#ffcc6a');rect(c,h+2,-2,11,4,'#37859e');
+    mitten(c,h+6,0,gloves);c.restore();
+  } else if(!p.swing && !p.carry && weapon && !dead) {
     c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
     c.rotate(p.swordplay?.guard?-1.32:-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
   }
@@ -145,7 +158,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     line(c,6,-17,x-2,y-1,fabric?.l||dyes[p.color]?.y||palette.y,4);
     mitten(c,x,y,gloves);
     palmSeal(c,x+7,y,phase);
-  } else if(!summoner && p.swing) {
+  } else if(!sheathe && !summoner && p.swing) {
     c.save();c.translate(2,-17);c.rotate(angle);
     if(weapon) {
       c.translate(9,0);c.scale(1.38,1.38);handWeapon(c,weapon);
@@ -180,7 +193,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
       line(c,side*8-1,-17,side*16-1,-24,fabric?.l||dyes[p.color]?.y||palette.y,4);
       mitten(c,side*18,-26,gloves);
     }
-  } else {
+  } else if(!sheathe) {
     mitten(c,10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17,gloves);
   }
   c.restore();

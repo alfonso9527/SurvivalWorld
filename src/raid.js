@@ -1,3 +1,4 @@
+import { breakFocus } from './sword-focus.js';
 import { parrySword } from './sword.js';
 import { raidRooms } from './raid-rooms.js';
 import { roomState, roomInput, inspectMask, stepRoom, roomPower } from './raid-rules.js';
@@ -59,7 +60,7 @@ export function raidHit(p,m,amount,wave,emit,push=false) {
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
   const raw=Math.min(amount,Math.floor((p.max-1)/10));
   const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave);
-  p.hp=Math.max(0,p.hp-net);
+  p.hp=Math.max(0,p.hp-net);breakFocus(p,net);
   if(push) {
     // 擺刃把站在刃側的挑戰者推離射程。沿用移動阻力和場地邊界，不直接改座標。
     p.vx=m.dir*1100;

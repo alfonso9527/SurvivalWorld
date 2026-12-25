@@ -128,7 +128,7 @@ test('舊進度不回填完成紀錄，首次寫入備份原檔，非法步驟�
   assert.ok(performTask(lab,0));
   assert.ok(completeLesson(old,7,'luck','attributes',lab,save.write));
   assert.equal(db.getItem(key+':backup-v22'),raw);
-  assert.equal(JSON.parse(db.getItem(key)).version,24);
+  assert.equal(JSON.parse(db.getItem(key)).version,25);
   for(const course of [null,{},['oops'],['birth'],['genes','genes']]) assert.equal(validCourse({course}),false);
 });
 test('課內試演另開獨立頁，不寫入目前課程進度',()=>{

@@ -104,7 +104,7 @@ test('第六版讀檔只補齊時裝欄位且先備份舊檔，換裝後重讀�
   assert.ok(saveFashion(s,purchaseFashion(s,'sprout'),db.write));
   assert.ok(saveFashion(s,changeLook(s,makeLook('sprout')),db.write));
   assert.equal(files.get(key+':backup-v6'),raw);
-  assert.equal(JSON.parse(files.get(key)).version,24);
+  assert.equal(JSON.parse(files.get(key)).version,25);
   assert.deepEqual(open().read(),s);
   assert.equal(s.home.wardrobe.tickets,5);
 });

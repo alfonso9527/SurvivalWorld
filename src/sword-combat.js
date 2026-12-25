@@ -1,9 +1,7 @@
-import { swordStats, swordArts, swordKit, intentLimit } from './sword-data.js';
+import { swordStats, swordArts, swordKit, swordMana } from './sword-data.js';
 import { swordEvolution } from './sword-tree.js';
+import { bladeCost, gainFocus, readMotion } from './sword-focus.js';
 
-export const swordLimit=a=>intentLimit+(a.sp?.intentWell?2:0);
-export const bladeTempo=a=>a?.stance==='swiftForm'?1+.08*a.sp.swiftForm:1;
-export const bladeCost=(a,k)=>k==='thousandCuts' && a.sp?.boundless?4:swordArts[k]?.cost||0;
 export const bladeAnswer=a=>3+.5*(a.sp?.quickAnswer||0);
 export const lotusTime=a=>1.2+.1*(a.sp?.lotusGuard||0);
 export function bladeBasic(p) {
@@ -34,7 +32,7 @@ export function swordStrike(p,key,base) {
     if(a.chain===2) scale=stats.third;
     else if(a.chain!==1) scale+=.2*(s.openEdge||0);
     bonus+=.06*(s.keenEdge||0)+(a.buff?.starArray?.35:0);
-    if(a.intent===swordLimit(a)) bonus+=.1*(s.fullEdge||0);
+    if(a.focus===100) bonus+=.1*(s.fullEdge||0);
   } else {
     if(key==='drawCut' && s.longDraw) scale++;
     if(key==='drawCut'||key==='sunPierce') scale+=.4*(s.skyHeart||0);
@@ -42,29 +40,35 @@ export function swordStrike(p,key,base) {
     if(key==='flyingBlade' && s.skyBlade) scale+=.8;
     if(key==='rainBlades' && s.jadeRain) scale++;
     scale+=.3*(s.masterBlade||0);
-    bonus+=bladeCost(a,key)?.05*(s.bladeHeart||0):.08*(s.steadyHand||0);
+    bonus+=bladeCost(a,key)>=10?.05*(s.bladeHeart||0):.08*(s.steadyHand||0);
     if(spec.limit===1) bonus+=.09*(s.piercingLight||0);
     if(p.career.sprint) bonus+=.06*(s.shadowStep||0);
     if(p.grounded && Math.abs(p.vx)<1) bonus+=.07*(s.stillEdge||0);
     if(a.buff?.edgeDomain && key!=='edgeDomain') bonus+=.25;
   }
+  const motion=readMotion(a);
+  if(key && motion?.perfect) scale*=1.5;
+  else if(spec.charge && motion?.charge>.65) scale*=1.25;
+  if(a.focus>=75 && !spec.finish) spec.afterimage=true;
+  if(a.focus===100 && ['moonCut','drawCut','thousandCuts'].includes(key)) spec.doubleEdge=true;
   spec.scale=scale*(1+bonus)*(a.riposte?1+stats.counter/100:1);
   return spec;
 }
 // 命中後每次出手只結算一次，打空、拆障、無敵目標不觸發。
 export function swordContact(p,key) {
   const a=p.swordplay,s=a.sp??{};
-  let gain=swordArts[key]?.gain||0,speed=swordArts[key]?.haste||0;
+  let gain=swordArts[key]?.gain||10,speed=swordArts[key]?.haste||0;
   a.riposte=0;
   if(!key) {
     a.chain=a.chain%3+1;
     a.window=swordStats(a.tree,s).window;
-    gain=a.chain===3?2+(s.starFall||0):1;
+    gain=a.chain===3?10+6*(s.starFall||0):6;
+    a.mp=Math.min(swordMana,a.mp+4);
     if(a.chain===3 && s.heavenStar) speed=2;
-  } else if(key==='moonCut') gain=2+(s.moonSpirit||0);
-  else if(key==='windCut' && s.typhoon) gain=2;
-  else if(key==='swiftPierce' && s.swordPursuit) {gain++;speed=1;}
+  } else if(key==='moonCut') gain=16+4*(s.moonSpirit||0);
+  else if(key==='windCut' && s.typhoon) gain=12;
+  else if(key==='swiftPierce' && s.swordPursuit) {gain+=6;speed=1;}
   else if(key==='thousandCuts' && s.boundless) p.hp=Math.min(p.max,p.hp+10);
-  a.intent=Math.min(swordLimit(a),a.intent+gain);
+  gainFocus(a,gain+(key && readMotion(a)?.perfect?20:0));
   if(speed) p.career.sprint=Math.max(p.career.sprint,speed);
 }

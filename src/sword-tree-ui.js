@@ -1,6 +1,7 @@
 import { swordSchools, swordTree, swordSP, swordLearnReason } from './sword-tree.js';
 import { swordKit, swordArts } from './sword-data.js';
-import { bladeCost, bladeShape, swordLimit } from './sword-combat.js';
+import { bladeShape } from './sword-combat.js';
+import { bladeCost } from './sword-focus.js';
 import { summonLevel, awaitingTrial } from './summon-data.js';
 import { bindingKeys } from './skill-bar.js';
 import { equippedArt, recharge } from './careers.js';
@@ -19,7 +20,7 @@ function swordNode(p,d) {
   const base=d.base==='basic'?swordKit.basic.name:swordArts[d.base]?.name;
   const hotkey=active && bindingKeys.find((_,i)=>equippedArt(p,i)===d.key);
   const tag=hotkey?'　'+hotkey+' 已配置':active && n?'　可配置':'';
-  const info=active?'　'+(active.hit?'基礎 ×'+active.scale+' · ':'')+(active.cost?active.cost+' 劍意 · ':'')+bladeSeconds(p,d.key):'';
+  const info=active?'　'+(active.hit?'基礎 ×'+active.scale+' · ':'')+(active.mp?active.mp+' MP · ':'')+bladeSeconds(p,d.key):'';
   const cost=n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習');
   return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
     '<span>'+(base?base+' → '+d.name+'　':'')+d.desc+info+'</span>'+
@@ -29,15 +30,15 @@ function swordNode(p,d) {
 }
 export function swordTreePage(p) {
   const {tier,level,max}=summonLevel(p.rank);
-  const start='<div class="entry"><div><b>天生 · 劍意</b><span>三連劍、挑月斬或格擋可蓄劍意。上限 '+swordLimit(p.swordplay)+' 點。</span></div></div>'+
+  const start='<div class="entry"><div><b>天生 · 劍心</b><span>命中、精準閃避與格擋累積劍心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。</span></div></div>'+
     ['basic',...swordKit.arts].map(k=>{
       const d=k==='basic'?swordKit.basic:swordArts[k];
-      return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k))+'</b><span>'+d.desc+'</span></div></div>';
+      return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+bladeCost(p.swordplay,k)+' MP')+'</b><span>'+d.desc+'</span></div></div>';
     }).join('');
-  return '<div class="bladeHeader"><b>劍士　'+tier+' 階 · '+level+' / '+max+' 級</b><strong>'+swordSP(p)+' SP</strong>'+
+  return '<div class="bladeHeader"><b>刀客　'+tier+' 階 · '+level+' / '+max+' 級</b><strong>'+swordSP(p)+' SP</strong>'+
     '<button class="do" data-act="tab-arts">配置技能</button></div>'+
-    (awaitingTrial(p)?'<p>本階滿級，累積 '+p.xp+' 經驗。前往公會二樓挑戰問劍試煉。</p>':'')+
-    '<p>升 1 級得 1 SP。每級費用為技能階級 × 5 SP，投入後固定。主動技每升一級冷卻縮短 1 秒，攻擊劍技最低 1 秒，其餘最低 2 秒。顯示秒數已計入配裝。進化保留原按鍵與冷卻。數值暫定。</p>'+
+    (awaitingTrial(p)?'<p>本階滿級，累積 '+p.xp+' 經驗。前往公會二樓挑戰問刀試煉。</p>':'')+
+    '<p>升 1 級得 1 SP。每級費用為技能階級 × 5 SP，投入後固定。主動技每升一級冷卻縮短 1 秒，攻擊劍技最低 1 秒，其餘最低 2 秒。顯示秒數已計入配裝、劍心與當前增益。進化保留原按鍵與冷卻。數值暫定。</p>'+
     swordSchools.map((name,t)=>{
       const rows=Object.values(swordTree).filter(d=>d.tier===t);
       const title=t>tier?'通過 '+t+' 階試煉開放':t?rows.filter(d=>p.swordplay.sp?.[d.key]).length+' / '+rows.length+' 已習得':'天生與初始六招';
@@ -46,17 +47,17 @@ export function swordTreePage(p) {
     }).join('');
 }
 export function swordNewSkills(tier) {
-  return '<h2>'+swordSchools[tier]+'　·　新開放劍術</h2>'+Object.values(swordTree).filter(d=>d.tier===tier)
+  return '<h2>'+swordSchools[tier]+'　·　新開放刀術</h2>'+Object.values(swordTree).filter(d=>d.tier===tier)
     .map(d=>'<div class="entry"><div><b>'+d.name+'　·　'+d.kind+'　'+d.cost+' SP</b><span>'+d.desc+'</span></div></div>').join('');
 }
 export function bladeDescription(p,key,desc) {
   if(!p.swordplay || !swordArts[key]) return desc;
-  const n=p.swordplay.sp?.[key],d=swordTree[key];
+  const n=p.swordplay.sp?.[key],d=swordTree[key],cost=bladeCost(p.swordplay,key);
+  const mp=cost?'消耗 '+cost+' MP。':'';
   if(d) {
     const shape=bladeShape(p.swordplay,key);
     const hint=shape.hit?(shape.radial?'周圍 ':'前方 ')+shape.range+' · 基礎 ×'+shape.scale+'。':'';
-    return 'Lv.'+n+'　'+(d.art.cost?'消耗 '+d.art.cost+' 劍意。':'')+hint+desc;
+    return 'Lv.'+n+'　'+mp+hint+desc;
   }
-  if(key==='thousandCuts') return desc.replace('消耗 5','消耗 '+bladeCost(p.swordplay,key));
-  return desc;
+  return mp+desc;
 }

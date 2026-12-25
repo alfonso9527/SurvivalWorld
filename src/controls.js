@@ -61,6 +61,7 @@ export function input(menu,active,sound) {
     const set=new Set(held.values());
     i.axis=Number(set.has('right')||!!i.right)-Number(set.has('left')||!!i.left);
     i.attack=!!i.attack || set.has('attack');
+    for(const [slot,key] of [...artInputs,'attack'].entries()) if(set.has(key)) i.heldArts=(i.heldArts||0)|(1<<slot);
     if(set.has('pickup')) i.pickup=true;
     i.down=!!i.down || set.has('down');
     return i;

@@ -28,14 +28,14 @@ export function currentStory(s,guide) {
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
   if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
-    '門外那位劍士叫岑鋒。去跟他打聲招呼吧！K 挑月斬命中就接 L 拔刀斬！等兩秒再拔刀，空檔長按 J 連斬攢劍意。',
-    '敵人快打中你時按 I 架劍，擋住後趁金光還在時反擊。U 能旋身加速，劍意滿 5 點按 O 放千鋒斬。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
+    '門外那位刀客叫岑鋒。去跟他打聲招呼吧！長按 J 連斬回 MP，K 挑月斬後接 L 拔刀斬。看到「追斬」再按 L！',
+    '快被打中時按 U 精準閃避或 I 架劍。命中能蓄劍心，受擊會掉。O 千鋒斬有 MP 就能用。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
   ]};
   if(id==='freedom' && p.pack && index<scene.lines.length) {
     const name=summonRoster[p.pack.tier].name;
     return {id,index,...scene,lines:[
       '聽見門邊的動靜了嗎？那是你的'+name+'。'+packHint(p)+'出戰後會跟著你，自行攻擊和施放技能。',
-      '預設 L 集火、I 治療、O 解放。U 留給新招。按 V 進技能樹分配 SP。魔力不足會自動收回夥伴。開門找劍士岑鋒，帶著雙犬幫他清路。'
+      '預設 L 集火、I 治療、O 解放。U 留給新招。按 V 進技能樹分配 SP。魔力不足會自動收回夥伴。開門找刀客岑鋒，帶著雙犬幫他清路。'
     ]};
   }
   return scene && index<scene.lines.length?{id,index,...scene}:null;

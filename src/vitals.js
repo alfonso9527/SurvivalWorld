@@ -1,10 +1,11 @@
-import { swordLimit } from './sword-combat.js';
+import { swordMana, bladeRegen } from './sword-data.js';
+import { bladeCue } from './sword-focus.js';
 import { maxMana, manaGain, manaDrain } from './contract.js';
 import { learned, soulCapacity } from './contract-data.js';
 
 // 第三條依職業及技能解鎖，沒有資源的角色不保留空槽。
 export function specialGauge(p) {
-  if(p.swordplay) return {name:'劍意',current:p.swordplay.intent,max:swordLimit(p.swordplay)};
+  if(p.swordplay) return {name:'劍心',current:p.swordplay.focus,max:100};
   if(learned(p,'reservoir')) return {name:'魂力',current:p.pack.souls,max:soulCapacity};
   return null;
 }
@@ -21,10 +22,14 @@ export function updateVitals(p,el,put) {
   put('life',Math.ceil(p.hp)+' / '+p.max);
   fill('health',p.hp,p.max);
   const mana=el('mana'),resource=el('specialResource'),special=specialGauge(p);
-  const hideMana=!p.pack,hideSpecial=!special;
+  const hideMana=!p.pack && !p.swordplay,hideSpecial=!special;
   if(mana.hidden!==hideMana) mana.hidden=hideMana;
   if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
-  if(p.pack) {
+  if(p.swordplay) {
+    put('manaValue',Math.floor(p.swordplay.mp)+' / '+swordMana);
+    put('manaRate','+'+bladeRegen+'/秒');
+    fill('manaFill',p.swordplay.mp,swordMana);
+  } else if(p.pack) {
     const max=maxMana(p);
     put('manaValue',Math.floor(p.pack.mp)+' / '+max);
     put('manaRate',manaRateText(p));
@@ -32,10 +37,11 @@ export function updateVitals(p,el,put) {
   }
   if(special) {
     resource.classList?.toggle('swordGauge',!!p.swordplay);
-    resource.classList?.toggle('deepGauge',!!p.swordplay && special.max===7);
+    resource.classList?.toggle('rippling',!!p.swordplay && special.current>=75);
     resource.classList?.toggle('charged',!!p.swordplay && special.current===special.max);
-    put('resourceName',special.name);
-    put('resourceValue',special.current+' / '+special.max);
+    const cue=p.swordplay?bladeCue(p.swordplay):'';
+    put('resourceName',cue && cue!==special.name?special.name+' · '+cue:special.name);
+    put('resourceValue',p.swordplay?special.current+'%':special.current+' / '+special.max);
     fill('resourceFill',special.current,special.max);
   }
 }

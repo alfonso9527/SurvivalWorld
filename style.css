@@ -1693,7 +1693,7 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
  .raidIntro b{clear:both;display:block}
 }
 
-/* 劍士修行與隔離試演 */
+/* 刀客修行與隔離試演 */
 .swordPanel{padding:.75em 1em;margin-bottom:.7em;border:1px solid #386271;border-radius:.8em;background:linear-gradient(115deg,#103142,#17263d)}
 .swordPanel h2{margin:0;color:#99f4ef}
 .swordPanel p{margin:.45em 0;line-height:1.55}
@@ -1704,7 +1704,7 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 @media(min-width:900px){.jobOptions .jobOption:last-child:nth-child(3n+1){grid-column:1/-1}}
 .swordGauge{color:#acfff2}
 .swordGauge>span:first-of-type{position:relative;background:#0e2b3b;box-shadow:inset 0 0 0 1px #406875}
-.swordGauge>span:first-of-type::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),#112538 calc(20% - 2px) 20%)}
+.swordGauge>span:first-of-type::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 2px),#112538 calc(25% - 2px) 25%)}
 .swordGauge i{background:linear-gradient(#dbfff9,#60e8da 55%,#1cb3bb)}
 .swordGauge.charged i{background:linear-gradient(#fff8ba,#ffc45b 55%,#db812f)}
 #realmHUD.swordHUD small{display:block;min-width:7em;text-align:center;font-weight:800;color:#ffe39b;font-variant-numeric:tabular-nums}
@@ -1714,11 +1714,13 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #realmHUD.swordHUD button{grid-row:1/3}
 }
 
-/* 劍士技能樹，學習時固定顯示 SP 與返回配置的按鈕。 */
+/* 刀客技能樹，學習時固定顯示 SP 與返回配置的按鈕。 */
 .bladeHeader{position:sticky;z-index:2;top:0;display:flex;align-items:center;justify-content:space-between;gap:.4em;flex-wrap:wrap;background:#10283b;border:1px solid #447487;border-radius:.6em;padding:.55em .72em;color:#bff9f0}
 .bladeHeader strong{color:#ffdb89}
 .bladeTree summary{border-left:3px solid #76cdd3}
 .bladeTree .entry em{display:block;font-size:.8em;color:#efc482}
 .bladeTree .entry button{min-height:38px;white-space:nowrap}
-.swordGauge.deepGauge>span:first-of-type::after{background:repeating-linear-gradient(90deg,transparent 0 calc(100% / 7 - 2px),#112538 calc(100% / 7 - 2px) calc(100% / 7))}
 @media(max-width:480px){.bladeHeader{font-size:.85em}.bladeTree{padding:.55em}#trialBar.swordBar button{padding:0 .45em}}
+.swordGauge.rippling:not(.charged) i{background:linear-gradient(#edfaff,#68bdf8,#657df0)}
+#bar [data-blade-cue]:not([data-blade-cue=""]),#pad [data-blade-cue]:not([data-blade-cue=""]){opacity:1;color:#fff0bb;border-color:#ffde84;box-shadow:0 0 10px #f4b84099}
+#bar [data-blade-cue]:not([data-blade-cue=""])::after,#pad [data-blade-cue]:not([data-blade-cue=""])::after{background:#ffdc7e;color:#282038;font-weight:900}

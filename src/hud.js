@@ -1,5 +1,5 @@
 import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
-import { bladeCost } from './sword-combat.js';
+import { bladeCost, nextDraw, readMotion, bladeCue } from './sword-focus.js';
 import { inWorldRoom, diving } from './world-rooms.js';
 import { roomObjective } from './world-actions.js';
 import { nearbyGear } from './ground-gear.js';
@@ -197,7 +197,7 @@ export function hud(avatar) {
     }
     put('player','倖存者 '+p.id);
     const swordLevel=p.swordplay && summonLevel(p.rank);
-    put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · 劍士':'Lv.'+p.rank+(job?' · '+job.name:''));
+    put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · '+job.name:'Lv.'+p.rank+(job?' · '+job.name:''));
     const xp=experienceMeter(p),strip=el('experience');
     if(lastRank!==p.rank || strip.getAttribute('aria-valuenow')!==String(xp.value)) {
       if(lastRank!=null && p.rank>lastRank && !window.matchMedia('(prefers-reduced-motion:reduce)').matches)
@@ -364,14 +364,17 @@ export function hud(avatar) {
       for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
         const pack=k==='summon'?p.pack:null;
 
-        const short=p.swordplay && bladeCost(p.swordplay,k)>p.swordplay.intent;
-        const cooldown=cd?cooldownLabel(p,k,cd)+'秒':short?bladeCost(p.swordplay,k)+'意':'';
+        const short=p.swordplay && bladeCost(p.swordplay,k)>p.swordplay.mp;
+        const cue=k && p.swordplay && (nextDraw(p.swordplay,k) || readMotion(p.swordplay)?.hold?.key===k);
+        const prompt=cue && !short?bladeCue(p.swordplay):'';
+        const cooldown=prompt || (cd?cooldownLabel(p,k,cd)+'秒':short?bladeCost(p.swordplay,k)+'MP':'');
+        if(el.dataset.bladeCue!==prompt) el.dataset.bladeCue=prompt;
         const active=k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
         const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+bladeDescription(p,k,ART[k].desc):'配置技能';
         if(el.title!==title) el.title=title;
-        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.swordplay?' 已開啟':' 出戰中'):'')+(short && !cd?' 需要 '+bladeCost(p.swordplay,k)+' 點劍意':cooldown?' 冷卻 '+cooldown:'');
+        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.swordplay?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:short && !cd?' 需要 '+bladeCost(p.swordplay,k)+' MP':cooldown?' 冷卻 '+cooldown:'');
         if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }

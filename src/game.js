@@ -1,6 +1,8 @@
+import { bladeTempo, breakFocus, chargeSlot, readMotion } from './sword-focus.js';
+import { bladeTravel, resolveBlades, stageBlade, isDojoTarget } from './sword-action.js';
 import { swordArts } from './sword-data.js';
-import { parrySword } from './sword.js';
-import { swordStrike, swordContact, bladeTempo } from './sword-combat.js';
+import { parrySword, evadeBlade } from './sword.js';
+import { swordStrike, swordContact } from './sword-combat.js';
 import { diving } from './world-rooms.js';
 import { liveRules, voyageSpeed } from './voyage.js';
 import { questDefeat, questSkill } from './quest-record.js';
@@ -253,6 +255,7 @@ export function successor(s,random=Math.random,interactive=false) {
 }
 // 主人與召喚物共用一次擊倒結算，保留分支、試煉、掉落及經驗。
 function finishEnemy(s,f,m,emit,random) {
+  if(isDojoTarget(m)) {m.hp=m.max;emit('note','練習靶已復原');return;}
   const p=s.hero;
   if(m.practice) {
     emit('break','練習完成，關門準備換樓',m.x,m.y-22);
@@ -287,6 +290,7 @@ function strike(s,emit,art,random,ctx) {
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
   const spec=blade?swordStrike(p,art,base):base;
+  const cast=blade?{field:f,key:art}:null,marked=[];
   let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
@@ -331,7 +335,13 @@ function strike(s,emit,art,random,ctx) {
     hits++;
     const critical=luckyRoll(p,'critical',random);
     const execution=blade && spec.execute && m.hp<m.max*.4?2:1;
-    const dealt=(damage*execution+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack?1:raidPower(p));
+    let dealt=(damage*execution+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack?1:raidPower(p));
+    if(blade) {
+      if(s.duel?.room?.mirrors) continue;
+      marked.push(m.x);
+      dealt=stageBlade(p.swordplay,spec,m,dealt,critical,cast);
+      if(!dealt) continue;
+    }
     if(spirit) {
       shot.x=m.x;shot.y=m.y-19;shot.impact=true;
       boltHit(ctx,m,dealt,shot,critical);
@@ -351,6 +361,9 @@ function strike(s,emit,art,random,ctx) {
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
     m.hurt=.16;
     if(!m.duel) {
+      // 旋斬會打斷普通近戰。打斷前先判定這一下是否正好閃過已進入命中範圍的攻擊。
+      if(art==='windCut' && m.target==='hero' && m.wind>0 && m.wind<=.22 &&
+        Math.abs(p.x-m.x)<(m.big?39:31) && p.y>BASE-(m.big?48:36)) evadeBlade(p,emit);
       if(m.target!=='shock' || !m.wind) m.wind=0;
       m.rest=.16;
     }
@@ -359,7 +372,10 @@ function strike(s,emit,art,random,ctx) {
     emit(critical?'critical':'hit','',m.x,m.y-19,null,enemyNumber(m,dealt,'hero',critical));
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
   }
-  if(blade && (s.duel?connected:hits)) swordContact(p,art);
+  if(blade) {
+    if(!spec.finish && (s.duel?connected:hits)) swordContact(p,art);
+    bladeTravel(s,spec,walls,marked);
+  }
   if(shot) emit('swing','',p.x,p.y,shot);
   if(spec?.heal && (!blade || !s.duel || connected)) p.hp=Math.min(p.max,p.hp+Math.min(spec.cap??spec.heal,hits*spec.heal));
   if(fire) p.hp=Math.min(p.max,p.hp+Math.min(fire.cap,hits*fire.heal));
@@ -384,7 +400,7 @@ function enemyHit(s,m,damage,emit,wave=false) {
   if(p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
-  p.hp=Math.max(0,hp-net);
+  p.hp=Math.max(0,hp-net);breakFocus(p,net);
   p.hurt=.72;
   emit('hurt','',p.x,p.y-26,null,{amount:net,source:'hurt'});
   if(!p.hp) die(s,emit,'遭怪物擊倒');
@@ -394,6 +410,10 @@ function enemyHit(s,m,damage,emit,wave=false) {
   }
 }
 function hunt(s,m,dt,walls,emit,random) {
+  if(isDojoTarget(m)) {
+    m.hurt=Math.max(0,m.hurt-dt);m.ice=Math.max(0,(m.ice||0)-dt);m.knock=0;
+    return;
+  }
   const f=s.floor,p=s.hero;
   if(m.ice>0) {m.ice=Math.max(0,m.ice-dt);return;}
   const distance=Math.abs(p.x-m.x);
@@ -495,6 +515,16 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const startX=p.x;
   if(still) {i={};p.jumpBuffer=p.vx=0;}
   advanceArts(p,dt);
+  const motion=readMotion(p.swordplay);
+  if(motion && !s.duel?.result) {
+    resolveBlades(s,dt,receive,(target,amount,critical)=>{
+      target.hp-=amount;target.hurt=.16;target.alert=true;
+      emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,'hero',critical));
+      if(target.hp<=0) finishEnemy(s,a,target,emit,random);
+    },emit);
+    if(motion.finale>.18) i={};
+    if(still) motion.hold=null;
+  }
   p.pulse=Math.max(0,p.pulse-dt);
   p.skill=Math.max(0,p.skill-dt);
   p.hurt=Math.max(0,p.hurt-dt);
@@ -535,7 +565,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(s.duel?.result==='loot') return null;
   // 普攻可長按，替換成技能時只處理按下的那一刻。施放失敗也不補打普攻。
   const customAttack=i.attack && equippedArt(p,primarySlot);
-  const slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
+  let slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
+  if(p.swordplay) slot=chargeSlot(p,i,slot,dt,equippedArt);
   const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     if(receive) return receive(m,damage,cue,source,critical);
     m.hp-=damage;m.hurt=.16;m.alert=true;
@@ -547,7 +578,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(p.pack && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
   if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
-  if(!p.carry && !p.swing && i.attack && !customAttack) {
+  if(!p.carry && !p.swing && i.attack && !customAttack && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
