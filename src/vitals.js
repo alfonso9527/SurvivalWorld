@@ -27,7 +27,8 @@ export function updateVitals(p,el,put) {
   if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
   if(p.swordplay) {
     put('manaValue',Math.floor(p.swordplay.mp)+' / '+swordMana);
-    put('manaRate',readMotion(p.swordplay)?.stop?'時停':'+'+bladeRegen+'/秒');
+    const motion=readMotion(p.swordplay);
+    put('manaRate',motion?.stop?'時停':motion?.refund?'命中+'+motion.refund.amount:'+'+bladeRegen+'/秒');
     fill('manaFill',p.swordplay.mp,swordMana);
   } else if(p.pack) {
     const max=maxMana(p);

@@ -23,7 +23,7 @@ export function endTargets(s) {
 }
 export function startEnd(s,targets) {
   const p=s.hero,m=bladeMotion(p.swordplay);
-  m.hold=m.link=m.draw=null;
+  m.hold=m.link=m.draw=m.refund=null;
   m.trace=m.finale=m.dodge=0;
   m.stop={field:area(s.floor),age:0,index:0,book:-1,label:'時停',total:0,
     targets:targets.map(target=>({target,x:target.x,y:target.y,loss:0})).sort((a,b)=>a.x-b.x),paid:false};

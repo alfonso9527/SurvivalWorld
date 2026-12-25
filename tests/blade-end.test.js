@@ -68,7 +68,7 @@ test('五套合招只按一次、逐段用原命中邏輯，僅扣一套消耗�
     const emit=k=>{if(k==='swing') history.push(readMotion(a).auto?.current);};
     const cd=recharge(p,b.key);
     assert.equal(fighterStep(s,input(slot),STEP,emit,rng),b.key);
-    assert.equal(p.career.timers[b.key],cd);assert.equal(a.mp,100-swordArts[b.key].mp);
+    assert.equal(p.career.timers[b.key],cd);assert.equal(a.mp,100-swordArts[b.key].mp+1);
     for(let j=0;j<150;j++) fighterStep(s,{},STEP,emit,rng);
     assert.deepEqual(history,b.steps);assert.ok(target.hp<target.max);
     assert.deepEqual(Object.keys(p.career.timers),[b.key]);assert.ok(!readMotion(a).auto);

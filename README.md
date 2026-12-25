@@ -1,10 +1,14 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.56.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.56.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.56.1 刀客滿劍心回魔
+
+進入[零階練習](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=0&build=full)，原地長按 J 到劍心 100%，放開後按 O「千鋒斬」。兩個目標各中三段，MP 條會顯示「命中+6」。也可以進[一階試招](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=1&build=full)直接按 K 試五連斬。每次命中額外回 1 MP 為試玩值。
 
 ### v0.56.0 刀客連招與終焉
 

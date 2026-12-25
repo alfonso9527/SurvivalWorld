@@ -1,4 +1,4 @@
-import { swordArts } from './sword-data.js';
+import { swordArts, swordMana, focusManaPerHit } from './sword-data.js';
 
 // 瞬間動作只屬於本次戰鬥。對手參照、收刀特效與輸入狀態不能寫進角色存檔。
 const swordMotions=new WeakMap();
@@ -10,6 +10,17 @@ export function bladeMotion(a) {
 export const bladeTempo=a=>(1+(a?.stance==='swiftForm'?.08*a.sp.swiftForm:0)+(a?.focus>=25?.15:0)+(a?.buff?.edgeDomain?.25:0));
 export const focusRate=a=>(a.focus>=50?.85:1)*(a.buff?.edgeDomain?.8:1);
 export const bladeCost=(a,k)=>k==='thousandCuts' && a.sp?.boundless?14:swordArts[k]?.mp||0;
+// 每次實際扣血都獨立檢查劍心。普攻回魔與連招獎勵仍各自只結算一次。
+export function manaOnHit(a) {
+  if(a?.focus!==100 || a.mp>=swordMana) return;
+  const m=bladeMotion(a);
+  if(m.stop) return;
+  const before=Math.floor(a.mp);
+  a.mp=Math.min(swordMana,a.mp+focusManaPerHit);
+  // 只顯示這段時間由被動補上的整數，不計自然回復或溢出。
+  if(!m.refund) m.refund={left:.8,amount:0};
+  m.refund.amount+=Math.floor(a.mp)-before;
+}
 export function gainFocus(a,n) {
   a.focus=Math.min(100,a.focus+n);
 }
@@ -24,6 +35,7 @@ export function advanceMotion(a,dt) {
   const m=readMotion(a);
   if(!m) return;
   for(const k of ['dodge','trace','finale']) m[k]=Math.max(0,m[k]-dt);
+  if(m.refund && (m.refund.left-=dt)<=0) m.refund=null;
   if(m.link && (m.link.time-=dt)<=0) m.link=null;
   if(m.draw) {
     m.draw.age+=dt;

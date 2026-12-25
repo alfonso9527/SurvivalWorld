@@ -1,7 +1,7 @@
 import { linkBlade, beginBook, playBook } from './blade-combo.js';
 import { bookFor, finalBlade } from './blade-routes.js';
 import { startEnd, advanceEnd, endTargets, timeStop } from './blade-end.js';
-import { bladeTempo, breakFocus, chargeSlot, readMotion } from './sword-focus.js';
+import { bladeTempo, breakFocus, chargeSlot, readMotion, manaOnHit } from './sword-focus.js';
 import { bladeTravel, resolveBlades, stageBlade, isDojoTarget } from './sword-action.js';
 import { swordArts } from './sword-data.js';
 import { parrySword, evadeBlade } from './sword.js';
@@ -354,12 +354,16 @@ function strike(s,emit,art,random,ctx) {
     if(s.duel) {
       const before=m.hp;
       ctx.hit(m,dealt,null,'hero',critical,cast?.book);
-      if(m.hp<before) connected=true;
+      if(m.hp<before) {
+        connected=true;
+        manaOnHit(p.swordplay);
+      }
       if(art==='frost') m.ice=2;
       if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
       continue;
     }
     m.hp-=dealt;
+    manaOnHit(p.swordplay);
     if(art==='frost') m.ice=2;
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
     m.hurt=.16;

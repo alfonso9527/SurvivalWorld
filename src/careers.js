@@ -1,7 +1,7 @@
 import { finalBlade } from './blade-routes.js';
 import { nextDraw, focusRate, readMotion } from './sword-focus.js';
 import { advancedSwordArts, swordEvolution } from './sword-tree.js';
-import { SWORDSMAN, swordArts } from './sword-data.js';
+import { SWORDSMAN, swordArts, focusManaHint } from './sword-data.js';
 import { freshSword, tickSword, prepareSword } from './sword.js';
 import { raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonCommands, summonRoster } from './summon-data.js';
@@ -21,7 +21,7 @@ export const JOBS=[
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
-  {name:'刀客',skill:'moonCut',passive:'劍心 · 消耗 MP 拔刀。連擊、格擋與精準閃避提升劍心，受擊降低。',mark:'刀'},
+  {name:'刀客',skill:'moonCut',passive:'劍心 · 消耗 MP 拔刀。連擊、格擋與精準閃避提升劍心，受擊降低。'+focusManaHint,mark:'刀'},
 ];
 export const ART={
   ...summonCommands,

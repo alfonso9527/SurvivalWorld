@@ -1,4 +1,4 @@
-import { bladeMotion, readMotion } from './sword-focus.js';
+import { bladeMotion, readMotion, manaOnHit } from './sword-focus.js';
 import { swordContact } from './sword-combat.js';
 import { edges, inside, sealed, bound } from './physics.js';
 import { area } from './regions.js';
@@ -41,6 +41,9 @@ export function resolveBlades(s,dt,receive,impact,emit) {
     const hp=target.hp;
     if(receive) receive(target,damage,null,'hero',critical,cast.book);
     else impact(target,damage,critical);
+    // 一般地圖已實際扣血，練習靶被擊倒後可能立刻補滿。試煉與副本還須確認沒有免傷。
+    if(receive && target.hp>=hp) return false;
+    manaOnHit(p.swordplay);
     if(hp>target.hp && cut.finish && !cast.paid) {
       cast.paid=true;
       swordContact(p,cast.key);

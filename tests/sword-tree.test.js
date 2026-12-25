@@ -117,7 +117,8 @@ for(const [key,art] of Object.entries(advancedSwordArts)) {
     assert.equal(result,key);
     // 解放本身先給增益再計冷卻。寂滅先計合招冷卻，才由內部第一刀啟動解放。
     assert.equal(p.career.timers[key],key==='edgeDomain'?atCast*.8:atCast);
-    if(art.mp) assert.equal(a.mp,100-art.mp);
+    // 滿劍心時，首次命中立即回 1 MP。蓮華架等防禦招式照付全部 MP。
+    if(art.mp) assert.equal(a.mp,100-art.mp+Number(m.hp<m.max));
     if(art.finish) {
       assert.ok(m.hp<500);
       for(let i=0;i<70;i++) fighterStep(s,{},STEP,none,rng);

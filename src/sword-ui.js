@@ -1,5 +1,5 @@
 import { routeKeys } from './blade-routes.js';
-import { swordPaths, swordStats } from './sword-data.js';
+import { swordPaths, swordStats, focusManaHint } from './sword-data.js';
 import { swordPoints } from './sword.js';
 import { swordSP, swordSchools } from './sword-tree.js';
 import { swordNewSkills, routesPanel } from './sword-tree-ui.js';
@@ -13,7 +13,7 @@ export function swordPanel(p) {
     '<a class="do" href="?training=blade&amp;tier=9&amp;build=full&amp;start=dojo" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
     routesPanel(p)+
     '<p>0～8 階依序命中，1.6 秒內接亮起的招式，完成時回 8 MP、10 劍心。九階五套各按一次即可，終焉須有至少 1 劍心、1 MP，耗盡兩者、時停追斬，收刀時每敵追加總傷害 10 倍。</p>'+
-    '<p>普攻命中回 4 MP。拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
+    '<p>普攻命中回 4 MP。'+focusManaHint+'拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
     '<p>劍心 '+p.swordplay.focus+'%　·　25% 攻速 +15%，50% 新劍技冷卻 −15%，75% 殘影追擊。100% 極意時挑月、拔刀、千鋒與進化招式追加半傷，拔刀多一次追斬。受擊 −'+(p.swordplay.sp?.intentWell?15:25)+'。</p>'+
     '<p>連段 '+stats.window.toFixed(2)+' 秒 · 第三段 ×'+stats.third.toFixed(1)+
     ' · 拔刀射程 '+stats.range+' · 終結 ×'+stats.finish.toFixed(1)+

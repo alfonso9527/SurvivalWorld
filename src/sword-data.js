@@ -3,6 +3,8 @@ import { advancedSwordArts } from './sword-tree.js';
 export const SWORDSMAN=6;
 export const swordMana=100;
 export const bladeRegen=7;
+export const focusManaPerHit=1;
+export const focusManaHint='劍心滿時，每命中一名敵人額外回 '+focusManaPerHit+' MP。';
 export const swordKit={
   basic:{name:'三連劍',desc:'長按連斬，命中回 4 MP，依序獲得 6、6、10 劍心，第三段至少雙倍。',range:74,color:'#88ede9'},
   arts:['moonCut','drawCut','windCut','bladeGuard','thousandCuts']

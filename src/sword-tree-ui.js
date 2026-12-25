@@ -1,7 +1,7 @@
 import { bladeRoutes, routeKeys, bookFor } from './blade-routes.js';
 import { canBindRoute } from './blade-combo.js';
 import { swordSchools, swordTree, swordSP, swordLearnReason } from './sword-tree.js';
-import { swordKit, swordArts } from './sword-data.js';
+import { swordKit, swordArts, focusManaHint } from './sword-data.js';
 import { bladeShape } from './sword-combat.js';
 import { bladeCost } from './sword-focus.js';
 import { summonLevel, awaitingTrial } from './summon-data.js';
@@ -46,7 +46,7 @@ function swordNode(p,d) {
 }
 export function swordTreePage(p) {
   const {tier,level,max}=summonLevel(p.rank);
-  const start='<div class="entry"><div><b>天生 · 劍心</b><span>命中、精準閃避與格擋累積劍心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。</span></div></div>'+
+  const start='<div class="entry"><div><b>天生 · 劍心</b><span>命中、精準閃避與格擋累積劍心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。'+focusManaHint+'多段、群攻和殘影分開計算。</span></div></div>'+
     ['basic',...swordKit.arts].map(k=>{
       const d=k==='basic'?swordKit.basic:swordArts[k];
       return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+bladeCost(p.swordplay,k)+' MP')+'</b><span>'+d.desc+'</span></div></div>';

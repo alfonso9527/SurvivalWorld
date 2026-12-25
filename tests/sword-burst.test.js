@@ -54,7 +54,7 @@ test('九階終式先解放、斷嶽與回身再掠過敵人，收刀期間不�
   const keys=['worldCut','heavenGate','moonCut','myriadSwords'];
   assert.deepEqual(keys.map(k=>swordArts[k].scale),[20,6,2,13]);
   assert.deepEqual(keys.map(k=>recharge(p,k)),[8,4,1.5,7].map(n=>n*.85));
-  assert.equal(frame('fourth'),'worldCut');assert.equal(p.swordplay.mp,76);
+  assert.equal(frame('fourth'),'worldCut');assert.equal(p.swordplay.mp,100-24+1);
   for(let i=0;i<33;i++) frame('second');
   assert.ok(p.x>m.x);assert.equal(p.dir,-1);
   assert.ok(m.hp<1000);assert.equal(remaining(p,'heavenGate'),0);
