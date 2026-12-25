@@ -113,7 +113,7 @@ function clockStep(d,m,p,emit) {
 function clockDamage(d,emit) {
   const curve=n=>Math.pow(n/d.reference,n<d.reference ? .24 : .46);
   const mitigate=(m,amount,book=true)=>{
-    // 每套包含多招。先換算九階合招的原始輸出，收刀仍按時停實際傷害總和乘十。
+    // 每套包含多招。先換算九階合招的原始輸出，終焉專屬倍率由時停流程在減傷後計入。
     if(book) amount/=bladeBookReference;
     if(m.hp<=0 || amount<=0 || d.room?.mirrors) return 0;
     const delta=curve(d.raw+amount)-curve(d.raw);

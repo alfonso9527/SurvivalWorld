@@ -1,4 +1,4 @@
-import { routeKeys } from './blade-routes.js';
+import { routeKeys, endDamageHint } from './blade-routes.js';
 import { swordPaths, swordStats, focusManaHint } from './sword-data.js';
 import { swordPoints } from './sword.js';
 import { swordSP, swordSchools } from './sword-tree.js';
@@ -11,7 +11,7 @@ export function swordPanel(p) {
   return '<section class="swordPanel"><details class="skillHelp" data-skill-fold="focus"><summary>劍心與連招說明</summary>'+
     '<div class="pactOptions"><a class="do" href="?training=blade&amp;tier=9&amp;build=full&amp;start=dojo" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
     '<p>按「套用連招」會替換指定欄位，已有的同招會交換位置。九階六招占用 J，劍心不足時可長按 J 暫用普攻。</p>'+
-    '<p>0～8 階依序命中，1.6 秒內接亮起的招式，完成時回 8 MP、10 劍心。九階五套各按一次即可，終焉須有至少 1 劍心、1 MP，耗盡兩者、時停追斬，收刀時每敵追加總傷害 10 倍。</p>'+
+    '<p>0～8 階依序命中，1.6 秒內接亮起的招式，完成時回 8 MP、10 劍心。九階五套各按一次即可，終焉須有至少 1 劍心、1 MP，耗盡兩者追擊全圖。'+endDamageHint+'</p>'+
     '<p>普攻免費，命中回 4 MP。技能消耗劍心，打空照扣。每段至少打中一敵就回一次劍心，殘影另計。J 換招後若劍心不足，長按 J 可暫用普攻，放開後再按就能施放原招。'+focusManaHint+'拔刀斬出手後，按鍵亮起「追斬」時再按同一鍵。踏風斬起手可閃避，架劍擋下攻擊後趁金光反擊。</p>'+
     '<p>劍心 '+p.swordplay.focus+'%　·　25% 攻速 +15%，50% 新劍技冷卻 −15%，75% 殘影追擊。100% 極意時挑月、拔刀、千鋒與進化招式追加半傷，拔刀多一次追斬。受擊 −'+(p.swordplay.sp?.intentWell?15:25)+'。</p>'+
     '<p>連段 '+stats.window.toFixed(2)+' 秒 · 第三段 ×'+stats.third.toFixed(1)+

@@ -71,16 +71,21 @@ test('實際終焉收刀只計一次，時停計入試打、副本計時凍結�
   function tick(keys) {advanceRaid(m,keys,noEffect,seed);recordLabFrame(l,m.battle);}
   for(let i=0;i<60 && !p.swordplay.focus;i++) tick({attack:true});
   tick({fifth:true});
-  assert.ok(timeStop(p));
+  const stop=timeStop(p);
+  assert.ok(stop);
   const at=m.battle.duel.ticks;
   for(let i=0;i<400 && timeStop(p);i++) tick({});
   assert.ok(!timeStop(p));
   assert.equal(m.battle.duel.ticks,at);
   const stat=labStats(l.run);
   assert.ok(stat.seconds-stat.game>=5.94);
-  assert.ok(stat.damage>10000);
-  assert.equal(stat.damage,Math.round(boss.max-boss.hp));
-  finishLabRun(l,'leave');
+  assert.equal(m.battle.duel.result,'won');
+  assert.ok(stop.burst>boss.max);
+  assert.equal(boss.hp,0);
+  assert.equal(stat.damage,boss.max);
+  assert.equal(stat.dps,Math.round(boss.max/stat.seconds));
+  finishLabRun(l,'won');
+  assert.equal(l.scores.get(0)[0].damage,boss.max);
   assert.deepEqual(before,l.state);
   assert.equal(beginRaid(l.state).battle.floor.enemies[0].hp,boss.max);
 });

@@ -1,4 +1,4 @@
-import { bladeBooks, finalBlade } from './blade-routes.js';
+import { bladeBooks, finalBlade, endMultipliers } from './blade-routes.js';
 import { bladeMotion, readMotion, gainFocus } from './sword-focus.js';
 import { swordStrike, bladeGain } from './sword-combat.js';
 import { swordArts } from './sword-data.js';
@@ -41,12 +41,14 @@ function stopStrike(p,q,beat,random,mitigate) {
   const scale=spec.scale*(1+(spec.echo?.35:0)+(spec.afterimage?.25:0)+(spec.doubleEdge?.5:0));
   const extra=(activeSuit(p)?.elite||0)+(p.career.branch===0?2:0);
   const base=attackPower(p)*scale,power=raidPower(p);
+  // 在既有減傷後放大五套合招，不改變首領減傷曲線及後續亂斬的基準。
+  const multiplier=beat.key?endMultipliers.book:1;
   for(const mark of q.targets) {
     const target=mark.target;
     if(target.hp<=0 || !q.field.enemies.includes(target)) continue;
     const execute=spec.execute && target.hp-mark.loss<target.max*.4?2:1;
     const amount=(base*execute+(target.big?extra:0))*power*(luckyRoll(p,'critical',random)?criticalFactor:1);
-    const loss=mitigate?mitigate(target,amount):amount;
+    const loss=(mitigate?mitigate(target,amount):amount)*multiplier;
     mark.loss+=loss;q.total+=loss;
   }
   if(q.total>before) gainFocus(a,bladeGain(a,beat.key||'storm'));
@@ -69,7 +71,7 @@ export function advanceEnd(s,dt,emit,random,defeat,mitigate) {
   if(q.age>=endTiming.sheathe) q.label='收刀';
   if(q.age+1e-8>=endTiming.impact && !q.paid) {
     q.paid=true;
-    q.burst=q.total*10;
+    q.burst=q.total*endMultipliers.finish;
     let landed=false;
     for(const {target,loss,x,y} of q.targets) {
       if(!q.field.enemies.includes(target) || target.hp<=0 || !loss || s.duel?.room?.mirrors) continue;

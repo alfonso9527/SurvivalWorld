@@ -1,3 +1,4 @@
+import { endDamageHint } from './blade-routes.js';
 import { skillTerms, availableSP, skillRequirement } from './skill-points.js';
 import { summonLevel } from './summon-data.js';
 
@@ -92,7 +93,7 @@ swordBranch(9,[
   ['heavenGate','破曉','主動','一鍵施放 6 階日輪與無間居合雙追斬，最後破曉加速。',[6,10,'pierce',252,6,{gain:24,haste:4}]],
   ['myriadSwords','百影斬','主動','一鍵施放 7 階迅雷、劍舞、封步，最後八連斬，四成生命以下雙倍。',[9,20,'flurry',224,13,{strikes:8,radial:true,execute:true}]],
   ['worldCut','終式・寂滅','主動','一鍵施放 8 階解放、斷嶽、回身，最後穿身收刀結算。',[10,24,'finish',346,20,{dash:346,finish:true}],'intentWell'],
-  ['bladeEnd','終焉','特殊','各至少 1 點，耗盡現有劍心與 MP，時停追擊全圖，五套連招後亂斬，收刀對每個目標追加總傷害 10 倍。固定冷卻 30 秒。',[30,0,'end']],
+  ['bladeEnd','終焉','特殊','劍心與 MP 各至少 1 點，耗盡兩者追擊全圖。'+endDamageHint+'固定冷卻 30 秒。',[30,0,'end']],
   ['unbroken','不折','被動','生命低於一半時，普攻和劍技每級增傷 10%。'],
   ['endsMeet','首尾相接','被動','第三段普攻倍率每級 +0.4。'],
   ['masterBlade','劍道宗師','被動','所有傷害劍技倍率每級 +0.3。'],

@@ -18,6 +18,9 @@ export const bladeBooks=[
   {key:'worldCut',tiers:[8],closing:true}
 ].map(book=>({...book,steps:[...book.tiers.flatMap(t=>bladeRoutes[t]),...(book.closing?[book.key]:[])]}));
 export const finalBlade='bladeEnd';
+// 僅限終焉時停內的合招。手動施放與後續亂斬不使用合招倍率。
+export const endMultipliers={book:10,finish:100};
+export const endDamageHint='時停中五套合招各造成 '+endMultipliers.book+' 倍傷害。亂斬維持原傷害，收刀對每個目標追加全體時停總傷害的 '+endMultipliers.finish+' 倍。';
 export const bookFor=key=>bladeBooks.find(b=>b.key===key);
 export const routeFor=tier=>tier===9?[...bladeBooks.map(b=>b.key),finalBlade]:[...new Set(bladeRoutes[tier])];
 export const routeSlots=tier=>tier===9?[5,0,1,2,3,4]:tier===0?[0,1,4]:[0,1,2];
