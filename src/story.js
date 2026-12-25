@@ -28,7 +28,7 @@ export function currentStory(s,guide) {
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
   if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
-    '門外那位劍士叫岑鋒。去跟他打聲招呼吧！長按 J 連斬，K 挑月斬攢劍意，滿 2 點就能按 L 拔刀。',
+    '門外那位劍士叫岑鋒。去跟他打聲招呼吧！K 挑月斬命中就接 L 拔刀斬！等兩秒再拔刀，空檔長按 J 連斬攢劍意。',
     '敵人快打中你時按 I 架劍，擋住後趁金光還在時反擊。U 能旋身加速，劍意滿 5 點按 O 放千鋒斬。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
   ]};
   if(id==='freedom' && p.pack && index<scene.lines.length) {

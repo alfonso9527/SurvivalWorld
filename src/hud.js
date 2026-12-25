@@ -1,4 +1,4 @@
-import { bladeDescription } from './sword-tree-ui.js';
+import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
 import { bladeCost } from './sword-combat.js';
 import { inWorldRoom, diving } from './world-rooms.js';
 import { roomObjective } from './world-actions.js';
@@ -365,7 +365,7 @@ export function hud(avatar) {
         const pack=k==='summon'?p.pack:null;
 
         const short=p.swordplay && bladeCost(p.swordplay,k)>p.swordplay.intent;
-        const cooldown=cd?Math.ceil(cd)+'秒':short?bladeCost(p.swordplay,k)+'意':'';
+        const cooldown=cd?cooldownLabel(p,k,cd)+'秒':short?bladeCost(p.swordplay,k)+'意':'';
         const active=k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;

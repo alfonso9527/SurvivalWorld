@@ -1,5 +1,5 @@
 import { swordEvolution, swordTree } from './sword-tree.js';
-import { bladeDescription } from './sword-tree-ui.js';
+import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
 import { swordPanel } from './sword-ui.js';
 import { packPanel, packHint } from './summon-ui.js';
 import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
@@ -85,7 +85,7 @@ export function artsPage(p) {
     Object.entries(ART).filter(([key])=>known(p,key)).map(([key,spec])=>{
       const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
       spec={...spec,name:artTitle(p,key),desc:bladeDescription(p,key,spec.desc)+(upgrade?' '+upgrade.desc:'')};
-      const sec=Math.ceil(remaining(p,key));
+      const sec=cooldownLabel(p,key,remaining(p,key));
       const buttons=order.map(n=>{
         const c=bindingKeys[n];
         return '<button class="do" data-act="equip-'+n+'-'+key+'" aria-label="'+spec.name+' 裝備到 '+c+'"'+

@@ -8,11 +8,11 @@ export const swordKit={
 };
 export const swordArts={
   ...advancedSwordArts,
-  moonCut:{name:'挑月斬',desc:'前方上挑 1.5 倍，命中劍意 +2',seconds:3,hit:true,range:94,scale:1.5,color:'#8ceafa'},
-  drawCut:{name:'拔刀斬',desc:'消耗 2 劍意，向前發出貫穿劍氣，造成 3 倍傷害',seconds:4,cost:2,hit:true,range:178,scale:3,color:'#b0cdff'},
-  windCut:{name:'踏風斬',desc:'旋身斬擊周圍敵人 1.5 倍，移速提升 2 秒',seconds:7,hit:true,range:99,radial:true,scale:1.5,speed:2,color:'#7ce8ba'},
-  bladeGuard:{name:'架劍',desc:'短暫格擋一次敵襲，劍意 +2，3 秒內下次劍招命中增傷',seconds:5,color:'#ffe897'},
-  thousandCuts:{name:'千鋒斬',desc:'消耗 5 劍意，釋放交錯劍光，重創周圍敵人',seconds:12,cost:5,hit:true,range:152,radial:true,scale:6,color:'#fff0ae'}
+  moonCut:{name:'挑月斬',desc:'前方上挑 2 倍，命中劍意 +2',seconds:1.5,hit:true,range:94,scale:2,color:'#8ceafa'},
+  drawCut:{name:'拔刀斬',desc:'消耗 2 劍意，向前發出貫穿劍氣，造成 5 倍傷害',seconds:2,cost:2,hit:true,range:178,scale:5,color:'#b0cdff'},
+  windCut:{name:'踏風斬',desc:'旋身斬擊周圍敵人 2.25 倍，移速提升 2 秒',seconds:4,hit:true,range:99,radial:true,scale:2.25,speed:2,color:'#7ce8ba'},
+  bladeGuard:{name:'架劍',desc:'短暫格擋一次敵襲，劍意 +2，3 秒內下次劍招命中增傷',seconds:3,color:'#ffe897'},
+  thousandCuts:{name:'千鋒斬',desc:'消耗 5 劍意，釋放交錯劍光，對周圍敵人造成基礎 10 倍傷害',seconds:6,cost:5,hit:true,range:152,radial:true,scale:10,color:'#fff0ae'}
 };
 export const swordPaths={
   chain:{name:'連鋒',desc:'連段時限 +0.15 秒，第三段倍率 +0.2'},

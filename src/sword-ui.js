@@ -11,7 +11,7 @@ export function swordPanel(p) {
   return '<section class="swordPanel"><h2>劍士　'+tier+' 階 '+level+' / '+max+' 級　·　劍術點 '+points+'</h2>'+
     '<div class="pactOptions"><button class="do" data-act="tab-tree">轉職技能樹 · '+swordSP(p)+' SP</button>'+
     '<a class="do" href="?training=swordsman&amp;tier=9&amp;build=full" target="_blank" rel="noopener">九階試招 · 不存檔</a></div>'+
-    '<p>三連劍、挑月斬或格擋可蓄劍意。拔刀斬消耗 2 點，'+(p.swordplay.sp?.boundless?'無極劍':p.swordplay.sp?.manyCuts?'萬鋒斬':'千鋒斬')+'消耗 '+bladeCost(p.swordplay,'thousandCuts')+' 點。成功格擋後趁金光還在時出劍。</p>'+
+    '<p>挑月斬命中就能接拔刀斬，消耗 2 點劍意。等冷卻時用三連劍蓄力，'+(p.swordplay.sp?.boundless?'無極劍':p.swordplay.sp?.manyCuts?'萬鋒斬':'千鋒斬')+'消耗 '+bladeCost(p.swordplay,'thousandCuts')+' 點。成功格擋後趁金光還在時出劍。</p>'+
     '<p>連段 '+stats.window.toFixed(2)+' 秒 · 第三段 ×'+stats.third.toFixed(1)+
     ' · 拔刀射程 '+stats.range+' · 終結 ×'+stats.finish.toFixed(1)+
     ' · 架劍 '+stats.guard.toFixed(2)+' 秒 · 反擊 +'+stats.counter+'%</p>'+

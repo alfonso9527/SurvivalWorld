@@ -19,7 +19,7 @@ export const JOBS=[
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
-  {name:'劍士',skill:'moonCut',passive:'劍意 · 連斬或格擋蓄力，初始上限 5 點。格擋後可反擊。',mark:'劍'},
+  {name:'劍士',skill:'moonCut',passive:'劍意 · 高爆發、短冷卻。連斬或格擋蓄力，初始上限 5 點。格擋後可反擊。',mark:'劍'},
 ];
 export const ART={
   ...summonCommands,
@@ -134,11 +134,24 @@ export function removeArt(p,slot) {
 }
 export function artTitle(p,k) {return p.pack?evolved(p,k,ART[k]?.name):swordEvolution(p,k)?.name??ART[k]?.name;}
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
-export const recharge=(p,k)=>k==='summon'?0:raidCooldown(p)*Math.max(2,ART[k].seconds-(p.pack&&contractArts[k]?learned(p,k)-1:0)-(p.swordplay?.sp?.[k]?p.swordplay.sp[k]-1:0)-(k==='echo'?talentStat(p,'haste'):0)-(activeSuit(p)?.haste||0));
+export function recharge(p,k) {
+  if(k==='summon') return 0;
+  const blade=!!p.swordplay && Object.hasOwn(swordArts,k);
+  const level=blade?p.swordplay.sp?.[k]||1:p.pack && contractArts[k]?learned(p,k):1;
+  const minimum=blade && swordArts[k].hit?1:2;
+  const seconds=Math.max(minimum,ART[k].seconds-(level-1)-(k==='echo'?talentStat(p,'haste'):0));
+  // 星律的減秒仍以 2 秒為限，較快的劍技保留原速。最後再計入副本冷卻套。
+  const styled=seconds<=2?seconds:Math.max(2,seconds-(activeSuit(p)?.haste||0));
+  return raidCooldown(p)*styled;
+}
 export function advanceArts(p,dt) {
   const a=p.career;
   if(p.swordplay) tickSword(p.swordplay,dt);
-  for(const k of Object.keys(a.timers)) a.timers[k]=Math.max(0,a.timers[k]-dt);
+  for(const k of Object.keys(a.timers)) {
+    const left=a.timers[k]-dt;
+    // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。
+    a.timers[k]=left<1e-9 && p.swordplay && Object.hasOwn(swordArts,k)?0:Math.max(0,left);
+  }
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
 }
 export function beginArt(p,slot,emit,ctx={}) {
