@@ -1,4 +1,4 @@
-// 召喚師與刀客共用累計等級、學習門檻及費用。升階或讀檔不另發一份點數。
+// 召喚師、刀客與弓箭手共用累計等級、學習門檻及費用。升階或讀檔不另發一份點數。
 export const skillTerms=(tier,kind)=>({cost:Math.max(1,tier*5),max:['主動','被動','開關'].includes(kind)?3:1});
 export function availableSP(rank,sp,tree) {
   return rank-1-Object.entries(sp).reduce((sum,[k,n])=>sum+tree[k].cost*n,0);

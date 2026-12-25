@@ -8,6 +8,7 @@ import { STEP } from './data.js';
 // 只建立獨立試演角色。沿用同階星門的屬性、技能樹和六件攻擊套。
 const handArts=['edgeDomain','swiftPierce','sunPierce','drawCut'];
 export const labBuilds={
+  sun:{name:'射日',archer:true},
   manual:{name:'手動連招',blade:true,keys:[...handArts,'thousandCuts']},
   finish:{name:'終焉混搭',blade:true,keys:[...handArts,'bladeEnd']},
   scroll:{name:'九階六招',blade:true},
@@ -17,8 +18,8 @@ export const labBuilds={
   burst:{name:'靈魂爆發',blade:false,keys:['summon','revive','soulBurst','blink','possession']}
 };
 function labFighter(id) {
-  const build=labBuilds[id],s=raidTrial(9,'fang',build.blade,true),p=s.hero;
-  // 兩職使用相同補給。九階六招保留原試演未分配的刀術點。
+  const build=labBuilds[id],s=raidTrial(9,'fang',build.archer?'archer':build.blade,true),p=s.hero;
+  // 三職使用相同補給。九階六招保留原試演未分配的刀術點。
   p.food=p.keep.food=5;
   if(build.keys) {
     if(build.blade) {
@@ -39,13 +40,13 @@ export function labKeys(p) {
 }
 export function combatLab(summoner=false) {
   const id=summoner?'boost':'manual';
-  return {id,state:labFighter(id),heroes:new Map(),last:['boost','manual'],scores:new Map(),limit:0,run:null};
+  return {id,state:labFighter(id),heroes:new Map(),last:['boost','manual','sun'],scores:new Map(),limit:0,run:null};
 }
 export function selectLabBuild(lab,id,reset=false) {
   if(!Object.hasOwn(labBuilds,id) || lab.run) return false;
   lab.heroes.set(lab.id,lab.state.hero);
   lab.id=id;
-  lab.last[Number(labBuilds[id].blade)]=id;
+  lab.last[labBuilds[id].archer?2:Number(labBuilds[id].blade)]=id;
   lab.state.hero=(!reset && lab.heroes.get(id)) || labFighter(id).hero;
   return true;
 }

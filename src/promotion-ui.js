@@ -1,3 +1,4 @@
+import { bowPromotionPanel } from './bow-ui.js';
 import { swordPromotionPanel } from './sword-ui.js';
 import { bindingKeys } from './skill-bar.js';
 import { promotionReason, timeRemaining } from './promotion.js';
@@ -18,9 +19,9 @@ export function refreshRealm(match) {
     if(el.textContent!==v) el.textContent=v;
   };
   set('realmTime',trialClock(d));
-  set('realmName',d.tier+(p.swordplay?' 階試煉刀客　':' 階試煉師 · '+activeUnits(r).length+' 隻　')+Math.ceil(r.hp)+' / '+Math.ceil(r.max));
+  set('realmName',d.tier+(p.bow?' 階試煉弓手　':p.swordplay?' 階試煉刀客　':' 階試煉師 · '+activeUnits(r).length+' 隻　')+Math.ceil(r.hp)+' / '+Math.ceil(r.max));
   set('realmSupply','補給 × '+(p.food+p.kits));
-  set('realmCast',p.swordplay?(d.mark?artTitle(r,d.mark.key)+' · '+d.decision.toFixed(1)+' 秒':'看準刀痕'):d.cast?artTitle(r,d.cast):'萬靈契約');
+  set('realmCast',p.bow?(d.mark?(d.mark.rain?'箭雨':'平射')+' · '+d.decision.toFixed(1)+' 秒':'看準落點'):p.swordplay?(d.mark?artTitle(r,d.mark.key)+' · '+d.decision.toFixed(1)+' 秒':'看準刀痕'):d.cast?artTitle(r,d.cast):'萬靈契約');
   document.getElementById('realmLife').style.width=100*r.hp/r.max+'%';
 }
 function pactPortrait(tier,success=false) {
@@ -29,6 +30,7 @@ function pactPortrait(tier,success=false) {
 }
 export function promotionPanel(s,page,report,demo) {
   const p=s.hero,{tier,level,max}=summonLevel(p.rank);
+  if(p.bow) return bowPromotionPanel(p,page,report,demo,promotionReason(s));
   if(p.swordplay) return swordPromotionPanel(p,page,report,demo,promotionReason(s));
   const button=(key,label)=>'<button type="button" class="do" data-act="realm-'+key+'">'+label+'</button>';
   const retry=button('start','再次挑戰');

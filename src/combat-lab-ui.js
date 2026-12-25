@@ -18,10 +18,10 @@ function labLoadout(keys) {
 function labScores(lab) {
   const rows=lab.scores.get(lab.limit)??[];
   const title='<div class="labRow"><strong>試打紀錄</strong><small>本頁暫存 · 點成績看明細</small></div>';
-  if(!rows.length) return title+'<div class="labEmpty">完成試打或從暫停選單結束後，可在這裡比較兩職輸出。</div>';
+  if(!rows.length) return title+'<div class="labEmpty">完成試打或從暫停選單結束後，可在這裡比較三職輸出。</div>';
   return title+rows.map(r=>{
     const build=labBuilds[r.id];
-    return '<details class="labScore"><summary><span><b>'+(build.blade?'刀客':'召喚師')+' · '+build.name+'</b>　'+labResult[r.result]+'</span>'+
+    return '<details class="labScore"><summary><span><b>'+(build.archer?'弓箭手':build.blade?'刀客':'召喚師')+' · '+build.name+'</b>　'+labResult[r.result]+'</span>'+
       '<strong>'+labNumber(r.dps)+' DPS</strong><span>'+r.seconds.toFixed(1)+' 秒</span></summary>'+
       '<div>扣血 '+labNumber(r.damage)+'　最佳 10 秒 '+(r.peak===null?'未滿 10 秒':labNumber(r.peak))+'　副本計時 '+r.game.toFixed(1)+' 秒</div>'+
       labLoadout(r.keys)+'</details>';
@@ -34,10 +34,10 @@ export function labPanel(lab,pause) {
       '<p>已造成 '+labNumber(r.damage)+' 傷害。暫停期間不計時。</p>'+
       '<button class="do" data-act="raid-leave">結束本場並查看紀錄</button></div>','繼續試打'];
   }
-  const p=lab.state.hero,blade=!!p.swordplay,info=raidRooms[9];
+  const p=lab.state.hero,blade=!!p.swordplay,job=p.bow?2:Number(blade),info=raidRooms[9];
   const choose=(isBlade,label)=>labChoice('pick-'+lab.last[Number(isBlade)],
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[isBlade?'moonCut':'summon']+'"/></svg>'+label,isBlade===blade);
-  const builds=Object.entries(labBuilds).filter(([,v])=>v.blade===blade)
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[isBlade===2?'trio':isBlade?'moonCut':'summon']+'"/></svg>'+label,Number(isBlade)===job);
+  const builds=Object.entries(labBuilds).filter(([,v])=>(v.archer?2:Number(v.blade))===job)
     .map(([id,v])=>labChoice('pick-'+id,v.name,lab.id===id)).join('');
   let tip=blade?(lab.id==='scroll'?'開場長按 J 蓄劍心，放開再按可出招。':'長按 J 普攻蓄劍心，亮起「追斬」時再按同一鍵。'):
     '召喚物會自動攻擊。長按 J 發射靈彈，增益技能需自行施放。';
@@ -50,11 +50,12 @@ export function labPanel(lab,pause) {
     const key=keyOf('possession');
     tip=key?'按 '+key+' 附生，夥伴留場同步攻擊力 30 秒。'+(equippedArt(p,primarySlot)?'卸下 J 的招式可恢復靈彈。':'長按 J 發射強化靈彈。'):'已換下萬靈附生，可按「還原預設」。';
   }
-  const note=blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
-  return ['雙職業試打','<section class="labBoard">'+
+  if(p.bow) tip='按 '+(keyOf('twelveBows')||'幻影鍵')+' 召出十二神影，長按 J 蓄箭意。'+(keyOf('sunShot')?'按 '+keyOf('sunShot')+' 射日。':'按 V 配置射日。');
+  const note=p.bow?'入場箭意 0 / 10,000':blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
+  return ['三職業試打','<section class="labBoard">'+
     '<div class="labBoss"><canvas id="raidPreview" width="312" height="205" aria-label="'+info.name+'"></canvas><div>'+
     '<small>世界終點　/　9 階 999 級</small><h2>'+info.name+'</h2><b>'+labNumber(raidLife(9))+' HP</b>　攻擊套 6 件</div></div>'+
-    '<div class="labChoice labJobs" role="group" aria-label="選擇職業">'+choose(true,'刀客')+choose(false,'召喚師')+'</div>'+
+    '<div class="labChoice labJobs" role="group" aria-label="選擇職業">'+choose(true,'刀客')+choose(false,'召喚師')+choose(2,'弓箭手')+'</div>'+
     '<div class="labChoice" role="group" aria-label="技能預設">'+builds+'</div>'+
     labLoadout(labKeys(p))+'<div class="labRow"><small>'+note+'　·　試打不寫入存檔</small><button data-act="lab-reset">還原預設</button></div>'+
     '<p class="labTip">'+tip+'</p>'+
@@ -62,7 +63,7 @@ export function labPanel(lab,pause) {
     labScores(lab)+'<details class="labHelp"><summary>操作與計時規則</summary>'+
     '<p>A、D 移動，空白鍵跳躍，Esc 暫停。手機使用畫面按鍵。'+info.guide+'</p>'+
     '<p>平均 DPS 用首領實際扣血除以試打秒數。終焉時停計入試打，副本鐘會暫停。兩種模式分開記錄，點成績可看當場按鍵、最佳連續 10 秒傷害與副本計時。重新整理會清除成績與自訂配置。沒有經驗、掉落或死亡懲罰。</p></details></section>',
-    '開始試打 · '+(blade?'刀客':'召喚師')];
+    '開始試打 · '+(p.bow?'弓箭手':blade?'刀客':'召喚師')];
 }
 export function refreshLabClock(lab,node) {
   const r=lab.run;

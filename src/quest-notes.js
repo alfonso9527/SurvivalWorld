@@ -21,7 +21,7 @@ export function noteAction(s,t) {
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，離開前帶好物資。','.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。打開屬性配點，查看剩下的自由點數。',act('tab-attributes'));
-    case 'keys':return show(p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有雙職業試打。':p.pack?'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有雙職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。','.loadout');
+    case 'keys':return show(p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。九階試招用 U 召十二神影，再長按 J，按 O 射日。':p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有雙職業試打。':p.pack?'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有雙職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。','.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'先從街上收集物資，再點格子或拖曳存取。',p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));

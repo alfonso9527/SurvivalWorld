@@ -1,3 +1,4 @@
+import { bowTrial } from './bow-trial.js';
 import { swordTrial } from './sword-trial.js';
 import { raidPools, raidSets } from './raid-gear.js';
 import { receiveRaidItem, toggleGear, equippedItem } from './equipment.js';
@@ -21,7 +22,7 @@ export function raidTrial(raw,set,sword=false,full=false) {
   return s;
 }
 function guildTrial(tier,level,sword,full) {
-  const s=sword?swordTrial(tier,false,full):contractTrial(tier);
+  const s=sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
   s.floor=floorState(11);
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});

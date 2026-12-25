@@ -1,3 +1,5 @@
+import { archeryBack, archeryFront } from '../assets/archery.js';
+import { readBow } from './bow-state.js';
 import { timeStop } from './blade-end.js';
 import { endCamera, endCaption, endScene } from '../assets/blade-end.js';
 import { bladeAfterimages } from '../assets/sword-arts.js';
@@ -55,6 +57,16 @@ import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
 export function makeView(canvas) {
   const c=canvas.getContext('2d',{alpha:false});
+  let aimMap;
+  canvas.addEventListener?.('pointerdown',e=>{
+    if(!aimMap || e.button!==0) return;
+    const {targets,bow,inverse}=aimMap,r=canvas.getBoundingClientRect();
+    const pt=inverse.transformPoint({x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height});
+    const distance=o=>Math.hypot(o.x-pt.x,o.y-(o.big?42:22)-pt.y);
+    const chosen=targets.filter(o=>o.hp>0 && distance(o)<(o.big?60:34)).sort((a,b)=>distance(a)-distance(b))[0];
+    const m=readBow(bow);
+    if(m && chosen) m.lock=m.pinned=chosen;
+  });
   const farmLayout=makeFarmScene(),paint=farmPainter();
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
@@ -177,6 +189,9 @@ export function makeView(canvas) {
     }
     expeditionRoom(c,f,t,x);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
+    const archer=p.bow && !s.dead && !s.travel && !p.guild;
+    aimMap=archer?{targets:a.enemies,bow:p.bow,inverse:c.getTransform().inverse()}:null;
+    if(archer) archeryBack(c,p,t,hero,visible);
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
     if(s.duel?.raid) {
@@ -244,6 +259,10 @@ export function makeView(canvas) {
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
     else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(!stop) artEffect(c,p,t);
+    if(archer) {
+      archeryFront(c,p,t,visible);
+      if(s.duel && !s.duel.raid) archeryFront(c,a.enemies[0],t,visible);
+    }
     if(s.duel && !s.duel.raid) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
     for(const fx of feedback.casts) drawPactCast(c,fx,true);
     for(const v of particles) {
@@ -278,7 +297,7 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
-    if(p.swordplay && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
+    if((p.swordplay || p.bow) && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
     if(s.duel?.raid && !s.duel.result) {
       if(s.duel.tier) drawRoomWarnings(c,s.duel,p,t);
       else clockWarning(c,s.duel);

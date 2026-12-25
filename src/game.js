@@ -1,3 +1,5 @@
+import { bowHold, bowEvade } from './bow-state.js';
+import { bowContext, bowUpdate } from './bow-combat.js';
 import { endPossession } from './possession.js';
 import { linkBlade, beginBook, playBook } from './blade-combo.js';
 import { bookFor, finalBlade } from './blade-routes.js';
@@ -49,7 +51,7 @@ import { exploring, arriveForJob } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
 import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCargo, finishDelivery } from './building.js';
-import { beginArt, equippedArt, advanceArts, progressMission } from './careers.js';
+import { recharge, beginArt, equippedArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, ordinaryBossXP, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
 import { luckyRoll, criticalFactor } from './luck.js';
@@ -193,6 +195,7 @@ function arrive(s, random, emit) {
   const tutorial=s.hero.career.stage==='haul' || !!s.dead;
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   s.floor=nextFloor(s,random,tutorial);
+  if(s.hero.bow) s.hero.bow.intent=0;
   const spoiled=s.home.spoiled??0;
   travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
   const lost=(s.home.spoiled??0)-spoiled;
@@ -271,7 +274,7 @@ function finishEnemy(s,f,m,emit,random) {
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
   if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
-    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.swordplay?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
+    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -411,7 +414,7 @@ export function monsterGuard(p) {
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
-  if(p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,hp-net);breakFocus(p,net);
@@ -553,6 +556,18 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
+  const bow=p.bow && bowContext(s,i,dt,emit,random,receive || ((target,amount,cue,source,critical)=>{
+    target.hp-=amount;target.hurt=.16;target.alert=true;
+    emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
+    if(target.hp<=0) finishEnemy(s,a,target,emit,random);
+  }));
+  if(bow && !p.grounded && !p.carry && !still) {
+    if(i.jump && p.bow.sp.skyStep && !p.career.timers.skyStep) {
+      if(!bow.castBow('skyStep')) {p.jumpBuffer=0;p.career.timers.skyStep=recharge(p,'skyStep');}
+    }
+    if(i.jumpHeld && p.bow.sp.glideBow) p.vy=Math.min(p.vy,46);
+    if(bow.m.buff.float && p.vy>0) p.vy=0;
+  }
   if(p.pack && p.grounded) p.pack.double=false;
   const riding=p.pack?.riding&&!p.carry;
   const outside=!s.duel && !p.guild && !inside(p) && f.started;
@@ -578,7 +593,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const speed=speedOf(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=swim?.58:outside?voyageSpeed(f,axis):1;
-  const desired=axis*speed*wind*terrain*(p.swing>.15?.57:1);
+  const desired=axis*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
   // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
@@ -588,12 +603,14 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const basicHeld=holdBasic(p.swordplay,customAttack,i,dt);
   let slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
   if(p.swordplay) slot=chargeSlot(p,i,slot,dt,equippedArt);
-  const ctx=p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
+  if(bow) slot=bowHold(p,i,slot,dt,equippedArt);
+  const ctx=bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     if(receive) return receive(m,damage,cue,source,critical);
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);
-  },(target,cue)=>damageBarrier(s,target,emit,cue)):receive?{hit:receive}:null;
+  },(target,cue)=>damageBarrier(s,target,emit,cue)):receive?{hit:receive}:null);
+  if(bow) bow.hit=receive;
   if(p.pack) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
   const end=slot>=0 && equippedArt(p,slot)===finalBlade;
   const marks=end?endTargets(s):null;
@@ -608,7 +625,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(p.pack && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
   if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx,focus);
   if(art==='stasis' || art==='cyclone') suitField(s,art);
-  if(!p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
+  if(bow) {
+    bowUpdate(bow,i.attack && !customAttack,dt,[0,1,2,3,4,5].map(n=>equippedArt(p,n)));
+    if(!s.duel) a.enemies=a.enemies.filter(o=>o.hp>0);
+  }
+  if(!bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];

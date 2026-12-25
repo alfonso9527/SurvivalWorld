@@ -22,10 +22,10 @@ export function barrierTargets(p,walls,range,radial=false) {
 }
 
 // 玩家技能沿用拆障加成。夥伴每次普攻拆一點（試玩值），不觸發擊殺與吸血。
-export function damageBarrier(s,target,emit,cue) {
+export function damageBarrier(s,target,emit,cue,impact=0) {
   const p=s.hero,b=target.block;
   if(!b.hp || b.door) return;
-  const power=cue?.unit?1:1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash')+Number(p.career.branch===2);
+  const power=impact || (cue?.unit?1:1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash')+Number(p.career.branch===2));
   const amount=Math.min(b.hp,power);
   b.hp=Math.max(0,b.hp-power);
   emit('hit','',target.x,target.y,cue,{amount,source:cue?.unit?'spirit':'hero',kind:'pillar',target:b});

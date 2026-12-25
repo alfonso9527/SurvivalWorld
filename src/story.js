@@ -27,6 +27,10 @@ export function currentStory(s,guide) {
     if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.bow && index<scene.lines.length) return {id,index,...scene,lines:[
+    '岑鋒在門外等你。長按 J 邊走邊射，還能點怪物鎖定。每射一箭就有 1 箭意，連空射也算。',
+    'K 三連矢，L 按住蓄力，弓弦亮起再放。U 後躍、I 箭雨，O 收回敵人身上的箭。按 V 可以換鍵和看技能樹。'
+  ]};
   if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
     '門外那位刀客叫岑鋒。去跟他打聲招呼吧！先長按 J 普攻蓄劍心、回 MP，K 挑月斬後接 L 拔刀斬。看到「追斬」再按 L！',
     '快被打中時按 U 精準閃避或 I 架劍。普攻免費，技能會花劍心，每段命中都能蓄回來。受擊會掉劍心。O 千鋒斬用來清場。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'

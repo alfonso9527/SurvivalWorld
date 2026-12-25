@@ -18,7 +18,7 @@ button.panel:hover,footer button:hover{border-color:#a7dbc8;background:#1d3345}
 .identity{white-space:nowrap;font-size:.97rem;display:flex;align-items:baseline;gap:.55rem;justify-content:space-between}
 #trait{font-size:.76rem;color:var(--gold)}
 /* 數字疊在連續的血槽與魔力槽上，職業資源在下方另用細槽。 */
-.vital,.resource{display:flex;align-items:center;gap:.38em;white-space:nowrap;font:800 max(10px,.79rem)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.vital,.resource{display:flex;align-items:center;gap:.38em;white-space:nowrap;font:700 max(10px,.79rem)/1.12 "Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;font-variant-numeric:tabular-nums}
 .vital{position:relative;isolation:isolate;overflow:hidden;border-radius:.46em;height:1.52em;color:white;padding:0 .58em;background:#101622;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #53637b;text-shadow:0 1px 2px #100c20,0 0 3px #100c20}
 .vital.hp{--light:#ff9890;--mid:#ff555f;--dark:#bf203f}
 .vital.mp{--light:#86e3ff;--mid:#369dfb;--dark:#265dcd}
@@ -1006,7 +1006,7 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 #experience{position:absolute;left:0;right:0;bottom:0;height:clamp(14px,1.08rem,23px);font:bold max(10px,.71rem)/1 monospace;display:grid;place-items:center;background:#102e24;border-block:1px solid #477755;letter-spacing:.04em;color:#eefff2;text-shadow:1px 1px 2px black;pointer-events:none}
 #experience i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#b8ff8e,#5bc54e 40%,#268450);transition:width .28s ease-out}
 #xpLabel{position:relative}
-#rank{position:absolute;left:max(var(--rim),env(safe-area-inset-left));font-family:system-ui,sans-serif}
+#rank{position:absolute;left:max(var(--rim),env(safe-area-inset-left));font-family:inherit}
 @media not all and (pointer:coarse){
   @media(min-width:761px) and (min-height:481px){
     #bar{left:auto;right:var(--rim);bottom:var(--base);display:grid;gap:.28rem;justify-items:end;font-size:clamp(11px,.92vw,18px);width:33vw}
@@ -1830,3 +1830,11 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #modal:has(.labBoard) h1{font-size:1.1em;margin:0}
   .labBoard .labBoss #raidPreview{width:108px}
 }
+.resource.bowGauge{color:#adffe5}
+.resource.bowGauge i{background:linear-gradient(#fff3ac,#5ff4c1 50%,#17a68c)}
+@media(max-width:420px){.labJobs button{gap:.2em}.labJobs svg{width:1.1em}.bowGauge{gap:.2em}.bowGauge b{font-size:9px}}
+/* 短直式螢幕讓射場地板貼齊狀態列上緣，保留長按攻擊的空間。 */
+@media(max-aspect-ratio:1/1) and (max-height:780px){
+  #trialBar.archerBar+#game #scene{top:min(48%,calc(100% - var(--base) - var(--rad)*3 - 2.35rem - 56px - min(27.1vw,23.4% - 43px)))}
+}
+#bar kbd,.labLoadout kbd,#skillTierPanel kbd,#experience,.skillTitle small{font-family:"Consolas","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}

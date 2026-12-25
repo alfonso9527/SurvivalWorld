@@ -1,3 +1,4 @@
+import { bowArts } from '../src/bow-data.js';
 import { SUMMONER } from '../src/summon-data.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +37,7 @@ test('傷害技能共用營造拆障加成，柱後敵人不受波及，治療�
     s.floor.enemies=[m];s.hero.hp=10;
     if(s.hero.swordplay) s.hero.swordplay.focus=10;
     tick(s,{[artInputs[n]]:true});
-    const hits=newJobArts[key]?.hit || ['wave','frost'].includes(key);
+    const hits=bowArts[key]?.hit || newJobArts[key]?.hit || ['wave','frost'].includes(key);
     assert.equal(b.hp,hits?2:4,key);
     assert.equal(m.hp,m.max,key);
     if(hits) assert.equal(s.hero.hp,10,key);

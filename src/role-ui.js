@@ -1,3 +1,5 @@
+import { bowArts } from './bow-data.js';
+import { bowSummary } from './bow-ui.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
 import { swordEvolution, swordTree } from './sword-tree.js';
 import { bladeDescription, cooldownLabel, routesPanel } from './sword-tree-ui.js';
@@ -73,7 +75,7 @@ export function artsPage(p,selected) {
   const order=[primarySlot,...artKeys.keys()];
   const slots=bindingKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  const tiered=p.swordplay || p.pack,t=skillTier(p,selected);
+  const tiered=p.bow || p.swordplay || p.pack,t=skillTier(p,selected);
   const basicRow='<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
     '<button class="do" data-act="jobDefaults">套用本職預設</button></div>';
   const loadout='<div class="loadout">'+order.map(i=>{
@@ -92,7 +94,7 @@ export function artsPage(p,selected) {
       return '<div class="entry pendingArt"><div><b>'+spec.name+'</b><span>'+spec.desc+'</span></div><small>'+(locked?'未開放':'未習得')+'</small></div>';
     }
     const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
-    spec={...spec,name:artTitle(p,key),desc:bladeDescription(p,key,spec.desc)+(upgrade?' '+upgrade.desc:'')};
+    spec={...spec,name:artTitle(p,key),desc:bladeDescription(p,key,key==='trio' && p.bow?.sp.nineShot?'集中射出九箭。':spec.desc)+(upgrade?' '+upgrade.desc:'')};
     const sec=cooldownLabel(p,key,remaining(p,key));
     const buttons=order.map(n=>{
       const c=bindingKeys[n];
@@ -107,10 +109,10 @@ export function artsPage(p,selected) {
   const available=Object.keys(ART).filter(k=>known(p,k));
   if(!tiered) return basicRow+loadout+help+available.map(k=>artRow(k)).join('');
   // 進化技沿用原招式的頁次與鍵位。天賦、時裝與舊角色保留的技能不受分頁限制。
-  const tree=p.swordplay?swordTree:contractArts;
+  const tree=p.bow?bowArts:p.swordplay?swordTree:contractArts;
   const keys=t?Object.keys(tree).filter(k=>tree[k].tier===t && (!p.swordplay || tree[k].art)):jobCombat[p.career.job].arts.filter(Boolean);
   const shared=available.filter(k=>!jobOwns(p,k) && !tree[k]);
-  return tierFrame(p,t,loadout+(p.swordplay?routesPanel(p,t):'')+
+  return tierFrame(p,t,loadout+(p.bow?bowSummary(p):p.swordplay?routesPanel(p,t):'')+
     '<div class="tierArts">'+keys.map(k=>artRow(k)).join('')+'</div>'+
     (shared.length?'<details class="skillHelp" data-skill-fold="shared"><summary>共用技能 · 天賦與套裝（'+shared.length+'）</summary>'+
       shared.map(k=>artRow(k,true)).join('')+'</details>':'')+

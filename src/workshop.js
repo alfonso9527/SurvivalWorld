@@ -40,7 +40,7 @@ export function award(p,amount) {
 export function applyExperience(p) {
   const old=p.rank;
   // 保留已取得的階級。超過當階上限的經驗原樣留在 xp，結算時不重複套用天賦。
-  const cap=p.pack?summonTierEnd(p.pack.tier):p.swordplay?summonTierEnd(summonLevel(p.rank).tier):Infinity;
+  const cap=p.pack?summonTierEnd(p.pack.tier):p.swordplay||p.bow?summonTierEnd(summonLevel(p.rank).tier):Infinity;
   while(p.rank<cap && p.xp>=needed(p)) {
     p.xp-=needed(p);
     p.rank++;

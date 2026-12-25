@@ -1,3 +1,4 @@
+import { bowArts } from '../src/bow-data.js';
 import { summonAction } from '../src/contract.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,6 +38,10 @@ for(const [job,kit] of jobCombat.entries()) {
       const m=target(650),rear=target(550);
       s.floor.enemies=[m,rear];s.floor.loot=[drop(760,BASE,'gem')];
       const oldPower=attackPower(p),spec=newJobArts[k],hp=p.hp;
+      if(k==='recallArrows') {
+        run(s,{attack:true});
+        assert.ok(m.hp<m.max || rear.hp<rear.max,'先在本次測試的新目標上留下箭');
+      }
       if(k==='mendPack') {
         p.pack.units[0].hp-=5;
       }
@@ -60,7 +65,7 @@ for(const [job,kit] of jobCombat.entries()) {
     assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
   });
 }
-test('J 七種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
+test('J 八種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
   for(const [job,kit] of jobCombat.entries()) {
     const s=scenario(job),p=s.hero,basic=basicAttack(p);
     const close=target(640),far=target(600+basic.range-1),out=target(600+basic.range+1);
@@ -81,7 +86,7 @@ test('J 七種職業的射程、單體/群體、回血、控場與擊退皆依�
 test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
   for(const [job,kit] of jobCombat.entries()) {
     for(const [slot,key] of kit.arts.entries()) {
-      if(!newJobArts[key]?.hit) continue;
+      if(!newJobArts[key]?.hit && !bowArts[key]?.hit) continue;
       const s=scenario(job),p=s.hero,m=target(655);
       s.floor.enemies=[m];s.floor.blocks=[{x:630,w:10,h:150,hp:4,max:4}];
       run(s,{[artInputs[slot]]:true});assert.equal(m.hp,100,key);
@@ -93,7 +98,7 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     assert.equal(m.hp,100);
   }
 });
-test('新角色就職前不能使用本職招式；就職選單顯示所有七職六鍵',()=>{
+test('新角色就職前不能使用本職招式；就職選單顯示所有八職六鍵',()=>{
   const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
   for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
   for(const id of artInputs.slice(1)) run(s,{[id]:true});

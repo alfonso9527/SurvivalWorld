@@ -1,3 +1,4 @@
+import { bowSchools, bowSP } from './bow-data.js';
 import { summonLevel, summonRoster } from './summon-data.js';
 import { swordSchools, swordSP } from './sword-tree.js';
 import { spLeft } from './contract.js';
@@ -9,8 +10,8 @@ export function skillTier(p,selected) {
 }
 export function tierFrame(p,t,body,tree=false) {
   const {tier,level,max}=summonLevel(p.rank);
-  const blade=!!p.swordplay,job=blade?'刀客':'召喚師',sp=blade?swordSP(p):spLeft(p);
-  const name=n=>blade?swordSchools[n]:summonRoster[n].name;
+  const blade=!!p.swordplay,job=p.bow?'弓箭手':blade?'刀客':'召喚師',sp=p.bow?bowSP(p):blade?swordSP(p):spLeft(p);
+  const name=n=>p.bow?bowSchools[n]:blade?swordSchools[n]:summonRoster[n].name;
   const tabs=Array.from({length:10},(_,n)=>{
     const selected=t===n,locked=n>tier;
     const label=n+' 階 '+name(n)+(locked?'，未解鎖，可預覽':tier===n?'，角色當階':'');

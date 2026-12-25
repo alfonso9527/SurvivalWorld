@@ -12,7 +12,7 @@ export const guildStairs=[
 ];
 export const guildHalls=[
   {name:'一般大廳',color:'#ffcd79',left:440,right:900},
-  {name:'轉階大廳',color:'#7df5d6',left:520,right:1146,notice:'召喚師與刀客滿級後可在中央水晶挑戰轉階。其他職業尚未開放。'},
+  {name:'轉階大廳',color:'#7df5d6',left:520,right:1146,notice:'弓箭手、召喚師與刀客滿級後可在中央水晶挑戰轉階。其他職業尚未開放。'},
   {name:'副本大廳',color:'#d6a5ff',left:274,right:956,notice:'在中央星門挑戰同階首領，獲得同階套裝與經驗。'}
 ];
 export const guildHall=level=>guildHalls[level-1];

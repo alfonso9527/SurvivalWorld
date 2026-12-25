@@ -1,3 +1,4 @@
+import { readBow, bowCost } from './bow-state.js';
 import { finalBlade } from './blade-routes.js';
 import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
 import { bladeCost, focusCost, nextDraw, readMotion, bladeCue } from './sword-focus.js';
@@ -197,7 +198,7 @@ export function hud(avatar) {
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player','倖存者 '+p.id);
-    const swordLevel=p.swordplay && summonLevel(p.rank);
+    const swordLevel=(p.bow || p.swordplay) && summonLevel(p.rank);
     put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · '+job.name:'Lv.'+p.rank+(job?' · '+job.name:''));
     const xp=experienceMeter(p),strip=el('experience');
     if(lastRank!==p.rank || strip.getAttribute('aria-valuenow')!==String(xp.value)) {
@@ -370,16 +371,16 @@ export function hud(avatar) {
         const lack=need && a.focus<need;
         const cue=k && a && (nextDraw(a,k) || motion?.hold?.key===k);
         const primary=i===primarySlot;
-        const missing=lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
+        const missing=p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
         const prompt=motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'';
         const cooldown=prompt || missing || (cd?cooldownLabel(p,k,cd)+'秒':'');
         if(el.dataset.bladeCue!==prompt) el.dataset.bladeCue=prompt;
-        const active=k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
+        const active=(k==='bowRush' && readBow(p.bow)?.rush || k==='bowLimit' && readBow(p.bow)?.limit) || k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
         const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+bladeDescription(p,k,ART[k].desc):'配置技能';
         if(el.title!==title) el.title=title;
-        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.swordplay?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:missing && lack?' 需要 '+need+' 劍心，長按 J 普攻蓄心':missing?' 需要 '+mp+' MP':cooldown?' 冷卻 '+cooldown:'');
+        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.swordplay || p.bow?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:missing && p.bow?' '+missing:missing && lack?' 需要 '+need+' 劍心，長按 J 普攻蓄心':missing?' 需要 '+mp+' MP':cooldown?' 冷卻 '+cooldown:'');
         if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }

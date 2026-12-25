@@ -5,7 +5,7 @@ import { inside } from './physics.js';
 import { collapsing } from './world.js';
 
 export const lessons=[
-  {id:'arts',title:'技能配置',hint:'刀客與召喚師可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
+  {id:'arts',title:'技能配置',hint:'弓箭手、刀客與召喚師可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
   {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
   {id:'map',title:'探索與撤離',hint:'開門前先看地圖。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
   {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B，點背包存入、點電梯箱取出。外出點餐飲直接吃喝。按 X 搜索、F 搬箱，整箱回艙自動拆封。背包也可收納家具或使用回程信標。'},
