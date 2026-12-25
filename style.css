@@ -1856,11 +1856,15 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #modal:has(.labBoard) h1{font-size:1.1em;margin:0}
   .labBoard .labBoss #raidPreview{width:108px}
 }
+.resource.shadowGauge{color:#ffdbfa}
+.resource.shadowGauge i{background:linear-gradient(#ffe1f2,#de68ee 48%,#8530c2)}
+.shadowLink{color:#efbdff;font-weight:700;white-space:nowrap}
+@media(max-width:550px){.labChoice.labJobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.shadowGauge b{font-size:9px}}
 .resource.bowGauge{color:#adffe5}
 .resource.bowGauge i{background:linear-gradient(#fff3ac,#5ff4c1 50%,#17a68c)}
 @media(max-width:420px){.labJobs button{gap:.2em}.labJobs svg{width:1.1em}.bowGauge{gap:.2em}.bowGauge b{font-size:9px}}
 /* 短直式螢幕讓射場地板貼齊狀態列上緣，保留長按攻擊的空間。 */
 @media(max-aspect-ratio:1/1) and (max-height:780px){
-  #trialBar.archerBar+#game #scene{top:min(48%,calc(100% - var(--base) - var(--rad)*3 - 2.35rem - 56px - min(27.1vw,23.4% - 43px)))}
+  #trialBar:is(.archerBar,.assassinBar)+#game #scene{top:min(48%,calc(100% - var(--base) - var(--rad)*3 - 2.35rem - 56px - min(27.1vw,23.4% - 43px)))}
 }
 #bar kbd,.labLoadout kbd,#skillTierPanel kbd,#experience,.skillTitle small{font-family:"Consolas","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}

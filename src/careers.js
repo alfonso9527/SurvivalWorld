@@ -1,3 +1,4 @@
+import { ASSASSIN, freshAssassin, assassinArts, assassinHint, assassinUpgrade } from './assassin-data.js';
 import { rankLife } from './talents.js';
 import { martialMana } from './combat-attributes.js';
 import { ARCHER, bowArts, freshBow } from './bow-data.js';
@@ -28,8 +29,10 @@ export const JOBS=[
   {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
   {name:'刀客',skill:'moonCut',passive:'劍心 · 普攻免費，施放技能消耗劍心。每段命中、格擋與精準閃避可恢復劍心，受擊降低。'+focusManaHint,mark:'刀'},
   {name:'弓箭手',skill:'trio',passive:'心眼鎖敵 · 每射一箭得 1 箭意，命中留下可召回的箭。',mark:'弓'},
+  {name:'刺客',skill:'veil',passive:'背刺必暴擊 · '+assassinHint,mark:'影'},
 ];
 export const ART={
+  ...assassinArts,
   ...bowArts,
   ...summonCommands,
   ...contractArts,
@@ -59,15 +62,16 @@ export function chooseJob(p,index) {
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!Number.isInteger(index) || index<0 || index>=JOBS.length) return false;
   a.job=index;
+  if(index===ASSASSIN) p.assassin=freshAssassin();
   if(index===ARCHER) p.bow=freshBow();
   if(index===SWORDSMAN) p.swordplay=freshSword();
-  if(p.bow || p.swordplay) {
-    (p.bow||p.swordplay).mp=martialMana(p);
+  if(p.assassin || p.bow || p.swordplay) {
+    (p.assassin||p.bow||p.swordplay).mp=martialMana(p);
     rankLife(p);
   }
   syncPack(p);
   if(!a.slots.length) a.slots=[...jobCombat[index].arts];
-  else if(index===SUMMONER || index===ARCHER || index===SWORDSMAN) {
+  else if(index===ASSASSIN || index===SUMMONER || index===ARCHER || index===SWORDSMAN) {
     // 舊版待就職角色可保留原有共鳴、疾行及其位置。
     const empty=a.slots.indexOf(null);
     if(empty>=0) a.slots[empty]=JOBS[index].skill;
@@ -91,6 +95,7 @@ export function known(p,k) {
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   if(Object.hasOwn(contractArts,k)) return p.career.job===SUMMONER && learned(p,k)>0;
   if(Object.hasOwn(advancedSwordArts,k)) return p.career.job===SWORDSMAN && !!p.swordplay?.sp?.[k];
+  if(Object.hasOwn(assassinArts,k)) return !!p.assassin && (jobOwns(p,k) || !!p.assassin.sp[k]);
   if(Object.hasOwn(bowArts,k)) return !!p.bow && (jobOwns(p,k) || !!p.bow.sp?.[k]);
   if(jobOwns(p,k)) return true;
   if(Object.hasOwn(summonCommands,k)) return false;
@@ -147,11 +152,13 @@ export function removeArt(p,slot) {
   stopUnequipped(p);
   return true;
 }
-export function artTitle(p,k) {return p.bow && k==='trio' && p.bow.sp.nineShot?'九連矢':p.bow && k==='drawBow' && p.bow.sp.cloudShot?'穿雲箭':p.pack?evolved(p,k,ART[k]?.name):swordEvolution(p,k)?.name??ART[k]?.name;}
+export function artTitle(p,k) {
+  if(p.assassin) return assassinUpgrade(p,k)?.name??ART[k]?.name;
+  return p.bow && k==='trio' && p.bow.sp.nineShot?'九連矢':p.bow && k==='drawBow' && p.bow.sp.cloudShot?'穿雲箭':p.pack?evolved(p,k,ART[k]?.name):swordEvolution(p,k)?.name??ART[k]?.name;}
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
 export function recharge(p,k) {
   if(k==='summon') return 0;
-  if(k==='sunShot' || k===finalBlade || k==='possession') return ART[k].seconds;
+  if(k==='deathList' || k==='sunShot' || k===finalBlade || k==='possession') return ART[k].seconds;
   if(k==='vaultShot' && p.bow?.sp.swallowShot && (readBow(p.bow)?.vaults||0)<3) return .32;
   const blade=!!p.swordplay && Object.hasOwn(swordArts,k);
   const level=blade?p.swordplay.sp?.[k]||1:p.pack && contractArts[k]?learned(p,k):1;
@@ -167,7 +174,7 @@ export function advanceArts(p,dt) {
   for(const k of Object.keys(a.timers)) {
     const left=a.timers[k]-dt;
     // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。
-    a.timers[k]=left<1e-9 && (k==='possession' || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
+    a.timers[k]=left<1e-9 && (k==='possession' || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
   }
   if(p.pack?.possession && !a.timers.possession) endPossession(p);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
@@ -190,6 +197,11 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
+  if(Object.hasOwn(assassinArts,key)) {
+    if(!ctx.castShadow) return;
+    const error=ctx.castShadow(key);
+    if(error) {emit('note',error);return;}
+  }
   if(Object.hasOwn(bowArts,key)) {
     if(!ctx.castBow) return;
     const error=ctx.castBow(key);

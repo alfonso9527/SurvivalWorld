@@ -1,3 +1,5 @@
+import { shadowBack, shadowFront, shadowCaption } from '../assets/shadow-art.js';
+import { readShadows, hiddenAssassin } from './assassin-state.js';
 import { archeryBack, archeryFront } from '../assets/archery.js';
 import { readBow } from './bow-state.js';
 import { timeStop } from './blade-end.js';
@@ -189,6 +191,9 @@ export function makeView(canvas) {
     }
     expeditionRoom(c,f,t,x);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
+    const assassin=p.assassin && !s.dead && !s.travel && !p.guild;
+    const list=assassin && readShadows(p.assassin)?.list;
+    if(assassin) shadowBack(c,p,cam,w,t,visible);
     const archer=p.bow && !s.dead && !s.travel && !p.guild;
     aimMap=archer?{targets:a.enemies,bow:p.bow,inverse:c.getTransform().inverse()}:null;
     if(archer) archeryBack(c,p,t,hero,visible);
@@ -241,7 +246,7 @@ export function makeView(canvas) {
       c.restore();
     }
     if(!stop && p.swordplay && !s.dead && !s.travel) bladeAfterimages(c,p,t,hero);
-    if(!stop) shadow(p.x,19);
+    if(!stop && !list) shadow(p.x,19);
     const layout=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
     const extra=p.pack?.possession?Math.max(0,82-layout.cargo):0;
     const cargo=layout.cargo+extra,hint=layout.hint+extra,scale=layout.scale;
@@ -257,6 +262,16 @@ export function makeView(canvas) {
     }
     if(!p.swing || s.travel || s.dead) shot=null;
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
+    else if(assassin) {
+      if(!list || list.age>=5.17) {
+        c.save();
+        if(!list && hiddenAssassin(p)) c.globalAlpha=.44;
+        hero(c,p,t,false,walk,stride,shot);
+        c.restore();
+      }
+      shadowFront(c,p,t,visible);
+      if(s.duel && !s.duel.raid) shadowFront(c,a.enemies[0],t,visible);
+    }
     else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(!stop) artEffect(c,p,t);
     if(archer) {
@@ -297,7 +312,7 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
-    if((p.swordplay || p.bow) && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
+    if((p.assassin || p.swordplay || p.bow) && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
     if(s.duel?.raid && !s.duel.result) {
       if(s.duel.tier) drawRoomWarnings(c,s.duel,p,t);
       else clockWarning(c,s.duel);
@@ -320,6 +335,7 @@ export function makeView(canvas) {
     c.restore();
     fade(c,0,0,w,85,'#050d1dca','#06102500');
     if(stop) endCaption(c,stop,w);
+    if(list) shadowCaption(c,p,w);
     if(p.hurt>.48) {
       c.globalAlpha=(p.hurt-.48)*3;
       fade(c,0,0,w,75,'#ed3959aa','#ff334400');

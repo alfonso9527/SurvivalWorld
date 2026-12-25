@@ -130,7 +130,7 @@ export function roomInput(d,p,input) {
   const r=d.room;
   if(!r || d.result) return input;
   const acting=bindingInputs.some(k=>input[k]);
-  if(d.tier===5) r.noise=acting || input.jump?100:input.axis?70:Math.max(0,r.noise-STEP*98);
+  if(d.tier===5) r.noise=acting || input.jump?100:input.axis && !p.assassin?.sp.hush?70:Math.max(0,r.noise-STEP*98);
   if(d.tier===8) {
     // 每六幀取樣一次，期間短按的技能也會留下痕跡。
     r.acted=acting || p.swing>0 || !!r.acted;

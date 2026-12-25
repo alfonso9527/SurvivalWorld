@@ -12,7 +12,7 @@ import { trialStore } from '../src/contract-trial.js';
 import { equipArt } from '../src/careers.js';
 
 const noEffect=()=>{},seed=()=>.31;
-test('三職八套預設都能進入相同的九階星門、同配裝同補給，來回切換可通過暫存檢查',()=>{
+test('四職十套預設都能進入相同的九階星門、同配裝同補給，來回切換可通過暫存檢查',()=>{
   const lab=combatLab(true),db=trialStore(),save=storage(()=>db,assert.fail);
   assert.equal(lab.id,'boost');
   const spent=structuredClone(lab.state.hero.attributes.spent);

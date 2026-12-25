@@ -1,4 +1,5 @@
 import { martialHealth } from './combat-attributes.js';
+import { assassinArts, validAssassin } from './assassin-data.js';
 import { bowArts, validBow } from './bow-data.js';
 import { advancedSwordArts } from './sword-tree.js';
 import { validSword, migrateSword } from './sword.js';
@@ -140,8 +141,8 @@ function validRole(p,c,f,version) {
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
   if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
   if(!validLayout(widths(c),c.tier+1)) return false;
-  const allowedCast=k=>Object.hasOwn(bowArts,k)?known(p,k):!Object.hasOwn(advancedSwordArts,k) || !!p.swordplay?.sp?.[k];
-  return validBow(p) && validSword(p) && validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
+  const allowedCast=k=>Object.hasOwn(assassinArts,k) || Object.hasOwn(bowArts,k)?known(p,k):!Object.hasOwn(advancedSwordArts,k) || !!p.swordplay?.sp?.[k];
+  return validAssassin(p) && validBow(p) && validSword(p) && validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
     && c.items.every((o,i)=>fitsCabin(c,o,i))
     && validSlots(p,version)
     && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && allowedCast(k) && Number.isFinite(v) && v>=0)

@@ -1,6 +1,13 @@
 # 開發進度
 
-台灣時間 2026-12-25，v0.61.2 單機試玩版。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+台灣時間 2026-12-25，v0.62.0 單機試玩版。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+
+## v0.62.0 刺客與四職業試打
+
+- 刺客已接入正式選職、第二層委託與回顧、0～9 階分頁、屬性重配、試影、星門副本和第 25 版存檔。0 階擊殺立即刷新一般攻擊技能，增益、隱身、純移動和死亡名單保留冷卻。職稱及技能見[角色表](CHARACTERS.md)。
+- [死亡名單](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=assassin)與[十二影衛](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=assassin&build=swarm)兩套預設均可自行配點與換鍵。九階試打已用兩套配置擊破零號司梯者。[連殺場](https://alfonso9527.github.io/SurvivalWorld/?training=assassin&tier=9&mode=chain)用 K 隱身，連按 L 驗證當招刷新。另可在[試招場](https://alfonso9527.github.io/SurvivalWorld/?training=assassin&tier=9)切換階級。
+- 851 項測試及單檔建置通過，含 33 個刺客主動與特殊技能換鍵施放、九次試影、同次擊殺重置、無目標不扣款、分身替死與融合、每敵千刀及獨立結算。226 份 v0.61.2 測試存檔讀寫往返一致。
+- Chromium 檢查 14 種視窗的四職業試打、連殺場及技能分頁，桌機鍵盤與模擬觸控均有實際操作。窄螢幕可在面板內捲動切換挑戰時間。模擬手機完成 12 連殺，未測實體手機。職業強度仍待玩家試玩。
 
 ## v0.61.2 刀客「終焉」收刀恢復百倍
 

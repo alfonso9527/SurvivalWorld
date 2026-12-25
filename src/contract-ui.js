@@ -1,3 +1,4 @@
+import { assassinTreePage } from './assassin-ui.js';
 import { bowTreePage } from './bow-ui.js';
 import { heroAttackPower } from './attack-power.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
@@ -30,6 +31,7 @@ export function packSummary(p) {
     burstPreview(p)+(a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
 export function skillTreePage(p,selected) {
+  if(p.assassin) return assassinTreePage(p,selected);
   if(p.bow) return bowTreePage(p,selected);
   if(p.swordplay) return swordTreePage(p,selected);
   const t=skillTier(p,selected);

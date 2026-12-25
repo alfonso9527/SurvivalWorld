@@ -1,14 +1,23 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.61.2 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.62.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
+### v0.62.0 刺客與四職業試打
+
+- [死亡名單](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=assassin)　先按 **I** 死神契約、**L** 暗影天災，長按 **J** 追擊。**K** 融合分身，再按 **O** 消耗殺意。**U** 可隱身。
+- [十二影衛](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=assassin&build=swarm)　按 **K** 召影，**I、U** 開契約與國度，長按 **J**。殺意滿 100 可按 **L** 讓影衛集火，再按 **O** 引爆。
+- [連殺場](https://alfonso9527.github.io/SurvivalWorld/?training=assassin&tier=9&mode=chain)　先按 **K** 隱身，連按 **L** 瞬身背刺。每擊殺一隻就能立刻再次出招，也可用 **I** 連環暗殺。上方「重試」重開本場。
+- [0～9 階試招](https://alfonso9527.github.io/SurvivalWorld/?training=assassin&tier=9)　上方切換階級與滿技／自行配點，按 **V** 查看技能樹和鍵位。以上試演均與正式存檔隔離。
+
+正式角色完成首次搬運並換樓後可選刺客。0 階起擊殺便會刷新一般攻擊技能。「死亡名單」固定冷卻 30 秒。詳見[刺客技能表](docs/CHARACTERS.md)。
+
 ### v0.61.2 刀客「終焉」百倍收刀
 
-在[九階試招場](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full)直接按 **O**。時停中五套合招各打出 10 倍傷害，亂斬 24 下後收刀，每個目標再承受全體時停總傷害的 **100 倍**。想挑戰首領，到[三職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare)選「終焉混搭」，按 **J** 命中蓄劍心，再按 **O**。成績只計首領實際扣血。
+在[九階試招場](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&tier=9&build=full)直接按 **O**。時停中五套合招各打出 10 倍傷害，亂斬 24 下後收刀，每個目標再承受全體時停總傷害的 **100 倍**。想挑戰首領，到[四職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare)選「終焉混搭」，按 **J** 命中蓄劍心，再按 **O**。成績只計首領實際扣血。
 
 ### v0.61.1 召喚物攻擊力十倍試玩
 
@@ -16,7 +25,7 @@
 
 ### v0.61.0 三職試打配點與全部洗點
 
-在[三職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare)選好職業和技能預設，按 **C** 或點 **屬性配點**。每套預設各自保留配置。開打後不能改點，結束後展開試打紀錄可比較當場配點與傷害。試打分頁提供 1,000 枚模擬電梯幣，不影響正式存檔。
+在[四職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare)選好職業和技能預設，按 **C** 或點 **屬性配點**。每套預設各自保留配置。開打後不能改點，結束後展開試打紀錄可比較當場配點與傷害。試打分頁提供 1,000 枚模擬電梯幣，不影響正式存檔。
 
 正式角色按 **C → 屬性配點 → 全部洗點**，將創角和升級投入的六項自由點一次退回。可以先重配，也能保留全部點數稍後再分。按 **確認洗點** 才扣 **10 電梯幣**。出生值、天賦、技能點與裝備都會保留。
 
@@ -31,7 +40,7 @@
 
 ### v0.59.2 弓箭手每箭 0.25 倍
 
-本體每箭的基礎倍率調為 0.25。十二神影維持 50% 繼承，每支神影箭為本體攻擊力的 0.125 倍。射速、箭意與射日不變。在[三職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=archer)按 U 後長按 J，可以比較調整後的持續輸出。
+本體每箭的基礎倍率調為 0.25。十二神影維持 50% 繼承，每支神影箭為本體攻擊力的 0.125 倍。射速、箭意與射日不變。在[四職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=archer)按 U 後長按 J，可以比較調整後的持續輸出。
 
 ### v0.59.1 弓箭手傷害調整
 
@@ -39,7 +48,7 @@
 
 ### v0.59.0 弓箭手與射日
 
-[九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9) · [零階練習](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=0) · [自行配點](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=manual) · [三職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=archer)。射場和試打使用獨立角色，不會寫入正式存檔。
+[九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9) · [零階練習](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=0) · [自行配點](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=manual) · [四職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=archer)。射場和試打使用獨立角色，不會寫入正式存檔。
 
 九階先按 **U** 召出十二神影，長按 **J** 走射，按 **I** 加開無限箭域。箭意從 0 開始，射一箭加 1，幻影和空射也算。按 **O** 花光當前箭意施放「射日」，不必等滿。滿值 10,000 時，每個標記的九日合計為攻擊力的 90,000 倍，重疊爆炸、燃燒及副本減傷另計。冷卻固定 30 秒。
 

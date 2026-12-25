@@ -13,7 +13,7 @@ function statButton(key,op,label,verb,off) {
   return '<button type="button" data-act="attr-'+op+'-'+key+'" aria-label="'+verb+abilityNames[key]+'"'+(off?' disabled':'')+'>'+label+'</button>';
 }
 function martialPreview(p,preview) {
-  if(!p.bow && !p.swordplay && !p.pack) return '';
+  if(!p.assassin && !p.bow && !p.swordplay && !p.pack) return '';
   const value=(label,calc,unit='',digits=2)=>{
     const from=calc(p),to=calc(preview);
     // 一點精神的增幅可能小於 0.005，只有數值看不出差異時才增加顯示位數。
@@ -28,10 +28,10 @@ function martialPreview(p,preview) {
     value('生命上限',heroLifeLimit)+value('魔力上限',martialMana)+value('自然回魔',martialRegen,'/秒',3)+'</div>';
 }
 function allocationTip(p) {
-  if(p.bow || p.swordplay) return (p.bow?'敏捷提升攻擊力和普攻速度，力量也加攻擊力。':'力量提升攻擊力，敏捷加快普攻。')+
+  if(p.assassin || p.bow || p.swordplay) return (p.assassin || p.bow?'敏捷提升攻擊力和普攻速度，力量也加攻擊力。':'力量提升攻擊力，敏捷加快普攻。')+
     '體質增加 HP 上限，智力增加 MP 上限，精神加快回魔。這五項只計投入點數，效果遞減（試玩值）。';
   return '幸運影響通用機率。召喚師的智力增加魔力，精神提升回魔並降低維持消耗，夥伴繼承各項屬性。'+
-    (p.career.job===null?'刀客主力量，弓箭手主敏捷。':'')+'未用點數可留到之後。';
+    (p.career.job===null?'刀客主力量，弓箭手和刺客主敏捷。':'')+'未用點數可留到之後。';
 }
 function allocationTools(p,home,plan) {
   const {reset,trial,step=1}=plan,spent=assignedPoints(p),coins=coinBalance(home);

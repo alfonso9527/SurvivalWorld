@@ -166,7 +166,7 @@ export function hazardRate(s) {
     if(moving) rate*=1.7;
   }
   if(w.id==='outbreak') {
-    if(!moving && !p.swing) return -9;
+    if((!moving || p.assassin?.sp.hush) && !p.swing) return -9;
     if(p.swing) rate*=4;
   }
   if(w.id==='frost' && moving) rate*=.3;

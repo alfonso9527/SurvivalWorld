@@ -151,7 +151,7 @@ function character(p) {
   const set=activeSuit(p);
   const equipped=Object.keys(gearSlots).map(k=>equippedItem(p,k)).filter(Boolean);
   return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
-    stats+row('擊倒 '+p.kills+' 隻',(p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((attackPower(p)*raidPower(p)).toFixed(p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*raidPower(p)).toFixed(2)):''))+
+    stats+row('擊倒 '+p.kills+' 隻',(p.assassin||p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((attackPower(p)*raidPower(p)).toFixed(p.assassin||p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*raidPower(p)).toFixed(2)):''))+
     row('天賦 '+p.traits.length+' 項','裝備 '+equipped.length+' / '+Object.keys(gearSlots).length)+
     entry(lookName(p.look),styleSummary(p.look),'')+
     (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+

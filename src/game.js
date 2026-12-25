@@ -14,6 +14,8 @@ import { diving } from './world-rooms.js';
 import { liveRules, voyageSpeed } from './voyage.js';
 import { questDefeat, questSkill } from './quest-record.js';
 import { prepareQuestFloor, escortTick } from './quest-field.js';
+import { assassinContext, assassinUpdate } from './assassin-combat.js';
+import { shadowKill, hiddenAssassin, shadowEvade } from './assassin-state.js';
 import { afflict, groundedByIllness, immobile, lethalCondition, missRate, walkFactor } from './health.js';
 import { drawDrive, gridPower, unitInfo, deviceGrades } from './grid.js';
 import { CABIN_RIGHT } from './physics.js';
@@ -197,6 +199,7 @@ function arrive(s, random, emit) {
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   s.floor=nextFloor(s,random,tutorial);
   if(s.hero.bow) s.hero.bow.intent=0;
+  if(s.hero.assassin) s.hero.assassin.intent=0;
   const spoiled=s.home.spoiled??0;
   travelBenefits(s,f.world.id,!s.dead && !collapsed(f));
   const lost=(s.home.spoiled??0)-spoiled;
@@ -270,12 +273,13 @@ function finishEnemy(s,f,m,emit,random) {
     emit('break','練習完成，關門準備換樓',m.x,m.y-22);
     return;
   }
+  if(p.assassin) shadowKill(p,emit);
   awardCoins(s.home,m);
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
   if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
-    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
+    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -415,7 +419,7 @@ export function monsterGuard(p) {
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
-  if(bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,hp-net);breakFocus(p,net);
@@ -437,6 +441,11 @@ function hunt(s,m,dt,walls,emit,random) {
   const distance=Math.abs(p.x-m.x);
   m.hurt=Math.max(0,m.hurt-dt);
   m.rest=Math.max(0,m.rest-dt);
+  if(hiddenAssassin(p)) {
+    m.alert=false;m.vx=0;m.wind=0;m.target='';
+    if(m.patrol) patrolStep(s,m,dt,walls,Infinity,false);
+    return;
+  }
   const spotted=f.started && distance<(m.big?350:189);
   if(m.patrol && patrolStep(s,m,dt,walls,distance,spotted)) return;
   if(spotted || inside(m)) m.alert=true;
@@ -557,11 +566,16 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  const bow=p.bow && bowContext(s,i,dt,emit,random,receive || ((target,amount,cue,source,critical)=>{
+  const direct=(p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
+    const loss=Math.min(amount,target.hp);
     target.hp-=amount;target.hurt=.16;target.alert=true;
     emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
     if(target.hp<=0) finishEnemy(s,a,target,emit,random);
+    return loss;
   }));
+  const bow=p.bow && bowContext(s,i,dt,emit,random,direct);
+  const shadow=p.assassin && assassinContext(s,i,dt,emit,random,direct);
+  if(shadow?.m.list) i={};
   if(bow && !p.grounded && !p.carry && !still) {
     if(i.jump && p.bow.sp.skyStep && !p.career.timers.skyStep) {
       if(!bow.castBow('skyStep')) {p.jumpBuffer=0;p.career.timers.skyStep=recharge(p,'skyStep');}
@@ -605,7 +619,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   let slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
   if(p.swordplay) slot=chargeSlot(p,i,slot,dt,equippedArt);
   if(bow) slot=bowHold(p,i,slot,dt,equippedArt);
-  const ctx=bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
+  const ctx=shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     if(receive) return receive(m,damage,cue,source,critical);
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
@@ -630,7 +644,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     bowUpdate(bow,i.attack && !customAttack,dt,[0,1,2,3,4,5].map(n=>equippedArt(p,n)));
     if(!s.duel) a.enemies=a.enemies.filter(o=>o.hp>0);
   }
-  if(!bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
+  if(shadow) {
+    assassinUpdate(shadow,i.attack && !customAttack);
+    if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
+  }
+  if(!shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];

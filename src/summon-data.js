@@ -18,8 +18,8 @@ export const summonRoster=[
 // 累計等級沿用既有存檔。每階滿級後在公會挑戰下一階的召喚師。
 export const summonTierEnd=tier=>(tier+1)*(99+50*tier);
 export function awaitingTrial(p) {
-  const tier=p.swordplay||p.bow?summonLevel(p.rank).tier:p.pack?.tier;
-  return (p.career?.job===SUMMONER || !!p.swordplay || !!p.bow) && tier<9 && p.rank===summonTierEnd(tier);
+  const tier=p.assassin||p.swordplay||p.bow?summonLevel(p.rank).tier:p.pack?.tier;
+  return (p.career?.job===SUMMONER || !!p.assassin || !!p.swordplay || !!p.bow) && tier<9 && p.rank===summonTierEnd(tier);
 }
 export function summonLevel(rank) {
   let tier=0,level=rank;

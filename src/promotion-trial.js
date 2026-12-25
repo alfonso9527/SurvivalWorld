@@ -1,3 +1,4 @@
+import { assassinTrial } from './assassin-trial.js';
 import { martialMana } from './combat-attributes.js';
 import { bowTrial } from './bow-trial.js';
 import { swordTrial } from './sword-trial.js';
@@ -23,7 +24,7 @@ export function raidTrial(raw,set,sword=false,full=false) {
   return s;
 }
 function guildTrial(tier,level,sword,full) {
-  const s=sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
+  const s=sword==='assassin'?assassinTrial(tier,full):sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
   s.floor=floorState(11);
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});
@@ -32,7 +33,7 @@ function guildTrial(tier,level,sword,full) {
   const a=s.hero.attributes.spent,n=s.hero.rank-1;
   a.str=a.int=2*n;a.agi=n;
   if(sword) {
-    (s.hero.bow||s.hero.swordplay).mp=martialMana(s.hero);
+    (s.hero.assassin||s.hero.bow||s.hero.swordplay).mp=martialMana(s.hero);
     return s;
   }
   for(const d of Object.values(contractTree)) if(d.tier && d.tier<=s.hero.pack.tier)

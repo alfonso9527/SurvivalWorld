@@ -1,3 +1,4 @@
+import { shadowEvade, readShadows } from './assassin-state.js';
 import { bowEvade } from './bow-state.js';
 import { timeStop } from './blade-end.js';
 import { breakFocus } from './sword-focus.js';
@@ -58,7 +59,7 @@ export function clockHit(p,m,key,emit) {
   return raidHit(p,m,raidMoves[key].hit,key==='wave',emit,key==='sweep');
 }
 export function raidHit(p,m,amount,wave,emit,push=false) {
-  if(bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
   const raw=Math.min(amount,Math.floor((p.max-1)/10));
   const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave);
@@ -121,8 +122,9 @@ function clockDamage(d,emit) {
     d.raw+=amount;
     return delta*clockImpact(d.tier)*roomPower(d)*(d.open?1.5:1)*(m.ice?1.06:1);
   };
-  const hit=(m,amount,cue,source='hero',critical=false,book=false)=>{
-    const loss=Math.min(m.hp,mitigate(m,amount,book));
+  const hit=(m,amount,cue,source='hero',critical=false,book=false,pierce=false)=>{
+    const value=mitigate(m,amount,book);
+    const loss=Math.min(m.hp,value+(pierce && value>0?Math.max(0,amount-value)*.25:0));
     if(!loss) return;
     m.hp-=loss;
     m.hurt=.12;
@@ -140,6 +142,12 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     return '';
   }
   if(d.result) return d.result;
+  // 已經擊倒首領時播完名單收招，停止首領計時與攻擊。
+  if(m.hp<=0 && readShadows(p.assassin)?.list) {
+    fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
+    if(!readShadows(p.assassin)?.list) d.result='won';
+    return d.result;
+  }
   if(timeStop(p)) {
     fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
     if(!timeStop(p) && m.hp<=0) d.result='won';
@@ -156,7 +164,7 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
     else clockStep(d,m,p,emit);
   }
-  d.result=p.hp<=0?'lost':m.hp<=0?'won':'';
+  d.result=p.hp<=0?'lost':m.hp<=0 && !readShadows(p.assassin)?.list?'won':'';
   return d.result;
 }
 

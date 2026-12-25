@@ -1,3 +1,4 @@
+import { twinKnives } from './shadow-art.js';
 import { drawHandBow } from './archery.js';
 import { possessionBack, possessionCrown } from './possession.js';
 import { readMotion } from '../src/sword-focus.js';
@@ -128,7 +129,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const face=headFrame(p.color,look.hat,dead || (!p.swing && t%3.8>3.68),look.hair,look.face);
   const drawHead=()=>c.drawImage(face,hx-face.width/2,-chinHeight-face.height);
   // 抬劍經過眼睛時，劍身從角色背後揮過。
-  const raised=!p.bow && !sheathe && !summoner && p.swing && angle<-.4;
+  const raised=!p.assassin && !p.bow && !sheathe && !summoner && p.swing && angle<-.4;
   // 施法時武器移至背側，保留已穿戴的外觀，讓出前手與法印的位置。
   if(cast && weapon) {
     c.save();c.translate(-9,-12);c.rotate(-2.38);handWeapon(c,weapon);c.restore();
@@ -145,13 +146,13 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
     rect(c,h,-5,2,10,'#ffcc6a');rect(c,h+2,-2,11,4,'#37859e');
     mitten(c,h+6,0,gloves);c.restore();
-  } else if(!p.bow && !p.swing && !p.carry && weapon && !dead) {
+  } else if(!p.assassin && !p.bow && !p.swing && !p.carry && weapon && !dead) {
     c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
     c.rotate(p.swordplay?.guard?-1.32:-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
   }
   if(!raised) drawHead();
   if(possessed) possessionCrown(c,p,t,hx);
-  if(!p.carry && !p.bow) {
+  if(!p.carry && !p.assassin && !p.bow) {
     const left=-10-Math.round(walk*3),wrist=-12+Math.round(walk*2);
     mitten(c,left,wrist,gloves);
     if(p.wear.sunring || p.wear.ruby) {
@@ -160,7 +161,9 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
   }
   if(caster && (cast || !weapon)) grimoire(c,t,cast?phase:0,cast?.reach||0);
-  if(p.bow && !p.carry && !dead) {
+  if(p.assassin && !p.carry && !dead) {
+    twinKnives(c,p,t,(x,y)=>mitten(c,x,y,gloves));
+  } else if(p.bow && !p.carry && !dead) {
     drawHandBow(c,p,t,(x,y)=>mitten(c,x,y,gloves));
   } else if(cast) {
     const x=cast.hand,y=-13-cast.lift;
@@ -168,7 +171,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     line(c,6,-17,x-2,y-1,fabric?.l||dyes[p.color]?.y||palette.y,4);
     mitten(c,x,y,gloves);
     palmSeal(c,x+7,y,phase);
-  } else if(!p.bow && !sheathe && !summoner && p.swing) {
+  } else if(!p.assassin && !p.bow && !sheathe && !summoner && p.swing) {
     c.save();c.translate(2,-17);c.rotate(angle);
     if(weapon) {
       c.translate(9,0);c.scale(1.38,1.38);handWeapon(c,weapon);

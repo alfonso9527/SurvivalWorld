@@ -53,10 +53,10 @@ function resetCandidate(p,draft) {
     for(const u of [...a.units,a.avatar]) if(u) u.hp=Math.min(u.hp,maxSpirit(hero,u));
     limitPossession(hero);
   }
-  if(p.bow || p.swordplay) {
+  if(p.assassin || p.bow || p.swordplay) {
     hero.max=heroLifeLimit(hero);
     hero.hp=Math.min(hero.max,p.hp+Math.max(0,hero.max-p.max));
-    const key=p.bow?'bow':'swordplay';
+    const key=p.assassin?'assassin':p.bow?'bow':'swordplay';
     hero[key]={...p[key],mp:Math.min(p[key].mp,martialMana(hero))};
   }
   return hero;
@@ -74,6 +74,7 @@ export function saveAllocation(s,plan,write) {
   s.home.elevatorCoins=home.elevatorCoins;
   Object.assign(p,{attributes:hero.attributes,max:hero.max,hp:hero.hp});
   if(p.pack) p.pack=hero.pack;
+  if(p.assassin) p.assassin.mp=hero.assassin.mp;
   if(p.bow) p.bow.mp=hero.bow.mp;
   if(p.swordplay) p.swordplay.mp=hero.swordplay.mp;
   return true;

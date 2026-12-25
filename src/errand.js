@@ -109,7 +109,7 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     if([2,9,10].includes(n) && !has('kill')) {
       if(home && !f.open) return gate();
       const target=f.enemies.find(m=>m.trail===n);
-      const start=p.bow?'點紅記獵物，按 K 三連矢再長按 J':p.swordplay?'長按 J 普攻蓄心，再按 K 出招':'用 K、L 或召喚作戰，再擊倒牠';
+      const start=p.assassin?'按 K 隱匿，再用 L 背刺紅記獵物':p.bow?'點紅記獵物，按 K 三連矢再長按 J':p.swordplay?'長按 J 普攻蓄心，再按 K 出招':'用 K、L 或召喚作戰，再擊倒牠';
       return goal('hunt',target?.x??493,'紅記獵物',n===2 && !has('skill')?start:'用 J 或技能擊倒牠');
     }
     if(n===2 && !has('skill')) return home && !f.open?gate():goal('skill',360,'主街',p.swordplay?'按 K 施放技能，缺劍心先普攻':'成功施放 K、L 或召喚夥伴');

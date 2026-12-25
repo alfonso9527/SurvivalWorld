@@ -1,5 +1,9 @@
 # 首領戰
 
+## 刺客試打 · v0.62.0
+
+[死亡名單](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=assassin)和[十二影衛](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=assassin&build=swarm)共用九階 999 級、六件攻擊套及 2,160,000 HP 的零號司梯者。兩套預設分別保留鍵位與屬性配置。擊破計算實際扣血，名單擊破時播完收招再回到成績頁。要驗證擊殺刷新，改進入[十二隻普通怪的連殺場](https://alfonso9527.github.io/SurvivalWorld/?training=assassin&tier=9&mode=chain)。
+
 ## 九階終焉 · v0.61.2
 
 [三職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare)選「終焉混搭」，九階 999 級、預設配點、攻擊套六件。對戰零號司梯者，固定種子 741～750，原地長按 J，從開場起每 0.3 秒檢查一次能否施放 O。兩版各跑 10 場，第一輪時停累計均為平均 78,609，五套合招與亂斬傷害完全一致。下表不含起手普攻，整招傷害包含溢傷。平均擊破時間包含起手普攻與時停演出。

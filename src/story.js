@@ -27,6 +27,10 @@ export function currentStory(s,guide) {
     if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.assassin && index<scene.lines.length) return {id,index,...scene,lines:[
+    '看見岑鋒身後那道影子了嗎？按 K 隱匿，靠近敵人再按 L 瞬身到背後，長按 J 連刺。背刺必定暴擊。',
+    '擊殺能立刻刷新攻擊技能，接著按 L 追下一個。U 亂舞、I 暗影步，按 V 查看各階技能與配點。'
+  ]};
   if(id==='freedom' && p.bow && index<scene.lines.length) return {id,index,...scene,lines:[
     '岑鋒在門外等你。長按 J 邊走邊射，還能點怪物鎖定。每射一箭就有 1 箭意，連空射也算。',
     'K 三連矢，L 按住蓄力，弓弦亮起再放。U 後躍、I 箭雨，O 收回敵人身上的箭。按 V 可以換鍵和看技能樹。'
