@@ -14,10 +14,11 @@ export function bowTreePage(p,selected) {
     {...bowKit.basic,kind:'普攻'},...bowKit.arts.map(k=>bowArts[k])];
   return tierFrame(p,t,bowSummary(p)+'<div class="pactTree bladeTree">'+rows.map(d=>{
     const spec=bowArts[d.key],why=t?bowReason(p,d.key):'';
-    const action=t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.bow.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
+    const innate=d.key==='godMirrors';
+    const action=innate?'<small>'+(p.bow.sp.twelveBows?'已生效':'隨十二神影解鎖')+'</small>':t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.bow.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
     const price=spec?' · '+spec.seconds+' 秒'+(spec.mp?' · '+spec.mp+' MP':''):'';
     return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+price+'</b><span>'+d.desc+'</span>'+
-      (why && !p.bow.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
+      (why && !innate && !p.bow.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }
 export function bowPromotionPanel(p,page,report,demo,why) {

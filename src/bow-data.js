@@ -1,11 +1,13 @@
 import { summonLevel, summonTierEnd } from './summon-data.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 
-// 弓術各項學一次。除射日、九階容量及逐箭回復外，費用、距離、持續時間等為試玩值。
+// 弓術各項學一次。除每箭倍率、十二神影繼承、射日、九階容量及逐箭回復外，費用、距離、持續時間等為試玩值。
 export const ARCHER=7;
+export const arrowScale=.5,twelveInheritance=.5;
+export const arrowRule='每箭基礎倍率 '+arrowScale+'，十二神影繼承本體 '+twelveInheritance*100+'% 攻擊力。';
 export const bowSchools=['弓箭手','疾風射手','神射手','天空遊俠','追魂射手','幻影射手','風暴射手','星辰射手','虛空射手','箭神'];
 export const bowKit={
-  basic:{name:'追風連射',desc:'長按自動鎖敵，可走射、跳射。點敵人指定目標，每射一箭得 1 箭意。',limit:1,range:230,color:'#62f4cd'},
+  basic:{name:'追風連射',desc:'長按自動鎖敵，可走射、跳射。點敵人指定目標。每箭基礎倍率 '+arrowScale+'，每射一箭得 1 箭意。',limit:1,range:230,color:'#62f4cd'},
   arts:['trio','drawBow','vaultShot','shaftRain','recallArrows']
 };
 export const bowTree={},bowArts={};
@@ -99,26 +101,30 @@ bowBranch(9,[
   ['endlessBow','無盡神射','普攻進化為全場高速連射，長按逐漸加速。','進化'],
   ['allArrows','萬箭歸宗','拔出全場留矢，再集中射向鎖定目標。',6,12],
   ['starPierce','貫星','蓄力射穿全場，最多注入 500 箭意增傷。',5,10],
-  ['twelveBows','十二神影','十二道幻影同步射擊與一般技能，持續 30 秒。',30,15],
+  ['twelveBows','十二神影','十二道幻影同步射擊與一般技能，每道繼承 '+twelveInheritance*100+'% 攻擊力，持續 30 秒。',30,15],
   ['skyDomain','無限箭域','12 秒內從天空、地面及裂縫射出追蹤箭。',18,20],
   ['sunShot','射日','耗盡箭意。每敵九日，每顆太陽造成攻擊力 × 施放前箭意，爆炸完全疊加並燃燒。',30],
   ['godHeart','箭神之心','箭意滿時強化回魔。每支箭仍固定 +1。'],
   ['godQuiver','神之留矢','單一敵人最多保留一萬支箭。'],
   ['godAim','絕對命中','追蹤箭不受一般落空影響。'],
   ['manyMinds','一心萬用','自動分配箭束，單一目標集中全部火力。'],
-  ['godMirrors','神弓共鳴','十二神影繼承本體 100% 攻擊力。',null,0,'twelveBows'],
+  ['godMirrors','神弓共鳴','十二神影繼承本體 '+twelveInheritance*100+'% 攻擊力，追加星光箭也適用。',null,0,'twelveBows'],
   ['godLimit','超越極限','滿箭意時提高攻速及暴擊傷害。']
 ]);
+// 神弓共鳴隨十二神影生效，保留舊配點鍵。可用 SP 依技能費用重算，不另寫入補償。
+bowTree.godMirrors.cost=0;
+bowTree.godMirrors.kind='固有被動';
 export const bowTier=p=>summonLevel(p.rank).tier;
 export const bowCapacity=p=>bowTier(p)===9?10000:bowTier(p)>=6?200:100;
 export const arrowLimit=p=>p.bow.sp.godQuiver?10000:[30,50,100,200,500,1000,2000,3000,5000,5000][bowTier(p)];
 export const bowSP=p=>availableSP(p.rank,p.bow.sp,bowTree);
-export const bowReason=(p,k)=>skillRequirement(p.rank,bowTier(p),p.bow.sp,bowTree,k);
+export const bowReason=(p,k)=>k==='godMirrors' && p.bow.sp.twelveBows?'已隨十二神影生效':skillRequirement(p.rank,bowTier(p),p.bow.sp,bowTree,k);
 export const freshBow=(sp={})=>({sp,mp:100,intent:0});
 export function learnBow(p,k) {
   const reason=bowReason(p,k);
   if(reason) return reason;
   p.bow.sp[k]=1;
+  if(k==='twelveBows') p.bow.sp.godMirrors=1;
   return '已學習「'+bowTree[k].name+'」';
 }
 export function validBow(p) {

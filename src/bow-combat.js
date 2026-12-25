@@ -1,4 +1,4 @@
-import { bowArts } from './bow-data.js';
+import { bowArts, arrowScale } from './bow-data.js';
 import { bowScene, bowTarget, bowPerfect, bowCost, bowUpkeep } from './bow-state.js';
 import { bowEnemies, bowLock, bowTrace, shootBow, bowBasicStep } from './bow-shot.js';
 import { markSuns, advanceSuns, advanceBurns } from './bow-sun.js';
@@ -20,7 +20,7 @@ function bowMove(ctx,x) {
 }
 function retrieve(ctx,list,focus) {
   const {m,p,damage}=ctx;
-  const power=heroAttackPower(p)*raidPower(p);
+  const power=heroAttackPower(p)*arrowScale*raidPower(p);
   let pool=0;
   const totals=new Map();
   for(const o of list) {

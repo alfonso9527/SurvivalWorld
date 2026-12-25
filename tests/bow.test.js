@@ -176,3 +176,44 @@ test('射日中途存檔保留扣費與冷卻，重讀不能重播金箭或重�
   assert.ok(reload.hero.career.timers.sunShot>26);
   assert.deepEqual(reload.floor.enemies.map(o=>o.hp),hp);
 });
+
+test('每箭基礎半倍，技能、貫穿與回收保留原招倍率，箭意按支數累計',()=>{
+  const s=bowTrial(0),p=s.hero,o=s.floor.enemies[0],attack=heroAttackPower(p);
+  s.floor.enemies=[o];
+  run(s,{attack:true});
+  assert.equal(o.max-o.hp,attack*.5);
+  assert.equal(p.bow.intent,1);
+  run(s,{skill:true});
+  assert.equal(o.max-o.hp,attack*.5*(1+3*1.25));
+  assert.equal(p.bow.intent,4);
+  run(s,{second:true});
+  assert.equal(o.max-o.hp,attack*.5*(1+3*1.25+3));
+  const hp=o.hp;
+  run(s,{fifth:true});
+  assert.equal(hp-o.hp,attack*.5*5);assert.equal(p.bow.intent,5);
+});
+test('十二神影與追加星光箭每支繼承一半，本體與幻影都按實射支數回箭意',()=>{
+  for(const sp of [{twelveBows:1},{twelveBows:1,godMirrors:1},{twelveBows:1,godMirrors:1,mirrorPower:1,starClones:1}]) {
+    const s=bowTrial(9),p=s.hero,o=s.floor.enemies[0];
+    p.bow.sp=sp;s.floor.enemies=[o];
+    run(s,{third:true});run(s,{attack:true});
+    const shadows=sp.starClones?24:12;
+    assert.equal(o.max-o.hp,heroAttackPower(p)*(.5+shadows*.25));
+    assert.equal(p.bow.intent,1+shadows);
+    assert.equal(readBow(p.bow).targets.get(o).stuck,1+shadows);
+  }
+});
+test('神弓共鳴隨十二神影生效，舊配點仍合法且重讀不會重複增加 SP',()=>{
+  const s=bowTrial(9,false),p=s.hero,db=store(),free=bowSP(p);
+  assert.match(learnBow(p,'twelveBows'),/已學習/);
+  assert.equal(bowSP(p),free-45);
+  assert.match(learnBow(p,'godMirrors'),/已隨十二神影生效/);
+  assert.match(bowTreePage(p,9),/50% 攻擊力/);
+  assert.doesNotMatch(bowTreePage(p,9),/learn-godMirrors/);
+  assert.ok(db.write(s));const next=db.read();
+  assert.equal(bowSP(next.hero),free-45);
+  assert.ok(db.write(next));assert.equal(bowSP(db.read().hero),free-45);
+  delete p.bow.sp.godMirrors;
+  assert.ok(validBow(p));assert.match(bowTreePage(p,9),/已生效/);
+  assert.equal(bowSP(p),free-45);
+});

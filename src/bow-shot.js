@@ -1,4 +1,4 @@
-import { bowBasic, bowCapacity, arrowLimit } from './bow-data.js';
+import { bowBasic, bowCapacity, arrowLimit, arrowScale, twelveInheritance } from './bow-data.js';
 import { bowTarget, earnArrows } from './bow-state.js';
 import { heroAttackPower } from './attack-power.js';
 import { raidPower, raidTempo } from './raid-gear.js';
@@ -65,10 +65,12 @@ export function shootBow(ctx,count,scale,opt={}) {
   const copies=opt.star?0:opt.rain && !sp.mirrorRain && !sp.voidClones && !m.twelve?0:
     !opt.basic && !opt.rain && !sp.voidClones && !m.twelve?0:m.clones;
   const extra=opt.star?0:Number(!!m.buff.gate)+Number(!!m.buff.ghost)+Number(!!sp.bowTrace && random()<.18);
-  const mirrorRate=m.twelve && sp.godMirrors?1:sp.mirrorPower?.5:.3;
+  const mirrorRate=m.twelve?twelveInheritance:sp.mirrorPower?.5:.3;
   const star=copies && sp.starClones && !opt.star?copies:0;
   let n=count*(1+copies+extra)+star;
-  let weight=(count*(1+copies*mirrorRate+extra)+star)*scale;
+  // 神影本身與其星光箭共用繼承比例。箭數、箭意及留矢仍以實射數量計算。
+  const starWeight=m.twelve?star*twelveInheritance:star;
+  let weight=(count*(1+copies*mirrorRate+extra)+starWeight)*scale*arrowScale;
   if(opt.area) list=list.filter(o=>opt.global || Math.abs(o.x-head.x)<115);
   else if(opt.pierce) list=list.filter(o=>(o.x-p.x)*dir>=-5);
   else if(opt.basic && (sp.wideSight || sp.allSight || sp.endlessBow)) {
