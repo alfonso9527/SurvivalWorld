@@ -1,3 +1,4 @@
+import { heroAttackPower } from './attack-power.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
 import { swordTreePage } from './sword-tree-ui.js';
 import { manaRateText } from './vitals.js';
@@ -17,7 +18,7 @@ export function packSummary(p) {
   const a=p.pack,{tier,level,max}=summonLevel(p.rank);
   return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+spLeft(p)+' SP</b></div>'+
     '<div class="pactGauge"><i style="width:'+100*a.mp/maxMana(p)+'%"></i></div><div><b>'+manaLine(p)+'</b>'+
-    (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻　攻擊 +'+a.possession.attack.toFixed(1)+'　生命上限 +'+a.possession.life+'</b>':'')+
+    (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻</b><b>同步主攻 '+heroAttackPower(p).toFixed(1)+'</b><b>攻擊 +'+a.possession.attack.toFixed(1)+'</b><b>生命上限 +'+a.possession.life+'</b>':'')+
     (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
     (a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
@@ -40,13 +41,13 @@ export function skillTreePage(p,selected) {
 }
 function pactCard(p,u,select) {
   const a=p.pack,d=spiritList[u.id],st=spiritStats(p,u),cost=entryCost(p,u),rest=u.egg||a.buff['legacy'+u.id];
-  const label=a.possession?.ids.includes(u.id)?'附生中':rest?'恢復中 '+Math.ceil(rest)+' 秒':!u.hp?'陣亡':u.out?'出戰':'待命';
+  const label=a.possession && u.out?'出戰 · 同步中':rest?'恢復中 '+Math.ceil(rest)+' 秒':!u.hp?'陣亡':u.out?'出戰':'待命';
   const name=u.awake?d.awake:d.name;
   const extra=u.id===9?' · '+phoenixForms[u.lives]:u.id===8?' · 吞噬 '+a.devour:u.id===4?' · '+elements[Math.floor(a.cycle/5)]:'';
-  const cmd=a.possession?pactButton('off-'+u.id,'暫停召喚',true):select?pactButton('choose-'+u.id,'選擇',!u.hp||select!=='avatar'&&!u.out):
+  const cmd=select?pactButton('choose-'+u.id,'選擇',!u.hp||select!=='avatar'&&!u.out):
     u.out?pactButton('off-'+u.id,'收回'):pactButton((u.hp?'on-':'revive-')+u.id,(u.hp?'召喚 ':'復甦 ')+cost+' MP',rest||a.mp<cost||p.carry,u.hp?'':'warn');
   return '<article class="pactCard'+(u.out?' deployed':'')+'"><div><canvas width="168" height="168" data-face="'+u.id+'" aria-label="'+name+'"></canvas>'+
-    '<section><strong>'+name+'</strong><small>'+label+extra+'</small><span>生命 '+Math.ceil(u.hp)+' / '+st.max+'　耗魔 '+(a.possession?0:unitDrain(p,u)).toFixed(1)+'/秒</span></section>'+cmd+'</div>'+
+    '<section><strong>'+name+'</strong><small>'+label+extra+'</small><span>生命 '+Math.ceil(u.hp)+' / '+st.max+'　耗魔 '+unitDrain(p,u).toFixed(1)+'/秒</span></section>'+cmd+'</div>'+
     '<details><summary>能力與招式</summary><p>物攻 '+st.physical.toFixed(1)+' · 魔攻 '+st.magic.toFixed(1)+' · 物防 '+st.armor.toFixed(2)+' · 魔防 '+st.resist.toFixed(2)+
     '<br>攻速 '+(st.rate/.9).toFixed(2)+' · 移速 '+Math.round(st.speed)+' · 暴擊 '+Math.round(st.critical*100)+'% ×'+st.multiplier.toFixed(2)+' · 冷卻恢復 ×'+st.recovery.toFixed(2)+
     '<br>主動　'+d.skills.map((s,i)=>s+(u[['skill','second','third'][i]]?' '+Math.ceil(u[['skill','second','third'][i]])+'秒':'')).join('、')+
@@ -59,7 +60,7 @@ export function contractPage(p,selection='') {
   if(selection==='imbue') return packSummary(p)+'<h2>選擇附魔元素</h2><div class="pactOptions">'+
     elements.map((v,i)=>pactButton('choose-'+i,v+' · '+['灼燒','破甲','連鎖','加速','回血','衰弱','淨化護盾'][i])).join('')+'</div>';
   const idle=a.units.filter(u=>!u.out&&u.hp),all=idle.reduce((n,v)=>n+entryCost(p,v),0);
-  return packSummary(p)+(a.possession?'<p>附生期間無法重新召喚。結束時，參與附生的夥伴將自動歸隊。</p>':selection?'<h2>'+contractTree[selection].name+' · 選擇目標</h2>':
+  return packSummary(p)+(selection?'<h2>'+contractTree[selection].name+' · 選擇目標</h2>':
     '<div class="pactOptions">'+pactButton('allOn','全部召喚 · '+all+' MP',!idle.length||p.carry||a.mp<all)+pactButton('allOff','全部收回',!a.active&&!a.avatar)+
     (a.units[8]?.out?pactButton('tab-feeding','餵食土螻'):'')+'</div><p>全部召喚只含存活成員。復甦基礎耗魔為召喚的 5 倍。魔力不足時先關閉持續技能，再依序收回。</p>')+
     '<div class="pactGrid">'+a.units.map(u=>pactCard(p,u,selection)).join('')+'</div>'+

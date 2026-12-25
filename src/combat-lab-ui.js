@@ -43,7 +43,7 @@ export function labPanel(lab,pause) {
     '召喚物會自動攻擊。長按 J 發射靈彈，增益技能需自行施放。';
   if(lab.id==='possession') {
     const key=labKeyNames.find((_,i)=>equippedArt(p,i?i-1:primarySlot)==='possession');
-    tip=key?'按 '+key+' 召回夥伴，附生 30 秒。'+(equippedArt(p,primarySlot)?'卸下 J 的招式可恢復靈彈。':'長按 J 發射強化靈彈。'):'已換下萬靈附生，可按「還原預設」。';
+    tip=key?'按 '+key+' 附生，夥伴留場同步攻擊力 30 秒。'+(equippedArt(p,primarySlot)?'卸下 J 的招式可恢復靈彈。':'長按 J 發射強化靈彈。'):'已換下萬靈附生，可按「還原預設」。';
   }
   const note=blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
   return ['雙職業試打','<section class="labBoard">'+

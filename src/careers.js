@@ -175,21 +175,20 @@ export function beginArt(p,slot,emit,ctx={}) {
     if(!ctx?.marks?.length) {emit('note','沒有可追擊的目標');return;}
   }
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
-  if(p.pack?.possession && ['avatar','awaken','nourish'].includes(key)) {emit('note','附生結束後才能指定夥伴');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
   let cast;
   if(Object.hasOwn(summonCommands,key) || Object.hasOwn(contractArts,key)) {
     // 保留瞬移起點與收隊前的位置。只在施法成功時向畫面傳送當下的座標。
     const from=p.x,targets=[],units=p.pack.units;
-    const before=units.map(u=>({x:p.x+u.dx,hp:u.hp,out:u.out}));
+    const before=units.map(u=>({x:p.x+u.dx,hp:u.hp}));
     const reason=castContract(p,key,spec,ctx,targets);
     if(reason) {emit('note',reason);return;}
-    const members=units.filter(u=>(key==='possession'?before[u.id].out:u.out) && u.hp &&
+    const members=units.filter(u=>u.out && u.hp &&
       (!['revive','remake'].includes(key)||!before[u.id].hp));
     cast={key,from,x:p.x,y:p.y,targets,id:ctx.id,
       on:key==='ride'?p.pack.riding:p.pack[key]!==false,
-      xs:members.map(u=>key==='pullBack'||key==='possession'?before[u.id].x:p.x+u.dx),
+      xs:members.map(u=>key==='pullBack'?before[u.id].x:p.x+u.dx),
       chosen:key==='avatar'?p.x:p.x+(units[ctx.id]?.dx||0)};
   }
   if(key==='echo') p.skill=recharge(p,key);

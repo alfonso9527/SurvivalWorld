@@ -126,17 +126,17 @@ export function drawPactCast(c,fx,front) {
     c.strokeStyle=color;c.lineWidth=2;c.stroke();
   };
   if(key==='possession') {
-    // 夥伴沿弧線收束到召喚師胸口，使用施放前的座標。
+    // 契印沿弧線匯入主人，再將同步的力量送回場上的夥伴。
     pactSigil(c,x,y,65-26*ease,col,t);
     fx.xs.forEach((u,j)=>{
       const h=28+j%4*12,w=j%2?'#ffcc73':col;
       const orb=v=>[u+(x-u)*v,cy-6-Math.sin(v*Math.PI)*h];
-      const v=Math.min(1,t*1.4);
+      const link=phase=>1-Math.abs(2*Math.max(0,phase)-1);
       for(let i=0;i<6;i++) {
-        const [dx,dy]=orb(Math.max(0,v-i*.035));
+        const [dx,dy]=orb(link(t-i*.018));
         rect(c,dx,dy,3-i*.3,3-i*.3,w);
       }
-      pactStar(c,...orb(v),4+wave*3,w);
+      pactStar(c,...orb(link(t)),4+wave*3,w);
     });
     glow(c,x,cy,54*wave+1,'#fff6b2ac');
   } else if(key==='focusPack'||key==='bind'||key==='explode') {

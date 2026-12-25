@@ -21,7 +21,7 @@ import { validPatrol } from './patrol.js';
 import { validDisaster } from './disaster-save.js';
 import { validDuel } from './crown.js';
 import { validHunter } from './enemy-types.js';
-import { validPack, migratePack } from './contract-save.js';
+import { validPack, migratePack, migratePossession } from './contract-save.js';
 import { fillJobArts } from './job-combat.js';
 import { validCity } from './outbreak.js';
 import { validLessons } from './field-guide.js';
@@ -201,6 +201,7 @@ export function storage(getStore,notify) {
       observed=true;
       if(old===null) return null;
       const data=JSON.parse(old);
+      if(data.version===25) migratePossession(data.state.hero);
       if(data.version<25 && !migrateSword(data.state.hero)) {
         stop('舊刀客資料異常，已保留原檔。');return null;
       }

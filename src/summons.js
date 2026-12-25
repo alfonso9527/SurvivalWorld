@@ -1,7 +1,7 @@
 import { raidPower } from './raid-gear.js';
 import { barrierTargets } from './barriers.js';
 import { soulCapacity, learned, spiritList } from './contract-data.js';
-import { sustain, maxSpirit, activeUnits, hasUnit, bonusOf, maxMana, spiritStats } from './contract.js';
+import { sustain, maxSpirit, activeUnits, hasUnit, bonusOf, maxMana, baseSpiritStats } from './contract.js';
 import { encounterRange, visibleEnemies, spiritTurn, pulsePack, elementHit } from './spirit-ai.js';
 
 export const spiritTiming={interval:.9,cooldown:5,basic:.15,skill:.3};
@@ -82,14 +82,13 @@ export function updatePack(ctx,dt,emit,random) {
       u.egg=tick(u.egg);
       if(!u.egg) {
         u.lives++;u.hp=maxSpirit(p,u);u.revived=4;
-        if(a.possession) a.possession.phoenix=true;
-        else u.out=a.active=true;
+        u.out=a.active=true;
         emit('note','鳳凰涅槃 · 第 '+u.lives+' 次');
       }
     }
     for(const k of ['flash','attack','awake','fed','form','passive','guard','revived','slow']) if(u[k]) u[k]=tick(u[k]);
     if(!u.guard) u.shield=0;
-    const rate=spiritStats(p,u).recovery*(b.overload?1.8:1)*(b.free?2:a.rally?1.25:1)*(u.id===7&&b.thunder?1.5:1)*(u.awake?1.4:1);
+    const rate=baseSpiritStats(p,u).recovery*(b.overload?1.8:1)*(b.free?2:a.rally?1.25:1)*(u.id===7&&b.thunder?1.5:1)*(u.awake?1.4:1);
     for(const k of ['skill','second','third']) u[k]=tick(u[k],rate);
     if(u.out&&u.hp) spiritTurn({...ctx,emit,dt,random},u);
   }

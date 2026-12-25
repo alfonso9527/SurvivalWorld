@@ -2,6 +2,8 @@ import { guideMeet, guideNudge, guideFarewell, guideReply } from '../src/guide-t
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseTrial } from '../src/course-trial.js';
+import { noteAction } from '../src/quest-notes.js';
+import { errandStories } from '../src/errand-data.js';
 import { floorCourses } from '../src/course-data.js';
 import { currentTask, performTask, drillCount } from '../src/course-drills.js';
 import { courseLock, resumeDrill, saveDrill, canVisitLesson, currentCourse, pendingLesson, completeLesson, validCourse, courseScene } from '../src/course.js';
@@ -40,6 +42,14 @@ test('十個樓層都有明確教學，功能頁和舊指南皆能找到對應�
     recreate:'inherit',review:'fusion',journal:'genes',materials:'store',inspect:'scavenge'};
   for(const id of [...Object.keys(titles),...lessons.map(t=>t.id)])
     assert.ok(steps.some(t=>t.page===id || t.id===related[id]),'尚未安排教學 · '+id);
+});
+test('第二層對話、技能筆記與回顧預告附生留場並同步攻擊力',()=>{
+  const lesson=floorCourses[1].steps.find(t=>t.id==='keys');
+  const reminder=noteAction({hero:{pack:{}}},lesson);
+  for(const line of [errandStories[2].ask,lesson.text,reminder.line]) {
+    assert.match(line,/萬靈附生.*留.*場.*攻擊力/);
+    assert.doesNotMatch(line,/自動歸隊|召回夥伴/);
+  }
 });
 test('1F 不取代原本的天賦與搬運鎖定，2F 就職前不插入課程',()=>{
   for(const n of [1,2]) {

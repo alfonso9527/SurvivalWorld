@@ -42,6 +42,20 @@ export function validPack(p) {
     (a.avatar===null || learned(p,'avatar') && a.buff.avatar>0 && a.avatar.id<size &&
       natural(a.avatar.id) && unitOK(p,a.avatar,a.avatar.id));
 }
+// v0.58.0 附生會暫收全隊，夥伴生命當時不變。只在讀取這種舊檔時還原一次。
+export function migratePossession(p) {
+  const a=p?.pack,form=a?.possession;
+  if(!dict(form) || Object.hasOwn(form,'hp') || a.active!==false || a.riding!==false || a.avatar!==null ||
+    !Array.isArray(form.ids) || !Array.isArray(a.units) || !a.units.every(u=>u.out===false) ||
+    !form.ids.every(id=>natural(id) && a.units[id]?.hp>0)) return;
+  const phoenix=a.units[9];
+  if(form.phoenix!==undefined && (form.phoenix!==true || form.ids.includes(9) || !phoenix?.hp || !phoenix.lives)) return;
+  form.hp=form.ids.reduce((n,id)=>n+a.units[id].hp,0);
+  for(const id of form.ids) a.units[id].out=true;
+  if(form.phoenix) phoenix.out=true;
+  delete form.phoenix;
+  a.active=true;
+}
 // 先檢查第十三版單組快照，再按原階級映射。只允許舊休養倒數自然跑完一次。
 export function migratePack(p) {
   const old=p.pack,c=p.career;

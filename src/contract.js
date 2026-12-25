@@ -1,3 +1,4 @@
+import { heroAttackPower } from './attack-power.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 import { raidTempo, raidCooldown } from './raid-gear.js';
 import { SUMMONER, summonLevel } from './summon-data.js';
@@ -10,11 +11,17 @@ export const activeUnits=p=>p.pack.units.filter(u=>u.out && u.hp>0);
 export const hasUnit=(p,id)=>!!p.pack?.units[id]?.out;
 export const spiritHealth=tier=>tier===0?16:32+4*tier;
 export const maxMana=p=>100+attributeValue(p,'int')*4+p.pack.tier**2*28+learned(p,'spring')*60;
-export const maxSpirit=(p,u)=>spiritStats(p,u).max;
+export const maxSpirit=(p,u)=>baseSpiritStats(p,u).max;
 export const bonusOf=(p,id)=>hasUnit(p,id)?learned(p,'symbiosis'):0;
-// 夥伴普攻和附生共用同一項主攻屬性。
-export const spiritAttack=(id,stat)=>[2,4,6,7,9,10].includes(id)?stat.magic:stat.physical;
+const attackField=id=>[2,4,6,7,9,10].includes(id)?'magic':'physical';
+export const spiritAttack=(id,stat)=>stat[attackField(id)];
 export function spiritStats(p,u) {
+  const stat=baseSpiritStats(p,u);
+  if(p.pack.possession && u.out && u.hp>0) stat[attackField(u.id)]=heroAttackPower(p);
+  return stat;
+}
+// 附生取值和存檔驗證只查原生屬性，避免同步後的攻擊回灌到主人身上。
+export function baseSpiritStats(p,u) {
   const d=spiritList[u.id],a=p.pack,t=d.tier;
   const inherit=(1+learned(p,'master')*.1+learned(p,'master2')*.25+learned(p,'eternal')*.1);
   const value=(k,ch)=>Math.sqrt(attributeValue(p,k))*inherit*(d.inherit==='全'||d.inherit[0]===ch?1:d.inherit[1]===ch?.75:.4);
@@ -91,7 +98,7 @@ export function withdrawPack(p) {
 export const manaGain=p=>(2+p.pack.tier+Math.sqrt(attributeValue(p,'spr'))*.65+learned(p,'spring')*2+bonusOf(p,6))*
   (p.pack.buff.poison?.55:1)*(p.pack.buff.overload?3:1)+(p.pack.buff.sanctum?15:0);
 export function unitDrain(p,u) {
-  return p.pack.buff.free?0:spiritList[u.id].drain*Math.max(.2,1-.07*learned(p,'saveMP')-.09*learned(p,'eternal')-
+  return p.pack.possession || p.pack.buff.free?0:spiritList[u.id].drain*Math.max(.2,1-.07*learned(p,'saveMP')-.09*learned(p,'eternal')-
     Math.min(.28,Math.sqrt(attributeValue(p,'spr'))*.006));
 }
 export const manaDrain=p=>activeUnits(p).reduce((v,u)=>v+unitDrain(p,u),0)+(p.pack.infuse?3:0)+(p.pack.barrier?5:0);
@@ -112,7 +119,6 @@ export function summonAction(p,op,id) {
   const a=p.pack;
   if(!a || p.career.stage!=='play') return '尚未就職';
   const u=a.units[id];
-  if(a.possession && op!=='priority') return '萬靈附生中，結束後夥伴會自動歸隊';
   if(op==='allOff') {withdrawPack(p);return '已全體收回';}
   if(op==='priority' && u) {
     a.order=[id,...a.order.filter(i=>i!==id)];return '魔力耗盡時優先收回'+spiritList[id].name;
