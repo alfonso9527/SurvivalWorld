@@ -35,7 +35,7 @@ export function havenQuote(s,id) {
     const cards=raidCardCount(p);
     const reason=!hasRaidSkills(p)?'此職業沒有九階技能':!Number.isSafeInteger(cards+1)?'持有已滿':
       coinBalance(h)<raidCardPrice?'電梯幣不足':'';
-    return {label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，不發獎勵。',price:raidCardPrice,reason};
+    return {label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',price:raidCardPrice,reason};
   }
   if(['food','water','kits'].includes(id)) {
     const q=supplyQuote(s,'shop',id);

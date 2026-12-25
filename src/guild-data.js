@@ -13,7 +13,7 @@ export const guildStairs=[
 export const guildHalls=[
   {name:'一般大廳',color:'#ffcd79',left:440,right:900},
   {name:'轉階大廳',color:'#7df5d6',left:520,right:1146,notice:'召喚師、刀客、弓箭手與刺客當階滿級後可在中央水晶挑戰轉階。'},
-  {name:'副本大廳',color:'#d6a5ff',left:274,right:956,notice:'星門可選 0～9 階。正式挑戰有獎勵，九階體驗卡只在這裡使用。'}
+  {name:'副本大廳',color:'#d6a5ff',left:274,right:956,notice:'星門可選 0～9 階。用九階體驗卡通關可得完整經驗，只有正式挑戰掉裝備。'}
 ];
 export const guildHall=level=>guildHalls[level-1];
 export const guildTitle=level=>level+'F · '+guildHall(level).name;

@@ -932,18 +932,19 @@ function finishBattle(result) {
   if(lab) {
     finishLabRun(lab,result);
     el('labLive').hidden=true;
-  } else if(d.raid && d.useCard) {
-    raidReport={tier:d.tier,useCard:true,ticks:d.ticks,hits:d.hits,dodges:d.dodges,result};
   } else if(d.raid) {
-    if(result==='won' && recordRaidVictory(state,match,save.write)) {
-      tick=0;contractRequest='';
-      emit('break',raidRooms[d.tier].name+'倒下！經驗 +'+state.hero.raidDrop.xp,match.battle.floor.enemies[0].x,BASE-60);
-      return;
+    if(result==='won') {
+      if(!recordRaidVictory(state,match,save.write)) result='failed';
+      else if(!d.useCard) {
+        tick=0;contractRequest='';
+        emit('break',raidRooms[d.tier].name+'倒下！經驗 +'+state.hero.raidDrop.xp,match.battle.floor.enemies[0].x,BASE-60);
+        return;
+      }
     }
     const loot=result==='picked'?settleRaid(state,match,save.write):null;
     if(loot) sound.play('pickup');
-    if(result==='won' || result==='picked') result=loot?'won':'failed';
-    raidReport={tier:d.tier,ticks:d.ticks,hits:d.hits,dodges:d.dodges,result,loot};
+    if(result==='picked') result=loot?'won':'failed';
+    raidReport={tier:d.tier,useCard:d.useCard,xp:d.xp,ticks:d.ticks,hits:d.hits,dodges:d.dodges,result,loot};
   } else if(result==='won') {
     verdict=settlePromotion(state,match,save.write)?'settled':'failed';
     if(verdict==='settled') sound.play('arrive');

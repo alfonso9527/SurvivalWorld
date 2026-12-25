@@ -135,15 +135,20 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
       (paused?button('leave','先回大廳'):button('start',selected?'回'+info.place+'撿取':'回鐘塔撿取')),paused?'繼續撿取':back];
   }
   if(page==='duelPause') return [(useCard?'九階體驗 · ':'')+info.name+' · 暫停',hint+
-    (useCard?'<p>體驗中，不發獎勵。放棄或重新整理不退卡。</p>':'')+
+    (useCard?'<p>體驗通關可得完整經驗，不掉裝備。放棄或重新整理不退卡。</p>':'')+
     '<p>按 Q 補血，按鍵盤 Esc 或下方按鈕繼續。放棄或重新整理會回到公會，沒有戰利品。</p>'+
     button('leave','放棄挑戰'),'繼續戰鬥'];
   if(page==='raidResult') {
     const {ticks,hits,dodges,loot,result}=report;
     const score='<p>用時 '+elapsedRaid(ticks)+'　閃過 '+dodges+' 招　被擊中 '+hits+' 次</p>';
-    if(useCard) return ['九階體驗 · '+(result==='won'?'挑戰成功':'挑戰失敗'),
-      '<div class="raidPrize"><b>'+selected+' 階 · '+info.name+'</b>'+score+
-      '<small>已恢復原本技能。體驗場不發經驗、裝備或擊殺數。剩餘 '+raidCardCount(p)+' 張。</small></div>'+choose,back];
+    if(useCard) {
+      const won=result==='won',failed=result==='failed';
+      const reward=won?'經驗 +'+report.xp+'　·　本人 '+tier+' 階 '+level+' 級':
+        failed?'經驗未寫入，請確認儲存空間或其他分頁的進度。':'未通關，沒有獲得經驗。';
+      return ['九階體驗 · '+(won?'挑戰成功':failed?'經驗未儲存':'挑戰失敗'),
+        '<div class="raidPrize"><b>'+selected+' 階 · '+info.name+'</b><strong>'+reward+'</strong>'+score+
+        '<small>已恢復原本技能。體驗不掉裝備、不計擊殺。剩餘 '+raidCardCount(p)+' 張。</small></div>'+choose,back];
+    }
     if(result==='failed') return ['戰利品未儲存',score+'<p>寫入失敗，請確認儲存空間或其他分頁的進度。'+(p.raidDrop?'可重新載入後從三樓星門返回副本撿取。':'原存檔保留。')+'</p>',back];
     if(!loot) return [info.name+' · 挑戰失敗',score+hint+'<div class="quick">'+button('start','再次挑戰')+(demo?'':choose)+'</div>',back];
     const {item,message,xp}=loot;
@@ -152,8 +157,8 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
       '<div class="quick">'+button('gear','查看裝備')+button('start','再次挑戰')+(demo?'':choose)+'</div>',back];
   }
   const cards=raidCardCount(p);
-  const reward=useCard?'沿用本人屬性與裝備，借用本職九階技能。體驗不發獎勵，離場不退卡。':
-    '經驗 +'+raidXP(p,selected)+'　·　掉落 1 件 '+selected+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。';
+  const reward='經驗 +'+raidXP(p,selected)+'　·　'+(useCard?'沿用本人屬性與裝備，借用本職九階技能。不掉裝備、不計擊殺，離場不退卡。':
+    '掉落 1 件 '+selected+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。');
   const enter=useCard?(cards?button('card','使用 1 張並進場'):'<b>請到 11 層交易市場向梨安購買，每張 '+raidCardPrice+' 電梯幣。</b>'):
     button('start','進入'+info.place);
   return ['公會三樓 · '+info.place,(demo?demoRaidChoices(tier,set):raidGate(p,selected,useCard,kit))+

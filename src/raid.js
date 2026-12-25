@@ -178,10 +178,11 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   return d.result;
 }
 
-// 擊倒時先存經驗及地上的唯一物件。角色可先離場，下次進星門直接回到拾取階段。
+// 體驗分身只能結算勝利。正式挑戰才有待撿物件和拾取階段。
 function clearedTower(s,match,result) {
   const b=match?.battle;
-  return b?.duel?.raid && !b.duel.useCard && !b.hero.raidForm && match.tier===b.duel.tier &&
+  return b?.duel?.raid && b.duel.useCard===!!b.hero.raidForm && (!b.duel.useCard || result==='won') &&
+    match.tier===b.duel.tier &&
     b.floor.enemies[0]?.kind===raidRooms[match.tier]?.id && b.duel.result===result && b.floor.enemies[0]?.hp===0 &&
     b.hero.hp>0 && match.origin===s.hero && guildTarget(s)?.raid;
 }
@@ -189,11 +190,19 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
   if(!clearedTower(s,match,'won') || s.hero.raidDrop) return false;
   const b=match.battle,d=b.duel;
   const p=structuredClone(s.hero),xp=raidXP(p,d.tier);
+  // 兩種模式按關卡給相同經驗，只用公會本人的等級、天賦與轉階上限。
+  p.xp+=xp;
+  applyExperience(p);
+  if(d.useCard) {
+    if(!write({...s,hero:p})) return false;
+    s.hero=p;
+    d.xp=xp;
+    d.result='settled';
+    return true;
+  }
   const item=match.item??=rollRaidItem(p,d.tier,random);
   const o=tossGear(b,b.floor.enemies[0].x,item.id);
   p.raidDrop={id:item.id,x:o.x,ticks:d.ticks,hits:d.hits,dodges:d.dodges,xp};
-  p.xp+=xp;
-  applyExperience(p);
   p.kills++;
   if(!write({...s,hero:p})) return false;
   match.origin=s.hero=p;
