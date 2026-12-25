@@ -1,3 +1,4 @@
+import { heroLifeLimit } from './hero-life.js';
 // 出生值和配點分開保存，尚未投入的點數由等級推算，避免重複領取。
 export const abilityNames={str:'力量',agi:'敏捷',vit:'體質',int:'智力',spr:'精神',luk:'幸運'};
 export const abilityKeys=Object.keys(abilityNames);
@@ -47,7 +48,12 @@ export function commitAttributes(s,draft,write) {
   const hero={...p,attributes:draft};
   if(!validAttributes(hero) || pointsLeft(hero)>=pointsLeft(p) ||
     abilityKeys.some(k=>draft.spent[k]<a.spent[k])) return false;
+  // 上限與生命差額跟著草稿一次寫入。保留戰鬥中的角色、劍心與箭意物件。
+  if((p.bow || p.swordplay) && draft.spent.vit!==a.spent.vit) {
+    hero.max=heroLifeLimit(hero);
+    if(hero.hp>0) hero.hp+=hero.max-p.max;
+  }
   if(!write({...s,hero})) return false;
-  p.attributes=draft;
+  Object.assign(p,{attributes:draft,hp:hero.hp,max:hero.max});
   return true;
 }

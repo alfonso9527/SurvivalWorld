@@ -1,3 +1,5 @@
+import { rankLife } from './talents.js';
+import { martialMana } from './combat-attributes.js';
 import { ARCHER, bowArts, freshBow } from './bow-data.js';
 import { readBow } from './bow-state.js';
 import { endPossession } from './possession.js';
@@ -59,6 +61,10 @@ export function chooseJob(p,index) {
   a.job=index;
   if(index===ARCHER) p.bow=freshBow();
   if(index===SWORDSMAN) p.swordplay=freshSword();
+  if(p.bow || p.swordplay) {
+    (p.bow||p.swordplay).mp=martialMana(p);
+    rankLife(p);
+  }
   syncPack(p);
   if(!a.slots.length) a.slots=[...jobCombat[index].arts];
   else if(index===SUMMONER || index===ARCHER || index===SWORDSMAN) {
@@ -157,7 +163,7 @@ export function recharge(p,k) {
 }
 export function advanceArts(p,dt) {
   const a=p.career;
-  if(p.swordplay) tickSword(p.swordplay,dt);
+  if(p.swordplay) tickSword(p,dt);
   for(const k of Object.keys(a.timers)) {
     const left=a.timers[k]-dt;
     // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。

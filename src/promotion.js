@@ -1,3 +1,4 @@
+import { martialMana } from './combat-attributes.js';
 import { bowDecision, bowRival } from './bow-duel.js';
 import { freshBow } from './bow-data.js';
 import { endPossession } from './possession.js';
@@ -46,6 +47,7 @@ export function readyFighter(p,x,dir) {
     p.swordplay=freshSword(tree);
     if(sp) p.swordplay.sp=sp;
   }
+  if(p.bow || p.swordplay) (p.bow||p.swordplay).mp=martialMana(p);
   Object.assign(p,{x,dir,y:BASE,vx:0,vy:0,grounded:true,jumpBuffer:0,grace:0,hurt:0,skill:0,swing:0,
     pulse:0,hp:p.max,duel:true,ice:0,knock:0});
   Object.assign(p.career,{timers:{},flash:0,sprint:0,ward:0,fx:''});

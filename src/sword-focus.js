@@ -1,5 +1,6 @@
+import { martialMana } from './combat-attributes.js';
 import { bookFor, finalBlade } from './blade-routes.js';
-import { swordArts, swordMana, focusManaPerHit } from './sword-data.js';
+import { swordArts, focusManaPerHit } from './sword-data.js';
 
 // 瞬間動作只屬於本次戰鬥。對手參照、收刀特效與輸入狀態不能寫進角色存檔。
 const swordMotions=new WeakMap();
@@ -29,12 +30,13 @@ export function holdBasic(a,key,i,dt) {
   return m.basicHold.age>=.25-1e-9;
 }
 // 每次實際扣血都獨立檢查劍心。普攻回魔與連招獎勵仍各自只結算一次。
-export function manaOnHit(a) {
-  if(a?.focus!==100 || a.mp>=swordMana) return;
+export function manaOnHit(p) {
+  const a=p.swordplay;
+  if(a?.focus!==100 || a.mp>=martialMana(p)) return;
   const m=bladeMotion(a);
   if(m.stop) return;
   const before=Math.floor(a.mp);
-  a.mp=Math.min(swordMana,a.mp+focusManaPerHit);
+  a.mp=Math.min(martialMana(p),a.mp+focusManaPerHit);
   // 只顯示這段時間由被動補上的整數，不計自然回復或溢出。
   if(!m.refund) m.refund={left:.8,amount:0};
   m.refund.amount+=Math.floor(a.mp)-before;

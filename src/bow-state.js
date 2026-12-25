@@ -1,3 +1,4 @@
+import { martialMana, martialRegen } from './combat-attributes.js';
 import { bowCapacity, bowArts } from './bow-data.js';
 
 // 目標引用、動作與傷害排程只屬於本場，不得經過存檔複製或換房重播。
@@ -20,7 +21,7 @@ export function bowTarget(m,target) {
 export function earnArrows(p,m,count) {
   const b=p.bow,max=bowCapacity(p),gain=Math.min(max-b.intent,count);
   b.intent+=gain;
-  if(count>gain) b.mp=Math.min(100,b.mp+(count-gain)*(b.sp.godHeart?2:1));
+  if(count>gain) b.mp=Math.min(martialMana(p),b.mp+(count-gain)*(b.sp.godHeart?2:1));
   if(b.sp.starShield) {
     m.credit+=gain;
     m.shield=Math.min(Math.ceil(p.max*.2),m.shield+Math.floor(m.credit/20));
@@ -78,7 +79,7 @@ export function bowCue(p) {
 }
 export function bowUpkeep(p,dt,keys) {
   const b=p.bow,m=readBow(b);
-  b.mp=Math.min(100,b.mp+dt*5);
+  b.mp=Math.min(martialMana(p),b.mp+dt*martialRegen(p));
   if(!m) return;
   if(m.rush) {
     if(!keys.includes('bowRush') || b.mp<3*dt) m.rush=false;

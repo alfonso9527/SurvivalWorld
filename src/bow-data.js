@@ -1,3 +1,4 @@
+import { martialMana } from './combat-attributes.js';
 import { summonLevel, summonTierEnd } from './summon-data.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 
@@ -130,7 +131,7 @@ export function learnBow(p,k) {
 export function validBow(p) {
   const b=p.bow;
   if(p.career.job!==ARCHER) return b===undefined;
-  if(!b || !Number.isSafeInteger(p.rank) || p.rank<1 || p.rank>summonTierEnd(9) || !Number.isFinite(b.mp) || b.mp<0 || b.mp>100 || !Number.isInteger(b.intent) ||
+  if(!b || !Number.isSafeInteger(p.rank) || p.rank<1 || p.rank>summonTierEnd(9) || !Number.isFinite(b.mp) || b.mp<0 || b.mp>martialMana(p) || !Number.isInteger(b.intent) ||
      b.intent<0 || b.intent>bowCapacity(p) || !b.sp || typeof b.sp!=='object' || Array.isArray(b.sp)) return false;
   return Object.entries(b.sp).every(([k,v])=>Object.hasOwn(bowTree,k) && v===1 &&
     bowTree[k].tier<=bowTier(p) && (!bowTree[k].requires || b.sp[bowTree[k].requires])) && bowSP(p)>=0;

@@ -1,6 +1,7 @@
+import { martialMana } from './combat-attributes.js';
 import { bladeRoutes, bookFor, routeFor, routeSlots } from './blade-routes.js';
 import { bladeMotion, gainFocus } from './sword-focus.js';
-import { swordArts, swordMana } from './sword-data.js';
+import { swordArts } from './sword-data.js';
 import { known, equipArt, equippedArt } from './careers.js';
 import { summonLevel } from './summon-data.js';
 import { area } from './regions.js';
@@ -29,7 +30,7 @@ export function linkBlade(p,field,key,emit) {
   const next=bladeRoutes[tier]?.[index];
   m.link=next?{tier,index,next,time:1.6,field}:null;
   if(follow && !next) {
-    a.mp=Math.min(swordMana,a.mp+8);
+    a.mp=Math.min(martialMana(p),a.mp+8);
     gainFocus(a,10);
     emit('note',tier+' 階連招完成 · MP +8　劍心 +10');
   }

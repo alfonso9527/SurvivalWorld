@@ -1,3 +1,4 @@
+import { martialTempo } from './combat-attributes.js';
 import { bowHold, bowEvade } from './bow-state.js';
 import { bowContext, bowUpdate } from './bow-combat.js';
 import { endPossession } from './possession.js';
@@ -307,7 +308,7 @@ function strike(s,emit,art,random,ctx,focus) {
   let hits=0;
   if(art==='echo') p.pulse=.4;
   p.combo=1-p.combo;
-  p.swing=.34/(art?1:raidTempo(p)*bladeTempo(p.swordplay))/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
+  p.swing=.34/(art?1:raidTempo(p)*bladeTempo(p.swordplay)*martialTempo(p))/(1+(p.pack?.buff.haste?.25:0)+.05*bonusOf(p,1));
   const spirit=!art && p.career.job===SUMMONER;
   if(!spirit) emit('swing');
   if(missRate(p) && random()<missRate(p)) {
@@ -361,14 +362,14 @@ function strike(s,emit,art,random,ctx,focus) {
       ctx.hit(m,dealt,null,'hero',critical,cast?.book);
       if(m.hp<before) {
         connected=true;
-        manaOnHit(p.swordplay);
+        manaOnHit(p);
       }
       if(art==='frost') m.ice=2;
       if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
       continue;
     }
     m.hp-=dealt;
-    manaOnHit(p.swordplay);
+    manaOnHit(p);
     if(art==='frost') m.ice=2;
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
     m.hurt=.16;

@@ -53,7 +53,7 @@ export function resolveBlades(s,dt,receive,impact,emit) {
         receive(target,damage,null,'hero',critical,cast.book);
         if(target.hp>=hp) continue;
       } else impact(target,damage,critical);
-      manaOnHit(p.swordplay);
+      manaOnHit(p);
       landed=true;
     }
     // 同一段命中多敵只蓄一次劍心，滿心的 MP 獎勵仍逐敵計算。

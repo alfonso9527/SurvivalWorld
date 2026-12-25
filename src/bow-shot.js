@@ -1,3 +1,4 @@
+import { martialTempo } from './combat-attributes.js';
 import { bowBasic, bowCapacity, arrowLimit, arrowScale, twelveInheritance } from './bow-data.js';
 import { bowTarget, earnArrows } from './bow-state.js';
 import { heroAttackPower } from './attack-power.js';
@@ -115,7 +116,7 @@ export function bowBasicStep(ctx,held,dt) {
   m.rapid+=dt;
   const rate=(sp.endlessBow?9:4)*(sp.quickNock?1.2:1)*(m.rush?1.5:1)*(m.limit?2:1)*
     (sp.airBow&&!p.grounded?1.25:1)*(sp.godLimit && b.intent===bowCapacity(p)?1.3:1)*
-    (1+(sp.bowFury || sp.endlessBow?Math.min(.5,m.rapid*.1):0))*raidTempo(p);
+    (1+(sp.bowFury || sp.endlessBow?Math.min(.5,m.rapid*.1):0))*raidTempo(p)*martialTempo(p);
   m.volley-=dt*Math.min(12,rate);
   if(m.volley>0) return;
   m.volley+=1;

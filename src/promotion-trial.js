@@ -1,3 +1,4 @@
+import { martialMana } from './combat-attributes.js';
 import { bowTrial } from './bow-trial.js';
 import { swordTrial } from './sword-trial.js';
 import { raidPools, raidSets } from './raid-gear.js';
@@ -30,7 +31,10 @@ function guildTrial(tier,level,sword,full) {
   for(const k of level===2?['blade','coat']:['blade']) s.hero.owned[k]=s.hero.wear[k]=true;
   const a=s.hero.attributes.spent,n=s.hero.rank-1;
   a.str=a.int=2*n;a.agi=n;
-  if(sword) return s;
+  if(sword) {
+    (s.hero.bow||s.hero.swordplay).mp=martialMana(s.hero);
+    return s;
+  }
   for(const d of Object.values(contractTree)) if(d.tier && d.tier<=s.hero.pack.tier)
     while(!learnReason(s.hero,d.key)) learnContract(s.hero,d.key);
   s.hero.pack.mp=maxMana(s.hero);

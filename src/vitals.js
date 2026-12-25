@@ -1,6 +1,6 @@
+import { martialMana, martialRegen } from './combat-attributes.js';
 import { bowCapacity } from './bow-data.js';
 import { bowCue, readBow } from './bow-state.js';
-import { swordMana, bladeRegen } from './sword-data.js';
 import { bladeCue, readMotion } from './sword-focus.js';
 import { maxMana, manaGain, manaDrain } from './contract.js';
 import { contractTree, learned, soulCapacity } from './contract-data.js';
@@ -29,15 +29,12 @@ export function updateVitals(p,el,put) {
   const hideMana=!p.bow && !p.pack && !p.swordplay,hideSpecial=!special;
   if(mana.hidden!==hideMana) mana.hidden=hideMana;
   if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
-  if(p.bow) {
-    put('manaValue',Math.floor(p.bow.mp)+' / 100');
-    put('manaRate',readBow(p.bow)?.rush?'+2/秒':'+5/秒');
-    fill('manaFill',p.bow.mp,100);
-  } else if(p.swordplay) {
-    put('manaValue',Math.floor(p.swordplay.mp)+' / '+swordMana);
-    const motion=readMotion(p.swordplay);
-    put('manaRate',motion?.stop?'時停':motion?.refund?'命中+'+motion.refund.amount:'+'+bladeRegen+'/秒');
-    fill('manaFill',p.swordplay.mp,swordMana);
+  if(p.bow || p.swordplay) {
+    const a=p.bow||p.swordplay,cap=martialMana(p),motion=readMotion(p.swordplay);
+    const rate=martialRegen(p)-(p.bow && readBow(p.bow)?.rush?3:0);
+    put('manaValue',Math.floor(a.mp)+' / '+cap);
+    put('manaRate',motion?.stop?'時停':motion?.refund?'命中+'+motion.refund.amount:'+'+Number(rate.toFixed(3))+'/秒');
+    fill('manaFill',a.mp,cap);
   } else if(p.pack) {
     const max=maxMana(p);
     put('manaValue',Math.floor(p.pack.mp)+' / '+max);

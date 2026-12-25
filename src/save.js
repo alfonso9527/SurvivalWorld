@@ -1,3 +1,4 @@
+import { martialHealth } from './combat-attributes.js';
 import { bowArts, validBow } from './bow-data.js';
 import { advancedSwordArts } from './sword-tree.js';
 import { validSword, migrateSword } from './sword.js';
@@ -265,6 +266,8 @@ export function storage(getStore,notify) {
         }
         if(data.version<13) fillJobArts(data.state.hero);
         if(!valid(data.state)) {stop('生存資料異常，已保留原檔。');return null;}
+        // 舊角色可能已投入體質。只重算上限，避免讀檔反覆補血。
+        if(martialHealth(data.state.hero)) rankLife(data.state.hero,false);
         settleHealth(data.state);
         return data.state;
       }

@@ -1,6 +1,7 @@
 import { activeUnits, baseSpiritStats, spiritAttack, maxSpirit } from './contract.js';
 import { contractTree, learned } from './contract-data.js';
-import { rankLife, heroLifeLimit } from './talents.js';
+import { heroLifeLimit } from './hero-life.js';
+import { rankLife } from './talents.js';
 
 // 契約分身同樣參戰，但每隻本體只提供一次攻擊與生命。
 function borrowedStats(p,units) {

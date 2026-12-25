@@ -1,7 +1,7 @@
-import { raidStats } from './raid-gear.js';
+import { heroLifeLimit } from './hero-life.js';
 import { luckOf } from './attributes.js';
 import { rollRarity, useInitialGrade } from './luck.js';
-import { GENES, ROLLS, FUSIONS, CHANGES, talentStat, geneLabel, heldLabel, effectText } from './talent-data.js';
+import { GENES, ROLLS, FUSIONS, CHANGES, geneLabel, heldLabel, effectText } from './talent-data.js';
 import { syncTalentArts } from './skill-bar.js';
 export function talentState() {
   return {grades:{},used:[],baseLife:100,debt:0,day:0,started:false,cards:0,crystals:0,
@@ -13,11 +13,6 @@ export function talentNotice(p,text) {
   t.log.unshift(text);
   if(t.log.length>80) t.log.pop();
   return text;
-}
-export function heroLifeLimit(p) {
-  const hasRam=p.pack?.units[8]?.out || p.pack?.possession?.ids.includes(8);
-  const vitality=hasRam?10*(p.pack.sp.symbiosis||0):0;
-  return Math.max(1,p.talent.baseLife+talentStat(p,'life')+vitality+raidStats(p).life+10*(p.pack?.sp.well||0)-p.talent.debt);
 }
 export function rankLife(p,fill=true) {
   const now=heroLifeLimit(p)+(p.pack?.possession?.life||0);

@@ -1,8 +1,9 @@
+import { martialMana, martialRegen } from './combat-attributes.js';
 import { finalBlade } from './blade-routes.js';
 import { advanceMotion, startDraw, gainFocus, readMotion, bladeCost } from './sword-focus.js';
 import { validSwordSkills } from './sword-tree.js';
 import { lotusTime, bladeAnswer } from './sword-combat.js';
-import { SWORDSMAN, swordArts, swordPaths, swordStats, swordMana, bladeRegen } from './sword-data.js';
+import { SWORDSMAN, swordArts, swordPaths, swordStats, swordMana } from './sword-data.js';
 import { summonLevel } from './summon-data.js';
 export function freshSword(tree={chain:0,reach:0,guard:0}) {
   return {tree,focus:0,mp:swordMana,chain:0,window:0,guard:0,riposte:0};
@@ -33,13 +34,14 @@ export function validSword(p) {
   const integer=(n,max)=>Number.isInteger(n) && n>=0 && n<=max;
   const time=(t,max)=>Number.isFinite(t) && t>=0 && t<=max;
   return !!a?.tree && validSwordSkills(p) && Object.keys(a.tree).length===3 && Object.keys(swordPaths).every(k=>integer(a.tree[k],5))
-    && swordPoints(p)>=0 && !('intent' in a) && integer(a.focus,100) && time(a.mp,swordMana) && integer(a.chain,3)
+    && swordPoints(p)>=0 && !('intent' in a) && integer(a.focus,100) && time(a.mp,martialMana(p)) && integer(a.chain,3)
     && time(a.window,swordStats(a.tree).window) && !!a.chain===!!a.window
     && time(a.guard,Math.max(swordStats(a.tree,a.sp).guard,a.sp?.lotusGuard?lotusTime(a):0)) && time(a.riposte,bladeAnswer(a));
 }
-export function tickSword(a,dt) {
+export function tickSword(p,dt) {
+  const a=p.swordplay;
   advanceMotion(a,dt);
-  a.mp=Math.min(swordMana,a.mp+bladeRegen*dt);
+  a.mp=Math.min(martialMana(p),a.mp+martialRegen(p)*dt);
   for(const k of ['window','guard','riposte']) a[k]=Math.max(0,a[k]-dt);
   if(a.buff) for(const k of Object.keys(a.buff)) {
     a.buff[k]-=dt;
@@ -51,13 +53,13 @@ export function prepareSword(p,key,emit) {
   const a=p.swordplay,cost=bladeCost(a,key);
   if(!a || a.mp<cost) {emit('note','需要 '+cost+' MP · 普攻命中回魔');return false;}
   const s=a.sp??{};
-  if(key==='storedEdge' && a.mp===swordMana) {emit('note','魔力已滿');return false;}
+  if(key==='storedEdge' && a.mp===martialMana(p)) {emit('note','魔力已滿');return false;}
   a.mp-=cost;
   startDraw(a,key,emit);
   if(key===finalBlade) a.mp=0;
   if(key==='bladeGuard') a.guard=Math.max(a.guard,swordStats(a.tree,s).guard);
   if(key==='lotusGuard') a.guard=Math.max(a.guard,lotusTime(a));
-  if(key==='storedEdge') a.mp=Math.min(swordMana,a.mp+(s.deepStore?50:30));
+  if(key==='storedEdge') a.mp=Math.min(martialMana(p),a.mp+(s.deepStore?50:30));
   if(key==='windCut') p.career.sprint=Math.max(p.career.sprint,swordArts.windCut.speed+.5*(s.footwork||0));
   if(key==='starArray'||key==='edgeDomain') {
     a.buff??={};

@@ -1,4 +1,5 @@
-import { swordStats, swordArts, swordKit, swordMana } from './sword-data.js';
+import { martialMana } from './combat-attributes.js';
+import { swordStats, swordArts, swordKit } from './sword-data.js';
 import { swordEvolution } from './sword-tree.js';
 import { bladeCost, gainFocus, readMotion } from './sword-focus.js';
 
@@ -71,7 +72,7 @@ export function swordContact(p,key,gain) {
   if(!key) {
     a.chain=a.chain%3+1;
     a.window=swordStats(a.tree,s).window;
-    a.mp=Math.min(swordMana,a.mp+4);
+    a.mp=Math.min(martialMana(p),a.mp+4);
     if(a.chain===3 && s.heavenStar) speed=2;
   } else if(key==='swiftPierce' && s.swordPursuit) speed=1;
   else if(key==='thousandCuts' && s.boundless) p.hp=Math.min(p.max,p.hp+10);
