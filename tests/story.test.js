@@ -41,7 +41,7 @@ test('依前進、搬運、攻擊、關門與換樓的真實引導節點選取�
   s.hero.career.stage='loaded';
   assert.equal(select(4),'combat');assert.equal(select(5),'seal');assert.equal(select(6),'depart');
   s.hero.career.stage='job';assert.equal(complete(s),'profession');
-  assert.ok(newArrival(s,'job-0'));
+  assert.ok(newArrival(s,'job-6'));
   assert.equal(complete(s),'route');
   assert.ok(newArrival(s,'route-1'));assert.ok(newArrival(s,'start'));
   assert.equal(complete(s),'freedom');assert.equal(current(s),null);

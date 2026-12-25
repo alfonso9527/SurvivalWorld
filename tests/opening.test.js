@@ -50,7 +50,7 @@ test('首趟每步只接受目標動作，關門後免等且不中斷計時，�
   check('next');tick(s,all);assert.ok(s.travel>0);
   tick(s,{},85);assert.equal(s.hero.career.stage,'job');
   assert.ok(!newArrival(s,'start'));
-  for(const c of ['job-0','route-1','start']) assert.ok(newArrival(s,c));
+  for(const c of ['job-6','route-1','start']) assert.ok(newArrival(s,c));
   assert.equal(openingGuide(s),null);assert.equal(guidedInput(null,all),all);
   assert.ok(guideMenu(null,'build'));
   const next=prepareRecreation(s,rng);
@@ -173,7 +173,7 @@ test('舊檔剩 19 秒時首趟直接解鎖，仍須手動出發，下一層恢�
   assert.ok(saved.travel>0);
   tick(saved,{},90);
   assert.equal(saved.hero.career.stage,'job');
-  for(const cmd of ['job-0','route-1','start']) assert.ok(newArrival(saved,cmd));
+  for(const cmd of ['job-6','route-1','start']) assert.ok(newArrival(saved,cmd));
   // 排除隨機巨獸破門，單獨驗證下一層的停留限制。
   saved.floor.enemies=[];
   tick(saved,{door:true});tick(saved,{},24);

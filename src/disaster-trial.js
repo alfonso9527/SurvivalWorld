@@ -1,3 +1,4 @@
+import { SWORDSMAN } from './sword-data.js';
 import { start } from './game.js';
 import { floorState } from './data.js';
 import { newArrival } from './routes.js';
@@ -22,7 +23,7 @@ export function fieldTrial(id,seed=17,tier,room=false) {
   s.floor=floorState(2,demo?mapRandom(destination.seed):rng,{destination});
   if(s.floor.disaster) s.floor.disaster.visitor=(seed-17+300)%3;
   s.hero.career.stage='job';
-  for(const cmd of ['job-0','route-0','start']) newArrival(s,cmd,rng);
+  for(const cmd of ['job-'+SWORDSMAN,'route-0','start']) newArrival(s,cmd,rng);
   s.elevator.logbook=[...new Set(['market',w.id])];
   s.hero.kits=3;
   if(demo) {

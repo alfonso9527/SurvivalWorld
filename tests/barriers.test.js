@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { step, start } from '../src/game.js';
 import { BASE, STEP, monster } from '../src/data.js';
 import { newArrival } from '../src/routes.js';
-import { jobScreen } from './role-fixture.js';
+import { fixtureJob, jobScreen } from './role-fixture.js';
 import { readyTrial, trialStore, contractTrial } from '../src/contract-trial.js';
 import { equipArt, remaining } from '../src/careers.js';
 import { jobCombat, newJobArts } from '../src/job-combat.js';
@@ -23,7 +23,8 @@ function field(s,blocks=[pillar(680)]) {
 }
 function role(job,blocks) {
   const s=jobScreen(start(roll));
-  for(const command of ['job-'+job,'route-2','start']) assert.ok(newArrival(s,command,roll));
+  assert.ok(fixtureJob(s,job));
+  for(const command of ['route-2','start']) assert.ok(newArrival(s,command,roll));
   return field(s,blocks);
 }
 function tick(s,input={},count=1) {

@@ -1,3 +1,7 @@
+import { hunterTrial, resetHunterTrial } from '../src/hunter-trial.js';
+import { fieldTrial, resetFieldTrial } from '../src/disaster-trial.js';
+import { courseTrial } from '../src/course-trial.js';
+import { SWORDSMAN } from '../src/sword-data.js';
 import { assassinArts } from '../src/assassin-data.js';
 import { bowArts } from '../src/bow-data.js';
 import { summonAction } from '../src/contract.js';
@@ -6,9 +10,9 @@ import assert from 'node:assert/strict';
 import { start, step } from '../src/game.js';
 import { STEP, BASE, monster, drop } from '../src/data.js';
 import { newArrival, routeAction } from '../src/routes.js';
-import { jobScreen } from './role-fixture.js';
+import { fixtureJob, jobScreen } from './role-fixture.js';
 import { jobCombat, newJobArts, basicAttack } from '../src/job-combat.js';
-import { ART, known, equipArt, removeArt, remaining, recharge } from '../src/careers.js';
+import { ART, selectableJobs, known, equipArt, removeArt, remaining, recharge } from '../src/careers.js';
 import { artInputs } from '../src/skill-bar.js';
 import { storage } from '../src/save.js';
 import { attackPower } from '../src/workshop.js';
@@ -17,7 +21,8 @@ import { artsPage, arrivalPage } from '../src/role-ui.js';
 const rng=()=>.31,key='survivalworld:prototype:v1';
 function scenario(job) {
   const s=jobScreen(start(rng));
-  for(const cmd of ['job-'+job,'route-2','start']) assert.ok(newArrival(s,cmd));
+  assert.ok(fixtureJob(s,job));
+  for(const cmd of ['route-2','start']) assert.ok(newArrival(s,cmd));
   s.hero.x=600;s.hero.dir=1;s.hero.hp=20;
   Object.assign(s.floor,{blocks:[],enemies:[],loot:[],ledges:[],objects:[],open:true});
   return s;
@@ -99,16 +104,30 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     assert.equal(m.hp,100);
   }
 });
-test('新角色就職前不能使用本職招式；就職選單顯示所有九職六鍵',()=>{
+test('新角色就職前不能使用本職招式；就職選單只顯示開放四職的六鍵',()=>{
   const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
   for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
   for(const id of artInputs.slice(1)) run(s,{[id]:true});
   assert.deepEqual(s.hero.career.timers,{});
   jobScreen(s);
-  for(const kit of jobCombat) {
+  for(const id of selectableJobs) {
+    const kit=jobCombat[id];
     assert.ok(arrivalPage(s).includes(kit.basic.name));
     for(const k of kit.arts) assert.ok(arrivalPage(s).includes(ART[k]?.name??'空位'));
   }
+});
+test('怪物場、世界、重試及後段教學均使用正式刀客，二樓保留自由選職',()=>{
+  const a=hunterTrial('boar'),b=fieldTrial('outbreak',17,9);
+  const verify=s=>{
+    assert.equal(s.hero.career.job,SWORDSMAN);
+    assert.ok(s.hero.swordplay);
+    assert.deepEqual(s.hero.career.slots,jobCombat[SWORDSMAN].arts);
+  };
+  verify(a);verify(b);
+  resetHunterTrial(a,'king');resetFieldTrial(b,{id:'outbreak',seed:18,tier:1});
+  verify(a);verify(b);
+  assert.equal(courseTrial(2).hero.career.job,null);
+  for(let i=3;i<=10;i++) verify(courseTrial(i));
 });
 test('第 12 版舊角色補空格、原技能和冷卻保留；第 13 版手動卸下不會重填',()=>{
   const s=scenario(0),p=s.hero;

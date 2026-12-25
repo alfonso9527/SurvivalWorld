@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chestAction, commitChest } from '../src/inventory.js';
@@ -76,7 +77,7 @@ test('外出、支線、行駛、死亡與神域都不能隔空存取，拒絕�
   for(const cmd of ['in-gear-0','out-gem-all-all','out-kits','in-keep','in-__proto__']) assert.equal(commitChest(bagTrial(),cmd,assert.fail),'');
 });
 test('第 21 版原庫存自動對應電梯箱，保留自動存入與完整備份',()=>{
-  const db=trialStore(),s=bagTrial();
+  const db=trialStore(),s=legacyTrial(bagTrial());
   delete s.home.manualStorage;
   const raw=JSON.stringify({version:21,state:s});db.setItem(key,raw);
   const file=storage(()=>db,assert.fail),old=file.read();

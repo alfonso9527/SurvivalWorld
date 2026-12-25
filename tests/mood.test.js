@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { provisionAction, provisionReason } from '../src/kitchen.js';
@@ -74,7 +75,7 @@ test('餐廳套餐保留補滿能力，寫檔成功才提升心情並扣幣',()=
   assert.equal(havenAction(s,'supper',assert.fail),'');
 });
 test('第 17 版原文備份、心情讀檔與接替角色獨立，拒絕不合法數值',()=>{
-  const s=taste(),store=trialStore();
+  const s=legacyTrial(taste()),store=trialStore();
   delete s.hero.needs.mood;
   const raw=JSON.stringify({version:17,state:s});store.setItem(key,raw);
   const io=save(store),next=io.read();

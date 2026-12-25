@@ -11,7 +11,7 @@ const rng=()=>.31;
 function finish(s) {
   assert.ok(newArrival(s,'birth',rng));
   jobScreen(s);
-  for(const cmd of ['job-1','route-0','start']) assert.ok(newArrival(s,cmd,rng));
+  for(const cmd of ['job-7','route-0','start']) assert.ok(newArrival(s,cmd,rng));
   return s;
 }
 function active() {
@@ -44,8 +44,8 @@ test('重新創角沿用永久家園，新人沒有舊角色的天賦、職業�
 test('創角各步驟立即存讀，重載不跳步、不重抽天賦，完成後才能再次換人',()=>{
   const {open,messages}=records();
   let s=prepareRecreation(active());
-  for(const [cmd,stage] of [['birth','talent'],['job-1','job'],['route-2','route'],['start','route']]) {
-    if(cmd==='job-1') jobScreen(s);
+  for(const [cmd,stage] of [['birth','talent'],['job-7','job'],['route-2','route'],['start','route']]) {
+    if(cmd==='job-7') jobScreen(s);
     const file=open();
     file.read();
     assert.equal(file.write(s),true);

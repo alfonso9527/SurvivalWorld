@@ -9,7 +9,7 @@ import { equippedArt, equipArt, removeArt, beginArt, defaultJobArts, remaining }
 import { newArrival, routeAction } from '../src/routes.js';
 import { purchaseFashion, changeLook } from '../src/fashion.js';
 import { packHint } from '../src/summon-ui.js';
-import { jobScreen, employed } from './role-fixture.js';
+import { fixtureJob, jobScreen, employed } from './role-fixture.js';
 
 const press={attack:true,attackStart:true};
 const reload=s=>{
@@ -20,12 +20,13 @@ const reload=s=>{
   return copy;
 };
 
-test('首趟不能替換 J，七職業就職後都可換招、儲存、還原普攻',()=>{
-  for(let i=0;i<7;i++) {
+test('首趟不能替換 J，四職及舊職業就職後都可換招、儲存、還原普攻',()=>{
+  for(let i=0;i<9;i++) {
     const s=start(()=>.31),p=s.hero;
     assert.equal(equipArt(p,primarySlot,'wave'),false);
     jobScreen(s);
-    for(const cmd of ['job-'+i,'route-0','start']) assert.ok(newArrival(s,cmd));
+    assert.ok(fixtureJob(s,i));
+    for(const cmd of ['route-0','start']) assert.ok(newArrival(s,cmd));
     const base=p.career.slots.slice();
     assert.equal(equippedArt(reload(s).hero,primarySlot),null);
     assert.ok(routeAction(s,'equip-5-'+base[0]));

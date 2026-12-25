@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startCalendar, calendarAt, calendarLabel, gameDayMs, gameHourMs, gameMinuteMs } from '../src/calendar.js';
@@ -34,7 +35,7 @@ test('離線跨日與角色繼承保留日曆，不推進世界崩塌或最低�
   assert.equal(loaded.calendarStart,t);
 });
 test('第 20 版沿用原病症期限，首次讀取建立日曆並備份原檔',()=>{
-  const db=trialStore(),s=emergencyTrial(),t=Date.now();
+  const db=trialStore(),s=legacyTrial(emergencyTrial()),t=Date.now();
   delete s.calendarStart;
   const raw=JSON.stringify({version:20,state:s});
   db.setItem(key,raw);

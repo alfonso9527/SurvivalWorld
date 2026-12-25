@@ -1,3 +1,4 @@
+import { SWORDSMAN } from './sword-data.js';
 import { bestiary, asHunter, hunterType } from './enemy-types.js';
 import { start } from './game.js';
 import { floorState, GATE, monster } from './data.js';
@@ -5,12 +6,12 @@ import { newArrival } from './routes.js';
 
 export const trialHunterKey=key=>Object.hasOwn(bestiary,key)?key:'boar';
 
-// 只有練習場移除街道上的干擾。使用本職破陣者和正式場上的怪物行為。
+// 只有練習場移除街道上的干擾。使用本職刀客和正式場上的怪物行為。
 export function hunterTrial(key) {
   const random=()=>.31,s=start(random);
   s.floor=floorState(1,random);
   s.hero.career.stage='job';
-  for(const cmd of ['job-0','route-0','start']) newArrival(s,cmd,random);
+  for(const cmd of ['job-'+SWORDSMAN,'route-0','start']) newArrival(s,cmd,random);
   const f=s.floor;
   key=trialHunterKey(key);
   const boss=key==='king',hp=bestiary[key].hp;

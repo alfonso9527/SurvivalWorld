@@ -7,7 +7,7 @@ import { martialMana } from '../src/combat-attributes.js';
 import { heroLifeLimit } from '../src/hero-life.js';
 import { start } from '../src/game.js';
 import { newArrival } from '../src/routes.js';
-import { jobScreen } from './role-fixture.js';
+import { fixtureJob, jobScreen } from './role-fixture.js';
 import { JOBS, equipArt, beginArt } from '../src/careers.js';
 import { trialStore } from '../src/contract-trial.js';
 import { validPack } from '../src/contract-save.js';
@@ -35,13 +35,14 @@ function setup(id='manual',coins=10) {
   l.state.home.elevatorCoins=coins;
   return l.state;
 }
-test('八職皆能用剛好 10 幣退回創角及成長的六項投入，重讀不領第二次',()=>{
+test('四職及舊職業皆能用剛好 10 幣退回創角及成長的六項投入，重讀不領第二次',()=>{
   assert.equal(resetPrice,10);
   for(const [job] of JOBS.entries()) {
     const s=start(()=>.4),p=s.hero;
     p.attributes.spent.str=3;
     jobScreen(s);
-    for(const cmd of ['job-'+job,'route-0','start']) assert.ok(newArrival(s,cmd,()=>.4));
+    assert.ok(fixtureJob(s,job));
+    for(const cmd of ['route-0','start']) assert.ok(newArrival(s,cmd,()=>.4));
     p.rank=7;s.home.elevatorCoins=10;
     const db=file(),add=attributePlan(s);
     change(s,add,...abilityKeys.map(k=>'more-'+k));

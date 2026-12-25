@@ -6,7 +6,7 @@ import { storage } from '../src/save.js';
 import { prepareRecreation, newArrival } from '../src/routes.js';
 import { craft, salvage, pack, unpack } from '../src/workshop.js';
 import { arrange, fieldCargo, putAway } from '../src/building.js';
-import { jobScreen } from './role-fixture.js';
+import { fixtureJob, jobScreen } from './role-fixture.js';
 
 const rng=()=>.51;
 function run(s,input={},frames=1) {
@@ -21,7 +21,8 @@ function reload(s) {
 function mechanic() {
   const s=jobScreen(start(rng));
   assert.equal(s.hero.talent.grades[7],1);
-  for(const cmd of ['job-4','route-2','start']) assert.ok(newArrival(s,cmd));
+  assert.ok(fixtureJob(s,4));
+  for(const cmd of ['route-2','start']) assert.ok(newArrival(s,cmd));
   assert.equal(s.hero.career.job,4);
   return s;
 }

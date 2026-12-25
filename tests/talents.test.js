@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { start, step, successor, healing } from '../src/game.js';
 import { STEP, BASE, floorState } from '../src/data.js';
 import { storage } from '../src/save.js';
+import { fixtureJob } from './role-fixture.js';
 import { newArrival, routeAction } from '../src/routes.js';
 import { GENES, ROLLS, talentStat, effectText } from '../src/talent-data.js';
 import {
@@ -25,7 +26,8 @@ function sample(ids=[0],ranks=[]) {
   });
   rankLife(p);
   p.career.stage='job';
-  for(const cmd of ['job-0','route-0','start']) assert.ok(newArrival(s,cmd));
+  assert.ok(fixtureJob(s,0));
+  for(const cmd of ['route-0','start']) assert.ok(newArrival(s,cmd));
   return s;
 }
 function database(value) {

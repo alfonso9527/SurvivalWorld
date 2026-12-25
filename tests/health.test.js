@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hourMs, afflict, immobile, walkFactor, missRate, lethalCondition, ailmentText } from '../src/health.js';
@@ -168,7 +169,7 @@ test('異界冰箱免電，熟食超容量部分會過期，生鮮凍結到設�
   assert.equal(stockOf(s.home,'fish'),0);reload(s);
 });
 test('第 19 版保留庫存與舊病況、備份原檔，新格式損壞拒讀',()=>{
-  const s=domesticTrial(),db=trialStore();delete s.elevator.grid;delete s.hero.health;
+  const s=legacyTrial(domesticTrial()),db=trialStore();delete s.elevator.grid;delete s.hero.health;
   const raw=JSON.stringify({version:19,state:s});db.setItem(key,raw);
   const file=storage(()=>db,assert.fail),n=file.read();
   assert.ok(n.hero.condition.ill);assert.equal(n.home.sandwich,2);assert.equal(n.hero.health.antidotes,1);

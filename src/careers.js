@@ -19,17 +19,18 @@ import { validSlot, bindingKeys, baseArt, setBaseArt, firstTalentArt, hasTalentA
 import { suitArts, activeSuit } from './fashion-power.js';
 import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
-// 名稱、效果、冷卻和分支皆為試玩資料。
+// 就職與選單共用開放名單。JOBS 的索引是存檔編號，舊職業只供已就職角色讀取及使用。
+export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN]);
 export const JOBS=[
   {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
   {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
   {name:'霜術師',skill:'frost',passive:'共鳴傷害 +1',mark:'霜'},
   {name:'守界者',skill:'ward',passive:'受到怪物的傷害減少 2 點',mark:'盾'},
   {name:'機巧師',skill:'pull',passive:'拆解非工坊家具多得 1 個零件',mark:'機'},
-  {name:'召喚師',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
-  {name:'刀客',skill:'moonCut',passive:'劍心 · 普攻免費，施放技能消耗劍心。每段命中、格擋與精準閃避可恢復劍心，受擊降低。'+focusManaHint,mark:'刀'},
-  {name:'弓箭手',skill:'trio',passive:'心眼鎖敵 · 每射一箭得 1 箭意，命中留下可召回的箭。',mark:'弓'},
-  {name:'刺客',skill:'veil',passive:'背刺必暴擊 · '+assassinHint,mark:'影'},
+  {name:'召喚師',style:'召喚夥伴協戰，分攤傷害',skill:'summon',passive:'靈魂契約 · 出戰夥伴共同分攤怪物傷害，消耗魔力復甦',mark:'契'},
+  {name:'刀客',style:'近身連斬，蓄劍心打出爆發',skill:'moonCut',passive:'劍心 · 普攻免費，施放技能消耗劍心。每段命中、格擋與精準閃避可恢復劍心，受擊降低。'+focusManaHint,mark:'刀'},
+  {name:'弓箭手',style:'遠距鎖敵，邊走邊射',skill:'trio',passive:'心眼鎖敵 · 每射一箭得 1 箭意，命中留下可召回的箭。',mark:'弓'},
+  {name:'刺客',style:'隱身背刺，擊殺刷新攻擊技',skill:'veil',passive:'背刺必暴擊 · '+assassinHint,mark:'影'},
 ];
 export const ART={
   ...assassinArts,
@@ -60,7 +61,7 @@ export function mission() { return {counts:[0,0,0],claimed:false}; }
 export function chooseJob(p,index) {
   const a=p.career;
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
-  if(!Number.isInteger(index) || index<0 || index>=JOBS.length) return false;
+  if(!selectableJobs.includes(index)) return false;
   a.job=index;
   if(index===ASSASSIN) p.assassin=freshAssassin();
   if(index===ARCHER) p.bow=freshBow();
@@ -71,13 +72,12 @@ export function chooseJob(p,index) {
   }
   syncPack(p);
   if(!a.slots.length) a.slots=[...jobCombat[index].arts];
-  else if(index===ASSASSIN || index===SUMMONER || index===ARCHER || index===SWORDSMAN) {
+  else {
     // 舊版待就職角色可保留原有共鳴、疾行及其位置。
     const empty=a.slots.indexOf(null);
     if(empty>=0) a.slots[empty]=JOBS[index].skill;
     fillJobArts(p);
   }
-  else {a.slots[1]=JOBS[a.job].skill??null;fillJobArts(p);}
   a.stage='route';
   return true;
 }

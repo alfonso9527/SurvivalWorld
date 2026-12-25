@@ -1,4 +1,5 @@
 import { guideMeet, guideNudge, guideFarewell, guideReply } from '../src/guide-talk.js';
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { courseTrial } from '../src/course-trial.js';
@@ -10,7 +11,7 @@ import { courseLock, resumeDrill, saveDrill, canVisitLesson, currentCourse, pend
 import { courseIndex, coursePage } from '../src/course-ui.js';
 import { storyScenes } from '../src/story-data.js';
 import { turnStory } from '../src/story.js';
-import { JOBS } from '../src/careers.js';
+import { JOBS, selectableJobs } from '../src/careers.js';
 import { newArrival } from '../src/routes.js';
 import { titles } from '../src/menus.js';
 import { lessons } from '../src/field-guide.js';
@@ -24,7 +25,7 @@ const key='survivalworld:prototype:v1';
 const ok=()=>true;
 function example(n) {
   const s=courseTrial(n);
-  if(n===2) for(const cmd of ['job-0','route-0','start']) assert.ok(newArrival(s,cmd));
+  if(n===2) for(const cmd of ['job-6','route-0','start']) assert.ok(newArrival(s,cmd));
   return s;
 }
 test('十個樓層都有明確教學，功能頁和舊指南皆能找到對應課程',()=>{
@@ -132,7 +133,7 @@ test('10F 正常穿越到 11F 安全層，結束自動教學並保留十層回�
   }
 });
 test('舊進度不回填完成紀錄，首次寫入備份原檔，非法步驟不覆寫',()=>{
-  const s=example(7),db=trialStore(),save=storage(()=>db,assert.fail);
+  const s=legacyTrial(example(7)),db=trialStore(),save=storage(()=>db,assert.fail);
   s.hero.lessons=['arts','routes'];
   const raw=JSON.stringify({version:22,state:s});db.setItem(key,raw);
   const old=save.read();
@@ -165,7 +166,7 @@ test('開門前依序鎖定當層教學，先做後面的動作無效，危急�
   }
 });
 test('沒有任何物資仍可做完農牧練習，跨分頁重讀不重複產出',()=>{
-  const s=example(6),unit=currentCourse(s),db=trialStore(),save=storage(()=>db,assert.fail);
+  const s=legacyTrial(example(6)),unit=currentCourse(s),db=trialStore(),save=storage(()=>db,assert.fail);
   s.home.food=0;s.hero.food=0;
   const before=structuredClone(s);
   const raw=JSON.stringify({version:23,state:s});db.setItem(key,raw);
@@ -191,8 +192,9 @@ test('拒絕非法練習進度，舊版跳著學的合法紀錄仍保留',()=>{
     assert.equal(validCourse({drillSteps}),false);
   assert.equal(validCourse({course:['pack'],drillSteps:{pack:1}}),false);
 });
-test('七個職業依自己的技能示範換鍵和還原，不修改原技能組',()=>{
-  JOBS.forEach((job,i)=>{
+test('四個職業依自己的技能示範換鍵和還原，不修改原技能組',()=>{
+  selectableJobs.forEach(i=>{
+    const job=JOBS[i];
     const s=courseTrial(2);
     for(const cmd of ['job-'+i,'route-0','start']) assert.ok(newArrival(s,cmd));
     const slots=[...s.hero.career.slots];

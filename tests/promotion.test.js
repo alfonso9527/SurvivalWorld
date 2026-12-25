@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STEP } from '../src/data.js';
@@ -30,7 +31,7 @@ function lastHit(match) {
   r.remainder=15;
   assert.equal(advancePromotion(match,{attack:true},()=>{},rng),'won');
 }
-test('唯有公會二樓水晶前的滿級召喚師可開戰，其他職業與樓層沿用原互動',()=>{
+test('召喚師須在公會二樓滿級才能試煉，舊職業仍可讀公告與升級',()=>{
   const s=promotionTrial(0);
   assert.equal(promptFor(s)[2],'召喚師轉階試煉');
   const events=[];step(s,{door:true},STEP,k=>events.push(k));assert.deepEqual(events,['promotion']);
@@ -39,7 +40,7 @@ test('唯有公會二樓水晶前的滿級召喚師可開戰，其他職業與�
     const other=structuredClone(s);edit(other.hero);
     assert.equal(beginPromotion(other),null);
   }
-  const other=havenTrial(true);other.hero.x=guildDesk;other.hero.guild={level:2};
+  const other=legacyTrial(havenTrial(true));other.hero.x=guildDesk;other.hero.guild={level:2};
   assert.match(promptFor(other)[2],/公告/);assert.equal(beginPromotion(other),null);
   other.hero.rank=99;award(other.hero,needed(other.hero));assert.equal(other.hero.rank,100);
 });

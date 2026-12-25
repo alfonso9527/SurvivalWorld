@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { domesticTrial } from '../src/living-trial.js';
@@ -140,7 +141,7 @@ test('儲存失敗不扣用量、不領加成，錯誤設備、首趟、運行�
 });
 
 test('第 18 版遷移備份、非法用量拒寫，接替者只繼承電梯儲量',()=>{
-  const s=domesticTrial(),db=trialStore();
+  const s=legacyTrial(domesticTrial()),db=trialStore();
   delete s.hero.condition;delete s.elevator.utilities;
   const raw=JSON.stringify({version:18,state:s});db.setItem(key,raw);
   const file=storage(()=>db,assert.fail),next=file.read();

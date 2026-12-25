@@ -74,7 +74,7 @@ test('僅一樓星野受理登記，重進與讀檔不能重領，樓上不會�
   assert.equal(register(),'');assert.equal(s.home.research,1);
   for(const level of [2,3]) {
     s.hero.guild={level};s.hero.x=guildDesk;
-    assert.match(promptFor(s)[2],level===2?/大廳公告/:/終鐘守衛/);
+    assert.match(promptFor(s)[2],level===2?/刀客轉階試煉/:/終鐘守衛/);
     use(s);assert.equal(s.hero.guild.level,level);
     s.hero.x=790;assert.equal(shopAtHero(s),null);
     assert.equal(havenAction(s,'treat',()=>true),'');

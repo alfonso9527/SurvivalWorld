@@ -72,7 +72,7 @@ import { resumePractice } from './practice.js';
 import { adjustAttributes } from './attributes.js';
 import { attributePlan, editAllocation, saveAllocation, canAllocate, resetPrice } from './attribute-plan.js';
 import { attributeEditor } from './attribute-ui.js';
-import { JOBS } from './careers.js';
+import { JOBS, selectableJobs } from './careers.js';
 import { setupEquipment } from './equipment-ui.js';
 import { EQUIP, saveGear } from './workshop.js';
 import { shopSections } from './shop-data.js';
@@ -496,8 +496,10 @@ modal.addEventListener('change',event=>{
   }
   const choice=event.target;
   if(page!=='arrival' || state.hero.career.stage!=='job' || !choice.matches('input[name="job"]:checked')) return;
-  const job=JOBS[choice.value];
-  if(!job) return;
+  const id=Number(choice.value);
+  if(!selectableJobs.includes(id) || String(id)!==choice.value) return;
+  const job=JOBS[id];
+  choice.closest('.jobOption')?.scrollIntoView({block:'nearest'});
   el('confirm').textContent='確認就職 · '+job.name;
   el('confirm').disabled=false;
 });

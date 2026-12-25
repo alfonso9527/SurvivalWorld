@@ -15,17 +15,16 @@ import { storage } from '../src/save.js';
 import { monsterGuard, step, successor } from '../src/game.js';
 import { ordinaryBossXP, xpGain, saveGear } from '../src/workshop.js';
 import { guildDesk } from '../src/guild-data.js';
-import { defaultJobArts, recharge } from '../src/careers.js';
+import { legacyTrial } from './role-fixture.js';
+import { recharge } from '../src/careers.js';
 import { summonTierEnd } from '../src/summon-data.js';
 import { spiritStats } from '../src/contract.js';
 import { floorCourses } from '../src/course-data.js';
 import { noteAction } from '../src/quest-notes.js';
 
 function normalRaid(job=0,tier=0) {
-  const s=havenTrial(true),p=s.hero;
+  const s=legacyTrial(havenTrial(true),job),p=s.hero;
   Object.assign(p,{guild:{level:3},x:guildDesk,rank:summonTierEnd(tier-1)+1});
-  p.career.job=job;
-  defaultJobArts(p);
   return s;
 }
 function deliverLastHit(s) {
@@ -34,11 +33,12 @@ function deliverLastHit(s) {
   assert.equal(advanceRaid(match,{attack:true},()=>{},()=>.5),'won');
   return match;
 }
-test('三樓星門接受七職，場上只有終鐘守衛，沒有搬運物、商街對象或換樓',()=>{
+test('三樓星門接受四職及舊職業，場上只有終鐘守衛，沒有搬運物、商街對象或換樓',()=>{
   assert.equal(beginRaid(promotionTrial(0)),null);
   assert.equal(beginRaid(havenTrial(true)),null);
-  for(let i=0;i<7;i++) {
-    const s=i===5?raidTrial(0):normalRaid(i);
+  for(let i=0;i<9;i++) {
+    const s=i<5?normalRaid(i):raidTrial(0,'',[false,true,'archer','assassin'][i-5]);
+    assert.equal(s.hero.career.job,i);
     let call=false;
     step(s,{door:true},STEP,kind=>{if(kind==='raid') call=true;});
     assert.ok(call);
@@ -47,7 +47,7 @@ test('三樓星門接受七職，場上只有終鐘守衛，沒有搬運物、�
     assert.deepEqual([floor.sites,floor.loot,floor.blocks],[[],[],[]]);
     assert.equal(hero.hp,hero.max);
     hero.x=clockCenter-24;
-    advanceRaid(match,{skill:true,next:true,door:true,attack:true},()=>{},()=>.2);
+    advanceRaid(match,{skill:!hero.assassin,next:true,door:true,attack:true},()=>{},()=>.2);
     assert.ok(floor.enemies[0].hp<raidLife(0));
     assert.deepEqual(s,orig);
     assert.equal(storage(()=>trialStore(),()=>{}).write(match.battle),false);

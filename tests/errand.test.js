@@ -18,7 +18,7 @@ const rng=()=>.31;
 function encounter(n) {
   const s=courseTrial(n);
   if(n===1) for(const cmd of ['birth','start']) assert.ok(newArrival(s,cmd,rng));
-  if(n===2) for(const cmd of ['job-0','route-0','start']) assert.ok(newArrival(s,cmd,rng));
+  if(n===2) for(const cmd of ['job-8','route-0','start']) assert.ok(newArrival(s,cmd,rng));
   return s;
 }
 function walk(s,phase) {
@@ -236,7 +236,7 @@ for(let n=2;n<=10;n++) test(n+'F 實地接取、達標、讀檔後回訪，無�
 });
 
 import { trackChapter } from '../src/errand.js';
-import { JOBS } from '../src/careers.js';
+import { JOBS, selectableJobs } from '../src/careers.js';
 import { summonAction } from '../src/contract.js';
 import { questContract } from '../src/quest-field.js';
 import { guildEntrance } from '../src/guild-data.js';
@@ -255,8 +255,8 @@ test('正式入口沒有操作台、模擬課程或重播流程，手冊可查�
   assert.doesNotMatch(preview,/quest-track-|quest-offer-|操作台|undefined/);
   assert.equal(s.hero.quests,undefined);
 });
-test('七職在街上施放技能，召喚選單只計成功出戰，夥伴可以擊倒標記目標',()=>{
-  for(let j=0;j<JOBS.length;j++) {
+test('四職在街上施放技能，召喚選單只計成功出戰，夥伴可以擊倒標記目標',()=>{
+  for(const j of selectableJobs) {
     const s=courseTrial(2);
     for(const cmd of ['job-'+j,'route-0','start']) assert.ok(newArrival(s,cmd,rng));
     getQuest(s);

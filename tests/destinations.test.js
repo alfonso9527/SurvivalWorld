@@ -82,7 +82,7 @@ test('同世界連續三區有不同入口，保留家園與職業門檻，換�
     assert.equal(s.home.wood,7);
     if(region===2) {
       assert.equal(s.hero.career.stage,'job');
-      for(const cmd of ['job-0','route-1','start']) assert.ok(newArrival(s,cmd));
+      for(const cmd of ['job-6','route-1','start']) assert.ok(newArrival(s,cmd));
       const replacement=prepareRecreation(s,rng);
       assert.deepEqual(replacement.floor.world,f.world);
       reload(replacement);

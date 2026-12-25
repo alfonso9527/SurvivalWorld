@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { livingTrial } from '../src/living-trial.js';
@@ -147,7 +148,7 @@ test('搜索和拆解寫入失敗可重試，教學與崩塌期間不提供新�
   assert.equal(validPantry({},{pantry:{milk:[1]}}),false);
 });
 test('第 15 版已解鎖壁爐補發實體且保留火力、飽足及原始備份',()=>{
-  const s=kitchenTrial(),db=trialStore(),key='survivalworld:prototype:v1';
+  const s=legacyTrial(kitchenTrial()),db=trialStore(),key='survivalworld:prototype:v1';
   s.home.hearth=1;
   for(const id of Object.keys(freshMeals)) {delete s.home[id];delete s.hero[id];}
   const original=JSON.stringify({version:15,state:s});db.setItem(key,original);

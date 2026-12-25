@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { start, step, successor, healing } from '../src/game.js';
@@ -144,7 +145,7 @@ test('讀檔續接消耗秒數和火力，接替者獨立重算，家園與熟�
 });
 
 test('第 14 版遷移補足缺欄、原文備份，拒絕非法需求值與負庫存',()=>{
-  const s=kitchenTrial(),db=trialStore();
+  const s=legacyTrial(kitchenTrial()),db=trialStore();
   delete s.hero.needs;
   for(const target of [s.hero,s.home]) for(const id of ['water','roast','stew']) delete target[id];
   const raw=JSON.stringify({version:14,state:s});db.setItem(key,raw);

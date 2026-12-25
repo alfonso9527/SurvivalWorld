@@ -1,3 +1,4 @@
+import { legacyTrial } from './role-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { storage } from '../src/save.js';
@@ -155,7 +156,7 @@ test('搜索木箱、貨架及冰箱會帶回即食食品，不重複結算',()=
   for(const id of ['burger','noodles','sandwich','cola']) assert.equal(s.hero[id],1);
 });
 test('第 16 版先備份再補零，保留地圖、裝備與電梯幣，拒絕異常掉落與庫存',()=>{
-  const s=havenTrial(false,true),store=trialStore();
+  const s=legacyTrial(havenTrial(false,true)),store=trialStore();
   assert.ok(havenAction(s,'blade',()=>true));
   for(const bag of [s.home,s.hero]) for(const id in snacks) delete bag[id];
   const raw=JSON.stringify({version:16,state:s});store.setItem(key,raw);

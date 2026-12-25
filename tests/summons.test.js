@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { start, step, successor } from '../src/game.js';
 import { BASE, GATE, STEP, monster, floorState } from '../src/data.js';
 import { newArrival, prepareRecreation } from '../src/routes.js';
-import { jobScreen } from './role-fixture.js';
+import { fixtureJob, jobScreen } from './role-fixture.js';
 import { SUMMONER, summonRoster, summonLevel } from '../src/summon-data.js';
 import { shareDamage } from '../src/pack-defense.js';
 import { summonAction, maxSpirit, entryCost, spiritStats } from '../src/contract.js';
@@ -25,7 +25,8 @@ const rng=()=>.31;
 function create(rank=1,job=SUMMONER) {
   const s=jobScreen(start(rng));
   s.hero.rank=rank;
-  for(const command of ['job-'+job,'route-0','start']) assert.ok(newArrival(s,command));
+  assert.ok(fixtureJob(s,job));
+  for(const command of ['route-0','start']) assert.ok(newArrival(s,command));
   s.floor=floorState(1,rng);
   Object.assign(s.floor,{enemies:[],loot:[],ledges:[],objects:[],events:[]});
   return s;

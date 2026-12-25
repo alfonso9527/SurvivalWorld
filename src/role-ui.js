@@ -15,7 +15,7 @@ import { talentCards } from './talent-ui.js';
 import { evolution, contractArts } from './contract-data.js';
 import { artKeys, bindingKeys, primarySlot, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
-import { JOBS, BRANCHES, ART, artTitle, known, equippedArt, remaining, recharge } from './careers.js';
+import { JOBS, selectableJobs, BRANCHES, ART, artTitle, known, equippedArt, remaining, recharge } from './careers.js';
 import { inside } from './physics.js';
 import { missionReward } from './routes.js';
 
@@ -33,13 +33,14 @@ function choices(s,draft) {
   }).join('')+'</div>';
 }
 function jobOptions() {
-  return '<div class="jobOptions" role="radiogroup" aria-label="自選職業">'+JOBS.map((job,i)=>{
-    const art=ART[job.skill];
+  return '<div class="jobOptions" role="radiogroup" aria-label="自選職業">'+selectableJobs.map(i=>{
+    const job=JOBS[i],art=ART[job.skill];
     const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(jobIcons[job.skill]||'')+'"/></svg>';
     return '<label class="jobOption" style="--glint:'+(art?.color||'#ced7ed')+'">'+
       '<input type="radio" name="job" value="'+i+'">'+icon+
       '<span class="jobName">'+job.name+'</span><span class="jobSkill">'+
-      (art?'<b>'+art.name+'</b> · 冷卻 '+art.seconds+' 秒':'無主動技能')+'</span>'+
+      (art?'<b>'+art.name+'</b>'+(art.seconds?' · 冷卻 '+art.seconds+' 秒':' · 隨時開啟'):'無主動技能')+'</span>'+
+      '<span class="jobBrief">'+job.style+'</span>'+
       (art?'<span class="jobEffect">'+art.desc+'</span>':'')+
       '<span class="jobPassive">被動 · '+job.passive+'</span>'+
       '<span class="jobKit"><b>J · '+jobCombat[i].basic.name+'</b> '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+(ART[key]?.name??'空位')).join('　')+'</span></label>';
@@ -55,7 +56,7 @@ export function arrivalPage(s) {
     (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
   if(stage==='job') return banner+
-    '<p class="jobIntro">選擇一個職業。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
+    '<p class="jobIntro">從四個職業中選一個。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
     jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
   const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
