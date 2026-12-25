@@ -69,7 +69,7 @@ test('J 八種職業的射程、單體/群體、回血、控場與擊退皆依�
   for(const [job,kit] of jobCombat.entries()) {
     const s=scenario(job),p=s.hero,basic=basicAttack(p);
     const close=target(640),far=target(600+basic.range-1),out=target(600+basic.range+1);
-    s.floor.enemies=[far,out,close];const hp=p.hp,damage=attackPower(p)*(p.bow ? 0.5 : 1);
+    s.floor.enemies=[far,out,close];const hp=p.hp,damage=attackPower(p)*(p.bow ? 0.25 : 1);
     run(s,{attack:true});
     assert.equal(close.hp,100-damage,kit.basic.name);
     assert.equal(far.hp,basic.limit?100:100-damage,kit.basic.name);

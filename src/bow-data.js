@@ -3,7 +3,7 @@ import { availableSP, skillRequirement } from './skill-points.js';
 
 // 弓術各項學一次。除每箭倍率、十二神影繼承、射日、九階容量及逐箭回復外，費用、距離、持續時間等為試玩值。
 export const ARCHER=7;
-export const arrowScale=.5,twelveInheritance=.5;
+export const arrowScale=.25,twelveInheritance=.5;
 export const arrowRule='每箭基礎倍率 '+arrowScale+'，十二神影繼承本體 '+twelveInheritance*100+'% 攻擊力。';
 export const bowSchools=['弓箭手','疾風射手','神射手','天空遊俠','追魂射手','幻影射手','風暴射手','星辰射手','虛空射手','箭神'];
 export const bowKit={

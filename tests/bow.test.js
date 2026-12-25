@@ -129,8 +129,13 @@ test('同職轉階逐階生效，儲存失敗與重複結算不改原角色',()=
     const s=promotionTrial(t,'archer',true),match=beginPromotion(s),origin=s.hero;
     assert.equal(bowTier(match.opponent.hero),t+1);
     for(let n=0;n<180;n++) advancePromotion(match,{},()=>{},rng);
-    match.opponent.hero.hp=1;match.opponent.hero.x=match.battle.hero.x+82;
-    assert.equal(advancePromotion(match,{attack:true},()=>{},rng),'won');
+    // 由滿血實戰，持續普攻、定時按 K，平射落下前跳躍。
+    const {hero,duel}=match.battle;
+    for(let n=0;n<300/STEP && !duel.result;n++) {
+      const jump=!!duel.mark && !duel.mark.rain && duel.decision<.28 && hero.grounded;
+      advancePromotion(match,{attack:true,skill:n%210===0,jump},()=>{},rng);
+    }
+    assert.equal(duel.result,'won',t+' 階試弓');
     assert.equal(settlePromotion(s,match,()=>false),false);assert.equal(s.hero,origin);
     assert.ok(settlePromotion(s,match,store().write));assert.equal(bowTier(s.hero),t+1);
     assert.equal(settlePromotion(s,match,()=>true),false);
@@ -161,7 +166,8 @@ test('就職引導和第二層任務教學使用本職預設，進階只預告�
   assert.equal(currentStory(s),null);
   assert.match(errandStories[2].ask,/弓箭手.*三連矢.*留矢/);
   const note=floorCourses.find(ch=>ch?.n===2).steps.find(d=>d.id==='keys');
-  assert.match(note.text,/空射和幻影.*一萬.*射日.*30 秒/);
+  assert.match(note.text,/空射和幻影.*每箭基礎倍率 0\.25.*50%.*一萬.*射日.*30 秒/);
+  assert.match(errandStories[2].ask,/每箭基礎倍率是 0\.25/);
   assert.equal(equippedArt(p,4),'recallArrows');
   assert.equal(equipArt(p,4,'sunShot'),false);
 });
@@ -177,20 +183,20 @@ test('射日中途存檔保留扣費與冷卻，重讀不能重播金箭或重�
   assert.deepEqual(reload.floor.enemies.map(o=>o.hp),hp);
 });
 
-test('每箭基礎半倍，技能、貫穿與回收保留原招倍率，箭意按支數累計',()=>{
+test('每箭基礎 0.25 倍，技能、貫穿與回收保留原招倍率，箭意按支數累計',()=>{
   const s=bowTrial(0),p=s.hero,o=s.floor.enemies[0],attack=heroAttackPower(p);
   s.floor.enemies=[o];
   run(s,{attack:true});
-  assert.equal(o.max-o.hp,attack*.5);
+  assert.equal(o.max-o.hp,attack*.25);
   assert.equal(p.bow.intent,1);
   run(s,{skill:true});
-  assert.equal(o.max-o.hp,attack*.5*(1+3*1.25));
+  assert.equal(o.max-o.hp,attack*.25*(1+3*1.25));
   assert.equal(p.bow.intent,4);
   run(s,{second:true});
-  assert.equal(o.max-o.hp,attack*.5*(1+3*1.25+3));
+  assert.equal(o.max-o.hp,attack*.25*(1+3*1.25+3));
   const hp=o.hp;
   run(s,{fifth:true});
-  assert.equal(hp-o.hp,attack*.5*5);assert.equal(p.bow.intent,5);
+  assert.equal(hp-o.hp,attack*.25*5);assert.equal(p.bow.intent,5);
 });
 test('十二神影與追加星光箭每支繼承一半，本體與幻影都按實射支數回箭意',()=>{
   for(const sp of [{twelveBows:1},{twelveBows:1,godMirrors:1},{twelveBows:1,godMirrors:1,mirrorPower:1,starClones:1}]) {
@@ -198,7 +204,7 @@ test('十二神影與追加星光箭每支繼承一半，本體與幻影都按�
     p.bow.sp=sp;s.floor.enemies=[o];
     run(s,{third:true});run(s,{attack:true});
     const shadows=sp.starClones?24:12;
-    assert.equal(o.max-o.hp,heroAttackPower(p)*(.5+shadows*.25));
+    assert.equal(o.max-o.hp,heroAttackPower(p)*(.25+shadows*.125));
     assert.equal(p.bow.intent,1+shadows);
     assert.equal(readBow(p.bow).targets.get(o).stuck,1+shadows);
   }
