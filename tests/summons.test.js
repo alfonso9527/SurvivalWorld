@@ -275,3 +275,30 @@ test('一至九階左右施法使用真實落點，普攻不誤播自動技，�
     }
   }
 });
+
+test('鳳凰五次涅槃與讀檔都能繪製光暈，第四次白焰保留半透明白色',()=>{
+  const s=create(1+99*8+50*8*7),p=s.hero,u=p.pack.units[9];
+  summonAction(p,'on',9);
+  const colors=[];
+  const brush=new Proxy({
+    createRadialGradient:()=>({addColorStop(offset,color) {
+      if(offset===0) colors.push(color);
+    }})
+  },{get:(obj,key)=>obj[key]??(()=>{})});
+  for(let n=1;n<=5;n++) {
+    u.hp=1;
+    shareDamage(p,100,()=>{});
+    assert.ok(u.egg>0);
+    run(s,{},430);
+    assert.equal(u.lives,n);
+    assert.ok(u.out && u.hp>0);
+    const copy=reload(s);
+    for(const hero of [p,copy.hero]) {
+      colors.length=0;
+      drawSpirits(brush,hero,n);
+      assert.match(colors[0],/^#[0-9a-f]{6}80$/i,'第 '+n+' 次涅槃光暈');
+      if(n===4) assert.equal(colors[0],'#ffffff80');
+    }
+    assert.deepEqual(s,copy);
+  }
+});

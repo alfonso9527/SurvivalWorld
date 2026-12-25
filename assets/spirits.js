@@ -8,6 +8,9 @@ import { summonRoster } from '../src/summon-data.js';
 import { spiritHealth, maxSpirit } from '../src/contract.js';
 import { spiritTiming } from '../src/summons.js';
 
+// 光暈會在色碼後加兩位透明度，白焰也要用完整六位色碼。
+const phoenixAuras=['','#ffc449','#99dfff','#cc7bff','#ffffff','#ff8ad6'];
+
 // 跟主人重疊時，遠程退到後方，近戰從目標另一側出手。站位受出手時的門牆限制。
 function spiritStance(p,u,hit,ranged,offset) {
   const base=p.x+u.dx+offset;
@@ -84,7 +87,7 @@ export function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
       // 大隊伍靠近副本首領時稍微淡出，保留看清起手動作的空間。
       if(crowded && bossX!=null && Math.abs(p.x+u.dx+(track?.offset??0)-bossX)<76) c.globalAlpha*=.53;
       if(u.awake || u.fed || u.lives || u.shield) {
-        const tone=u.awake?'#ffe076':u.lives?['','#ffc449','#99dfff','#cc7bff','#fff','#ff8ad6'][u.lives]:'#67ffe8';
+        const tone=u.awake?'#ffe076':u.lives?phoenixAuras[u.lives]:'#67ffe8';
         const center=p.x+u.dx+(track?.offset??0);
         glow(c,center,pose.y-20,42,tone+'80');
         c.shadowColor=tone;c.shadowBlur=8;
