@@ -106,7 +106,7 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     assert.equal(m.hp,100);
   }
 });
-test('新角色就職前不能使用本職招式；就職選單只顯示開放五職的六鍵',()=>{
+test('新角色就職前不能使用本職招式；就職選單只顯示開放六職的六鍵',()=>{
   const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
   for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
   for(const id of artInputs.slice(1)) run(s,{[id]:true});

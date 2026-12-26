@@ -61,8 +61,8 @@ export function arrivalPage(s) {
     (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
   if(stage==='job') return banner+
-    '<p class="jobIntro">從五個職業中選一個。確認前可改選，取得隱藏契約後可另行轉職。玩法分支可更換。</p>'+
-    reaperInvite(p)+jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
+    '<p class="jobIntro">從 '+selectableJobs.length+' 個職業中選一個。確認前可改選，日後可更換玩法分支。</p>'+
+    jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
   const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
     (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+

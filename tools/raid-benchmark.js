@@ -3,6 +3,7 @@ import { bladeCost, focusCost } from '../src/sword-focus.js';
 import { SWORDSMAN } from '../src/sword-data.js';
 import assert from 'node:assert/strict';
 import { raidTrial } from '../src/promotion-trial.js';
+import { REAPER } from '../src/reaper-data.js';
 import { BLOOD } from '../src/blood-data.js';
 import { ARCHER } from '../src/bow-data.js';
 import { ASSASSIN } from '../src/assassin-data.js';
@@ -50,7 +51,7 @@ function followRoom(d,p,m,input) {
 // 使用固定種子、正常鍵位與物理更新。看到地面預警才選擇落點，過程不更改血量或位置。
 function measure(tier,job,set) {
   const trained=job===SWORDSMAN && process.argv.includes('--trained');
-  const mode=job===BLOOD?'blood':job===ARCHER?'archer':job===ASSASSIN?'assassin':job===SWORDSMAN;
+  const mode=job===REAPER?'reaper':job===BLOOD?'blood':job===ARCHER?'archer':job===ASSASSIN?'assassin':job===SWORDSMAN;
   const s=raidTrial(tier,set,mode,trained || job===BLOOD);
   assert.equal(s.hero.career.job,job);
   const match=beginRaid(s),p=match.battle.hero,d=match.battle.duel;

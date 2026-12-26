@@ -13,7 +13,7 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
     if(s.travel || s.dead || s.duel?.result || scene?.end || !page && !available()) return;
     const [cmd,arg]=str.split(':'),id=Number(arg||0);
     if(cmd==='accept') {
-      if(!['arts','arrival'].includes(page) || !graveEligible(original) || s.duel) return;
+      if(page!=='arts' || original.career.stage!=='play' || !graveEligible(original) || s.duel) return;
       const p=structuredClone(original);
       if(!becomeReaper(p)) {refresh('先放下家具並完成副本結算。');return;}
       if(!window.confirm('確定轉為死靈君王？原職技能與召喚物將永久失去，無法復原。')) return;

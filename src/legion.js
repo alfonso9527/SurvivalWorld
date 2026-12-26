@@ -1,4 +1,4 @@
-import { REAPER, reaperKit, reaperTier, reaperTree, reaperMana, reaperGain, royalHeart, legionLimit, reaperSP } from './reaper-data.js';
+import { REAPER, initLegion, reaperKit, reaperTier, reaperTree, reaperMana, reaperGain, royalHeart, legionLimit, reaperSP } from './reaper-data.js';
 import { soulSpec, soulSignature, soulWeight, validSoulSpec } from './soul-index.js';
 import { rankLife } from './talents.js';
 import { effectiveChance } from './luck.js';
@@ -8,14 +8,12 @@ export const soulLoad=(a,active=false)=>a.rows.reduce((s,r)=>s+(!active || r.out
 export const soulCount=a=>a.rows.reduce((s,r)=>s+(r.out?r.n:0),0);
 export const soulPrice=(p,d,revive=false)=>soulWeight(d)*(revive?3:1)*(p.legion.sp.nrPact?.8:1);
 export function becomeReaper(p) {
-  if(p.legion || p.duel || p.carry || p.raidDrop || !['job','play'].includes(p.career.stage)) return false;
-  for(const k of ['pack','blood','assassin','bow','swordplay','graveSeal']) delete p[k];
+  if(p.legion || p.duel || p.carry || p.raidDrop || p.career.stage!=='play') return false;
+  for(const k of ['pack','blood','assassin','bow','swordplay']) delete p[k];
   const a=p.career;
   Object.assign(a,{job:REAPER,slots:[...reaperKit.arts],learned:[],timers:{},fx:'',flash:0,sprint:0,ward:0});
   delete a.primary;delete a.legacyBasics;
-  if(a.stage==='job') a.stage='route';
-  p.legion={mp:0,sp:{},weapon:0,seq:0,rows:[],souls:[],seen:[],resist:0,guard:0};
-  p.legion.mp=reaperMana(p);rankLife(p);
+  initLegion(p);rankLife(p);
   return true;
 }
 export function graveEligible(p) {
@@ -27,7 +25,7 @@ export function graveVictory(p,m,random,emit) {
   if(!boss && !m.big && !m.elite) return;
   const g=p.graveSeal??={bosses:0};
   if(boss) g.bosses=Math.min(3,g.bosses+1);
-  if(!g.token && random()<.03) {g.token=true;emit('bank','獲得冥王信物 · V 查看隱藏轉職');}
+  if(!g.token && random()<.03) {g.token=true;emit('bank','獲得冥王信物 · V 查看死靈君王轉職');}
   else if(boss) emit('note','冥界試煉 '+g.bosses+' / 3 · V 查看');
 }
 export function keepSoul(p,d,n=1,out=false) {

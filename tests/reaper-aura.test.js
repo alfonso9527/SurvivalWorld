@@ -5,7 +5,7 @@ import { wearsDeathCrown } from '../assets/reaper-regalia.js';
 import { step, start, fighterStep } from '../src/game.js';
 import { STEP } from '../src/data.js';
 import { reaperTrial } from '../src/reaper-trial.js';
-import { reaperHint, reaperPathHint } from '../src/reaper-data.js';
+import { reaperHint, reaperPathHint, reaperTransferHint } from '../src/reaper-data.js';
 import { bloodTrial } from '../src/blood-trial.js';
 import { jobScreen } from './role-fixture.js';
 import { newArrival } from '../src/routes.js';
@@ -70,15 +70,17 @@ test('外觀預覽不派兵、不生成試打目標，低階、滿編及試招�
     assert.ok(normal.floor.enemies.length && soulCount(normal.hero.legion));
   }
 });
-test('首次選職只有出生覺醒能接受，技能頁從零顯示進度，正式首領或信物才亮起入口',()=>{
+test('首次選職不重複顯示舊入口，已就職者可用舊版覺醒、正式首領或信物轉職',()=>{
   const s=start(poor,true);
   assert.ok(newArrival(s,'birth',()=>0));jobScreen(s);
-  assert.match(arrivalPage(s),/出生覺醒.*data-necro="accept"/);
-  delete s.hero.graveSeal;
-  assert.doesNotMatch(arrivalPage(s),/data-necro="accept"/);
+  s.hero.graveSeal={birth:true,bosses:0};
+  assert.match(arrivalPage(s),/name="job" value="10".*死靈君王/);
+  assert.doesNotMatch(arrivalPage(s),/隱藏職業|出生覺醒|data-necro="accept"/);
+  for(const cmd of ['job-5','route-0','start']) assert.ok(newArrival(s,cmd));
+  assert.match(artsPage(s.hero),/出生覺醒.*data-necro="accept"/);
   const p=bloodTrial(5).hero;
   for(const m of [{practice:true,boss:true},{trial:true,boss:true}]) graveVictory(p,m,poor,quiet);
-  assert.ok(artsPage(p).includes(reaperPathHint));
+  assert.ok(artsPage(p).includes(reaperTransferHint));
   for(let n=0;n<3;n++) {
     const page=artsPage(p);
     assert.ok(page.includes('討伐首領 '+n+' / 3'));
@@ -97,6 +99,7 @@ test('前兩層委託、生存筆記與回顧共用解鎖指引和常駐外觀�
   for(const line of [JSON.stringify(floorCourses.slice(0,2)),JSON.stringify(errandStories.slice(0,3)),
       noteAction(s,{id:'departure'}).line+noteAction(s,{id:'keys'}).line]) {
     assert.ok(line.includes(reaperPathHint));
+    assert.match(line,/死靈君王都能直接選/);
     assert.ok(line.includes(reaperHint));
   }
 });

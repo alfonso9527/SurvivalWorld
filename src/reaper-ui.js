@@ -1,5 +1,5 @@
 import { readReaper } from './legion-battle.js';
-import { reaperSchools, reaperTier, reaperWeapons, reaperPathHint, reaperHint, royalHeart, reaperTree, reaperReason, reaperSP, reaperGain, reaperMana, legionLimit } from './reaper-data.js';
+import { reaperSchools, reaperTier, reaperWeapons, reaperTransferHint, reaperHint, royalHeart, reaperTree, reaperReason, reaperSP, reaperGain, reaperMana, legionLimit } from './reaper-data.js';
 import { graveEligible, soulUpkeep, soulLoad, soulCount, soulPrice, localSouls, callChance, lastPrice } from './legion.js';
 import { soulBook, soulGrade, soulSignature, soulWeight } from './soul-index.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
@@ -7,16 +7,15 @@ import { summonLevel } from './summon-data.js';
 
 const ghostBtn=(key,text,disabled=false)=>'<button class="do" type="button" data-necro="'+key+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
 export function reaperInvite(p) {
-  if(p.legion) return '';
+  if(p.legion || p.career.stage!=='play') return '';
   const g=p.graveSeal;
   if(!graveEligible(p)) {
-    if(p.career.stage!=='play') return '';
     return '<details class="skillHelp" data-skill-fold="grave"><summary>冥界的低語 · 討伐首領 '+(g?.bosses??0)+' / 3</summary>'+
-      '<p>隱藏職業「死靈君王」　'+reaperPathHint+'</p></details>';
+      '<p>'+reaperTransferHint+'</p></details>';
   }
   const why=g.birth?'出生覺醒':g.token?'持有冥王信物':'討伐首領 3 / 3';
-  const cost=p.career.stage==='job'?'選定後無法改回一般職業。':'原職技能、職業資源與召喚物將永久失去，保留等級、天賦、裝備與配點。';
-  return '<div class="bladeRoutes"><div><b>冥界的低語　'+why+'</b><span>可轉為隱藏職業「死靈君王」。'+cost+'</span></div>'+
+  const cost='原職技能、職業資源與召喚物將永久失去，保留等級、天賦、裝備與配點。';
+  return '<div class="bladeRoutes"><div><b>冥界的低語　'+why+'</b><span>可轉為「死靈君王」。'+cost+'</span></div>'+
     ghostBtn('accept','接受召喚')+'</div>';
 }
 export function reaperSummary(p) {

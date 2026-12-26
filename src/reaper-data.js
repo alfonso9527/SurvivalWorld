@@ -1,11 +1,12 @@
 import { summonLevel } from './summon-data.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 
-// 隱藏職業不用一般選職入口。零階容量、魔力成長、費用、倍率與冷卻均為暫定試玩值。
+// 零階容量、魔力成長、費用、倍率與冷卻均為暫定試玩值。
 export const REAPER=10;
 export const reaperSchools=['喚靈者','亡靈使者','死亡騎士','冥界戰將','暗影領主','亡靈統帥','冥界大公','死靈君王','死亡主宰','永恆死靈君王'];
-export const reaperPathHint='同一角色累計擊敗 3 名首領，或擊敗精英、首領取得冥王信物，即可按 V 在「冥界的低語」接受召喚。正式副本計入，體驗卡與試打不計。';
-export const reaperHint='隱藏職業死靈君王用 H 開啟亡靈殿堂。自己或軍團擊殺後，按 1 呼喊「臣服吧，亡靈」，每個殘魂限三次。按 2 出征，亡靈會自行追擊、施放生前招式，沒有敵人就拆附近的路障。3 撤回、4 換武器。召喚、維持與復活消耗 MP。亡靈不成長，解約後永久離開。本人升到九階後，君王虛影、冥火與足下法陣自動顯現。';
+export const reaperTransferHint='已選其他職業的角色，累計擊敗 3 名首領或從精英、首領取得冥王信物後，可按 V 在「冥界的低語」轉為死靈君王。正式副本計入，體驗卡與試打不計。';
+export const reaperPathHint='首趟交貨換樓後，召喚師、刀客、弓箭手、刺客、噬血者和死靈君王都能直接選。'+reaperTransferHint;
+export const reaperHint='死靈君王用 H 開啟亡靈殿堂。自己或軍團擊殺後，按 1 呼喊「臣服吧，亡靈」，每個殘魂限三次。按 2 出征，亡靈會自行追擊、施放生前招式，沒有敵人就拆附近的路障。3 撤回、4 換武器。召喚、維持與復活消耗 MP。亡靈不成長，解約後永久離開。本人升到九階後，君王虛影、冥火與足下法陣自動顯現。';
 export const reaperTier=p=>summonLevel(p.rank).tier;
 export const royalHeart=p=>!!p.legion && reaperTier(p)>=7;
 export const soulCapacityAt=t=>t?100*t+10000*Math.max(0,t-6):50;
@@ -16,6 +17,12 @@ function soulInvestment(p,k) {
 }
 export const reaperMana=p=>p.raidForm?.mana??Math.floor((100+(p.rank-1)*10+1000*reaperTier(p)+5*legionLimit(p))*
   (p.legion.sp.nrMana?1.1:1)*(1+.2*soulInvestment(p,'int')));
+// 初次就職和由其他職業轉入都從空軍團開始，舊版轉職資格不再佔用存檔。
+export function initLegion(p) {
+  delete p.graveSeal;
+  p.legion={mp:0,sp:{},weapon:0,seq:0,rows:[],souls:[],seen:[],resist:0,guard:0};
+  p.legion.mp=reaperMana(p);
+}
 export const reaperGain=p=>(2+reaperTier(p)*12+Math.min(60,(p.rank-1)*.012)+10*(p.legion.sp.nrMana||0))*(royalHeart(p)?2:1)*(1+.5*soulInvestment(p,'spr'));
 export const reaperWeapons=[
  ['冥王雙刃',86,1.1,.21,'交錯雙斬'],['死神巨鐮',125,2.8,.41,'環形收割'],

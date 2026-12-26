@@ -1,4 +1,4 @@
-import { reaperArts } from './reaper-data.js';
+import { REAPER, reaperArts, initLegion } from './reaper-data.js';
 import { BLOOD, bloodArts, freshBlood, bloodHint, bloodUpgrade } from './blood-data.js';
 import { readBlood, bloodCost } from './blood-state.js';
 import { ASSASSIN, freshAssassin, assassinArts, assassinHint, assassinUpgrade } from './assassin-data.js';
@@ -23,7 +23,7 @@ import { suitArts, activeSuit } from './fashion-power.js';
 import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
 // 就職與選單共用開放名單。JOBS 的索引是存檔編號，舊職業只供已就職角色讀取及使用。
-export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN,BLOOD]);
+export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN,BLOOD,REAPER]);
 export const JOBS=[
   {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
   {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
@@ -70,6 +70,7 @@ export function chooseJob(p,index) {
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!selectableJobs.includes(index)) return false;
   a.job=index;
+  if(index===REAPER) {initLegion(p);rankLife(p);}
   if(index===BLOOD) {
     p.blood=freshBlood();
     if(p.condition) p.condition.ill=false;

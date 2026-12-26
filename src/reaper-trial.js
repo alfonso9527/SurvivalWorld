@@ -1,5 +1,5 @@
-import { reaperArts, reaperTree, reaperKeys, learnReaper, legionLimit, reaperMana } from './reaper-data.js';
-import { becomeReaper, keepSoul, leaveSoul, soulLoad } from './legion.js';
+import { REAPER, reaperArts, reaperTree, reaperKeys, learnReaper, legionLimit, reaperMana } from './reaper-data.js';
+import { keepSoul, leaveSoul, soulLoad } from './legion.js';
 import { soulSpec } from './soul-index.js';
 import { equipArt } from './careers.js';
 import { start } from './game.js';
@@ -15,8 +15,7 @@ export function reaperTrial(raw,full=true,army=false,showAura=false) {
   const rng=()=>.31,s=start(rng),p=s.hero;
   s.floor=floorState(2,rng);
   p.career.stage='job';p.rank=summonTierEnd(tier);
-  becomeReaper(p);
-  for(const cmd of ['route-0','start']) newArrival(s,cmd,rng);
+  for(const cmd of ['job-'+REAPER,'route-0','start']) newArrival(s,cmd,rng);
   if(full && tier) {
     for(const d of Object.values(reaperTree)) if(d.tier<=tier) learnReaper(p,d.key);
     const keys=tier===9?reaperKeys:Object.keys(reaperArts).filter(k=>reaperArts[k].tier===tier);

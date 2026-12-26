@@ -255,7 +255,7 @@ test('正式入口沒有操作台、模擬課程或重播流程，手冊可查�
   assert.doesNotMatch(preview,/quest-track-|quest-offer-|操作台|undefined/);
   assert.equal(s.hero.quests,undefined);
 });
-test('五職在街上施放技能，召喚選單只計成功出戰，夥伴可以擊倒標記目標',()=>{
+test('六職在街上施放技能，召喚選單只計成功出戰，夥伴可以擊倒標記目標',()=>{
   for(const j of selectableJobs) {
     const s=courseTrial(2);
     for(const cmd of ['job-'+j,'route-0','start']) assert.ok(newArrival(s,cmd,rng));

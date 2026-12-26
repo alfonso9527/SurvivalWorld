@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.68.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.69.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.69.0 死靈君王開放一般選職
+
+[直接體驗第二層選職](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=2&v=0.69.0) · [零階呼喊練習](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=0&v=0.69.0) · [正式遊戲](https://alfonso9527.github.io/SurvivalWorld/?v=0.69.0)
+
+- 正式遊戲完成首趟搬運、交貨並換樓後，直接點「死靈君王」→「確認就職」→ 選分支。和其他五職一樣，無須抽選、討伐首領或取得信物。
+- 出門找岑鋒接任務，長按 **J** 擊倒怪物，按 **1** 呼喊，成功後按 **2** 出征。**H** 可查看亡靈庫。選職試演和呼喊練習都不寫入正式存檔。
+- 舊角色保留原職業、技能和軍團。已選其他職業仍可按 **V** 查看「冥界的低語」轉職進度。
 
 ### v0.68.1 恢復副本爆發傷害
 
@@ -31,16 +39,16 @@
 [九階外觀預覽](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&start=aura&v=0.67.1) · [帶軍團試招](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&v=0.67.1) · [一般遊戲](https://alfonso9527.github.io/SurvivalWorld/)
 
 - 九階死靈君王待機就有黑藍君王虛影、冥冠、冥火和足下雙層法陣。試演可按「外觀」收起軍團和目標，按「試招」重新進入戰鬥試演。兩者都不寫入正式存檔。
-- 首趟交貨換樓時，出生覺醒者可直接在「冥界的低語」選「接受召喚」。其他角色先選一般職業，按 V 或點技能配置查看進度。同一角色累計擊敗 3 名首領，或從精英、首領取得冥王信物，即可接受召喚。正式副本計入，試打與體驗卡不計。
+- 自 v0.69.0 起，首次選職可直接選死靈君王。已就職者按 V 或點技能配置查看轉職進度。同一角色累計擊敗 3 名首領，或從精英、首領取得冥王信物，即可接受召喚。正式副本計入，試打與體驗卡不計。
 - 確認轉職會永久失去原職技能、職業資源與召喚物，保留等級、階級、天賦、裝備、分支與配點。
 
-### v0.67.0 隱藏職業「死靈君王」
+### v0.67.0 死靈君王與亡靈軍團
 
 [零階呼喊](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=0&v=0.67.0) · [九階試招](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&v=0.67.0) · [滿編試演](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&army=full&v=0.67.0) · [六職試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=reaper&v=0.67.0)
 
 - 試演不碰正式帳號。零階場已準備三個殘魂，先按 **1** 呼喊「臣服吧，亡靈」，成功後按 **2** 出征。按 **3** 撤回、**4** 換武器、**H** 開啟亡靈殿堂。觸控可用生命條上方的按鈕。**V** 可分階學習和配置技能。
 - 九階場已派出小隊。建議先用 **L** 亡者國度減半維持費，再按 **K** 萬兵歸宗、**I** 君王審判，最後按 **O** 萬界歸墟。想改用死亡天災可進技能頁換鍵。滿編時若魔力歸零且收支相等，按 **3** 收兵回魔。
-- 正式選職保留五職。隱藏契約的暫定取得方式為出生覺醒、精英或首領掉落信物、累計擊敗三名首領。取得後按 **V** 確認轉職。原職技能與召喚物將永久失去，等級、配點、天賦與裝備保留。[完整技能](docs/CHARACTERS.md)與[試玩規則](docs/RULES.md)。
+- 舊存檔已有的出生覺醒、冥王信物或首領討伐進度繼續有效。符合條件後按 **V** 確認轉職。原職技能與召喚物將永久失去，等級、配點、天賦與裝備保留。[完整技能](docs/CHARACTERS.md)與[試玩規則](docs/RULES.md)。
 
 ### v0.66.0 噬血者與血色王座
 
@@ -74,7 +82,7 @@
 
 ### v0.62.1 四職選擇
 
-首趟交貨並換樓後，可自選**召喚師、刀客、弓箭手或刺客**。手機可先看四種打法，點選後展開技能及被動，按「確認就職」才會生效。已就職的舊角色保留原職業、技能、裝備和進度。
+此版首趟交貨並換樓後開放召喚師、刀客、弓箭手或刺客，後續擴充至六職。手機可先看各職打法，點選後展開技能及被動，按「確認就職」才會生效。已就職的舊角色保留原職業、技能、裝備和進度。
 
 [體驗第二層選職](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=2) · [四職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare)
 
@@ -581,7 +589,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.68.1.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.69.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

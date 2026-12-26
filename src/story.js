@@ -27,6 +27,10 @@ export function currentStory(s,guide) {
     if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.legion && index<scene.lines.length) return {id,index,...scene,lines:[
+    '開門找岑鋒接任務。長按 J 擊倒怪物，趁殘魂還在，按 1 或點「呼喊」說出「臣服吧，亡靈」。每個殘魂有三次機會。',
+    '有亡靈回應了嗎？按 2 派牠出征，牠會自己追擊。維持軍團會消耗 MP，按 3 撤回。按 H 或點「亡靈殿」就能查看亡靈庫。'
+  ]};
   if(id==='freedom' && p.blood && index<scene.lines.length) return {id,index,...scene,lines:[
     '看見血池了嗎？你沒有魔力。先按 K 獻血，存得越多，攻擊越強。靠近岑鋒旁的獵物，按 L 噬咬再長按 J。',
     '命中先恢復生命，滿血就存進血池。按 1 獻血，2 回流，換掉技能也能用。你不會感冒或骨折，但要小心感染和中毒。'

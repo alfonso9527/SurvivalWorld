@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { monster, STEP } from '../src/data.js';
 import { start, step, fighterStep, monsterGuard } from '../src/game.js';
 import { jobScreen } from './role-fixture.js';
+import { currentStory, turnStory } from '../src/story.js';
 import { newArrival } from '../src/routes.js';
 import { selectableJobs, chooseJob, known, equipArt, remaining } from '../src/careers.js';
-import { REAPER, royalHeart, reaperMana, reaperGain, reaperTier, reaperSP, reaperTree, reaperArts,
+import { REAPER, reaperKit, royalHeart, reaperMana, reaperGain, reaperTier, reaperSP, reaperTree, reaperArts,
   soulCapacityAt, legionLimit, learnReaper } from '../src/reaper-data.js';
 import { soulSpec, soulWeight, soulBook, validSoulSpec } from '../src/soul-index.js';
 import { becomeReaper, graveEligible, graveVictory, keepSoul, leaveSoul, localSouls, commandSouls,
@@ -38,13 +39,46 @@ function empty() {
   s.hero.legion.souls=[];s.floor.enemies=[];
   return s;
 }
-test('隱藏職業不在五職選單。出生、信物、首領進度皆可開啟一次契約',()=>{
-  assert.ok(!selectableJobs.includes(REAPER));
-  const s=start(poor,true);
-  assert.ok(newArrival(s,'birth',win));jobScreen(s);
-  assert.ok(graveEligible(s.hero));assert.ok(!chooseJob(s.hero,REAPER));
-  assert.ok(becomeReaper(s.hero));assert.ok(!becomeReaper(s.hero));roundTrip(s);
-  for(const id of selectableJobs) {
+test('死靈君王與其他職業一樣在首趟交貨換樓後開放，出生不抽資格，舊覺醒存檔也能直選',()=>{
+  for(const legacy of [false,true]) {
+    const s=start(poor,true),p=s.hero;
+    assert.ok(newArrival(s,'birth',win));
+    assert.equal(p.graveSeal,undefined);
+    assert.ok(!newArrival(s,'job-'+REAPER));
+    if(legacy) p.graveSeal={birth:true,bosses:0};
+    jobScreen(s);roundTrip(s);
+    assert.ok(!becomeReaper(p));
+    assert.ok(newArrival(s,'job-'+REAPER));
+    assert.equal(p.career.stage,'route');
+    assert.equal(p.graveSeal,undefined);
+    assert.equal(p.legion.mp,reaperMana(p));
+    assert.equal(p.legion.weapon,0);
+    assert.deepEqual(p.legion.rows,[]);
+    assert.deepEqual(p.legion.souls,[]);
+    assert.deepEqual(p.career.slots,reaperKit.arts);
+    assert.ok(!becomeReaper(p));roundTrip(s);
+    for(const cmd of ['route-1','start']) assert.ok(newArrival(s,cmd));
+    assert.equal(p.career.stage,'play');
+    assert.ok(!newArrival(s,'job-5'));roundTrip(s);
+  }
+});
+test('舊版待選職角色沿用技能位置和冷卻，首次出門由小叮教呼喊及派兵',()=>{
+  const s=jobScreen(start(poor)),p=s.hero;
+  Object.assign(p.career,{legacyBasics:true,slots:['echo','sprint',null,null,null],timers:{sprint:2}});
+  for(const cmd of ['job-'+REAPER,'route-0','start']) assert.ok(newArrival(s,cmd));
+  assert.deepEqual(p.career.slots.slice(0,3),['echo','sprint','nrCut']);
+  assert.equal(remaining(p,'sprint'),2);
+  p.story={route:1};
+  const story=currentStory(s);
+  assert.match(story.lines[0],/岑鋒.*按 1.*臣服吧，亡靈/);
+  assert.ok(turnStory(p,story,1));roundTrip(s);
+  const next=currentStory(s);
+  assert.match(next.lines[next.index],/按 2.*出征.*按 3.*按 H/);
+  assert.ok(turnStory(p,next,1));
+  assert.equal(currentStory(s),null);roundTrip(s);
+});
+test('已選其他職業仍可用信物或首領進度轉為死靈君王',()=>{
+  for(const id of selectableJobs.filter(id=>id!==REAPER)) {
     const s=jobScreen(start(poor)),p=s.hero;
     assert.ok(chooseJob(p,id));newArrival(s,'route-1');newArrival(s,'start');
     assert.ok(!graveEligible(p));

@@ -1,4 +1,3 @@
-import { becomeReaper } from '../src/legion.js';
 import assert from 'node:assert/strict';
 import { jobCombat } from '../src/job-combat.js';
 import { newArrival } from '../src/routes.js';
@@ -18,7 +17,6 @@ export function jobScreen(s) {
 }
 // 僅在測試中重建 v0.62.0 已就職的舊角色，保留舊技能、裝備與存檔回歸案例。
 export function fixtureJob(s,id) {
-  if(id===10) return becomeReaper(s.hero);
   if(![0,1,2,3,4].includes(id)) return newArrival(s,'job-'+id);
   const a=s.hero.career;
   assert.equal(a.stage,'job');assert.equal(a.job,null);
