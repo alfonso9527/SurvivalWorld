@@ -1,3 +1,4 @@
+import { bloodDefense } from './blood-state.js';
 import { shadowDefense } from './assassin-state.js';
 import { bowDefense } from './bow-state.js';
 import { activeUnits, hasUnit, fallSpirits, refreshPack, maxSpirit, spiritStats, bonusOf } from './contract.js';
@@ -11,6 +12,7 @@ function downSpirit(p,u,emit) {
   emit('note',spiritList[u.id].name+(u.egg?' 化為鳳凰蛋':' 陣亡，可在契約頁復甦'));
 }
 export function shareDamage(p,damage,emit,enemy=null,wave=false) {
+  if(p.blood) return bloodDefense(p,damage,emit);
   if(p.assassin) return shadowDefense(p,damage,emit);
   if(p.bow) return bowDefense(p,damage,emit);
   const a=p.pack;

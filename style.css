@@ -1918,3 +1918,11 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 #cardQuantity{border:1px solid #45768a;background:#091c2b;color:white;border-radius:.35em;min-width:0;font-size:16px;text-align:center}
 .cardOrder>.do{width:100%;border-color:var(--mint);white-space:normal;overflow-wrap:anywhere}
 .cardOrder>.do:disabled{border-color:#314455}
+/* 噬血者的獻血與回流常駐，換掉五個技能也能調節血池。 */
+.resource.bloodGauge{color:#ffd5dc;gap:.3em}
+.resource.bloodGauge i{background:linear-gradient(#fff2c7,#ff4a72 48%,#a50043)}
+#bloodTransfer{display:flex;justify-content:center;gap:4px;pointer-events:auto}
+#bloodTransfer button{flex:1;min-height:27px;background:linear-gradient(#5a1932,#321429);border:1px solid #bc526c;border-radius:5px;color:#fff3dc;font-size:max(11px,.76rem)}
+#bloodTransfer button+button{background:linear-gradient(#243753,#172332);border-color:#7595ad}
+#bloodTransfer button.pressed{border-color:#ffd481}
+@media(max-width:550px){.labJobs button:last-child{grid-column:1/-1}.bloodGauge b{font-size:9px}}

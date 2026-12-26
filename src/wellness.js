@@ -27,10 +27,10 @@ export function advanceCondition(s,dt,emit) {
   s.floor.outing=true;
   // 全部數值達到邊界後停止迴圈。
   for(let i=0;i<steps;i++) {
-    if(!n.body && !n.clothes && n.ill && n.stress===100 && n.fatigue===100) break;
+    if(!n.body && !n.clothes && (n.ill || s.hero.blood) && n.stress===100 && n.fatigue===100) break;
     n.body=Math.max(0,n.body-r.dirt);
     n.clothes=Math.max(0,n.clothes-r.laundry);
-    if(!n.ill && Math.min(n.body,n.clothes)<=r.dirty) {
+    if(!s.hero.blood && !n.ill && Math.min(n.body,n.clothes)<=r.dirty) {
       n.ill=true;
       emit('note','衛生偏低，角色感冒了 · 回電梯清洗並使用醫藥櫃');
     }

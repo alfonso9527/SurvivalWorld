@@ -1,3 +1,4 @@
+import { bloodCap } from './blood-data.js';
 import { heroLifeLimit } from './hero-life.js';
 import { luckOf } from './attributes.js';
 import { rollRarity, useInitialGrade } from './luck.js';
@@ -19,6 +20,7 @@ export function rankLife(p,fill=true) {
   // 新增生命時補上差額，失去加成時只截斷上限。
   p.hp=Math.min(now,p.hp+(fill?Math.max(0,now-p.max):0));
   p.max=now;
+  if(p.blood) p.blood.pool=Math.min(p.blood.pool,bloodCap(p));
 }
 export const openPool=p=>GENES.filter(g=>g.weight>0 && !p.traits.includes(g.id));
 function pickWeighted(items,weight,random) {

@@ -1,3 +1,4 @@
+import { BLOOD } from './blood-data.js';
 import { newArrival } from './routes.js';
 import { start } from './game.js';
 import { SUMMONER } from './summon-data.js';
@@ -22,7 +23,7 @@ export function havenTrial(startAtGuild=false,startAtForge=false) {
   return s;
 }
 // 試演只提供購卡金與移動捷徑。購買、驗卡、開戰和結算都走正式流程。
-const marketRoles=[['summoner','召喚師',SUMMONER],['blade','刀客',SWORDSMAN],['archer','弓箭手',ARCHER],['assassin','刺客',ASSASSIN]];
+const marketRoles=[['summoner','召喚師',SUMMONER],['blade','刀客',SWORDSMAN],['archer','弓箭手',ARCHER],['assassin','刺客',ASSASSIN],['blood','噬血者',BLOOD]];
 export function bazaarTrial(job) {
   const role=marketRoles.find(row=>row[0]===job)??marketRoles[1];
   const rng=()=>.31,s=start(rng);

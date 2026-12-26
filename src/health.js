@@ -13,7 +13,7 @@ export function validHealth(a) {
 }
 export function afflict(p,key,emit=()=>{},now=Date.now()) {
   const a=p.health;
-  if(!a || a[key]!==null || !Object.hasOwn(illnessNames,key)) return false;
+  if(p.blood && key==='fracture' || !a || a[key]!==null || !Object.hasOwn(illnessNames,key)) return false;
   a[key]=now+(key==='fracture'?3:1)*hourMs;
   emit('ailment',illnessNames[key]+(key==='fracture'?'！三小時後無法行動，前往安全層':'！現實一小時內使用解毒劑，離線仍計時'));
   return true;

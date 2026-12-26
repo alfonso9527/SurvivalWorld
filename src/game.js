@@ -1,3 +1,5 @@
+import { bloodContext, bloodUpdate } from './blood-combat.js';
+import { bloodKill, addBlood, bloodSnapshot, bloodHeal } from './blood-state.js';
 import { nextFloorNumber, canRevisit, advancePast, exchangeFloor } from './floor-log.js';
 import { martialTempo } from './combat-attributes.js';
 import { bowHold, bowEvade } from './bow-state.js';
@@ -298,13 +300,14 @@ function finishEnemy(s,f,m,emit,random) {
     emit('break','練習完成，關門準備換樓',m.x,m.y-22);
     return;
   }
+  if(p.blood) bloodKill(p);
   if(p.assassin) shadowKill(p,emit);
   awardCoins(s.home,m);
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
   if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
-    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
+    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.blood||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -325,6 +328,8 @@ function enemyNumber(m,amount,source,critical) {
 }
 function strike(s,emit,art,random,ctx,focus) {
   const p=s.hero, f=area(s.floor);
+  const bloodShot=p.blood && bloodSnapshot(p,ctx.night);
+  if(bloodShot) addBlood(p,-1);
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
   const spec=blade?swordStrike(p,art,base,focus):base;
@@ -369,11 +374,11 @@ function strike(s,emit,art,random,ctx,focus) {
     if(spec?.limit && hits>=spec.limit) break;
     if(m.hp<=0 || !inFront(m) || Math.abs(p.y-m.y)>(radial?110:m.big?53:39)) continue;
     if(walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
-    const damage=art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
+    const damage=bloodShot?bloodShot.power*bloodShot.bonus*(fire?fire.scale:pulsePower(p)):art==='frost'?2:pulse?pulsePower(p):attackPower(p)*(spec?.scale??(fire?fire.scale:art==='wave'?3:1));
     hits++;
     const critical=luckyRoll(p,'critical',random);
     const execution=blade && spec.execute && m.hp<m.max*.4?2:1;
-    let dealt=(damage*execution+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack?1:raidPower(p));
+    let dealt=(damage*execution+(m.big?elite+(p.career.branch===0?2:0):0))*(critical?criticalFactor:1)*(p.pack || bloodShot?1:raidPower(p));
     if(blade) {
       if(s.duel?.room?.mirrors) continue;
       marked.push(m.x);
@@ -391,6 +396,7 @@ function strike(s,emit,art,random,ctx,focus) {
       ctx.hit(m,dealt,null,'hero',critical,cast?.book);
       if(m.hp<before) {
         connected=true;
+        if(bloodShot) bloodHeal(p,bloodShot);
         manaOnHit(p);
       }
       if(art==='frost') m.ice=2;
@@ -398,6 +404,7 @@ function strike(s,emit,art,random,ctx,focus) {
       continue;
     }
     m.hp-=dealt;
+    if(bloodShot) bloodHeal(p,bloodShot);
     manaOnHit(p);
     if(art==='frost') m.ice=2;
     if(spec?.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
@@ -447,7 +454,7 @@ function enemyHit(s,m,damage,emit,wave=false) {
   if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
-  p.hp=Math.max(0,hp-net);breakFocus(p,net);
+  p.hp=Math.max(0,(p.blood?p.hp:hp)-net);breakFocus(p,net);
   p.hurt=.72;
   emit('hurt','',p.x,p.y-26,null,{amount:net,source:'hurt'});
   if(!p.hp) die(s,emit,'遭怪物擊倒');
@@ -532,7 +539,7 @@ function hunt(s,m,dt,walls,emit,random) {
         m.target=atGate?'door':'hero';
       }
     } else if(distance>8 && m.rest<.48) {
-      m.vx=m.dir*((m.kind==='runner'||m.kind==='lynx')?131:m.kind==='king'?80:m.big?58:86);
+      m.vx=m.dir*(p.blood?.sp.bnRule && !m.big && distance<300?.65:1)*((m.kind==='runner'||m.kind==='lynx')?131:m.kind==='king'?80:m.big?58:86);
     }
   }
   m.vx+=m.knock;
@@ -591,13 +598,15 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  const direct=(p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
+  const direct=(p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
     const loss=Math.min(amount,target.hp);
     target.hp-=amount;target.hurt=.16;target.alert=true;
     emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
     if(target.hp<=0) finishEnemy(s,a,target,emit,random);
     return loss;
   }));
+  const blood=p.blood && bloodContext(s,i,dt,emit,random,direct);
+  if(blood?.m.moon) i={};
   const bow=p.bow && bowContext(s,i,dt,emit,random,direct);
   const shadow=p.assassin && assassinContext(s,i,dt,emit,random,direct);
   if(shadow?.m.list) i={};
@@ -633,7 +642,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const speed=speedOf(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=swim?.58:outside?voyageSpeed(f,axis):1;
-  const desired=axis*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
+  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
   integrate(s,p,dt,obstacles(s),true,i.down);
   // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
@@ -644,7 +653,13 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   let slot=customAttack && i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
   if(p.swordplay) slot=chargeSlot(p,i,slot,dt,equippedArt);
   if(bow) slot=bowHold(p,i,slot,dt,equippedArt);
-  const ctx=shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
+  if(blood && slot<0 && i.heldArts) {
+    for(let n=0;n<=primarySlot;n++) {
+      const k=equippedArt(p,n);
+      if(i.heldArts&(1<<n) && (k==='bnGive'||k==='bnTake') && !p.career.timers[k]) {slot=n;break;}
+    }
+  }
+  const ctx=blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     if(receive) return receive(m,damage,cue,source,critical);
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
@@ -673,7 +688,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     assassinUpdate(shadow,i.attack && !customAttack);
     if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
   }
-  if(!shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
+  if(blood) {
+    bloodUpdate(blood,i.attack && !customAttack,art);
+    if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
+  }
+  if(!blood && !shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];

@@ -1,3 +1,4 @@
+import { bloodCost, readBlood } from './blood-state.js';
 import { nextFloorNumber } from './floor-log.js';
 import { shadowCost } from './assassin-state.js';
 import { readBow, bowCost } from './bow-state.js';
@@ -200,7 +201,7 @@ export function hud(avatar) {
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player','倖存者 '+p.id);
-    const swordLevel=(p.assassin || p.bow || p.swordplay) && summonLevel(p.rank);
+    const swordLevel=(p.blood || p.assassin || p.bow || p.swordplay) && summonLevel(p.rank);
     put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · '+job.name:'Lv.'+p.rank+(job?' · '+job.name:''));
     const xp=experienceMeter(p),strip=el('experience');
     if(lastRank!==p.rank || strip.getAttribute('aria-valuenow')!==String(xp.value)) {
@@ -330,7 +331,7 @@ export function hud(avatar) {
     const site=portal(s);
     const enabled=!!primary || (guide?guide.control==='door':interactionEnabled(s,site));
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
-    const hint=el('hint'), action=readMotion(p.swordplay)?.stop?null:primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
+    const hint=el('hint'), action=readMotion(p.swordplay)?.stop || readBlood(p.blood)?.moon?null:primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
     if(hint.disabled!==waiting) hint.disabled=waiting;
@@ -373,16 +374,16 @@ export function hud(avatar) {
         const lack=need && a.focus<need;
         const cue=k && a && (nextDraw(a,k) || motion?.hold?.key===k);
         const primary=i===primarySlot;
-        const missing=p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
+        const missing=p.blood && (k || normal) && !cd?bloodCost(p,k||'basic'):p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
         const prompt=motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'';
         const cooldown=prompt || missing || (cd?cooldownLabel(p,k,cd)+'秒':'');
         if(el.dataset.bladeCue!==prompt) el.dataset.bladeCue=prompt;
-        const active=(k==='bowRush' && readBow(p.bow)?.rush || k==='bowLimit' && readBow(p.bow)?.limit) || k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
+        const active=readBlood(p.blood)?.buff[k] || (k==='bowRush' && readBow(p.bow)?.rush || k==='bowLimit' && readBow(p.bow)?.limit) || k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
         const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+bladeDescription(p,k,ART[k].desc):'配置技能';
         if(el.title!==title) el.title=title;
-        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.assassin || p.swordplay || p.bow?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:missing && (p.assassin || p.bow)?' '+missing:missing && lack?' 需要 '+need+' 劍心，長按 J 普攻蓄心':missing?' 需要 '+mp+' MP':cooldown?' 冷卻 '+cooldown:'');
+        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.blood || p.assassin || p.swordplay || p.bow?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:missing && (p.blood || p.assassin || p.bow)?' '+missing:missing && lack?' 需要 '+need+' 劍心，長按 J 普攻蓄心':missing?' 需要 '+mp+' MP':cooldown?' 冷卻 '+cooldown:'');
         if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }

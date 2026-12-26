@@ -3,6 +3,7 @@ import { bladeCost, focusCost } from '../src/sword-focus.js';
 import { SWORDSMAN } from '../src/sword-data.js';
 import assert from 'node:assert/strict';
 import { raidTrial } from '../src/promotion-trial.js';
+import { BLOOD } from '../src/blood-data.js';
 import { ARCHER } from '../src/bow-data.js';
 import { ASSASSIN } from '../src/assassin-data.js';
 import { beginRaid, advanceRaid } from '../src/raid.js';
@@ -49,8 +50,8 @@ function followRoom(d,p,m,input) {
 // 使用固定種子、正常鍵位與物理更新。看到地面預警才選擇落點，過程不更改血量或位置。
 function measure(tier,job,set) {
   const trained=job===SWORDSMAN && process.argv.includes('--trained');
-  const mode=job===ARCHER?'archer':job===ASSASSIN?'assassin':job===SWORDSMAN;
-  const s=raidTrial(tier,set,mode,trained);
+  const mode=job===BLOOD?'blood':job===ARCHER?'archer':job===ASSASSIN?'assassin':job===SWORDSMAN;
+  const s=raidTrial(tier,set,mode,trained || job===BLOOD);
   assert.equal(s.hero.career.job,job);
   const match=beginRaid(s),p=match.battle.hero,d=match.battle.duel;
   let prior=null,goal=clockCenter,seed=741,holding=false;
@@ -68,7 +69,17 @@ function measure(tier,job,set) {
     const input={attack:true,axis:Math.abs(goal-x)>6?Math.sign(goal-x):0,eat:p.hp<45,
       jump:d.wind>0 && d.wind<.29 && d.mark.key==='wave' && p.grounded};
     if(d.ticks%210===0 && !p.pack) input.skill=true;
-    if(trained && tier===9) {
+    if(job===BLOOD) {
+      // 零階空池先獻血，再靠噬咬和血爪回補。高階使用各自的試演鍵位。
+      input.skill=false;
+      if(p.blood.pool<40 && p.hp>p.max*.25) input.giveBlood=true;
+      if(!tier) input.second=p.blood.pool>=3 && !p.career.timers.bnBite;
+      else if(d.ticks%12===0) {
+        const slots=tier===9?[0,3,1,2,4]:[0,1,2];
+        const slot=slots.find(i=>!p.career.timers[p.career.slots[i]] && p.career.slots[i]!=='bnPuppet');
+        if(slot!==undefined) input[artInputs[slot]]=true;
+      }
+    } else if(trained && tier===9) {
       input.skill=false;input.attack=false;
       // 六鍵都是合招時，入場或受擊後以長按 J 的實際操作補足劍心。
       if(p.swordplay.focus<focusCost(p.career.primary)) {
@@ -104,6 +115,10 @@ function measure(tier,job,set) {
 }
 const failures=[];
 for(const set of ['', 'fang']) {
+  if(process.argv.includes('--blood')) {
+    for(let tier=0;tier<10;tier++) measure(tier,BLOOD,set);
+    continue;
+  }
   for(let tier=0;tier<10;tier++) measure(tier,SWORDSMAN,set);
   if(process.argv.includes('--sword')) continue;
   for(let tier=0;tier<10;tier++) measure(tier,SUMMONER,set);

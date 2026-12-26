@@ -49,7 +49,7 @@ export function commitAttributes(s,draft,write) {
   if(!validAttributes(hero) || pointsLeft(hero)>=pointsLeft(p) ||
     abilityKeys.some(k=>draft.spent[k]<a.spent[k])) return false;
   // 上限與生命差額跟著草稿一次寫入。保留戰鬥中的角色、劍心與箭意物件。
-  if((p.assassin || p.bow || p.swordplay) && draft.spent.vit!==a.spent.vit) {
+  if((p.blood || p.assassin || p.bow || p.swordplay) && draft.spent.vit!==a.spent.vit) {
     hero.max=heroLifeLimit(hero);
     if(hero.hp>0) hero.hp+=hero.max-p.max;
   }

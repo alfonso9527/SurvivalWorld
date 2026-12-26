@@ -27,6 +27,10 @@ export function currentStory(s,guide) {
     if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
   }
   const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.blood && index<scene.lines.length) return {id,index,...scene,lines:[
+    '看見血池了嗎？你沒有魔力。先按 K 獻血，存得越多，攻擊越強。靠近岑鋒旁的獵物，按 L 噬咬再長按 J。',
+    '命中先恢復生命，滿血就存進血池。按 1 獻血，2 回流，換掉技能也能用。你不會感冒或骨折，但要小心感染和中毒。'
+  ]};
   if(id==='freedom' && p.assassin && index<scene.lines.length) return {id,index,...scene,lines:[
     '看見岑鋒身後那道影子了嗎？按 K 隱匿，靠近敵人再按 L 瞬身到背後，長按 J 連刺。背刺必定暴擊。',
     '擊殺能立刻刷新攻擊技能，接著按 L 追下一個。U 亂舞、I 暗影步，按 V 查看各階技能與配點。'

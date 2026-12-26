@@ -71,16 +71,17 @@ for(const [job,kit] of jobCombat.entries()) {
     assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
   });
 }
-test('J 九種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
+test('J 十種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
   for(const [job,kit] of jobCombat.entries()) {
     const s=scenario(job),p=s.hero,basic=basicAttack(p);
     const close=target(640),far=target(600+basic.range-1),out=target(600+basic.range+1);
-    s.floor.enemies=[far,out,close];const hp=p.hp,damage=attackPower(p)*(p.assassin ? .68*2 : p.bow ? 0.25 : 1);
+    if(p.blood) p.blood.pool=10;
+    s.floor.enemies=[far,out,close];const hp=p.hp,damage=p.blood?attackPower(p)+10:attackPower(p)*(p.assassin ? .68*2 : p.bow ? 0.25 : 1);
     run(s,{attack:true});
     assert.equal(close.hp,100-damage,kit.basic.name);
     assert.equal(far.hp,basic.limit?100:100-damage,kit.basic.name);
     assert.equal(out.hp,100);
-    assert.equal(p.hp,hp+(basic.heal??0));
+    assert.equal(p.hp,hp+(p.blood?damage*.01:basic.heal??0));
     if(basic.freeze) assert.ok(close.ice>0);
     if(basic.push) assert.ok(close.knock>130);
     p.swing=0;
@@ -104,7 +105,7 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     assert.equal(m.hp,100);
   }
 });
-test('新角色就職前不能使用本職招式；就職選單只顯示開放四職的六鍵',()=>{
+test('新角色就職前不能使用本職招式；就職選單只顯示開放五職的六鍵',()=>{
   const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
   for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
   for(const id of artInputs.slice(1)) run(s,{[id]:true});

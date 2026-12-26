@@ -1,3 +1,6 @@
+import { bloodArts, bloodUpgrade } from './blood-data.js';
+import { bloodFee } from './blood-state.js';
+import { bloodSummary } from './blood-ui.js';
 import { assassinArts, assassinUpgrade } from './assassin-data.js';
 import { assassinSummary } from './assassin-ui.js';
 import { bowArts } from './bow-data.js';
@@ -56,7 +59,7 @@ export function arrivalPage(s) {
     (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
   if(stage==='job') return banner+
-    '<p class="jobIntro">從四個職業中選一個。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
+    '<p class="jobIntro">從五個職業中選一個。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
     jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
   const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
@@ -78,7 +81,7 @@ export function artsPage(p,selected) {
   const order=[primarySlot,...artKeys.keys()];
   const slots=bindingKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  const tiered=p.assassin || p.bow || p.swordplay || p.pack,t=skillTier(p,selected);
+  const tiered=p.blood || p.assassin || p.bow || p.swordplay || p.pack,t=skillTier(p,selected);
   const basicRow='<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
     '<button class="do" data-act="jobDefaults">套用本職預設</button></div>';
   const loadout='<div class="loadout">'+order.map(i=>{
@@ -97,7 +100,7 @@ export function artsPage(p,selected) {
       return '<div class="entry pendingArt"><div><b>'+spec.name+'</b><span>'+spec.desc+'</span></div><small>'+(locked?'未開放':'未習得')+'</small></div>';
     }
     const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
-    spec={...spec,name:artTitle(p,key),desc:(p.assassin && assassinUpgrade(p,key)?.desc) || bladeDescription(p,key,key==='trio' && p.bow?.sp.nineShot?'集中射出九箭。':spec.desc)+(upgrade?' '+upgrade.desc:'')};
+    spec={...spec,name:artTitle(p,key),desc:(p.blood && bloodUpgrade(p,key) && spec.desc+bloodUpgrade(p,key).desc) || (p.assassin && assassinUpgrade(p,key)?.desc) || bladeDescription(p,key,key==='trio' && p.bow?.sp.nineShot?'集中射出九箭。':spec.desc)+(upgrade?' '+upgrade.desc:'')};
     const sec=cooldownLabel(p,key,remaining(p,key));
     const buttons=order.map(n=>{
       const c=bindingKeys[n];
@@ -106,16 +109,16 @@ export function artsPage(p,selected) {
     }).join('');
     const source=Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學';
     return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(tiered && !shared?'':source+' · ')+spec.name+'</b>　'+
-      (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.intent?'殺意 '+spec.intent+' · ':'')+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
+      (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
       '<div class="quick">'+buttons+'</div></div>';
   }
   const available=Object.keys(ART).filter(k=>known(p,k));
   if(!tiered) return basicRow+loadout+help+available.map(k=>artRow(k)).join('');
   // 進化技沿用原招式的頁次與鍵位。天賦、時裝與舊角色保留的技能不受分頁限制。
-  const tree=p.assassin?assassinArts:p.bow?bowArts:p.swordplay?swordTree:contractArts;
+  const tree=p.blood?bloodArts:p.assassin?assassinArts:p.bow?bowArts:p.swordplay?swordTree:contractArts;
   const keys=t?Object.keys(tree).filter(k=>tree[k].tier===t && (!p.swordplay || tree[k].art)):jobCombat[p.career.job].arts.filter(Boolean);
   const shared=available.filter(k=>!jobOwns(p,k) && !tree[k]);
-  return tierFrame(p,t,loadout+(p.assassin?assassinSummary(p):p.bow?bowSummary(p):p.swordplay?routesPanel(p,t):'')+
+  return tierFrame(p,t,loadout+(p.blood?bloodSummary(p):p.assassin?assassinSummary(p):p.bow?bowSummary(p):p.swordplay?routesPanel(p,t):'')+
     '<div class="tierArts">'+keys.map(k=>artRow(k)).join('')+'</div>'+
     (shared.length?'<details class="skillHelp" data-skill-fold="shared"><summary>共用技能 · 天賦與套裝（'+shared.length+'）</summary>'+
       shared.map(k=>artRow(k,true)).join('')+'</details>':'')+

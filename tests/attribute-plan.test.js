@@ -146,7 +146,7 @@ test('召喚師洗點同步本體、化身、附生上限，不重召、不復�
   assert.ok(p.pack.possession.attack<a.possession.attack);assert.deepEqual(p.pack.possession.ids,a.possession.ids);
   endPossession(p);assert.ok(validPack(p));assert.equal(p.pack.units[1].hp,0);
 });
-test('四職十套預設都能洗點，互相切換保留分配，試打分身沿用當前配置',()=>{
+test('五職十二套預設都能洗點，互相切換保留分配，試打分身沿用當前配置',()=>{
   const lab=combatLab(),s=lab.state,db=file();
   assert.equal(s.home.elevatorCoins,1000);
   for(const [i,id] of Object.keys(labBuilds).entries()) {

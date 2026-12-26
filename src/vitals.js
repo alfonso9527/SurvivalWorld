@@ -1,3 +1,4 @@
+import { bloodAmount, bloodLimit, readBlood } from './blood-state.js';
 import { intentLimit } from './assassin-data.js';
 import { shadowCue } from './assassin-state.js';
 import { martialMana, martialRegen } from './combat-attributes.js';
@@ -9,6 +10,7 @@ import { contractTree, learned, soulCapacity } from './contract-data.js';
 
 // 第三條依職業及技能解鎖，沒有資源的角色不保留空槽。
 export function specialGauge(p) {
+  if(p.blood) return {name:'血池',current:Math.floor(bloodAmount(p)),max:bloodLimit(p)};
   if(p.assassin) return {name:'殺意',current:p.assassin.intent,max:intentLimit(p)};
   if(p.bow) return {name:'箭意',current:p.bow.intent,max:bowCapacity(p)};
   if(p.swordplay) return {name:'劍心',current:p.swordplay.focus,max:100};
@@ -30,6 +32,8 @@ export function updateVitals(p,el,put) {
   fill('health',p.hp,p.max);
   const mana=el('mana'),resource=el('specialResource'),special=specialGauge(p);
   const hideMana=!p.assassin && !p.bow && !p.pack && !p.swordplay,hideSpecial=!special;
+  const transfer=el('bloodTransfer');
+  if(transfer && transfer.hidden===!!p.blood) transfer.hidden=!p.blood;
   if(mana.hidden!==hideMana) mana.hidden=hideMana;
   if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
   if(p.assassin || p.bow || p.swordplay) {
@@ -45,12 +49,14 @@ export function updateVitals(p,el,put) {
     fill('manaFill',p.pack.mp,max);
   }
   if(special) {
+    resource.classList?.toggle('bloodGauge',!!p.blood);
     resource.classList?.toggle('shadowGauge',!!p.assassin);
     resource.classList?.toggle('bowGauge',!!p.bow);
     resource.classList?.toggle('swordGauge',!!p.swordplay);
     resource.classList?.toggle('rippling',!!p.swordplay && special.current>=75);
     resource.classList?.toggle('charged',!!p.swordplay && special.current===special.max);
-    const cue=p.assassin?shadowCue(p):p.bow?bowCue(p):p.swordplay?bladeCue(p.swordplay):p.pack?.possession && special.name==='魂力'?'附生 '+Math.ceil(p.career.timers.possession)+'秒':'';
+    const blood=readBlood(p.blood);
+    const cue=p.blood?(blood?.moon?'第'+blood.beat+'擊':blood?.shield?'盾'+Math.ceil(blood.shield):''):p.assassin?shadowCue(p):p.bow?bowCue(p):p.swordplay?bladeCue(p.swordplay):p.pack?.possession && special.name==='魂力'?'附生 '+Math.ceil(p.career.timers.possession)+'秒':'';
     put('resourceName',cue && cue!==special.name?special.name+' · '+cue:special.name);
     put('resourceValue',p.swordplay?special.current+'%':special.name==='萬靈附生'?special.current+' 秒':special.current+' / '+special.max);
     fill('resourceFill',special.current,special.max);

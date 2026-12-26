@@ -1,6 +1,6 @@
 import { artKeys, artInputs } from './skill-bar.js';
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
-  KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyZ:'pickup',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
+  Digit1:'giveBlood',Digit2:'takeBlood',KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyZ:'pickup',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
 
 artKeys.forEach((k,i)=>keys['Key'+k]=artInputs[i]);
 
@@ -62,6 +62,7 @@ export function input(menu,active,sound) {
     i.axis=Number(set.has('right')||!!i.right)-Number(set.has('left')||!!i.left);
     i.attack=!!i.attack || set.has('attack');
     for(const [slot,key] of [...artInputs,'attack'].entries()) if(set.has(key)) i.heldArts=(i.heldArts||0)|(1<<slot);
+    for(const key of ['giveBlood','takeBlood']) if(set.has(key)) i[key]=true;
     if(set.has('jump')) i.jumpHeld=true;
     if(set.has('pickup')) i.pickup=true;
     i.down=!!i.down || set.has('down');

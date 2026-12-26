@@ -1,3 +1,4 @@
+import { bloodCap } from './blood-data.js';
 import { resetPrice, pointSteps, assignedPoints } from './attribute-plan.js';
 import { coinBalance } from './coins.js';
 import { maxMana, manaGain, manaDrain } from './contract.js';
@@ -13,7 +14,7 @@ function statButton(key,op,label,verb,off) {
   return '<button type="button" data-act="attr-'+op+'-'+key+'" aria-label="'+verb+abilityNames[key]+'"'+(off?' disabled':'')+'>'+label+'</button>';
 }
 function martialPreview(p,preview) {
-  if(!p.assassin && !p.bow && !p.swordplay && !p.pack) return '';
+  if(!p.blood && !p.assassin && !p.bow && !p.swordplay && !p.pack) return '';
   const value=(label,calc,unit='',digits=2)=>{
     const from=calc(p),to=calc(preview);
     // 一點精神的增幅可能小於 0.005，只有數值看不出差異時才增加顯示位數。
@@ -21,6 +22,9 @@ function martialPreview(p,preview) {
     const before=Number(from.toFixed(digits)),after=Number(to.toFixed(digits));
     return '<span>'+label+' <b>'+before+(after!==before?' → <em>'+after+'</em>':'')+unit+'</b></span>';
   };
+  if(p.blood) return '<div class="martialPreview" aria-live="polite">'+
+    value('基礎攻擊',q=>heroAttackPower(q)*raidPower(q),'',4)+value('普攻速度加成',q=>(martialTempo(q)-1)*100,'%')+
+    value('生命上限',heroLifeLimit)+value('血池容量',q=>bloodCap({...q,max:heroLifeLimit(q)}))+'</div>';
   if(p.pack) return '<div class="contractPreview" aria-live="polite">'+
     value('魔力上限',maxMana)+value('自然回魔',manaGain,'/秒')+value('維持消耗',manaDrain,'/秒')+'</div>';
   return '<div class="martialPreview" aria-live="polite">'+
@@ -28,6 +32,7 @@ function martialPreview(p,preview) {
     value('生命上限',heroLifeLimit)+value('魔力上限',martialMana)+value('自然回魔',martialRegen,'/秒',3)+'</div>';
 }
 function allocationTip(p) {
+  if(p.blood) return '體質提高生命與血池容量。力量加攻擊，敏捷加快普攻。沒有魔力。降低容量會失去超額血液。';
   if(p.assassin || p.bow || p.swordplay) return (p.assassin || p.bow?'敏捷提升攻擊力和普攻速度，力量也加攻擊力。':'力量提升攻擊力，敏捷加快普攻。')+
     '體質增加 HP 上限，智力增加 MP 上限，精神加快回魔。這五項只計投入點數，效果遞減（試玩值）。';
   return '幸運影響通用機率。召喚師的智力增加魔力，精神提升回魔並降低維持消耗，夥伴繼承各項屬性。'+

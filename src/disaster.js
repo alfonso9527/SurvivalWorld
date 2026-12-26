@@ -194,7 +194,7 @@ export function fieldTick(s,dt,emit) {
     const loss=Math.min(12,p.hp);
     p.hp-=loss;
     if(p.hp && !f.protectedTrip && w.id==='fallout') afflict(p,'poison',emit);
-    if(p.hp && !f.protectedTrip && w.id==='frost') p.condition.ill=true;
+    if(p.hp && !f.protectedTrip && !p.blood && w.id==='frost') p.condition.ill=true;
     emit('hurt',w.meter+'過高 · 生命 −'+loss,p.x,p.y-26,null,{amount:loss,source:'hurt'});
   }
   return p.hp<=0;

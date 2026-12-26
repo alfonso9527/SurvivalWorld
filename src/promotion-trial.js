@@ -1,3 +1,5 @@
+import { bloodTrial } from './blood-trial.js';
+import { bloodCap } from './blood-data.js';
 import { assassinTrial } from './assassin-trial.js';
 import { martialMana } from './combat-attributes.js';
 import { bowTrial } from './bow-trial.js';
@@ -21,10 +23,11 @@ export function raidTrial(raw,set,sword=false,full=false) {
     receiveRaidItem(s.hero,o);
     if(equippedItem(s.hero,o.slot)!==o.id) toggleGear(s.hero,o.id);
   }
+  if(s.hero.blood && full && tier) s.hero.blood.pool=bloodCap(s.hero);
   return s;
 }
 function guildTrial(tier,level,sword,full) {
-  const s=sword==='assassin'?assassinTrial(tier,full):sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
+  const s=sword==='blood'?bloodTrial(tier,full):sword==='assassin'?assassinTrial(tier,full):sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
   s.floor=floorState(11);
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});
@@ -32,6 +35,7 @@ function guildTrial(tier,level,sword,full) {
   for(const k of level===2?['blade','coat']:['blade']) s.hero.owned[k]=s.hero.wear[k]=true;
   const a=s.hero.attributes.spent,n=s.hero.rank-1;
   a.str=a.int=2*n;a.agi=n;
+  if(s.hero.blood) return s;
   if(sword) {
     (s.hero.assassin||s.hero.bow||s.hero.swordplay).mp=martialMana(s.hero);
     return s;

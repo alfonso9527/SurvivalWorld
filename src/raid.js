@@ -1,3 +1,4 @@
+import { readBlood } from './blood-state.js';
 import { shadowEvade, readShadows } from './assassin-state.js';
 import { bowEvade } from './bow-state.js';
 import { timeStop } from './blade-end.js';
@@ -32,7 +33,7 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys}={},write)
   const boss={...monster(clockCenter,true),kind:raidRooms[tier].id,hp:max,max,clockCore:100*(tier+1),ice:0};
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,useCard,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
-    wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay),dodges:0,hits:0};
+    wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay,!!p.blood),dodges:0,hits:0};
   if(tier) battle.duel.room=roomState(tier);
   if(waiting) {
     const {ticks,dodges,hits,id,x}=waiting;
@@ -152,10 +153,11 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     return '';
   }
   if(d.result) return d.result;
-  // 已經擊倒首領時播完名單收招，停止首領計時與攻擊。
-  if(m.hp<=0 && readShadows(p.assassin)?.list) {
+  const finishing=()=>readBlood(p.blood)?.moon || readShadows(p.assassin)?.list;
+  // 已經擊倒首領時播完名單或血月收招，停止首領計時與攻擊。
+  if(m.hp<=0 && finishing()) {
     fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
-    if(!readShadows(p.assassin)?.list) d.result='won';
+    if(!finishing()) d.result='won';
     return d.result;
   }
   if(timeStop(p)) {
@@ -174,7 +176,7 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
     else clockStep(d,m,p,emit);
   }
-  d.result=p.hp<=0?'lost':m.hp<=0 && !readShadows(p.assassin)?.list?'won':'';
+  d.result=p.hp<=0?'lost':m.hp<=0 && !finishing()?'won':'';
   return d.result;
 }
 

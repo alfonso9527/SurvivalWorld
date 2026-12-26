@@ -107,7 +107,7 @@ function raidGate(p,selected,useCard,kit) {
 }
 function raidKeyPanel(p,kit,keys=kit.keys) {
   const sample=structuredClone(p);
-  const job=sample.assassin||sample.bow||sample.swordplay||sample.pack;
+  const job=sample.blood||sample.assassin||sample.bow||sample.swordplay||sample.pack;
   job.sp=raidSkillLevels(kit);
   const list=Object.keys(kit.arts);
   const rows=[primarySlot,0,1,2,3,4].map(i=>{
@@ -166,6 +166,6 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
     '<b>生命 '+raidLife(selected).toLocaleString('zh-TW')+'</b><p>'+reward+'</p>'+enter+'</div>'+
     (useCard?raidKeyPanel(p,kit,options.keys):'')+
     '<div class="raidArts">'+Object.values(info.moves).map(o=>'<span>'+o.name+'</span>').join('')+'</div>'+hint+
-    '<p>'+(useCard?'體驗只更換本場技能與職業資源，原角色不會轉階。':'公會分身帶入裝備、技能與出戰名單。')+'入場回滿，補給會歸還。離場不保留戰況，原有疾病倒數仍會繼續。</p>'+
+    '<p>'+(useCard?'體驗只更換本場技能與職業資源，原角色不會轉階。':'公會分身帶入裝備、技能與出戰名單。')+(p.blood?'入場補滿生命，血池沿用本人存量，可按 1 獻血。':'入場回滿，')+'補給會歸還。離場不保留戰況，原有疾病倒數仍會繼續。</p>'+
     raidWardrobe(p)+'<p>套裝加成、機關與首領的連擊減傷均為試玩值。</p>',back];
 }

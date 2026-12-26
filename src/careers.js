@@ -1,3 +1,5 @@
+import { BLOOD, bloodArts, freshBlood, bloodHint, bloodUpgrade } from './blood-data.js';
+import { readBlood, bloodCost } from './blood-state.js';
 import { ASSASSIN, freshAssassin, assassinArts, assassinHint, assassinUpgrade } from './assassin-data.js';
 import { rankLife } from './talents.js';
 import { martialMana } from './combat-attributes.js';
@@ -20,7 +22,7 @@ import { suitArts, activeSuit } from './fashion-power.js';
 import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
 // 就職與選單共用開放名單。JOBS 的索引是存檔編號，舊職業只供已就職角色讀取及使用。
-export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN]);
+export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN,BLOOD]);
 export const JOBS=[
   {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
   {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
@@ -31,8 +33,10 @@ export const JOBS=[
   {name:'刀客',style:'近身連斬，蓄劍心打出爆發',skill:'moonCut',passive:'劍心 · 普攻免費，施放技能消耗劍心。每段命中、格擋與精準閃避可恢復劍心，受擊降低。'+focusManaHint,mark:'刀'},
   {name:'弓箭手',style:'遠距鎖敵，邊走邊射',skill:'trio',passive:'心眼鎖敵 · 每射一箭得 1 箭意，命中留下可召回的箭。',mark:'弓'},
   {name:'刺客',style:'隱身背刺，擊殺刷新攻擊技',skill:'veil',passive:'背刺必暴擊 · '+assassinHint,mark:'影'},
+  {name:'噬血者',style:'獻血蓄力，命中吸血，無 MP',skill:'bnGive',passive:'免感冒和骨折 · '+bloodHint,mark:'血'},
 ];
 export const ART={
+  ...bloodArts,
   ...assassinArts,
   ...bowArts,
   ...summonCommands,
@@ -63,6 +67,12 @@ export function chooseJob(p,index) {
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!selectableJobs.includes(index)) return false;
   a.job=index;
+  if(index===BLOOD) {
+    p.blood=freshBlood();
+    if(p.condition) p.condition.ill=false;
+    if(p.health) p.health.fracture=null;
+    rankLife(p);
+  }
   if(index===ASSASSIN) p.assassin=freshAssassin();
   if(index===ARCHER) p.bow=freshBow();
   if(index===SWORDSMAN) p.swordplay=freshSword();
@@ -95,6 +105,7 @@ export function known(p,k) {
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   if(Object.hasOwn(contractArts,k)) return p.career.job===SUMMONER && learned(p,k)>0;
   if(Object.hasOwn(advancedSwordArts,k)) return p.career.job===SWORDSMAN && !!p.swordplay?.sp?.[k];
+  if(Object.hasOwn(bloodArts,k)) return !!p.blood && (jobOwns(p,k) || !!p.blood.sp[k]);
   if(Object.hasOwn(assassinArts,k)) return !!p.assassin && (jobOwns(p,k) || !!p.assassin.sp[k]);
   if(Object.hasOwn(bowArts,k)) return !!p.bow && (jobOwns(p,k) || !!p.bow.sp?.[k]);
   if(jobOwns(p,k)) return true;
@@ -153,11 +164,14 @@ export function removeArt(p,slot) {
   return true;
 }
 export function artTitle(p,k) {
+  if(p.blood) return bloodUpgrade(p,k)?.name??ART[k]?.name;
   if(p.assassin) return assassinUpgrade(p,k)?.name??ART[k]?.name;
   return p.bow && k==='trio' && p.bow.sp.nineShot?'九連矢':p.bow && k==='drawBow' && p.bow.sp.cloudShot?'穿雲箭':p.pack?evolved(p,k,ART[k]?.name):swordEvolution(p,k)?.name??ART[k]?.name;}
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
 export function recharge(p,k) {
   if(k==='summon') return 0;
+  if(k==='bnStep' && readBlood(p.blood)?.blink) return .15;
+  if(bloodArts[k] && (!bloodArts[k].tier && bloodArts[k].seconds<1 || bloodArts[k].tier===9)) return ART[k].seconds;
   if(k==='deathList' || k==='sunShot' || k===finalBlade || k==='possession') return ART[k].seconds;
   if(k==='vaultShot' && p.bow?.sp.swallowShot && (readBow(p.bow)?.vaults||0)<3) return .32;
   const blade=!!p.swordplay && Object.hasOwn(swordArts,k);
@@ -174,7 +188,7 @@ export function advanceArts(p,dt) {
   for(const k of Object.keys(a.timers)) {
     const left=a.timers[k]-dt;
     // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。
-    a.timers[k]=left<1e-9 && (k==='possession' || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
+    a.timers[k]=left<1e-9 && (k==='possession' || p.blood || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
   }
   if(p.pack?.possession && !a.timers.possession) endPossession(p);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
@@ -197,6 +211,11 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
+  if(p.blood) {
+    if(bloodArts[key] && !ctx?.castBlood) return;
+    const error=bloodArts[key]?ctx.castBlood(key):bloodCost(p,key);
+    if(error) {emit('note',error);return;}
+  }
   if(Object.hasOwn(assassinArts,key)) {
     if(!ctx.castShadow) return;
     const error=ctx.castShadow(key);

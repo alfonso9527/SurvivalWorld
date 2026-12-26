@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.64.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.65.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.65.0 噬血者
+
+[零階上手](https://alfonso9527.github.io/SurvivalWorld/?training=blood&tier=0) · [九階血月](https://alfonso9527.github.io/SurvivalWorld/?training=blood&tier=9) · [五職業試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=blood) · [公會試血](https://alfonso9527.github.io/SurvivalWorld/?training=promotion&job=blood&tier=0) · [購卡試演](https://alfonso9527.github.io/SurvivalWorld/?training=haven&start=bazaar&job=blood)
+
+- 正式角色第一趟交貨換樓後可選噬血者。沒有 MP，先按 **1** 或 **K** 獻血，靠近怪物按 **L** 噬咬，長按 **J** 揮爪。命中回復生命，溢出存入血池。**2** 或 **O** 可以回流。手機可按血池旁的兩個按鈕，換招後仍可操作。
+- 九階滿技試演直接按 **O** 可看血月。想試連招，可按 **K** 始祖真身、**I** 血源解放、**L** 血之國度、**U** 萬血神兵，累積超額血池再按 **O**。按 **V** 可把「不死之身」換上快捷列。
+- 試演資料與正式角色隔離。血池上限隨體質、裝備與階級成長。各階招式與暫定試玩數值見[角色表](docs/CHARACTERS.md)及[規則](docs/RULES.md)。
 
 ### v0.64.0 回訪樓層與購卡
 
@@ -536,7 +544,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.50.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.65.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

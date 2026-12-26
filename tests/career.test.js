@@ -165,13 +165,13 @@ test('先前走過的房間可在選擇探勘後重新調查，每間只計一�
   record(s);
 });
 
-test('四個開放職業全部可看可選，選擇不耗亂數且只發指定技能，讀檔後不能重選',()=>{
+test('五個開放職業全部可看可選，選擇不耗亂數且只發指定技能，讀檔後不能重選',()=>{
   const rngForbidden=()=>assert.fail('就職不應取用亂數');
   for(const index of selectableJobs) {
     const job=JOBS[index];
     const s=jobScreen(start(rng)),before=structuredClone(s);
     const html=arrivalPage(s);
-    assert.equal(html.match(/name="job"/g).length,4);
+    assert.equal(html.match(/name="job"/g).length,5);
     assert.ok(!html.includes(' checked') && !html.includes('抽取職業'));
     assert.ok(html.includes(job.name) && html.includes(job.passive) && html.includes(job.style));
     assert.ok(html.includes(ART[job.skill].name) && html.includes(ART[job.skill].desc));
@@ -183,14 +183,14 @@ test('四個開放職業全部可看可選，選擇不耗亂數且只發指定�
     assert.equal(s.hero.career.slots[jobCombat[index].arts.indexOf(job.skill)],job.skill);
     assert.deepEqual(s.hero.traits,before.hero.traits);
     const restored=record(s);
-    assert.ok(!newArrival(restored,'job-'+(index===8?5:index+1),rngForbidden));
+    assert.ok(!newArrival(restored,'job-'+(index===9?5:index+1),rngForbidden));
     assert.deepEqual(restored,s);
   }
 });
-test('選職卡僅保留四職原編號，直接指定已下架職業也無法就職',()=>{
+test('選職卡僅保留五職原編號，直接指定已下架職業也無法就職',()=>{
   const s=jobScreen(start(rng)),before=structuredClone(s),html=arrivalPage(s);
-  assert.deepEqual(selectableJobs,[5,6,7,8]);
-  assert.deepEqual(selectableJobs.map(i=>JOBS[i].name),['召喚師','刀客','弓箭手','刺客']);
+  assert.deepEqual(selectableJobs,[5,6,7,8,9]);
+  assert.deepEqual(selectableJobs.map(i=>JOBS[i].name),['召喚師','刀客','弓箭手','刺客','噬血者']);
   assert.deepEqual([...html.matchAll(/name="job" value="(\d+)"/g)].map(x=>Number(x[1])),selectableJobs);
   for(let i=0;i<5;i++) {
     assert.ok(!html.includes(JOBS[i].name));
@@ -199,7 +199,7 @@ test('選職卡僅保留四職原編號，直接指定已下架職業也無法�
     assert.deepEqual(s,before);
   }
 });
-test('舊五職保留原技能、分支、生命、物資與冷卻，重建後回到四職選擇',()=>{
+test('舊五職保留原技能、分支、生命、物資與冷卻，重建後回到五職選擇',()=>{
   for(let i=0;i<5;i++) {
     const s=create(i,2),a=s.hero.career;
     a.timers[JOBS[i].skill]=2.75;s.hero.hp=21;s.home.gear=51;

@@ -1,3 +1,4 @@
+import { bloodSchools, bloodSP } from './blood-data.js';
 import { assassinSchools, assassinSP } from './assassin-data.js';
 import { bowSchools, bowSP } from './bow-data.js';
 import { summonLevel, summonRoster } from './summon-data.js';
@@ -11,8 +12,8 @@ export function skillTier(p,selected) {
 }
 export function tierFrame(p,t,body,tree=false) {
   const {tier,level,max}=summonLevel(p.rank);
-  const blade=!!p.swordplay,job=p.assassin?'刺客':p.bow?'弓箭手':blade?'刀客':'召喚師',sp=p.assassin?assassinSP(p):p.bow?bowSP(p):blade?swordSP(p):spLeft(p);
-  const name=n=>p.assassin?assassinSchools[n]:p.bow?bowSchools[n]:blade?swordSchools[n]:summonRoster[n].name;
+  const blade=!!p.swordplay,job=p.blood?'噬血者':p.assassin?'刺客':p.bow?'弓箭手':blade?'刀客':'召喚師',sp=p.blood?bloodSP(p):p.assassin?assassinSP(p):p.bow?bowSP(p):blade?swordSP(p):spLeft(p);
+  const name=n=>p.blood?bloodSchools[n]:p.assassin?assassinSchools[n]:p.bow?bowSchools[n]:blade?swordSchools[n]:summonRoster[n].name;
   const tabs=Array.from({length:10},(_,n)=>{
     const selected=t===n,locked=n>tier;
     const label=n+' 階 '+name(n)+(locked?'，未解鎖，可預覽':tier===n?'，角色當階':'');
