@@ -1,4 +1,4 @@
-import { graveEligible, becomeReaper, localSouls, commandSouls, legionOrder } from './legion.js';
+import { soulLoad, graveEligible, becomeReaper, localSouls, commandSouls, legionOrder } from './legion.js';
 import { graveHall } from './reaper-ui.js';
 import { reaperTier, reaperWeapons } from './reaper-data.js';
 import { readReaper } from './legion-battle.js';
@@ -48,6 +48,9 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
       message=legionOrder(p,cmd,id,qty,Number(team?.value||0));
     }
     if(!message) return;
+    if(cmd==='nearest' && soulLoad(a)>soulLoad(original.legion))
+      message+=' · 按 2 或進亡靈殿出征';
+
     if(!s.duel && !write({...s,hero:p})) message='儲存失敗，指令未生效。';
     else {
       if(scene && a.weapon!==original.legion.weapon && a.sp.nrLink) scene.b.link=8;

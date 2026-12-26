@@ -1,10 +1,16 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.67.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.67.2 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.67.2 亡靈主動追擊
+
+[零階呼喊與自動攻擊](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=0&v=0.67.2) · [六階首領軍團](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=6&v=0.67.2)
+
+零階試演開場有三個殘魂。按 **1** 呼喊最近的殘魂，成功後按 **2** 出征，不用按 J。手機點「亡靈殿 → 臣服吧，亡靈 → 待命亡靈出征 → 返回戰場」。亡靈會追敵、施放生前招式、擊殺後換敵，沒有敵人時會拆附近的路障。按 **3** 撤回。試演不寫入正式進度。
 
 ### v0.67.1 九階君王虛影
 
@@ -561,7 +567,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.67.1.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.67.2.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

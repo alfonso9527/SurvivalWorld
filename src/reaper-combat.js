@@ -158,7 +158,7 @@ export function reaperUpdate(ctx,held,art) {
     if(w.next<=m.t+1e-8) {reaperPulse(ctx,w);w.index++;w.next+=w.interval;}
     return w.index<w.count;
   });
-  if(!p.carry && (m.command || m.next<=m.t)) {
+  if(m.command || m.next<=m.t) {
     m.next=m.t+.12;legionStrike(ctx,m.command);m.command='';
   }
 }

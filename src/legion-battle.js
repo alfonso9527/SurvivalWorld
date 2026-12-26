@@ -1,3 +1,5 @@
+import { legionFront, advanceLegionUnit, legionInSight } from './legion-pursuit.js';
+import { damageBarrier } from './barriers.js';
 import { reaperMana, royalHeart } from './reaper-data.js';
 import { splitSoul, soulPrice } from './legion.js';
 import { raidPower } from './raid-gear.js';
@@ -52,46 +54,47 @@ export function legionDefense(p,damage,emit,enemy,wave,random=Math.random) {
   }
   return Math.max(p.hp-p.max,net);
 }
-// 共用索敵，每隊的移動與攻擊只算一次，傷害依實際存活出戰數量結算。
+// 每支出征隊伍自行追擊。大量同種亡靈共用一次決策，傷害依實際出戰數量結算。
 export function legionStrike(ctx,mode='',grade=-1) {
-  const {p,m,targets,deal}=ctx,a=p.legion,b=m.b,sp=a.sp;
-  const foes=targets(mode?Infinity:490),focus=foes.includes(m.focus)?m.focus:foes[0];
+  const {p,m,deal}=ctx,a=p.legion,b=m.b,sp=a.sp;
   const awake=royalHeart(p),boost=(awake?3:1)*raidPower(p)*(sp.nrLead?1.3:1)*
     (b.nrRule?1.5:1)*(b.nrDomain?1.25:1)*(b.nrWorld?1.6:1);
-  if(m.units.size>a.rows.length+12) {
-    const ids=new Set(a.rows.map(r=>r.id));
+  if(m.units.size) {
+    const ids=new Set(a.rows.filter(r=>r.out).map(r=>r.id));
     for(const id of m.units.keys()) if(!ids.has(id)) m.units.delete(id);
   }
+  if(!a.rows.some(r=>r.out)) return 0;
+  const front=legionFront(ctx,mode);
   let total=0;
   for(const r of a.rows) {
     if(!r.out || grade>=0 && r.d.grade!==grade) continue;
     const d=r.d;
-    let u=m.units.get(r.id);
-    if(!u) {
-      u={x:p.x-20*p.dir,last:m.t,next:m.t+.14,turn:0,dir:p.dir};
-      m.units.set(r.id,u);
+    const {u,foe,wall}=advanceLegionUnit(ctx,front,r,mode,awake);
+    const aim=foe||wall;
+    if(!aim || !mode && (m.t<u.next || Math.abs(aim.x-u.x)>(d.grade>=2?340:90))) continue;
+    const tempo=(b.nrRage?.55:1)*(awake?.8:1);
+    u.cast=m.t;
+    if(wall) {
+      // 拆障沿用召喚物每擊一點的規則，保留下一個生前招式給怪物。
+      u.next=m.t+Math.max(.44,d.moves[0].wind)*tempo;u.name='破障';
+      damageBarrier(ctx.s,wall,ctx.emit,{unit:u,dir:u.dir});
+      spiritTrace(m,u.x,u.y-27,{x:wall.x,y:wall.y+25},r.id%6,u.name);
+      continue;
     }
-    const foe=focus?.hp>0?focus:foes.find(o=>o.hp>0);
-    const dest=foe?.x??(p.x-p.dir*(27+r.id%4*14));
-    const dx=dest-u.x,step=(m.t-u.last)*d.speed*(b.nrRage?2:1)*(awake?1.45:1);
-    u.last=m.t;u.dir=Math.sign(dx)||p.dir;
-    if(Math.abs(dx)>26) u.x+=Math.sign(dx)*Math.min(Math.abs(dx)-24,step);
-    if(!foe || !mode && (m.t<u.next || Math.abs(dx)>(d.grade>=2?340:90))) continue;
     const strong=mode==='nrCalamity' || mode==='nrEnd';
     const move=strong?d.moves.reduce((l,h)=>l.hit>=h.hit?l:h):d.moves[u.turn++%d.moves.length];
-    u.next=m.t+Math.max(.44,move.wind)*(b.nrRage?.55:1)*(awake?.8:1);
-    u.cast=m.t;u.name=move.name;
+    u.next=m.t+Math.max(.44,move.wind)*tempo;u.name=move.name;
     const count=r.n,amount=move.hit*count*boost*(awake?3:1)*(mode==='nrRush' && sp.nrMarch?2:1);
     const wide=strong || ['jump','wave','shock','gap','gaps','rail','spire','side','toad','ape','king','quake','blade','vent','sweep','beat'].includes(move.shape);
-    for(const o of wide?foes:[foe]) {
-      if(o.hp<=0) continue;
+    for(const o of wide?front.foes:[foe]) {
+      if(o.hp<=0 || !mode && !legionInSight(u,p,o)) continue;
       if(!o.big && !o.duel) {
         if(['mole','aim','trace','pole','bubble','mask','quiet'].includes(move.shape)) o.ice=Math.max(.24,o.ice||0);
         if(['boar','rail','hammer','close'].includes(move.shape)) o.knock=u.dir*175;
         if(['jump','quake','toad'].includes(move.shape)) o.vy=-180;
       }
       total+=deal(o,amount,mode || 'army',true);
-      spiritTrace(m,u.x,p.y-27,o,d.grade>=2?6:r.id%6,move.name+(count>1?' ×'+count:''));
+      spiritTrace(m,u.x,u.y-27,o,d.grade>=2?6:r.id%6,move.name+(count>1?' ×'+count:''));
     }
   }
   return total;

@@ -5,7 +5,7 @@ import { availableSP, skillRequirement } from './skill-points.js';
 export const REAPER=10;
 export const reaperSchools=['喚靈者','亡靈使者','死亡騎士','冥界戰將','暗影領主','亡靈統帥','冥界大公','死靈君王','死亡主宰','永恆死靈君王'];
 export const reaperPathHint='同一角色累計擊敗 3 名首領，或擊敗精英、首領取得冥王信物，即可按 V 在「冥界的低語」接受召喚。正式副本計入，體驗卡與試打不計。';
-export const reaperHint='隱藏職業死靈君王用 H 開啟亡靈殿堂。自己或軍團擊殺後，按 1 呼喊「臣服吧，亡靈」，每個殘魂限三次。2 出征、3 撤回、4 換武器。召喚、維持與復活消耗 MP。亡靈不成長，解約後永久離開。本人升到九階後，君王虛影、冥火與足下法陣自動顯現。';
+export const reaperHint='隱藏職業死靈君王用 H 開啟亡靈殿堂。自己或軍團擊殺後，按 1 呼喊「臣服吧，亡靈」，每個殘魂限三次。按 2 出征，亡靈會自行追擊、施放生前招式，沒有敵人就拆附近的路障。3 撤回、4 換武器。召喚、維持與復活消耗 MP。亡靈不成長，解約後永久離開。本人升到九階後，君王虛影、冥火與足下法陣自動顯現。';
 export const reaperTier=p=>summonLevel(p.rank).tier;
 export const royalHeart=p=>!!p.legion && reaperTier(p)>=7;
 export const soulCapacityAt=t=>t?100*t+10000*Math.max(0,t-6):50;

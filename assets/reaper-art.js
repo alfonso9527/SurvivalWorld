@@ -30,7 +30,9 @@ function spiritFrame(d,n) {
   const data=c.getImageData(0,0,180,116),a=data.data;
   for(let i=0;i<a.length;i+=4) if(a[i+3]) {
     const l=(a[i]*.32+a[i+1]*.53+a[i+2]*.15)/255;
-    a[i]=3+104*l**5;a[i+1]=9+210*l**2.1;a[i+2]=28+242*l**1.35;
+    // 只替原圖迎光邊緣補冷色輪廓，深色場景中仍能看見追擊與出手動作。
+    const rim=!a[i-180*4+3] || i%720===0 || !a[i-1];
+    a[i]=3+104*l**5+(rim?18:0);a[i+1]=9+210*l**2.1+(rim?84:0);a[i+2]=28+242*l**1.35+(rim?125:0);
   }
   c.putImageData(data,0,0);
   shadeFrames.set(k,c.canvas);
@@ -123,6 +125,14 @@ function abyssLift(c,x,y,age,t) {
   if(age<3.58) textAt(c,age<1.4?'萬界歸墟':'臣服吧，亡靈',0,-148,17,'#c5fbff');
   c.restore();
 }
+// 戰鬥約每 0.12 秒更新一次隊形。繪製時在兩次座標之間補幀，只有歸墟會改用舞台站位。
+export function legionPose(u,time) {
+  const blend=Math.max(0,Math.min(1,(time-u.last)/.12));
+  const age=time-u.cast,hit=age>=0 && age<.27;
+  const lunge=hit?Math.sin(age*Math.PI/.27):0;
+  return {x:u.fromX+(u.x-u.fromX)*blend+u.dir*lunge*10,
+    y:u.fromY+(u.y-u.fromY)*blend-lunge*4,hit};
+}
 export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
   const p=s.hero,m=readReaper(p);
   if(!m || p.guild) return;
@@ -154,16 +164,14 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
   for(const r of rows) {
     const u=m.units.get(r.id);
     if(!u || drawn>=18) continue;
-    const phase=(t*9+r.id)%6,hit=m.t-u.cast<.27;
+    const phase=(t*9+r.id)%6,pose=legionPose(u,m.t),hit=pose.hit;
     const img=spiritFrame(r.d,r.d.grade===3?hit?5:Math.floor(phase/2):Math.floor(phase));
     if(!img) continue;
     const count=Math.min(r.n,r.d.grade>=2?1:e?6:3,18-drawn);
     for(let j=0;j<count;j++,drawn++) {
       const n=drawn%2?-1:1;
-      const gap=r.d.grade>=2?74+drawn*57:(44+(drawn%6)*32);
-      const x=e?cam+w/2+n*Math.min(w*.45,(36+drawn*18)*Math.min(1,age)):
-        r.d.grade>=2?p.x-p.dir*gap:u.x-u.dir*(drawn%3)*33;
-      const y=p.y+Math.cos(drawn*4)*3-(r.d.grade===3?12:0);
+      const x=e?cam+w/2+n*Math.min(w*.45,(36+drawn*18)*Math.min(1,age)):pose.x-u.dir*j*23;
+      const y=(e?p.y:pose.y)+Math.cos(drawn*4)*3-(r.d.grade===3?12:0);
       c.save();c.translate(x,y);c.scale(u.dir*(hit?1.06:1),1);
       glow(c,0,0,46,'#277affbb',.17);c.globalAlpha=j?.62:.87;
       c.drawImage(img,-90,-108);c.restore();

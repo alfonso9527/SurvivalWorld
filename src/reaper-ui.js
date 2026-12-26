@@ -56,7 +56,8 @@ export function graveHall(s,tab='call',offset=0) {
   let info='',rows=[],render;
   if(tab==='call') {
     rows=pending;
-    info='<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，最後一次可加注 MP。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
+    info=(a.rows.some(r=>!r.out && r.hp)?ghostBtn('send','待命亡靈出征 · 自動追擊'):'')+
+      '<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，最後一次可加注 MP。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
       (awake && pending.length?ghostBtn('call:0','全場呼喊',!!s.duel):'')+(pending.length?'':'<p>擊倒怪物後在原地圖呼喊。正式副本首領可在返回大廳後呼喊。</p>');
     render=v=>{
       const rate=callChance(p,v),no=!!s.duel || load+soulWeight(v.d)>max;
@@ -65,7 +66,7 @@ export function graveHall(s,tab='call',offset=0) {
     };
   } else if(tab==='army') {
     rows=a.rows;
-    info='<p>保留生前屬性與招式，不會成長。出征消耗 MP，魔力耗盡優先撤回普通亡靈。回復和維持費相同時，再撤回一部分即可回魔。解約無法復原。</p>'+
+    info='<p>出征後自動追擊，目標倒下就換敵，無敵人時會拆除附近路障。保留生前屬性與招式，不會成長。出征消耗 MP，魔力耗盡優先撤回普通亡靈。回復和維持費相同時，再撤回一部分即可回魔。解約無法復原。</p>'+
       '<div class="graveTools"><select aria-label="指揮隊伍" id="graveTeam"><option value="0">全軍</option>'+
       [1,2,3,4,5].map(i=>'<option value="'+i+'">第 '+i+' 隊</option>').join('')+'</select>'+
       ghostBtn('send','出征')+ghostBtn('back','撤回')+ghostBtn('revive','復活')+ghostBtn('free','解除未鎖定',!!s.duel)+'</div>'+

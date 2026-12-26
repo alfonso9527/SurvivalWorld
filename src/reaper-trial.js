@@ -24,7 +24,8 @@ export function reaperTrial(raw,full=true,army=false,showAura=false) {
   }
   rankLife(p);p.legion.mp=reaperMana(p);
   p.keep.food=p.food=5;p.x=410;p.dir=1;
-  const enemies=[64,228,380].map(dx=>dojoTarget({...monster(p.x+dx),hp:1e10,max:1e10}));
+  // 零階呼喊試演讓首個目標在近戰範圍之外，出征後可直接觀察追擊。
+  const enemies=[!tier && !army?128:64,228,380].map(dx=>dojoTarget({...monster(p.x+dx),hp:1e10,max:1e10}));
   Object.assign(s.floor,{open:true,started:true,aperture:1,ledges:[],blocks:[],objects:[],loot:[],limit:null,enemies});
   s.floor.world.collapse={kind:'none',inner:0,outer:0};
   for(const [i,kind] of ['boar','bat','ape'].entries()) {
@@ -50,6 +51,7 @@ export function setupReaperTrial(tier,army,showAura=false) {
   bar.innerHTML='<strong>死靈君王<small>不存檔</small></strong><select aria-label="君王階級">'+
     Array.from({length:10},(_,i)=>'<option value="'+i+'">'+i+' 階</option>').join('')+
     '</select><button data-army>'+(army?'小隊':'滿編')+'</button><button data-promote>轉階</button><button data-boss>副本</button><button data-reset>重試</button><span>H 亡靈殿堂 · 1 呼喊 · 2 出征 · 3 收回 · 4 換武器 · V 配招</span>';
+  if(tier===0 && !army) bar.querySelector('span').textContent='1 呼喊 · 2 出征自動追擊 · 3 撤回 · H 亡靈殿堂';
   const url=(n,b)=>'?training=reaper&tier='+n+(b?'&army=full':'');
   const select=bar.querySelector('select');
   select.value=tier;
