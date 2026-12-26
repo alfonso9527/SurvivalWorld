@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.67.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.67.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.67.1 九階君王虛影
+
+[九階外觀預覽](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&start=aura&v=0.67.1) · [帶軍團試招](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&v=0.67.1) · [一般遊戲](https://alfonso9527.github.io/SurvivalWorld/)
+
+- 九階死靈君王待機就有黑藍君王虛影、冥冠、冥火和足下雙層法陣。試演可按「外觀」收起軍團和目標，按「試招」重新進入戰鬥試演。兩者都不寫入正式存檔。
+- 首趟交貨換樓時，出生覺醒者可直接在「冥界的低語」選「接受召喚」。其他角色先選一般職業，按 V 或點技能配置查看進度。同一角色累計擊敗 3 名首領，或從精英、首領取得冥王信物，即可接受召喚。正式副本計入，試打與體驗卡不計。
+- 確認轉職會永久失去原職技能、職業資源與召喚物，保留等級、階級、天賦、裝備、分支與配點。
 
 ### v0.67.0 隱藏職業「死靈君王」
 
@@ -553,7 +561,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.67.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.67.1.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

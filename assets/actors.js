@@ -1,3 +1,4 @@
+import { wearsDeathCrown, deathMantle } from './reaper-regalia.js';
 import { graveArms } from './reaper-art.js';
 import { bloodMantle, bloodLegs, bloodArms } from './blood-doll.js';
 import { bloodClaws } from './blood-art.js';
@@ -94,6 +95,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   if(possessed) possessionBack(c,p,t,bob,stride);
   if(pose?.royal) bloodMantle(c,pose,stride);
   if(look.back) drawAccessory(c,look.back,t,bob,stride);
+  else if(!dead && wearsDeathCrown(p)) deathMantle(c,t,stride);
   else if(!pose?.royal) {
     const trail=Math.round(Math.sin(t*8)*2);
     const back=26+Math.round(8*stride);

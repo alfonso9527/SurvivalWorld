@@ -1945,7 +1945,29 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .graveHall select,.graveHall input{color:#eafaff;background:#0b192b;padding:6px 3px;border:1px solid #5e85a2;border-radius:4px}
 .graveRow input{width:5em}
 .graveHall [data-necro^=free]{color:#ffb7aa}
+#trialBar.reaperBar [data-aura]{color:#b0f8ff;border-color:#467cb7;background:linear-gradient(#293d71,#1b2347)}
 @media(max-width:480px){
+  #trialBar.reaperBar{gap:3px}
+  #trialBar.reaperBar select{width:5.3em}
   #trialBar.reaperBar span{font-size:0;line-height:18px}
   #trialBar.reaperBar span:after{content:"亡靈殿呼喊、出征 · V 配招";font-size:12px}
+}
+/* 直向時把場景地板留在亡靈操作列上方，頭頂互動提示跟著場景一起移動。 */
+@media(max-aspect-ratio:1/1){
+  #game:has(#specialResource.legionGauge) #scene{
+    --sole:min(27.1vw,23.4% - 43px);
+    top:min(48%,calc(100% - var(--base) - var(--rad)*3 - 2.35rem - 82px - var(--sole) - 5vw));
+  }
+}
+@media(max-height:700px) and (max-width:780px){
+  body:has(#trialBar.reaperBar){--trial-height:44px}
+  #trialBar.reaperBar span{display:none}
+}
+@media(max-aspect-ratio:1/1) and (max-width:350px) and (max-height:600px){
+  #game:has(#specialResource.legionGauge) #scene{height:82vw;--sole:19.2vw}
+}
+/* 手機橫向的左下角有移動鍵，亡靈指令排在移動鍵上方，中央只留三條資源。 */
+@media(orientation:landscape) and (max-height:540px){
+  #necroBar{position:absolute;right:calc(100% + 2vw);bottom:calc(var(--rad,48px) + 1.4rem);width:min(30vw,240px)}
+  #game:has(#specialResource.legionGauge) #scene{top:min(0px,22.5% - 79px)}
 }

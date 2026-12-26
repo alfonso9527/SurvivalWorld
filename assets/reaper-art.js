@@ -1,3 +1,5 @@
+import { wearsDeathCrown, deathDiadem } from './reaper-regalia.js';
+import { sovereignBack, sovereignWards } from './reaper-aura.js';
 import { glow, rect, line, poly, textAt, surface, fade } from './paint.js';
 import { drawGait } from './enemy-strides.js';
 import { infectedSprite } from './outbreak-cast.js';
@@ -83,6 +85,7 @@ export function graveArms(c,p,t,hand) {
   if(n===0) {c.save();c.translate(-10,-12);c.scale(-.8,.8);c.rotate(-angle*.65);iceBlade(c,0);c.restore();}
   hand(11,-14);hand(-10,-12);
   if(!royalHeart(p)) return;
+  if(wearsDeathCrown(p)) return deathDiadem(c,p,t);
   const y=-54+Math.round(1.6*Math.sin(3*t));
   glow(c,0,y,20,'#2369ffc4');
   for(let i=-2;i<=2;i++) {
@@ -120,7 +123,7 @@ function abyssLift(c,x,y,age,t) {
   if(age<3.58) textAt(c,age<1.4?'萬界歸墟':'臣服吧，亡靈',0,-148,17,'#c5fbff');
   c.restore();
 }
-export function graveBack(c,s,cam,w,t,drawHero) {
+export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
   const p=s.hero,m=readReaper(p);
   if(!m || p.guild) return;
   const e=m.end,age=e?m.t-e.start:0;
@@ -138,7 +141,7 @@ export function graveBack(c,s,cam,w,t,drawHero) {
     drawHero(c,p,t,false,Math.sin(t*10+j),.5);
     c.restore();
   }
-  if(royalHeart(p) && !p.carry) {
+  if(!aura && royalHeart(p) && !p.carry) {
     for(let i=0;i<7;i++) {
       const a=t*.75+i*6.283/7;
       c.save();c.translate(p.x+Math.cos(a)*46,p.y-35+Math.sin(a)*18);
@@ -171,6 +174,10 @@ export function graveBack(c,s,cam,w,t,drawHero) {
       }
     }
   }
+}
+export function graveAura(c,p,aura) {
+  sovereignBack(c,p,aura);
+  sovereignWards(c,p,aura,iceBlade);
 }
 export function graveFront(c,p,cam,w) {
   const m=readReaper(p);

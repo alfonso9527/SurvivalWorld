@@ -354,8 +354,8 @@ export function hud(avatar) {
     }
     if(action) {
       const half=hint.offsetWidth/2+6;
-      const offset=bloodStage?.buff.bnRealm && !guide && !primary && action[1]==='attack'?
-        (point.x<32?1:-1)*Math.min(28,95/hint.parentNode.clientWidth*100):0;
+      const offset=(point.aura || bloodStage?.buff.bnRealm) && !guide && !primary && action[1]==='attack'?
+        (point.x<32?1:-1)*Math.min(28,(point.aura?132:95)/hint.parentNode.clientWidth*100):0;
       hint.style.left='clamp('+half+'px,'+(point.x+offset)+'%,100% - '+half+'px)';
       hint.style.top=point.y+'%';
     }

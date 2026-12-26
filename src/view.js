@@ -1,4 +1,5 @@
-import { graveBack, graveFront } from '../assets/reaper-art.js';
+import { sovereignPose } from '../assets/reaper-aura.js';
+import { graveBack, graveFront, graveAura } from '../assets/reaper-art.js';
 import { bloodBack, bloodAvatar, bloodTrails, bloodFrame } from '../assets/blood-art.js';
 import { readBlood } from './blood-state.js';
 import { shadowBack, shadowFront, shadowCaption } from '../assets/shadow-art.js';
@@ -197,7 +198,9 @@ export function makeView(canvas) {
     const blood=p.blood && !s.dead && !s.travel && !p.guild;
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
-    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero);
+    const aura=sovereignPose(p,t,s.dead,s.travel,stride);
+    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura);
+    if(aura) graveAura(c,p,aura);
     if(blood) bloodBack(c,p,t,hero,frameBlood);
     const assassin=p.assassin && !s.dead && !s.travel && !p.guild;
     const list=assassin && readShadows(p.assassin)?.list;
@@ -365,7 +368,7 @@ export function makeView(canvas) {
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
     }
-    return {host:host && host.x>=cam && host.x<=cam+w?{x:(host.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
+    return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:(host.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
       x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.interactive || host?.close?130:hint))/360)*100};
   }

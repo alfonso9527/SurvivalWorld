@@ -10,7 +10,7 @@ import { dojoTarget } from './sword-action.js';
 import { rankLife } from './talents.js';
 
 // 試演從試打場的擊殺快照起步。正式角色一律從空軍團開始。
-export function reaperTrial(raw,full=true,army=false) {
+export function reaperTrial(raw,full=true,army=false,showAura=false) {
   const tier=/^[0-9]$/.test(String(raw))?Number(raw):9;
   const rng=()=>.31,s=start(rng),p=s.hero;
   s.floor=floorState(2,rng);
@@ -37,9 +37,14 @@ export function reaperTrial(raw,full=true,army=false) {
     keepSoul(p,soulSpec({kind:'ape',big:true},tier),3,true);
   }
   if(army || tier>0) keepSoul(p,soulSpec({kind:'lynx'},tier),army?legionLimit(p)-soulLoad(p.legion):6,true);
+  // 預覽僅調整試演的開場配置，不啟用額外特效或改動正式角色。
+  if(showAura && tier===9 && !army) {
+    s.floor.enemies=[];p.legion.souls=[];
+    for(const r of p.legion.rows) r.out=false;
+  }
   return s;
 }
-export function setupReaperTrial(tier,army) {
+export function setupReaperTrial(tier,army,showAura=false) {
   const bar=document.createElement('section');
   bar.id='trialBar';bar.className='hunterBar swordBar assassinBar reaperBar';
   bar.innerHTML='<strong>死靈君王<small>不存檔</small></strong><select aria-label="君王階級">'+
@@ -51,7 +56,13 @@ export function setupReaperTrial(tier,army) {
   select.onchange=()=>location.search=url(select.value,army);
   bar.querySelector('[data-army]').onclick=()=>location.search=url(tier,!army);
   bar.querySelector('[data-promote]').onclick=()=>location.search='?training=promotion&job=reaper&tier='+Math.min(8,tier);
-  if(tier===9) bar.querySelector('[data-boss]').textContent='試打';
+  if(tier===9) {
+    const preview=document.createElement('button');
+    preview.dataset.aura='';preview.textContent=showAura?'試招':'外觀';
+    preview.onclick=()=>location.search=url(9,false)+(showAura?'':'&start=aura');
+    bar.querySelector('[data-army]').before(preview);
+    bar.querySelector('[data-boss]').textContent='試打';
+  }
   bar.querySelector('[data-boss]').onclick=()=>location.search=tier===9?'?training=compare&job=reaper':'?training=raid&job=reaper&tier='+tier;
   const retry=()=>location.reload();
   bar.querySelector('[data-reset]').onclick=retry;

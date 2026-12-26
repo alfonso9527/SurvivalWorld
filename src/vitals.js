@@ -58,6 +58,7 @@ export function updateVitals(p,el,put) {
     fill('manaFill',p.pack.mp,max);
   }
   if(special) {
+    resource.classList?.toggle('legionGauge',!!p.legion);
     resource.classList?.toggle('bloodGauge',!!p.blood);
     resource.classList?.toggle('shadowGauge',!!p.assassin);
     resource.classList?.toggle('bowGauge',!!p.bow);
