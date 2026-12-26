@@ -1,3 +1,4 @@
+import { campHint } from './outpost-hint.js';
 import { reaperHint, reaperPathHint } from './reaper-data.js';
 import { bloodHint, bloodShowHint } from './blood-data.js';
 import { assassinHint } from './assassin-data.js';
@@ -47,7 +48,7 @@ export const errandStories=[
   {title:'最後一班電梯',name:'青岫',role:'公會調查員',x:302,look:5,coat:'#644c98',hair:'#37314e',color:'#e4bcff',
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',
     goal:'擊倒標記獵物，在街上找到失聯隊員，護送回艙後來領介紹信。',
-    end:'最後一位也到齊了。這是公會介紹信，交給星燈商街高塔一樓的星野。升階靠二樓水晶，三樓星門可以自己選關。各安全層都能向梨安一次買多張九階體驗卡，借你一場本職絕招，屬性還是你自己的。用卡打贏也能拿到整場經驗，想拿裝備就選正式挑戰。看見首領蓄力，先看腳下。聽見震鐘就跳，遇上暴雪就留意腳印。正式挑戰擊倒首領後別急著走，走近按 Z 或點「撿取」，把地上的套裝帶走。這一次，換我們替你留燈。',coins:5,flags:['kill','found','safe']}
+    end:'最後一位也到齊了。這是公會介紹信，交給星燈商街高塔一樓的星野。升階靠二樓水晶，三樓星門可以自己選關。各安全層都能向梨安一次買多張九階體驗卡，借你一場本職絕招，屬性還是你自己的。用卡打贏也能拿到整場經驗，想拿裝備就選正式挑戰。看見首領蓄力，先看腳下。聽見震鐘就跳，遇上暴雪就留意腳印。正式挑戰擊倒首領後別急著走，走近按 Z 或點「撿取」，把地上的套裝帶走。'+campHint+'這一次，換我們替你留燈。',coins:5,flags:['kill','found','safe']}
 ];
 // 任務點位避開門口與第一道高牆，只有診所的暗格使用房內座標。
 export const errandSites={

@@ -1,3 +1,4 @@
+import { campHint } from './outpost-hint.js';
 import { reaperHint, reaperPathHint } from './reaper-data.js';
 import { bloodHint, bloodShowHint } from './blood-data.js';
 import { nextFloorNumber } from './floor-log.js';
@@ -51,7 +52,7 @@ export function noteAction(s,t) {
     case 'fusion':return show(questHas(p,'amber')?'將兩份不同的樣本配對。':'找出可用配方。預覽不會消耗天賦，正式融合會。','[data-act^="review-fuse-"]');
     case 'clinic':return show('先核對樓層和剩餘時間。若可報名，預覽守衛任務後可以返回。',act('review-join'));
     case 'rules':return show('對照本層階級、支線、公開與隱藏規則，再確認防護。','.station');
-    case 'navigation':return cabin(c.radar?'偵測已啟用。選「回訪樓層」回到原場景，已崩塌的樓層無法回訪。':'將接收器帶回艙內，選研發啟用偵測器。');
+    case 'navigation':return cabin(campHint+(c.radar?'偵測已啟用。選「回訪樓層」回到原場景，已崩塌的樓層無法回訪。':'將接收器帶回艙內，選研發啟用偵測器。'));
     case 'signals':return show('對照入口里程。地下診所進門後向右找接收器，向左留意微光。','.station');
     case 'gear':
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');

@@ -1,3 +1,4 @@
+import { orbitSky, orbitLens, orbitWind } from './observatory.js';
 import { rect, line, poly, glow, fade, textAt } from './paint.js';
 import { visitorSprite } from './outbreak-cast.js';
 import { inWorldRoom, worldRooms, routePosition, diving } from '../src/world-rooms.js';
@@ -13,6 +14,7 @@ function expeditionFixture(c,id,first,active,lit,t,color,playerX) {
     if(lit) visitorSprite(c,id==='twilight'?'merchant':'survivor',0,0,t,playerX);
     return;
   }
+  if(id==='orbit') return orbitLens(c,first,active,t);
   if(id==='market' || id==='harvest') {
     for(const dx of [-31,27]) {
       bar(dx,-62,5,62,shade);bar(dx+1,-61,2,60,trim);
@@ -99,7 +101,7 @@ export function expeditionRoom(c,f,t,playerX) {
     if(i===0 || !['twilight','outbreak'].includes(id) || v.step===1)
       expeditionFixture(c,id,!i,active,lit,t,color,playerX-x);
     if(active) {
-      const label=v.timer && id!=='relic'?'等待 '+Math.ceil(v.timer)+' 秒':w.actions[v.step].split(' · ')[0];
+      const label=id==='orbit' && v.timer?'接收星圖 · '+Math.ceil(v.timer)+' 秒':v.timer && id!=='relic'?'等待 '+Math.ceil(v.timer)+' 秒':w.actions[v.step].split(' · ')[0];
       const width=label.length*11+16;
       const y=-103+Math.round(Math.sin(t*3)*2);
       rect(c,-width/2,y-10,width,19,'#081122f2');
@@ -111,6 +113,7 @@ export function expeditionRoom(c,f,t,playerX) {
   }
 }
 export function expeditionWeather(c,f,cam,width,t) {
+  if(f.world.id==='orbit' && f.room<0 && f.started) orbitWind(c,f,cam,width,t);
   if(diving(f)) {
     const y=BASE-85;
     fade(c,cam,y,width,91,'#21cff92b','#06568880');
@@ -133,6 +136,7 @@ export function expeditionWeather(c,f,cam,width,t) {
 
 // 只在進入房間時烘焙遠景，延用原有地板、平台與碰撞座標。
 export function worldRoomBackdrop(c,id,span) {
+  if(id==='orbit') return orbitSky(c,span);
   const color=worldRooms[id].color;
   const band=(x,y,w,h,tint)=>rect(c,x,y,w,h,tint);
   if(id==='flood') {

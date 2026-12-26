@@ -76,9 +76,10 @@ export function advanceEnd(s,dt,emit,random,defeat,mitigate) {
     for(const {target,loss,x,y} of q.targets) {
       if(!q.field.enemies.includes(target) || target.hp<=0 || !loss || s.duel?.room?.mirrors) continue;
       landed=true;
-      target.hp=Math.max(0,target.hp-loss-q.burst);
+      const paid=mitigate?.final?mitigate.final(target,loss+q.burst):loss+q.burst;
+      target.hp=Math.max(0,target.hp-paid);
       target.alert=true;target.hurt=.16;
-      emit('critical','',x,y-(target.big?48:20),null,{amount:q.burst,source:'hero',critical:true,target,big:target.big,kind:target.kind});
+      emit('critical','',x,y-(target.big?48:20),null,{amount:s.duel?.deep?paid:q.burst,source:'hero',critical:true,target,big:target.big,kind:target.kind});
       if(!target.hp && !s.duel) defeat(target);
     }
     if(landed) gainFocus(p.swordplay,bladeGain(p.swordplay,finalBlade));

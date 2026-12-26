@@ -1971,3 +1971,49 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #necroBar{position:absolute;right:calc(100% + 2vw);bottom:calc(var(--rad,48px) + 1.4rem);width:min(30vw,240px)}
   #game:has(#specialResource.legionGauge) #scene{top:min(0px,22.5% - 79px)}
 }
+
+/* 星燈家園與回聲圖鑑 */
+#modal[data-page=outpost],#modal[data-page=atlas]{width:min(48rem,96vw)}
+.campBoard,.armySetup,.echoCard,.starChoice{line-height:1.5}
+.campLine,.dutyLine,.starChoice{display:flex;align-items:center;gap:.55em;justify-content:space-between}
+.campLine{font-size:.94em;margin:.5em 0;color:#b1c9da;flex-wrap:wrap}
+.campLine b,.dutyLine b,.echoCard b,.atlasGrid .lit{color:#ffdb92}
+.campBoard .quick,.echoCard .quick{flex-wrap:wrap}
+.campBoard .quick button,.echoCard .quick button{min-height:38px;padding:.42em .64em}
+#postScene{display:block;cursor:pointer;width:100%;height:auto;aspect-ratio:608/166;image-rendering:pixelated;border-radius:.5em .5em 0 0}
+.lotRow{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.lotRow button,.armySetup button{padding:.55em .25em;min-height:36px;background:#183548;border-radius:.23em;color:#c8e6ee}
+.lotRow [aria-pressed=true],.armySetup button:hover{background:#67efd1;color:#0a222d;font-weight:900}
+.dutyLine{padding:.55em 0;border-top:1px solid #2b4658;flex-wrap:wrap}
+.dutyLine .quick{flex:1;min-width:min(17em,100%)}
+.atlasGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:.37em}
+.atlasGrid span{background:#142a39;color:#9bb0c5;font-size:.9em;padding:.5em .64em;border-radius:.33em}
+.atlasGrid .lit{background:#3a3032}
+.echoCard,.armySetup,.starChoice{padding:.7em .92em;margin:.5em 0;border:1px solid #34536a;background:#102536;border-radius:.55em}
+.echoCard p,.armySetup p{margin:.25em 0 .5em}
+.testPick{display:flex;gap:.65em;align-items:end;flex-wrap:wrap}
+.testPick label{flex:1;min-width:min(100%,11em);color:#bad3dd;font-size:.92em}
+.testPick select,.testPick input{display:block;width:100%;max-width:100%;min-height:37px;font:inherit;color:#e2fff7;background:#102939;border:1px solid #45627a;padding:.38em;border-radius:.32em}
+.armySetup>div{display:flex;gap:.4em;margin:.48em auto;flex-wrap:wrap}
+.armySetup button{flex:1;min-width:3.8em;font-size:.94em;padding:.35em}
+.armySetup small{display:block;color:#a6c2d2}
+.armySetup summary{color:#88e7d9;cursor:pointer}
+.starChoice{background:#1b233d;border-color:#4a4970}
+.starChoice label{white-space:nowrap;display:flex;align-items:center;gap:.4em;color:#e0caff;font-weight:700;min-height:32px;cursor:pointer}
+.starChoice input{width:1.2rem;height:1.2rem;accent-color:#a78eff}
+.starChoice span{font-size:.86em;color:#c8c5df}
+.sourceBars>div{display:flex;align-items:center;gap:.35em;flex-wrap:wrap;color:#bceedd}
+.sourceBars meter{flex:1;min-width:2em;width:5em}
+@media(max-width:560px){
+  .starChoice{display:block}
+  .dutyLine .quick{min-width:100%}
+  .campBoard .quick button,.echoCard .quick button{font-size:.86em;padding:.4em}
+  .armySetup,.starChoice{padding:.52em .65em}
+  .atlasGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sourceBars>div span{width:100%}
+}
+.campBoard .lotActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.campBoard .lotActions button{white-space:normal;line-height:1.35}
+.campBoard .lotActions button:only-child{grid-column:1/-1}
+@media(min-width:800px){.campBoard .lotActions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:455px){.campBoard>.quick:last-child button{flex-basis:40%}}

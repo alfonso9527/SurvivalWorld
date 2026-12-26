@@ -42,7 +42,7 @@ export function advanceBurns(ctx) {
   m.burns=m.burns.filter(b=>{
     if(!live.has(b.target) || b.target.hp<=0) return false;
     while(b.left && b.next<=m.seconds+1e-8) {
-      damage(b.target,b.damage,false);b.left--;b.next++;
+      damage(b.target,b.damage,false,'status');b.left--;b.next++;
     }
     return b.left>0 && b.target.hp>0;
   });

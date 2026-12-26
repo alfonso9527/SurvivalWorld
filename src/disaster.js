@@ -1,3 +1,4 @@
+import { shiftOutpost } from './outpost.js';
 import { nextFloorNumber } from './floor-log.js';
 import { diving, routePosition } from './world-rooms.js';
 import { squall } from './voyage.js';
@@ -39,7 +40,8 @@ export function travelBenefits(s,previous,manual) {
   if(built.includes('fallout') && c.radar===2) c.power=Math.min(3,c.power+1);
   if(built.includes('frost')) h.food++;
   if(built.includes('dunes') && h.residents) h.food+=2;
-  if(h.residents) h.gear++;
+  if(h.residents && h.gear<Number.MAX_SAFE_INTEGER) h.gear++;
+  shiftOutpost(h);
 }
 export function fieldCommand(s,cmd) {
   const {hero:p,elevator:c,home:h,floor:f}=s;
@@ -47,7 +49,7 @@ export function fieldCommand(s,cmd) {
   const [op,key]=cmd.split('-');
   if(op==='course') {
     if(key==='random') {delete c.target;return '恢復隨機穿越';}
-    if(havenNumber(nextFloorNumber(s)) || !canNavigate(c,f.world,key)) return '';
+    if(havenNumber(nextFloorNumber(s)) || !canNavigate(c,f.world,key,h)) return '';
     c.target=key;
     return '已設定下次主動換樓目標，出發時扣 1 格電力';
   }

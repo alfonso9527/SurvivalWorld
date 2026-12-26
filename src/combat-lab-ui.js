@@ -1,3 +1,5 @@
+import { labOptions, scoreBreakdown } from './lab-options.js';
+import { raidSets } from './raid-gear.js';
 import { soulCount } from './legion.js';
 import { abilityKeys, abilityNames, pointsLeft } from './attributes.js';
 import { labBuilds, labKeys, labStats } from './combat-lab.js';
@@ -23,12 +25,13 @@ function labPoints(spent) {
 function labScores(lab) {
   const rows=lab.scores.get(lab.limit)??[];
   const title='<div class="labRow"><strong>試打紀錄</strong><small>本頁暫存 · 點成績看明細</small></div>';
-  if(!rows.length) return title+'<div class="labEmpty">完成試打或從暫停選單結束後，可在這裡比較五職輸出。</div>';
+  if(!rows.length) return title+'<div class="labEmpty">完成試打或從暫停選單結束後，可在這裡比較六職輸出。</div>';
   return title+rows.map(r=>{
     const build=labBuilds[r.id];
     return '<details class="labScore"><summary><span><b>'+(build.reaper?'死靈君王':build.blood?'噬血者':build.assassin?'刺客':build.archer?'弓箭手':build.blade?'刀客':'召喚師')+' · '+build.name+'</b>　'+labResult[r.result]+'</span>'+
       '<strong>'+labNumber(r.dps)+' DPS</strong><span>'+r.seconds.toFixed(1)+' 秒</span></summary>'+
       '<div>扣血 '+labNumber(r.damage)+'　最佳 10 秒 '+(r.peak===null?'未滿 10 秒':labNumber(r.peak))+'　副本計時 '+r.game.toFixed(1)+' 秒</div>'+
+      '<div>'+r.room+' 階 '+raidRooms[r.room].name+' · '+(r.deep?'深層':'一般')+' · '+raidSets[r.set].name+'　'+r.formation+'</div>'+scoreBreakdown(r)+
       '<div>自由點　'+labPoints(r.spent)+'</div>'+labLoadout(r.keys)+'</details>';
   }).join('');
 }
@@ -39,7 +42,7 @@ export function labPanel(lab,pause) {
       '<p>已造成 '+labNumber(r.damage)+' 傷害。暫停期間不計時。</p>'+
       '<button class="do" data-act="raid-leave">結束本場並查看紀錄</button></div>','繼續試打'];
   }
-  const p=lab.state.hero,blade=!!p.swordplay,job=p.legion?5:p.blood?4:p.assassin?3:p.bow?2:Number(blade),info=raidRooms[9];
+  const p=lab.state.hero,blade=!!p.swordplay,job=p.legion?5:p.blood?4:p.assassin?3:p.bow?2:Number(blade),info=raidRooms[lab.room];
   const choose=(isBlade,label)=>labChoice('pick-'+lab.last[Number(isBlade)],
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[isBlade===5?'nrCut':isBlade===4?'bnGive':isBlade===3?'veil':isBlade===2?'trio':isBlade?'moonCut':'summon']+'"/></svg>'+label,Number(isBlade)===job);
   const builds=Object.entries(labBuilds).filter(([,v])=>(v.reaper?5:v.blood?4:v.assassin?3:v.archer?2:Number(v.blade))===job)
@@ -63,11 +66,11 @@ export function labPanel(lab,pause) {
     tip=combo.map(step).filter(Boolean).join(' → ')+(keyOf('deathList')?'。':'。按 V 配置死亡名單。');
   }
   if(p.blood) tip=lab.id==='moon'?'先施放始祖真身與血源解放，再用血之國度、萬血神兵累積超額血池，最後釋放血月。':'開啟始祖真身、血神降臨與分身，長按 J，穿插萬刃風暴。';
-  if(p.legion) tip='先開亡者國度，再施放萬兵歸宗與君王審判。萬界歸墟耗盡 MP，按 H 調整軍團。';
+  if(p.legion) tip='君王與軍團共享星門首領每秒的承傷遞減。先開亡者國度，再施放萬兵歸宗與君王審判。萬界歸墟耗盡 MP，按 H 調整軍團。';
   const note=p.legion?soulCount(p.legion)+' 隻出戰':p.blood?'入場血池 '+Math.floor(p.blood.pool):p.assassin?'入場殺意 0 / 10,000':p.bow?'入場箭意 0 / 10,000':blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
   return ['六職業試打','<section class="labBoard">'+
-    '<div class="labBoss"><canvas id="raidPreview" width="312" height="205" aria-label="'+info.name+'"></canvas><div>'+
-    '<small>世界終點　/　9 階 999 級</small><h2>'+info.name+'</h2><b>'+labNumber(raidLife(9))+' HP</b>　攻擊套 6 件</div></div>'+
+    '<div class="labBoss"><canvas id="raidPreview" data-tier="'+lab.room+'" width="312" height="205" aria-label="'+info.name+'"></canvas><div>'+
+    '<small>'+info.place+'　/　角色 9 階 999 級</small><h2>'+info.name+'</h2><b>'+labNumber(raidLife(lab.room))+' HP</b>　'+raidSets[lab.set].name+' 6 件</div></div>'+labOptions(lab)+
     '<div class="labChoice labJobs" role="group" aria-label="選擇職業">'+choose(true,'刀客')+choose(false,'召喚師')+choose(2,'弓箭手')+choose(3,'刺客')+choose(4,'噬血者')+choose(5,'死靈君王')+'</div>'+
     '<div class="labChoice" role="group" aria-label="技能預設">'+builds+'</div>'+
     '<div class="labAttributes"><div>'+labPoints(p.attributes.spent)+'<span>可用 '+labNumber(pointsLeft(p))+' 點 · 僅扣試演幣</span></div>'+

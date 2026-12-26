@@ -1,3 +1,5 @@
+import { ensurePost, sighting } from './outpost.js';
+import { starDamage, starOpening } from './star-armor.js';
 import { readReaper } from './legion-battle.js';
 import { leaveSoul, graveVictory } from './legion.js';
 import { readBlood } from './blood-state.js';
@@ -23,7 +25,7 @@ import { raidCardCount, bladeBookReference, clockBounds, clockCenter, raidLife, 
 
 export const raidTier=p=>summonLevel(p.rank).tier;
 export const raidXP=(p,tier)=>xpGain(p,ordinaryBossXP)*raidExperienceFactor(tier);
-export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys}={},write) {
+export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys,deep=false}={},write) {
   if(!guildTarget(s)?.raid || s.duel || typeof useCard!=='boolean' || !Number.isInteger(tier) || !raidRooms[tier]) return null;
   const waiting=s.hero.raidDrop,cards=raidCardCount(s.hero);
   if(useCard && (waiting || !Number.isSafeInteger(cards) || cards<1 || typeof write!=='function')) return null;
@@ -36,6 +38,8 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys}={},write)
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,useCard,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
     wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay,!!p.blood),dodges:0,hits:0};
+  Object.assign(battle.duel,{deep:deep===true && !waiting,armyArmor:!!p.legion,pressure:0,breach:0,
+    sources:{hero:0,spirit:0,status:0,finish:0}});
   if(tier) battle.duel.room=roomState(tier);
   if(waiting) {
     const {ticks,dodges,hits,id,x}=waiting;
@@ -137,12 +141,13 @@ function clockDamage(d,emit) {
   };
   const hit=(m,amount,cue,source='hero',critical=false,book=false,pierce=false)=>{
     const value=mitigate(m,amount,book);
-    const loss=Math.min(m.hp,value+(pierce && value>0?Math.max(0,amount-value)*.25:0));
+    const loss=starDamage(d,m,value+(pierce && value>0?Math.max(0,amount-value)*.25:0),source);
     if(!loss) return;
     m.hp-=loss;
     m.hurt=.12;
     emit(critical?'critical':'hit','',m.x,m.y-48,cue,{amount:loss,source,critical,target:m,big:true});
   };
+  mitigate.final=(target,total)=>starDamage(d,target,total,'finish');
   hit.mitigate=mitigate;
   return hit;
 }
@@ -167,7 +172,7 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     if(!timeStop(p) && m.hp<=0) d.result='won';
     return d.result;
   }
-  if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
+  if(d.ticks%Math.round(1/STEP)===0) d.raw=d.pressure=0;
   d.ticks++;
   if(input.eat) eat(s,emit);
   const keys=roomInput(d,p,input);
@@ -175,8 +180,10 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   fighterStep(s,keys,STEP,emit,random,clockDamage(d,emit));
   if(timeStop(p)) return '';
   if(m.hp>0) {
+    const dodges=d.dodges;
     if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
     else clockStep(d,m,p,emit);
+    starOpening(d,dodges,emit);
   }
   d.result=p.hp<=0?'lost':m.hp<=0 && !finishing()?'won':'';
   return d.result;
@@ -210,7 +217,12 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
   const o=tossGear(b,b.floor.enemies[0].x,item.id);
   p.raidDrop={id:item.id,x:o.x,ticks:d.ticks,hits:d.hits,dodges:d.dodges,xp};
   p.kills++;
-  if(!write({...s,hero:p})) return false;
+  const home=structuredClone(s.home),post=ensurePost(home);
+  sighting(home,{},d.tier,true);
+  const first=d.deep && !post.stars.includes(d.tier);
+  if(first) post.stars.push(d.tier);
+  if(!write({...s,hero:p,home})) return false;
+  s.home=home;d.star=first;
   match.origin=s.hero=p;
   b.floor.loot.push(o);
   b.floor.enemies[0].x=o.x;

@@ -1,3 +1,5 @@
+import { stepEcho } from './echo.js';
+import { sighting, rememberLife } from './outpost.js';
 import { reaperContext, reaperUpdate } from './reaper-combat.js';
 import { graveVictory, leaveSoul } from './legion.js';
 import { royalHeart } from './reaper-data.js';
@@ -254,6 +256,7 @@ function arrive(s, random, emit) {
 }
 function die(s, emit, cause) {
   if(s.dead) return;
+  if(!s.duel) rememberLife(s);
   const p=s.hero;
   const dest=carryDestination(s.elevator,p.carry);
   if(dest) (dest==='items'?s.elevator:s.home)[dest].push(p.carry);
@@ -305,6 +308,7 @@ function finishEnemy(s,f,m,emit,random) {
     return;
   }
   if(!s.duel && !s.floor.arena && !m.trial) {
+    sighting(s.home,m);
     if(p.legion) leaveSoul(p,m,s.floor);
     else graveVictory(p,m,random,emit);
   }
@@ -792,6 +796,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     expeditionTick(s,dt,emit,random);
   }
   const art=fighterStep(s,i,dt,emit,random);
+  if(f.n>=12 && !timeStop(p)) stepEcho(s,dt,emit);
   if(art && !inCabin(s) && f.room===-1 && !s.duel) questSkill(p);
   if(timeStop(p)) return;
   // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。

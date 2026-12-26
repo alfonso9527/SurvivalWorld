@@ -16,11 +16,11 @@ export function breakVeil(m) {
   return first;
 }
 // 實扣血量用於吸血與判定免傷，不以飄字或溢傷計數。分身與連段合併回報，保留命中數。
-export function shadowDamage(ctx,o,amount,critical=false,pierce=false) {
+export function shadowDamage(ctx,o,amount,critical=false,pierce=false,source='hero') {
   const {p,m,hit}=ctx;
   if(!o || o.hp<=0 || !(amount>0)) return 0;
   const before=o.hp;
-  const applied=hit(o,amount,null,'hero',critical,false,pierce);
+  const applied=hit(o,amount,null,source,critical,false,pierce);
   const loss=applied??Math.min(before,Math.max(0,before-o.hp));
   if(loss>0 && m.buff.bloodZone) {
     const life=p.hp+loss*.08*(p.recoveryScale??1);
@@ -67,7 +67,7 @@ export function shadowEffects(ctx,dt) {
     if(o.hp<=0 || !m.field.enemies.includes(o) || !ctx.allowed(o)) {m.marks.delete(o);continue;}
     tag.curse=Math.max(0,tag.curse-dt);
     if(tag.bleed && (tag.next-=dt)<=1e-9) {
-      tag.bleed--;tag.next+=1;shadowDamage(ctx,o,tag.bleedPower);
+      tag.bleed--;tag.next+=1;shadowDamage(ctx,o,tag.bleedPower,false,false,'status');
     }
     if(tag.timer && (tag.timer-=dt)<=1e-9) {
       tag.timer=0;

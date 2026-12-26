@@ -1,10 +1,20 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.67.2 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.68.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.68.0 星燈家園、回聲殘頁與深層星門
+
+[星燈家園與救援](https://alfonso9527.github.io/SurvivalWorld/?training=outpost&v=0.68.0) · [失落天文台](https://alfonso9527.github.io/SurvivalWorld/?training=worlds&world=orbit&tier=3&start=room&v=0.68.0) · [六職業試打／滿編深層](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=reaper&army=full&deep=1&v=0.68.0)
+
+三個入口都使用獨立試演。家園試演可先在空位安放一張收納床，讓江澤擔任技師。按繼續遊戲，按 E 開門，往右走到光柱，原地起跳落地。空手回艙按 G 選擇救人或解析。想直接觀星，進入天文台試演後按繼續遊戲，先往右校準鏡頭，8 秒內到左側接收星圖，兩處都按 E。
+
+- 正式角色就職後，空手回電梯按 **T → 星燈家園**。按 A、D 或點選格子，設床、爐灶、工具台與觀測儀，安排居民工作。每次手動抵達新樓層都有產出。
+- **12 樓起**在非安全層尋找主街回聲，靠近解讀。按 **G → 旅途圖鑑** 看殘頁、討伐、星印與歷代紀錄。完成四種不同回聲後，從家園與導航用二級導航前往失落天文台。
+- 公會三樓可自選深層星門，成功閃避有 4 秒反擊機會，正式首勝點亮該階星印。體驗卡只給經驗。試打平台可換首領、四套九階裝備、亡靈編制，展開紀錄看各來源實際扣血。首領承傷試玩數據見 [首領戰](docs/BOSS.md)。
 
 ### v0.67.2 亡靈主動追擊
 
@@ -567,7 +577,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.67.2.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.68.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

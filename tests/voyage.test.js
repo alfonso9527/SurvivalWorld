@@ -51,9 +51,9 @@ test('所有職業按出發階級抽相鄰世界，兩端不越界，電梯等�
     assert.deepEqual([...found].sort(),[tier-1,tier,tier+1].filter(n=>n>=0 && n<=9));
   }
 });
-test('八世界與兩座特殊站各十種配置，隨機時限、種群、建築、事件可讀回，出口在第一道牆前',()=>{
+test('八世界與三座特殊站各十種配置，隨機時限、種群、建築、事件可讀回，出口在第一道牆前',()=>{
   const sizes=new Set(),durations=new Set(),waits=new Set(),types=new Set(),events=new Set();
-  assert.equal(travelWorlds.length,8);assert.equal(knownWorlds.length,10);
+  assert.equal(travelWorlds.length,8);assert.equal(knownWorlds.length,11);
   for(const w of knownWorlds) for(let tier=0;tier<=9;tier++) {
     const s=fieldTrial(w.id,17+knownWorlds.indexOf(w)*1000+tier,tier),f=s.floor,v=f.exploration;
     assert.equal(v.tier,tier);assert.equal(v.rules.length,1+Math.floor(tier/3));

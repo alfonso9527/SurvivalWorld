@@ -1,3 +1,4 @@
+import { fitLabSet, labFormation } from './lab-options.js';
 import { bloodKeys } from './blood-data.js';
 import { listKeys, swarmKeys } from './assassin-trial.js';
 import { abilityKeys } from './attributes.js';
@@ -51,7 +52,7 @@ export function combatLab(summoner=false) {
   const state=labFighter(id);
   // 只屬於本次試打分頁，換預設共用餘額，與正式家園隔離。
   state.home.elevatorCoins=1000;
-  return {id,state,heroes:new Map(),last:['boost','manual','sun','list','moon','abyss'],scores:new Map(),limit:0,run:null};
+  return {id,state,room:9,set:'fang',deep:false,heroes:new Map(),last:['boost','manual','sun','list','moon','abyss'],scores:new Map(),limit:0,run:null};
 }
 export function selectLabBuild(lab,id,reset=false) {
   if(!Object.hasOwn(labBuilds,id) || lab.run) return false;
@@ -59,11 +60,12 @@ export function selectLabBuild(lab,id,reset=false) {
   lab.id=id;
   lab.last[labBuilds[id].reaper?5:labBuilds[id].blood?4:labBuilds[id].assassin?3:labBuilds[id].archer?2:Number(labBuilds[id].blade)]=id;
   lab.state.hero=(!reset && lab.heroes.get(id)) || labFighter(id).hero;
+  fitLabSet(lab.state.hero,lab.set);
   return true;
 }
 const labWindow=Math.round(10/STEP);
 export function beginLabRun(lab) {
-  lab.run={frames:0,ticks:0,damage:0,peak:0,history:new Float64Array(labWindow),keys:labKeys(lab.state.hero),spent:{...lab.state.hero.attributes.spent}};
+  lab.run={set:lab.set,room:lab.room,deep:lab.deep,formation:labFormation(lab.state.hero),frames:0,ticks:0,damage:0,peak:0,history:new Float64Array(labWindow),keys:labKeys(lab.state.hero),spent:{...lab.state.hero.attributes.spent}};
 }
 // 每個實際模擬幀只記一次首領扣血，包含召喚物、延遲命中及終焉收刀。
 // 時停算入試打，暫停及開選單不走幀。星門自身的鐘仍依正式規則凍結。
@@ -71,6 +73,7 @@ export function recordLabFrame(lab,battle) {
   const r=lab.run,m=battle.floor.enemies[0],i=r.frames%labWindow;
   r.ticks=battle.duel.ticks;
   r.damage=m.max-Math.max(0,m.hp);
+  r.sources=battle.duel.sources;
   r.frames++;
   if(r.frames>=labWindow) r.peak=Math.max(r.peak,r.damage-r.history[i]);
   r.history[i]=r.damage;
@@ -85,10 +88,10 @@ export function finishLabRun(lab,result) {
   const r=lab.run;
   lab.run=null;
   if(!r.frames) return;
-  const row={id:lab.id,limit:lab.limit,result,keys:r.keys,spent:r.spent,...labStats(r)};
+  const row={id:lab.id,set:r.set,room:r.room,deep:r.deep,formation:r.formation,sources:r.sources,limit:lab.limit,result,keys:r.keys,spent:r.spent,...labStats(r)};
   const rows=lab.scores.get(lab.limit)??[];
   // 提前離場與落敗可回顧，保留同一配置上次完整試打以便比對。
   const partial=v=>v.result==='leave' || v.result==='lost';
-  const same=v=>v.id===row.id && abilityKeys.every(k=>v.spent[k]===row.spent[k]);
+  const same=v=>v.id===row.id && v.room===row.room && v.set===row.set && v.deep===row.deep && v.formation===row.formation && v.keys.join()===row.keys.join() && abilityKeys.every(k=>v.spent[k]===row.spent[k]);
   lab.scores.set(lab.limit,[row,...rows.filter(v=>!same(v) || !partial(v) && partial(row))]);
 }

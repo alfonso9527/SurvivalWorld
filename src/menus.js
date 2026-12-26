@@ -1,3 +1,5 @@
+import { outpostPanel, atlasPanel, echoPanel } from './outpost-ui.js';
+import { canVisitPost } from './outpost.js';
 import { bloodPower } from './blood-state.js';
 import { materialHelp } from './material-guide.js';
 import { questPanel } from './quest-ui.js';
@@ -57,7 +59,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -107,6 +109,7 @@ function elevator(s) {
     happinessPanel(s)+entry('電梯布置','更換背景、搭配掛飾或套用整套家具',action('tab-studio','前往商店'))+
     entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
+    entry('星燈家園','空手回艙安排居民工作，查看跨世代紀錄。',action('tab-outpost','進入家園',!canVisitPost(s)))+
     entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
     entry('電梯箱','擴建和製作使用箱內材料',action('tab-inventory','整理背包'))+stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'首次擴建先安置一種家具，再備妥 2 木材、2 零件。')+
@@ -161,13 +164,13 @@ function character(p) {
     sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
 }
 function chart(s) {
-  if(atHaven(s.floor)) return havenMap(s,{sectionTitle,row,intro});
+  if(atHaven(s.floor)) return echoPanel(s,{action,entry,intro})+havenMap(s,{sectionTitle,row,intro});
   const f=s.floor,p=s.hero;
   const pos=f.room>=0?f.rooms[f.room].center:p.x;
   const label=inside(p)?'電梯':f.room>=0?escapeText(f.rooms[f.room].name):'主街';
   const time=collapseRemaining(f);
   const next=f.events[f.ev],warning=exitWarning(s);
-  return row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
+  return echoPanel(s,{action,entry,intro})+row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
     intro('小地圖　黃點為自己、綠門為電梯、紅點為敵人、紫冠為首領。橙色箭頭指向目標，星號標示事件。')+row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
     row('目前位置　·　'+label,(f.room>=0?'出口里程 ':'主街里程 ')+streetMark(pos))+
     (warning?row('撤離',warning):'')+
@@ -230,6 +233,7 @@ export function panel(s,page,message='',plan=null) {
     page==='aid'?aidPanel(s,action):page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='stops'?stopList(s,{entry,action,intro,sectionTitle}):
+    page==='outpost'?outpostPanel(s,plan??0,{entry,intro,sectionTitle,action}):page==='atlas'?atlasPanel(s,{entry,intro,sectionTitle,action,row}):
     page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=!!guide || death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'?'返回角色':page==='pause'?'背包':'操作說明';

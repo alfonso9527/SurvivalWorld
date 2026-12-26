@@ -8,7 +8,7 @@ import { farmSummary } from './farm-ui.js';
 import { disasterProfiles, disasterOf, signals, encounters, fieldRule } from './disaster-data.js';
 import { fieldDone } from './field-progress.js';
 import { streetSignals, fieldInteraction } from './disaster.js';
-import { travelWorlds, canNavigate, worldById, knownWorlds, relicAccess } from './destinations.js';
+import { travelWorlds, canNavigate, worldById, knownWorlds, relicAccess, orbitAccess } from './destinations.js';
 import { inside, CABIN_RIGHT } from './physics.js';
 import { cityBuildings, cityAnnex } from './outbreak.js';
 import { MATERIALS } from './workshop.js';
@@ -98,6 +98,8 @@ export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
       entry('導航電力 '+c.power+' / 3','指定穿越扣 1 格，2 零件補 1 格',action('charge','充電',!aboard || c.power>=3 || h.gear<2))+
       entry('下次主動換樓 · '+course,fixed?'固定停靠，不耗電。抵達後可指定下一站。':'完全崩塌時自動改道，不耗電',action('course-random','隨機',!aboard || !c.target))+
       '<div class="quick courseList">'+travelWorlds.filter(w=>c.logbook?.includes(w.id)).map(w=>action('course-'+w.id,w.name,fixed || !aboard || !canNavigate(c,f.world,w.id),w.id===c.target?'chosen':'')).join('')+'</div>'+
+      entry('失落天文台',orbitAccess(h)?'已拼齊星圖 · 消耗 1 格導航電力':'完成四種不同的主街回聲後解鎖',
+        action('course-orbit','前往觀星',fixed || !aboard || !canNavigate(c,f.world,'orbit',h),c.target==='orbit'?'chosen':''))+
       entry('星蝕密庫',relicAccess(c)?'低重力、快速崩塌 · 消耗 1 格導航電力':'到訪四種一般世界後解鎖',
         action('course-relic','指定密庫',fixed || !aboard || !canNavigate(c,f.world,'relic'),c.target==='relic'?'chosen':'')))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+

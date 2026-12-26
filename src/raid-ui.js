@@ -1,3 +1,4 @@
+import { starChoice } from './star-armor.js';
 import { STEP } from './data.js';
 import { summonLevel } from './summon-data.js';
 import { raidXP } from './raid.js';
@@ -81,7 +82,7 @@ export function refreshRaid(match) {
     update('realmCast',o.toss?'裝備掉落中…':nearbyGear(match.battle)?'按 Z 或點「撿取」取得裝備':o.x>p.x?'向右走近裝備 →':'← 向左走近裝備');
     return;
   }
-  update('realmName',(d.useCard?'體驗 · ':'')+d.tier+'階 '+info.name+' · '+info.phases[d.phase-1]+'　'+Math.ceil(100*m.hp/m.max)+'%');
+  update('realmName',(d.deep?(d.breach>d.ticks?'破綻 · ':'深層 · '):'')+(d.useCard?'體驗 · ':'')+d.tier+'階 '+info.name+' · '+info.phases[d.phase-1]+'　'+Math.ceil(100*m.hp/m.max)+'%');
   update('realmSupply','補給 × '+(p.food+p.kits));
   const {cast,detail,meter}=raidReadout(d,p);
   update('realmCast',cast);
@@ -152,7 +153,7 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
     if(result==='failed') return ['戰利品未儲存',score+'<p>寫入失敗，請確認儲存空間或其他分頁的進度。'+(p.raidDrop?'可重新載入後從三樓星門返回副本撿取。':'原存檔保留。')+'</p>',back];
     if(!loot) return [info.name+' · 挑戰失敗',score+hint+'<div class="quick">'+button('start','再次挑戰')+(demo?'':choose)+'</div>',back];
     const {item,message,xp}=loot;
-    return ['已撿取戰利品',score+'<div class="raidPrize"><small>'+(demo?'試演限定 · ':'')+'經驗 +'+xp+'</small>'+
+    return ['已撿取戰利品',score+(report.star?'<p>★ 深層首勝，已點亮本階星印。</p>':'')+'<div class="raidPrize"><small>'+(demo?'試演限定 · ':'')+'經驗 +'+xp+'</small>'+
       '<b style="color:'+raidSets[item.set].color+'">'+item.name+'</b><span>'+raidItemText(item)+'</span><small>'+message+'</small></div>'+
       '<div class="quick">'+button('gear','查看裝備')+button('start','再次挑戰')+(demo?'':choose)+'</div>',back];
   }
@@ -161,7 +162,7 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
     '掉落 1 件 '+selected+' 階裝備，優先補齊缺件。走近後按 Z 或點「撿取」。');
   const enter=useCard?(cards?button('card','使用 1 張並進場'):'<b>請到任一安全層交易市場向梨安購買，每張 '+raidCardPrice+' 電梯幣。</b>'):
     button('start','進入'+info.place);
-  return ['公會三樓 · '+info.place,(demo?demoRaidChoices(tier,set):raidGate(p,selected,useCard,kit))+
+  return ['公會三樓 · '+info.place,(demo?demoRaidChoices(tier,set):raidGate(p,selected,useCard,kit))+starChoice(choice.deep,demo)+(p.legion?'<p>星門首領會按秒累計君王與軍團的輸出，集中爆發的超額部分會遞減。</p>':'')+
     '<div class="raidIntro" style="--boss:'+info.color+'"><canvas id="raidPreview" data-tier="'+selected+'" aria-label="'+info.name+' · '+info.place+'" width="312" height="205"></canvas><small>本人 '+tier+' 階　'+level+' / '+max+' 級　·　'+(useCard?'九階體驗':demo?'獨立試演':'正式挑戰')+'</small><h2>'+selected+' 階 '+info.name+'</h2><strong>'+(info.title?info.title+' · ':'')+info.rule+'</strong>'+
     '<b>生命 '+raidLife(selected).toLocaleString('zh-TW')+'</b><p>'+reward+'</p>'+enter+'</div>'+
     (useCard?raidKeyPanel(p,kit,options.keys):'')+

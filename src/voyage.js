@@ -1,5 +1,7 @@
 // 正式範圍為 0～9 階與角色相差至多一階。機率、時段、倍率和特殊站解鎖條件均為試玩值。
 export const specialStops=[
+  {id:'orbit',theme:2,name:'失落天文台',regions:['星軌外廊'],rule:'雙向星流',limit:255,outer:75,inner:35,
+    tip:'主街星風每 6 秒逆轉。進入觀測穹頂，點亮鏡頭後趕往對面接收星圖。'},
   {id:'harvest',theme:0,name:'無人豐收站',regions:['自動溫室'],rule:'豐收',limit:null,outer:0,inner:0,
     tip:'沒有原生敵群，作物與補給充足。留意跟進電梯的敵人。'},
   {id:'relic',theme:2,name:'星蝕密庫',regions:['倒數星廊'],rule:'急速崩塌',limit:165,outer:70,inner:30,
@@ -48,8 +50,9 @@ export function liveRules(f) {
 }
 export function voyageSpeed(f,axis) {
   const active=liveRules(f);
-  if(axis<0) return active.includes('homewind')?1.2:1;
-  return active.includes('breeze')?1.15:active.includes('anchor')?.85:1;
+  const speed=axis<0?(active.includes('homewind')?1.2:1):active.includes('breeze')?1.15:active.includes('anchor')?.85:1;
+  if(f.world?.id==='orbit' && f.room===-1 && axis) return speed*(axis===(Math.floor(f.elapsed/6)%2?-1:1)?1.35:.8);
+  return speed;
 }
 export function squall(f) {
   return !!f.exploration && !f.tutorial && f.started && ['frost','dunes'].includes(f.world.id) &&

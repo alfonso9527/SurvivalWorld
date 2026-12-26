@@ -1,3 +1,4 @@
+import { drawEcho } from '../assets/outpost-art.js';
 import { sovereignPose } from '../assets/reaper-aura.js';
 import { graveBack, graveFront, graveAura } from '../assets/reaper-art.js';
 import { bloodBack, bloodAvatar, bloodTrails, bloodFrame } from '../assets/blood-art.js';
@@ -195,6 +196,7 @@ export function makeView(canvas) {
     }
     expeditionRoom(c,f,t,x);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
+    drawEcho(c,s,t);
     const blood=p.blood && !s.dead && !s.travel && !p.guild;
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);

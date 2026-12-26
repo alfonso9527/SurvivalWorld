@@ -117,11 +117,11 @@ export function bowContext(s,i,dt,emit,random,hit) {
   const hostiles=()=>bowEnemies(s,field);
   // 可拆障礙物也可被射日標記，門、家具、戰利品及友方角色均不參與。
   const all=()=>p.guild || s.duel?hostiles():[...hostiles(),...hostileBlocks()];
-  const damage=(o,n,critical)=>{
+  const damage=(o,n,critical,source='hero')=>{
     if(o.hp<=0 || n<=0) return;
     if(field.blocks.includes(o)) {
       damageBarrier(s,{block:o,x:o.x,y:BASE-o.h/2},emit,null,n);
-    } else hit(o,n,null,'hero',critical);
+    } else hit(o,n,null,source,critical);
   };
   const ctx={s,p,m,i,emit,random,hostiles,damage};
   const sunCtx={...ctx,hostiles:all};

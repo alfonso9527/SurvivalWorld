@@ -39,7 +39,7 @@ test('十個樓層都有明確教學，功能頁和舊指南皆能找到對應�
     if(t.choices) assert.ok(t.choices[t.answer] && t.why);
   }
   // 非獨立練習頁必須明列教學歸屬。新功能缺少課程時讓回歸測試指出缺口。
-  const related={stops:'navigation',course:'branch',help:'branch',pause:'branch',contract:'pact',tree:'pact',feeding:'pact',
+  const related={outpost:'navigation',atlas:'navigation',stops:'navigation',course:'branch',help:'branch',pause:'branch',contract:'pact',tree:'pact',feeding:'pact',
     recreate:'inherit',review:'fusion',journal:'genes',materials:'store',inspect:'scavenge'};
   for(const id of [...Object.keys(titles),...lessons.map(t=>t.id)])
     assert.ok(steps.some(t=>t.page===id || t.id===related[id]),'尚未安排教學 · '+id);

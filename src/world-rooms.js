@@ -12,13 +12,14 @@ export const worldRooms={
   flood:{name:'沉船甲板',color:'#65e8ff',kind:3,stock:'gear',actions:['啟動供氧閥','打撈沉船箱'],hint:'連按跳躍浮出水面，向下潛。左側開閥可換氣，再潛到右側。'},
   dunes:{name:'綠洲遺跡',color:'#ffda8d',kind:1,stock:'water',actions:['汲取綠洲泉水','灌注古代祭壇'],hint:'沙塵暴時進室內。左側綠洲補水，再將泉水灌入右側遺跡。'},
   harvest:{name:'循環溫床',color:'#9af498',kind:0,stock:'food',actions:['開啟灌溉','採收溫室作物'],hint:'開啟左側水閘，等作物成熟再前往右側採收。'},
+  orbit:{name:'觀測穹頂',color:'#82f0ed',kind:2,stock:'gear',actions:['校準望遠鏡','接收星圖'],hint:'在亮起的鏡頭按 E，8 秒內跑到另一端接收星圖，逾時可重來。完成後家園夜空會出現流星。'},
   relic:{name:'雙星祭室',color:'#ffd887',kind:2,stock:'gem',actions:['校準第一星盤','校準第二星盤','領取星藏'],hint:'依照星盤亮起的順序校準，在倒數結束前領取星藏，超時須重來。'}
 };
 export const inWorldRoom=f=>!!f.exploration && !f.tutorial && f.room===f.exploration.room;
 export const diving=f=>inWorldRoom(f) && f.world.id==='flood';
 export function routePosition(f,index=f.exploration.step) {
   const v=f.exploration,room=f.rooms[v.room];
-  const sign=f.world.id==='relic' && v.seed%2?1:-1;
+  const sign=['relic','orbit'].includes(f.world.id) && v.seed%2?1:-1;
   return room.center+sign*(index%2?-1:1)*(f.world.id==='outbreak'?133:193);
 }
 export function furnishExpedition(f,monster,base) {
@@ -72,5 +73,6 @@ export function validExploration(f,profile) {
     r.sites.some(o=>o.type==='exit' && o.x===r.center) &&
     Number.isInteger(v.step) && v.step>=0 && v.step<=w.actions.length && (!v.step || r.visited) &&
     Number.isFinite(v.timer) && v.timer>=0 && v.timer<=12 &&
-    (!v.timer || (profile.id==='relic'?v.step===1 || v.step===2:v.step===1 && ['warehouse','frost','harvest'].includes(profile.id)));
+    (profile.id!=='orbit' || (v.step===1)===(v.timer>0)) &&
+    (!v.timer || (profile.id==='orbit'?v.step===1 && v.timer<=8:profile.id==='relic'?v.step===1 || v.step===2:v.step===1 && ['warehouse','frost','harvest'].includes(profile.id)));
 }

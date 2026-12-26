@@ -1,3 +1,4 @@
+import { ensurePost } from './outpost.js';
 import { SWORDSMAN } from './sword-data.js';
 import { start } from './game.js';
 import { floorState } from './data.js';
@@ -42,4 +43,15 @@ export function resetFieldTrial(s,choice) {
   const fresh=fieldTrial(choice.id,choice.seed,choice.tier,choice.room);
   for(const key of Object.keys(s)) if(!Object.hasOwn(fresh,key)) delete s[key];
   Object.assign(s,fresh);
+}
+
+export function outpostTrial() {
+  const s=fieldTrial('outbreak',17,2);
+  s.floor.n=12;
+  Object.assign(s.home,{wood:8,gear:10,research:2,residents:2});
+  const o=ensurePost(s.home);
+  o.lots[1]='bed';o.lots[3]='stove';o.lots[5]='bench';
+  o.crew.push({job:'food',id:1});
+  o.stock.food=1;
+  return s;
 }

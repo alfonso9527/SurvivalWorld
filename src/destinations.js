@@ -29,12 +29,12 @@ export function validStop(stop) {
 
 // 目的地策略只決定去哪裡，地圖、幸運事件與天賦抽取各自處理。
 // 同世界尚有下一區才可續行；完全崩塌及陣亡接替改往其他世界。
-export function drawDestination({previousWorld,forceChange=false,random=Math.random,hero,elevator,floorNumber=1}) {
+export function drawDestination({previousWorld,forceChange=false,random=Math.random,hero,elevator,home,floorNumber=1}) {
   // 尚未完成首趟搬運的角色只抽取原有入口。
   const ready=hero && ['loaded','play'].includes(hero.career.stage);
   const choices=(ready?travelWorlds:worldProfiles).filter(w=>w.id!==previousWorld?.id ||
     (!forceChange && previousWorld.region<w.regions.length));
-  if(ready && !forceChange && canNavigate(elevator,previousWorld,elevator?.target)) {
+  if(ready && !forceChange && canNavigate(elevator,previousWorld,elevator?.target,home)) {
     return worldById(elevator.target);
   }
   let roll=random();
@@ -52,7 +52,7 @@ export function nextStop(previous,profile) {
 }
 export function planDestination(s,random,forceChange=false,policy=drawDestination) {
   const previousWorld=s.floor.world;
-  const profile=havenNumber(nextFloorNumber(s))?havenProfile:policy({floorNumber:nextFloorNumber(s)-1,previousWorld,forceChange,random,elevator:s.elevator,hero:s.hero});
+  const profile=havenNumber(nextFloorNumber(s))?havenProfile:policy({floorNumber:nextFloorNumber(s)-1,previousWorld,forceChange,random,elevator:s.elevator,home:s.home,hero:s.hero});
   const stop={...nextStop(previousWorld,profile),packVersion,seed:Math.floor(random()*4294967296)};
   if(stop.id==='outbreak') stop.cityVersion=cityLayoutVersion;
   if(profile!==havenProfile && ['loaded','play'].includes(s.hero.career.stage) && !s.dead) {
@@ -103,9 +103,10 @@ export function migrateJourney(s) {
 }
 
 export const relicAccess=c=>travelWorlds.filter(w=>c?.logbook?.includes(w.id)).length>=4;
-export const knownCourse=(c,id)=>id==='relic'?relicAccess(c):id!=='harvest' && c?.logbook?.includes(id);
-export function canNavigate(c,previous,id) {
+export const orbitAccess=h=>new Set(h?.outpost?.echoes.filter(e=>e.stage>=3).map(e=>e.kind)).size===4;
+export const knownCourse=(c,id,h)=>id==='orbit'?orbitAccess(h):id==='relic'?relicAccess(c):id!=='harvest' && c?.logbook?.includes(id);
+export function canNavigate(c,previous,id,h) {
   const profile=worldById(id);
-  return !!profile && profile!==havenProfile && c?.radar===2 && c.power>0 && knownCourse(c,id) &&
+  return !!profile && profile!==havenProfile && c?.radar===2 && c.power>0 && knownCourse(c,id,h) &&
     (previous.id!==id || previous.region<profile.regions.length);
 }

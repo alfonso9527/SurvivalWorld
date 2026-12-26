@@ -148,7 +148,7 @@ export function bloodUpdate(ctx,held,art) {
   for(const [o,mark] of m.marks) {
     if(o.hp<=0 || !m.field.enemies.includes(o)) {m.marks.delete(o);continue;}
     if(mark.next<=m.clock && (s.duel || m.field!==s.floor || !sealed(s) || inside(p)===inside(o))) {
-      hit(o,mark.power*.3,null,'hero',false);
+      hit(o,mark.power*.3,null,'status',false);
       mark.next+=1;
       if(!--mark.left) m.marks.delete(o);
     }

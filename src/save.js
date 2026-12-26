@@ -1,3 +1,4 @@
+import { validOutpost } from './outpost.js';
 import { validLegion } from './legion.js';
 import { reaperArts } from './reaper-data.js';
 import { bloodArts, validBlood } from './blood-data.js';
@@ -163,7 +164,7 @@ function valid(s,version=SAVE_VERSION) {
     if(!validItinerary(s,floor=>valid({...archived,floor}))) return false;
   }
   if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
-  if(typeof s.home.manualStorage!=='boolean') return false;
+  if(typeof s.home.manualStorage!=='boolean' || !validOutpost(s.home)) return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
