@@ -1,4 +1,4 @@
-import { bloodBack, bloodAvatar, bloodTrails } from '../assets/blood-art.js';
+import { bloodBack, bloodAvatar, bloodTrails, bloodFrame } from '../assets/blood-art.js';
 import { readBlood } from './blood-state.js';
 import { shadowBack, shadowFront, shadowCaption } from '../assets/shadow-art.js';
 import { readShadows, hiddenAssassin } from './assassin-state.js';
@@ -194,9 +194,9 @@ export function makeView(canvas) {
     expeditionRoom(c,f,t,x);
     const sites=a===f?fieldFixtures(c,f,cam,w,t,p.x):[];
     const blood=p.blood && !s.dead && !s.travel && !p.guild;
-    const bloodCenter=s.duel?.raid && s.duel.tier?clockCenter:
-      cam+w/2+(w>=510?(p.dir>0?-1:1)*Math.min(130,w*.2):0);
-    if(blood) bloodBack(c,p,t,hero,bloodCenter);
+    const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
+    const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
+    if(blood) bloodBack(c,p,t,hero,frameBlood);
     const assassin=p.assassin && !s.dead && !s.travel && !p.guild;
     const list=assassin && readShadows(p.assassin)?.list;
     if(assassin) shadowBack(c,p,cam,w,t,visible);
@@ -255,8 +255,8 @@ export function makeView(canvas) {
     if(!stop && !list) shadow(p.x,19);
     const layout=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
     const bloodFx=blood && readBlood(p.blood);
-    const crownSpace=bloodFx && (bloodFx.moon || bloodFx.buff.bnAncestor || bloodFx.buff.bnGod)?
-      (bloodFx.moon?41:0)+(bloodFx.buff.bnGod?38:15):0;
+    const crownSpace=frameBlood?.pose?frameBlood.pose.rise+
+      (bloodFx.buff.bnGod?38:0)+(bloodFx.buff.bnRealm?54:bloodFx.buff.bnAncestor?19:0):0;
     const extra=p.pack?.possession?Math.max(0,82-layout.cargo):0;
     const cargo=layout.cargo+extra,hint=layout.hint+extra+crownSpace,scale=layout.scale;
     if(p.carry) {
@@ -272,9 +272,9 @@ export function makeView(canvas) {
     if(!p.swing || s.travel || s.dead) shot=null;
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
     else if(blood) {
-      bloodAvatar(c,p,t,hero,walk,stride,bloodCenter);
+      bloodAvatar(c,p,t,hero,walk,stride,frameBlood);
       const foe=s.duel && !s.duel.raid && readBlood(a.enemies[0].blood);
-      if(foe) bloodTrails(c,foe,bloodCenter);
+      if(foe) bloodTrails(c,foe,frameBlood);
     }
     else if(assassin) {
       if(!list || list.age>=5.17) {
@@ -344,7 +344,10 @@ export function makeView(canvas) {
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
     if(stop) endScene(c,p,stop,cam,w,t,hero);
-    if(feedback.numbers.length) drawDamage(c,feedback.numbers,cam,w,lift);
+    if(feedback.numbers.length) {
+      const stage=frameBlood?.pose?.moon || frameBlood?.pose?.realm?frameBlood:null;
+      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage);
+    }
     feedback.advance(dt);
     c.restore();
     fade(c,0,0,w,85,'#050d1dca','#06102500');

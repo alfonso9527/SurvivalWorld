@@ -331,7 +331,10 @@ export function hud(avatar) {
     const site=portal(s);
     const enabled=!!primary || (guide?guide.control==='door':interactionEnabled(s,site));
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
-    const hint=el('hint'), action=readMotion(p.swordplay)?.stop || readBlood(p.blood)?.moon?null:primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
+    const hint=el('hint'),bloodStage=readBlood(p.blood);
+    const prompt=primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
+    const action=readMotion(p.swordplay)?.stop || bloodStage?.moon?null:prompt;
+    el('notice').classList.toggle('royalNote',!!(bloodStage?.moon || bloodStage?.buff.bnRealm));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
     if(hint.disabled!==waiting) hint.disabled=waiting;
@@ -350,7 +353,9 @@ export function hud(avatar) {
     }
     if(action) {
       const half=hint.offsetWidth/2+6;
-      hint.style.left='clamp('+half+'px,'+point.x+'%,100% - '+half+'px)';
+      const offset=bloodStage?.buff.bnRealm && !guide && !primary && action[1]==='attack'?
+        (point.x<32?1:-1)*Math.min(28,95/hint.parentNode.clientWidth*100):0;
+      hint.style.left='clamp('+half+'px,'+(point.x+offset)+'%,100% - '+half+'px)';
       hint.style.top=point.y+'%';
     }
     const label=(key,str)=>{

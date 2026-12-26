@@ -46,7 +46,7 @@ export function hitLabel(amount) {
   return amount<.05?'<0.1':String(Math.round(amount*10)/10);
 }
 // 同一批飄字先找空行，再往左右分流。只對畫面座標做避讓，不改任何命中點。
-export function numberLayout(numbers,cam,width,lift) {
+export function numberLayout(numbers,cam,width,lift,stage=null) {
   const placed=[],visible=[];
   // 密集混戰時把同一目標、同一次連擊的同類數字合併。暴擊和不同來源仍分開。
   const crowded=numbers.length>=12;
@@ -59,20 +59,27 @@ export function numberLayout(numbers,cam,width,lift) {
   }
   for(let i=visible.length-1;i>=0;i--) {
     const n=visible[i];
-    const label=hitLabel(n.amount),scale=n.critical?1.5:1.12;
+    const moon=stage?.pose?.moon;
+    const size=stage?.compact ? .64 : moon ? .82 : 1;
+    const label=hitLabel(n.amount),scale=(n.critical?1.5:1.12)*size;
     const span=label.length*9+(n.source==='hero'?0:10)+(n.count>1?23:0);
     const half=Math.ceil(Math.max(13,span*.5*scale)+5);
     const top=91-lift,base=Math.max(top,n.y-31*Math.sqrt(n.age/n.life));
+    // 血月期間保留月心、角色和響指的空間。窄畫面將飄字放低到目標附近。
+    const edge=moon && stage.compact?stage.my+59/stage.zoom:top;
     const height=n.critical?33:19;
     let box;
     for(const side of [0,1,-1,2,-2]) {
       const x=Math.round(Math.max(cam+half,Math.min(cam+width-half,n.x+side*(half*2+3))));
-      let y=Math.round(base);
+      let y=Math.round(stage?.compact?Math.max(edge+39,base):base);
       for(const prev of placed) {
         if(Math.abs(x-prev.x)<half+prev.half && y+10>prev.y+10-prev.height && y+10-height<prev.y+10)
           y=prev.y-prev.height;
       }
-      if(y<top) continue;
+      if(y<edge) continue;
+      if(stage && Math.abs(x-stage.heroX)<half+34 && y>stage.heroTop-9) continue;
+      if(moon && !stage.compact && Math.abs(x-stage.mx)<half+55/stage.zoom &&
+        Math.abs(y-stage.my)<59/stage.zoom) continue;
       box={x,y,half,height,n,label,span,scale};
       break;
     }
@@ -83,8 +90,8 @@ export function numberLayout(numbers,cam,width,lift) {
   }
   return placed;
 }
-export function drawDamage(c,numbers,cam,width,lift) {
-  for(const {n,x,y,label,span,scale} of numberLayout(numbers,cam,width,lift)) {
+export function drawDamage(c,numbers,cam,width,lift,stage=null) {
+  for(const {n,x,y,label,span,scale} of numberLayout(numbers,cam,width,lift,stage)) {
     const key=n.critical?'critical':n.source;
     c.save();c.translate(x,y);
     c.globalAlpha=Math.min(1,(n.life-n.age)/.22);

@@ -1,3 +1,4 @@
+import { bloodMantle, bloodLegs, bloodArms } from './blood-doll.js';
 import { bloodClaws } from './blood-art.js';
 import { twinKnives } from './shadow-art.js';
 import { drawHandBow } from './archery.js';
@@ -31,13 +32,13 @@ const dyes=[
 ];
 // 只建立看過的組合，避免預先繪製所有頭飾、髮型、臉飾及眨眼排列。
 const headCache=new Map();
-function headFrame(color,hat,closed=false,hair='',face='') {
-  const key=[hat||color,hair,face,closed].join('/');
+function headFrame(color,hat,closed=false,hair='',face='',red=false) {
+  const key=[hat||color,hair,face,closed,red].join('/');
   if(!headCache.has(key)) {
     const v=fabrics[hat];
     const dye=v?{...palette,t:v.b,g:v.a,c:v.h}:dyes[color]||palette;
     if(headCache.size>=64) headCache.delete(headCache.keys().next().value);
-    headCache.set(key,makeDollHead(dye,hat,closed,hair,face));
+    headCache.set(key,makeDollHead(dye,hat,closed,hair,face,red));
   }
   return headCache.get(key);
 }
@@ -63,7 +64,8 @@ function boot(c,x,y,wear,fabric) {
   if(wear) rect(c,x-3,y-2,7,2,'#60efcf');
 }
 export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
-  const bob=p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
+  const pose=p.bloodPose;
+  const bob=pose?.hover?0:p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
   // 副本裝備借用六欄原有紙娃娃輪廓，不改動裝備旗標或時裝優先順序。
   if(p.raidGear) {
     const w=p.raidGear.wear,wear={...p.wear};
@@ -79,6 +81,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const cast=caster && p.swing?castPose(phase):null;
   const angle=p.swordplay?swordAngle(p,phase):(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
   c.save();c.translate(p.x,p.y);c.scale(cast && shot?shot.dir:p.dir,1);
+  if(pose?.lean) c.rotate(pose.lean);
   if(sheathe) {c.translate(1,2);c.rotate(.1);}
   if(dead) { c.rotate(Math.PI/2); c.translate(-24,31); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
@@ -88,16 +91,21 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const weapon=look.weapon||(p.wear.blade?'blade':p.wear.hammer?'hammer':p.swordplay?'practiceBlade':'');
   const possessed=summoner && !dead && p.pack?.possession;
   if(possessed) possessionBack(c,p,t,bob,stride);
+  if(pose?.royal) bloodMantle(c,pose,stride);
   if(look.back) drawAccessory(c,look.back,t,bob,stride);
-  else {
+  else if(!pose?.royal) {
     const trail=Math.round(Math.sin(t*8)*2);
     const back=26+Math.round(8*stride);
     poly(c,[[-4,-24],[-17,-25],[-back,-23+trail],[-back+6,-21+trail],[-back+1,-17+trail],[-12,-20],[-4,-17]],'#761833');
     poly(c,[[-4,-24],[-17,-24],[-back,-23+trail],[-back+7,-21+trail],[-back+4,-19+trail],[-13,-22],[-4,-18]],'#ff5251');
   }
   const spread=p.grounded?Math.round(5-3*stride-9*walk):7;
-  boot(c,-spread,-5-Math.max(0,walk*5),p.wear.boots && !look.shoes,shoes);
-  boot(c,spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4),p.wear.boots && !look.shoes,shoes);
+  const shoe=(x,y)=>boot(c,x,y,p.wear.boots && !look.shoes,shoes);
+  if(pose?.hover) bloodLegs(c,pose,shoe,false);
+  else {
+    shoe(-spread,-5-Math.max(0,walk*5));
+    shoe(spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4));
+  }
   c.translate(cast?.lean||0,-bob);
   ponytail(c,look.hair,t,stride);
   if(fabric) tailoredCoat(c,look.suit,false);
@@ -126,9 +134,21 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   if(p.wear.focus) {
     rect(c,-1,-19,5,5,'#e2a2ff');glow(c,1,-17,12,'#e59affac');
   }
-  const hx=p.swing>.18?2:0;
-  const face=headFrame(p.color,look.hat,dead || (!p.swing && t%3.8>3.68),look.hair,look.face);
-  const drawHead=()=>c.drawImage(face,hx-face.width/2,-chinHeight-face.height);
+  if(pose?.sit) bloodLegs(c,pose,shoe,true);
+  const hx=p.swing>.18 && !pose?.royal?2:0;
+  const closed=dead || pose?.closed || (!p.swing && !pose?.moon && t%3.8>3.68);
+  const face=headFrame(p.color,look.hat,closed,look.hair,look.face,!!pose?.crown);
+  const drawHead=()=>{
+    if(pose?.royal) {
+      c.save();c.translate(-3*pose.chin,-23+pose.chin);
+      c.rotate(-.16*pose.chin+.09*pose.raise);c.translate(0,23);
+    }
+    c.drawImage(face,hx-face.width/2,-chinHeight-face.height);
+    if(pose?.royal) {
+      if(!closed && pose.crown && !look.face) for(const x of [-2,14]) glow(c,x,-33,8,'#ff0e4c85');
+      c.restore();
+    }
+  };
   // 抬劍經過眼睛時，劍身從角色背後揮過。
   const raised=!p.blood && !p.assassin && !p.bow && !sheathe && !summoner && p.swing && angle<-.4;
   // 施法時武器移至背側，保留已穿戴的外觀，讓出前手與法印的位置。
@@ -163,7 +183,9 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   }
   if(caster && (cast || !weapon)) grimoire(c,t,cast?phase:0,cast?.reach||0);
   if(p.blood && !p.carry && !dead) {
-    bloodClaws(c,p,t,(x,y)=>mitten(c,x,y,gloves));
+    const hand=(x,y)=>mitten(c,x,y,gloves);
+    if(pose && (pose.tier>=6 || pose.cast && pose.key!=='basic')) bloodArms(c,pose,hand);
+    else bloodClaws(c,p,t,hand);
   } else if(p.assassin && !p.carry && !dead) {
     twinKnives(c,p,t,(x,y)=>mitten(c,x,y,gloves));
   } else if(p.bow && !p.carry && !dead) {

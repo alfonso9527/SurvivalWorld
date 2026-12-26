@@ -1,3 +1,4 @@
+import { playBloodSound } from '../assets/blood-audio.js';
 import { artKeys, artInputs } from './skill-bar.js';
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
   Digit1:'giveBlood',Digit2:'takeBlood',KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyZ:'pickup',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
@@ -75,25 +76,28 @@ export function audio(button,waves) {
   const notes={lowKey:[294,294,.27],midKey:[370,370,.27],highKey:[440,440,.27],jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
     gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
     leave:[200,470,.41],arrive:[988,659,.48]};
-  let ctx,muted=false;
+  let ctx,output,muted=false;
   function unlock() {
     if(muted || !window.AudioContext) return;
-    ctx ??= new AudioContext();
+    if(!ctx) {
+      ctx=new AudioContext();output=ctx.createGain();output.connect(ctx.destination);
+    }
     if(ctx.state==='suspended') ctx.resume().catch(()=>{});
   }
   function play(type) {
-    if(!ctx || muted || !notes[type]) return;
+    if(!ctx || muted || !type || playBloodSound(ctx,output,type) || !notes[type]) return;
     const [a,b,d]=notes[type],t=ctx.currentTime;
     const osc=ctx.createOscillator(),volume=ctx.createGain();
     osc.type='triangle';
     osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+d);
     volume.gain.setValueAtTime(.105,t);volume.gain.exponentialRampToValueAtTime(.0001,t+d);
-    osc.connect(volume);volume.connect(ctx.destination);
+    osc.connect(volume);volume.connect(output);
     osc.start(t);osc.stop(t+d);
   }
   const on=waves.getAttribute('d');
   function toggle(){
     muted=!muted;
+    if(output) output.gain.value=muted?0:1;
     button.setAttribute('aria-label',muted?'開啟音效':'關閉音效');
     waves.setAttribute('d',muted?'M16 9l6 6m0-6l-6 6':on);
     if(!muted) {unlock();play('pickup');}

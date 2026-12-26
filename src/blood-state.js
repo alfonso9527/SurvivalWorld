@@ -78,6 +78,7 @@ export function bloodDefense(p,loss,emit) {
   }
   if(m?.buff.bnUndying) {
     const spend=Math.min(bloodAmount(p),loss);
+    if(spend>0) m.veilAt=m.clock;
     addBlood(p,-spend);loss-=spend;
   }
   if(loss>=p.hp && p.hp>0) {
@@ -94,6 +95,13 @@ export function bloodDefense(p,loss,emit) {
 export function tickBlood(p,m,dt) {
   const a=p.blood,sp=a.sp,b=m.buff;
   m.clock+=dt;
+  if(b.bnAncestor && !m.moon && !p.carry && p.vx) {
+    const trail=m.echoes??=[];
+    if(!trail.length || m.clock-trail[0].at>=.05) {
+      trail.unshift({at:m.clock,x:p.x,y:p.y,dir:p.dir});
+      if(trail.length>4) trail.pop();
+    }
+  }
   for(const k of ['resist','eternal']) a[k]=Math.max(0,a[k]-dt);
   for(const k in b) if((b[k]-=dt)<=1e-9) delete b[k];
   if(!b.bnRelease) m.extra=0;

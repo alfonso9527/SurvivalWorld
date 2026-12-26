@@ -58,8 +58,9 @@ function hood(c,v) {
   rect(c,9,12,4,2,'#fff9ef');rect(c,7,14,2,2,v.h);rect(c,37,12,3,1,'#fff9ef');
   oval(c,26,26,20,14,ink);
 }
-function dollEye(c,x,closed) {
+function dollEye(c,x,closed,red) {
   const colors={k:ink,b:'#3b385b',i:'#21537a',t:'#2aadb7',a:'#76fce7',w:'#ffffff'};
+  if(red) Object.assign(colors,{b:'#660535',i:'#ce003b',t:'#ff2344',a:'#ffb077'});
   const rows=closed?['.kk..kk','..kkkk.']:[
     '.kkkkk.','kkkkkkk','bwwkkkb','iwwkkki','ikkkkki','tikkkit','ttiiwat','baaaatb','.bbbbk.'
   ];
@@ -67,7 +68,7 @@ function dollEye(c,x,closed) {
     if(colors[key]) rect(c,x+i,(closed?29:25)+j,1,1,colors[key]);
   }));
 }
-function dollFace(c,v,closed,[hairShade,silver,cream]) {
+function dollFace(c,v,closed,[hairShade,silver,cream],red) {
   // 略偏向前方的圓臉、耳側碎髮與腮紅。
   oval(c,26,26,20,15,ink);
   oval(c,26,26,18,13,hairShade);
@@ -81,7 +82,7 @@ function dollFace(c,v,closed,[hairShade,silver,cream]) {
   }
   for(const x of [19,35]) {
     if(!closed) oval(c,x+3,29,4,4,'#fffbf5');
-    dollEye(c,x,closed);
+    dollEye(c,x,closed,red);
   }
   if(!closed) {
     rect(c,18,25,3,1,ink);rect(c,40,25,3,1,ink);
@@ -105,7 +106,7 @@ function dollFace(c,v,closed,[hairShade,silver,cream]) {
 }
 
 // 同一張臉共用於場上、頭像與試衣間，時裝沿用原圖的整數兩倍大小。
-export function makeDollHead(v,hat='',closed=false,hair='',face='') {
+export function makeDollHead(v,hat='',closed=false,hair='',face='',red=false) {
   const colors=hairDyes[hair]||defaultHair;
   const [hairShade,silver]=colors;
   const dressed=Object.hasOwn(fabrics,hat);
@@ -117,7 +118,7 @@ export function makeDollHead(v,hat='',closed=false,hair='',face='') {
     oval(c,25,21,18,13,hairShade);
     oval(c,25,21,17,12,silver);
   } else hood(c,v);
-  dollFace(c,v,closed,colors);
+  dollFace(c,v,closed,colors,red);
   facePiece(c,face);
   c.restore();
   if(dressed) c.drawImage(tailorHead(hat),0,0,68,60);

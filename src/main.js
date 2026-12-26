@@ -1,3 +1,5 @@
+import { bloodCue } from '../assets/blood-audio.js';
+import { readBlood } from './blood-state.js';
 import { learnBlood, bloodCap } from './blood-data.js';
 import { bloodTrial, setupBloodTrial } from './blood-trial.js';
 import { learnAssassin } from './assassin-data.js';
@@ -1015,8 +1017,12 @@ function emit(kind,message,x,y,cue,number) {
   }
   if(kind==='contract') {contractRequest=message;return;}
   ui.note(message);
-  sound.play(kind==='critical'?'hit':kind);
-  view.effect(kind,x,y,cue,number);
+  const actor=activeState().hero;
+  const scene=readBlood(actor.blood);
+  const casting=scene?.gesture && scene.gesture.at===scene.clock && scene.gesture.key===actor.career.fx;
+  sound.play(bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
+  if(kind==='bloodBeat') return;
+  view.effect(kind==='bloodSnap'?'break':kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
 function restartTrial(choice) {
@@ -1034,7 +1040,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?(state.floor.room>=0?'支線試玩 · 中央出口返回主街':'世界試玩 · 第一道路障前找支線'):practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
-const trialBar=bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
+const trialBar=bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
   raidChoice={};display('raid');
 },()=>!match && (!page || page==='inspect') && shopAtHero(state)?.id==='bazaar'):havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 // 即使開著選單、劇情、神域或剛從休眠恢復，也先結算現實時限。
@@ -1071,6 +1077,7 @@ function frame(now) {
       const guide=playerGuide();
       const stopped=timeStop(activeState().hero);
       const pressed=controls.poll();
+      if(!stopped && !match) trialBar?.perform?.(pressed,STEP);
       if(stopped) walkingTo=null;
       const raw=stopped?{}:pressed;
       const target=guide??((walkingTo || raw.door)?missionCue():null);

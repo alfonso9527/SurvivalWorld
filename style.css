@@ -1926,3 +1926,8 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 #bloodTransfer button+button{background:linear-gradient(#243753,#172332);border-color:#7595ad}
 #bloodTransfer button.pressed{border-color:#ffd481}
 @media(max-width:550px){.labJobs button:last-child{grid-column:1/-1}.bloodGauge b{font-size:9px}}
+
+/* 手機直向讓國度與血月訊息避開月心、尖塔及主角。 */
+@media (orientation:portrait) {
+  #notice.royalNote{top:3%;font-size:.86rem;padding:.2rem .46rem}
+}

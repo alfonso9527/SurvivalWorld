@@ -1,4 +1,10 @@
-import { glow, line, poly, rect, seed, surface } from './paint.js';
+import { bloodPose } from './blood-motion.js';
+import { bloodThrone, bloodKingdom } from './blood-throne.js';
+import { moonSky } from './blood-moon.js';
+import { bloodRend, bloodStream, bloodGate, bloodPulseHeart, bloodAura } from './blood-flow.js';
+import { dollHeight } from './doll.js';
+import { BASE } from '../src/data.js';
+import { glow, line, poly, rect } from './paint.js';
 import { readBlood } from '../src/blood-state.js';
 import { bloodTier } from '../src/blood-data.js';
 
@@ -45,64 +51,6 @@ function bloodCrown(c,x,y,t) {
   });
   for(const side of [-1,1]) rect(c,x+side*7,y-1+Math.sin(t*5)*2,1,2,'#ffd382');
 }
-// 月面細節只繪製一次。用固定種子生成火山口及金色熔岩帶，避免每幀閃動。
-let lunarDisc;
-function moonTexture() {
-  if(lunarDisc) return lunarDisc;
-  const c=surface(112,112),rng=seed(626);
-  for(let j=-54;j<=54;j++) for(let i=-54;i<=54;i++) {
-    const r=Math.hypot(i,j);
-    if(r>54) continue;
-    const shade=Math.floor(3+2*Math.sin(i*.13+j*.09)+Math.sin(j*.3-i*.06)+rng()*2-(i+j)*.022);
-    const col=r>53?'#ffdb91':r>51?'#ff7150':shade<2?'#740930':shade<4?'#a00a39':shade<6?'#cb1639':'#ee303e';
-    rect(c,i+56,j+56,1,1,col);
-  }
-  for(let i=0;i<58;i++) {
-    const a=rng()*6.28,r=rng()*42,x=56+Math.cos(a)*r,y=56+Math.sin(a)*r,size=rng()*7;
-    for(let j=-size;j<=size;j++) {
-      const w=Math.sqrt(size*size-j*j);
-      rect(c,x-w,y+j,2*w,1,'#3d002637');
-      rect(c,x+w,y+j,1,1,'#ff835e62');
-    }
-  }
-  for(let j=0;j<9;j++) {
-    const a=j*2.4;
-    let x=56,y=56;
-    for(let n=1;n<=5;n++) {
-      const dx=56+Math.cos(a)*n*10+rng()*6-3,dy=56+Math.sin(a)*n*10+rng()*6-3;
-      line(c,x,y,dx,dy,'#61062b',2);line(c,x,y,dx,dy,'#ffad6e');x=dx;y=dy;
-    }
-  }
-  lunarDisc=c.canvas;return lunarDisc;
-}
-function moonSky(c,m,x,y) {
-  const age=m.clock-m.moon.start,delta=m.clock-m.beatTime,burst=m.beat===13;
-  const beat=Math.max(0,1-delta/.24),fade=burst?Math.max(0,1-delta/.65):Math.min(1,age*4);
-  c.save();c.globalAlpha=fade;
-  rect(c,x-1300,y-600,2600,1150,'#1f061fbb');
-  glow(c,x,y,188,'#ed114aae');
-  const r=49+beat*5+(burst?delta*85:0);
-  c.drawImage(moonTexture(),x-r,y-r,r*2,r*2);
-  for(let j=0;j<13;j++) {
-    const a=j*Math.PI*2/13-Math.PI/2,lit=j<m.beat;
-    const dx=x+Math.cos(a)*(r+6),dy=y+Math.sin(a)*(r+6);
-    poly(c,[[dx,dy-3],[dx+2,dy],[dx,dy+3],[dx-2,dy]],lit?'#fff1bb':'#ab3449');
-    if(burst) {
-      const nx=Math.cos(a),ny=Math.sin(a);
-      poly(c,[[dx,dy],[dx-ny*7,dy+nx*7],[x+nx*(100+delta*360),y+ny*(100+delta*360)]],'#ffba94bc');
-    }
-  }
-  for(let i=0;i<48;i++) {
-    const a=age*.3+i*2.4,d=(age*60+i*43)%126;
-    rect(c,x+Math.cos(a)*(d+50),y+Math.sin(a)*(d+50),1+i%2,2,'#ffac70ce');
-  }
-  c.translate(x,y);c.scale(1+beat*.3,1+beat*.3);
-  glow(c,0,0,28,'#ff8092');
-  poly(c,[[-15,-4],[-12,-11],[-5,-12],[0,-7],[5,-12],[12,-11],[15,-4],[12,3],[0,15],[-12,3]],'#510429');
-  poly(c,[[-12,-4],[-10,-9],[-5,-9],[0,-4],[6,-9],[11,-8],[12,-3],[9,2],[0,12],[-10,2]],'#ff174a');
-  line(c,-10,-5,-7,-8,'#fff9d3',2);line(c,9,1,0,10,'#ff996b',2);
-  c.restore();
-}
 function bloodSteel(c,x,y,n,angle) {
   c.save();c.translate(x,y);c.rotate(angle);
   const gold='#ffba62',ruby='#ed2053';
@@ -119,11 +67,22 @@ function bloodSteel(c,x,y,n,angle) {
   }
   c.restore();
 }
-export function bloodBack(c,p,t,hero,center) {
+export function bloodFrame(p,mid,w,zoom,lift) {
+  const width=w/zoom+4,top=BASE-BASE/zoom-lift-2,compact=w<340;
+  const side=p.x<mid-width*.29?1:-1;
+  const mx=mid+side*(compact?0:Math.min(148,w*.23)/zoom);
+  const my=top+(compact?88:115)/zoom;
+  const pose=bloodPose(p,readBlood(p.blood));
+  const heroTop=p.y-(pose?.rise||0)-(pose?.moon?75:114);
+  return {mid,mx,my,compact,top,left:mid-width/2,width,zoom,floor:BASE,pose,heroTop,heroX:p.x};
+}
+export function bloodBack(c,p,t,hero,frame) {
   const m=readBlood(p.blood);
   if(!m) return;
   const b=m.buff;
-  if(m.moon) moonSky(c,m,center,114);
+  const q=frame.pose;
+  if(q?.realm) bloodKingdom(c,p,q,frame);
+  if(q?.moon) moonSky(c,m,q,frame);
   if(b.bnFlight && bloodTier(p)<9) {
     for(const side of [-1,1]) for(let n=0;n<(p.blood.sp.bnWings?3:1);n++) {
       c.save();c.translate(p.x,p.y-22);c.scale(side,1);c.rotate(n*.56+Math.sin(t*8)*.17);
@@ -133,7 +92,7 @@ export function bloodBack(c,p,t,hero,center) {
     }
   }
   const sea=m.waves.find(q=>['bnDomain','bnSea','bnRealm'].includes(q.key));
-  if(sea || b.bnRealm) {
+  if(sea && !b.bnRealm) {
     const x=sea?.x??p.x;
     glow(c,x,p.y,Math.min(sea?.range??480,480),'#ff004dee',.09);
     for(let j=0;j<22;j++) {
@@ -150,41 +109,72 @@ export function bloodBack(c,p,t,hero,center) {
     }
     c.restore();
   }
-  if(b.bnArms) for(let n=0;n<5;n++) {
-    const a=t*1.4+n*1.2566;
-    bloodSteel(c,p.x+Math.cos(a)*54,p.y-36+Math.sin(a)*24,n,a+1.57);
+  if(q?.arms && !q.moon) for(let n=0;n<5;n++) {
+    const a=(n-2)*.79;
+    const x=p.x+Math.sin(a)*(54+q.throne*18),y=p.y-q.rise-32-Math.cos(a)*(65+q.throne*41)+Math.sin(t*4+n)*3;
+    bloodGate(c,x,y,t,n);
+    const active=m.trails.find(v=>v.key==='bnArms' && v.weapon===n);
+    const dir=active?Math.atan2(active.ty-y,active.to-x)+Math.PI/2:.42*a;
+    if(active) {
+      const progress=1-active.left/.31;
+      const u=Math.min(1,progress*1.36);
+      const dx=active.to-x,dy=active.ty-y-36*Math.sin(Math.PI*u);
+      c.save();c.globalAlpha*=1-progress;
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*u*.5,y+(dy-50)*u*.5,x+dx*u,y+dy*u);
+      c.strokeStyle='#ff2a51';c.lineWidth=2;c.stroke();
+      bloodSteel(c,x+dx*u,y+dy*u,n,dir);c.restore();
+    }
+    c.save();c.globalAlpha*=active?1-active.left/.31:1;
+    bloodSteel(c,x,y,n,dir);c.restore();
   }
   if(p.blood.sp.bnScent) for(const o of m.field.enemies) if(o.hp>0 && o.hp<o.max) {
     const y=o.y-(o.big?75:44);
     poly(c,[[o.x,y-7],[o.x+3,y-2],[o.x,y+1],[o.x-3,y-2]],'#ff3457');
   }
 }
-export function bloodAvatar(c,p,t,hero,walk,stride,center) {
+export function bloodAvatar(c,p,t,hero,walk,stride,frame) {
   const m=readBlood(p.blood),b=m?.buff||{};
-  const crown=bloodTier(p)===9 && (b.bnAncestor || m?.moon);
-  const rise=m?.moon?Math.min(1,(m.clock-m.moon.start)*3,m.beat===13?Math.max(0,1-(m.clock-m.beatTime)*2):1)*31:0;
-  c.save();c.translate(p.x,p.y-rise);
-  if(b.bnMist) c.globalAlpha=.45;
+  const q=frame.pose;
+  if(q?.crown && !q.moon && m.echoes) for(const e of m.echoes) {
+    const opacity=1-(q.t-e.at)/.25;
+    if(opacity<=0 || Math.abs(e.x-p.x)<4 || Math.abs(e.x-p.x)>98) continue;
+    c.save();c.globalAlpha=opacity*.32;
+    hero(c,{...p,x:e.x,y:e.y-q.rise,dir:e.dir,bloodPose:q,color:3},t,false,walk,stride);
+    glow(c,e.x,e.y-q.rise-32,43,'#ff003c');c.restore();
+  }
+  if(m) bloodTrails(c,m,frame,p);
+  c.save();c.translate(p.x,p.y-(q?.rise||0));
   if(b.bnGod) c.scale(1.4,1.4);
   if(b.bnWall && m.shield) {
     c.beginPath();c.ellipse(0,-24,26,34,0,0,Math.PI*2);c.strokeStyle='#ff607f';c.lineWidth=2;c.stroke();
   }
-  hero(c,{...p,x:0,y:0},t,false,walk,stride);
-  if(crown && !p.carry) bloodCrown(c,0,-66,t);
+  if(q) {bloodThrone(c,q);bloodAura(c,q);}
+  c.save();c.globalAlpha*=1-(q?.mist||0)*.75;
+  hero(c,{...p,x:0,y:0,bloodPose:q},t,false,walk,stride);
   c.restore();
-  if(m) bloodTrails(c,m,center);
+  if(q?.crown) {
+    c.save();c.translate(-6*p.dir*q.chin,-dollHeight(p.look?.hat)-14+q.chin*2);
+    c.scale(q.crown*1.18,q.crown*1.18);bloodCrown(c,0,0,t);c.restore();
+  }
+  if(q) bloodPulseHeart(c,q);
+  c.restore();
 }
-export function bloodTrails(c,m,center) {
+export function bloodTrails(c,m,frame,p) {
   for(const v of m.trails) {
     const f=v.left/.31,x=v.to,y=v.ty;
+    if(p && m.moon && (v.key!=='bnMoon' || m.beat===13 || m.beat===12 && f<.54)) continue;
     c.save();c.globalAlpha=Math.min(1,f*1.5);
+    if(p && frame.pose && !m.moon && (v.key==='basic' || v.key==='bnDrain' || v.key==='bnBite')) {
+      bloodStream(c,v,frame.pose,p);
+    }
     if(v.key==='bnMoon' || v.key==='bnRealm' || v.key==='bnChain') {
       const moon=v.key==='bnMoon';
-      c.beginPath();c.moveTo(moon?center:v.x,moon?114:v.y);
+      c.beginPath();c.moveTo(moon?frame.mx:v.x,moon?frame.my:v.y);
       c.quadraticCurveTo(x+Math.sin(v.index*5)*48,y-80,x,y);
       c.strokeStyle='#f4184bab';c.lineWidth=3;c.stroke();c.strokeStyle='#ffe2a9';c.lineWidth=1;c.stroke();
     }
-    if(['bnRain','bnSpike','bnDisaster','bnLance'].includes(v.key)) {
+    if(v.key==='basic' && frame.pose?.tier>=6 && p) bloodRend(c,v);
+    else if(['bnRain','bnSpike','bnDisaster','bnLance'].includes(v.key)) {
       const h=v.key==='bnSpike'?-1:1;
       poly(c,[[x-4,y-h*64],[x+4,y-h*64],[x,y+h*12]],'#fb124a');line(c,x,y-h*61,x,y,'#ffd795');
     } else if(v.key==='bnBats') {
@@ -203,7 +193,13 @@ export function bloodTrails(c,m,center) {
         c.beginPath();c.arc(0,0,r,-1.4,.2);
         c.strokeStyle='#ff315a';c.lineWidth=3;c.stroke();c.rotate(2.094);
       }
-    } else if(v.key==='bnArms') bloodSteel(c,x,y,v.weapon,Math.PI);
+    } else if(v.key==='bnArms') {
+      glow(c,x,y,19*f,'#ff3155');
+      for(let j=0;j<6;j++) {
+        const a=j*1.047+v.weapon;
+        line(c,x+Math.cos(a)*6,y+Math.sin(a)*6,x+Math.cos(a)*(24-f*13),y+Math.sin(a)*(24-f*13),'#ffde86');
+      }
+    }
     else {
       c.translate(x,y);c.rotate((v.index%2?1:-1)*(.6+f*.45));
       const r=v.key==='bnScythe'?62:25;

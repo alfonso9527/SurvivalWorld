@@ -37,7 +37,7 @@ function bloodPulse(ctx,wave) {
   const {key,shot,scale,range,copies}=wave;
   const moon=key==='bnMoon',last=moon && wave.index===12;
   const targets=bloodTargets(ctx,wave);
-  if(moon) {m.beat=wave.index+1;m.beatTime=m.clock;emit(last?'break':'lowKey');}
+  if(moon) {m.beat=wave.index+1;m.beatTime=m.clock;emit(last?'bloodSnap':'bloodBeat');}
   if(!wave.index || moon) {
     for(const wall of barrierTargets(p,obstacles(s),range,true)) damageBarrier(s,wall,emit);
   }
@@ -72,7 +72,10 @@ function bloodAttack(ctx,key,d,price) {
   // 當次攻擊只讀取一次出手前的血池。多段共用出手值，獨立的神兵追擊另行結算。
   const shot=bloodSnapshot(p,ctx.night || moon);
   addBlood(p,-price);
-  if(!auto) {p.swing=.19;p.combo=1-p.combo;emit('swing');}
+  if(!auto) {
+    if(key==='basic') m.gesture={key,at:m.clock};
+    p.swing=.19;p.combo=1-p.combo;emit('swing');
+  }
   if(missRate(p) && random()<missRate(p)) {emit('note','MISS · 長期缺眠');return;}
   const hits=key==='bnEdge' && sp.bnTriple?3:key==='bnStorm' && sp.bnStormUp?24:d.hits;
   const range=key==='bnSea' && sp.bnOcean?Infinity:d.range;
@@ -90,8 +93,9 @@ function bloodCast(ctx,key) {
   const {p,m}=ctx,d=bloodArts[key],b=m.buff,sp=p.blood.sp;
   const reason=bloodCost(p,key);
   if(reason) return reason;
-  if(key==='bnGive' || key==='bnTake') {bloodTransfer(p,key==='bnGive');return;}
   if(key==='bnMoon' && !bloodTargets(ctx,d).length) return '場上沒有敵人';
+  m.gesture={key,at:m.clock};
+  if(key==='bnGive' || key==='bnTake') {bloodTransfer(p,key==='bnGive');return;}
   const price=bloodFee(p,d.price);
   if(d.range) {
     if(key==='bnRealm') b.bnRealm=15;
@@ -121,7 +125,9 @@ export function bloodContext(s,i,dt,emit,random,hit) {
   const b=m.buff;
   if(!p.guild && !p.carry && !s.duel?.result && !m.moon && (i.giveBlood || i.takeBlood)) {
     const key=i.giveBlood?'bnGive':'bnTake';
-    if(!p.career.timers[key] && bloodTransfer(p,!!i.giveBlood)) p.career.timers[key]=.18;
+    if(!p.career.timers[key] && bloodTransfer(p,!!i.giveBlood)) {
+      p.career.timers[key]=.18;m.gesture={key,at:m.clock};
+    }
   }
   if(!p.carry && !s.duel?.room?.root && !p.ice && (b.bnFlight || b.bnMist)) {
     p.jumpBuffer=0;
