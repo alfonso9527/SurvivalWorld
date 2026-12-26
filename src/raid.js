@@ -1,3 +1,5 @@
+import { readReaper } from './legion-battle.js';
+import { leaveSoul, graveVictory } from './legion.js';
 import { readBlood } from './blood-state.js';
 import { shadowEvade, readShadows } from './assassin-state.js';
 import { bowEvade } from './bow-state.js';
@@ -153,7 +155,7 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     return '';
   }
   if(d.result) return d.result;
-  const finishing=()=>readBlood(p.blood)?.moon || readShadows(p.assassin)?.list;
+  const finishing=()=>readReaper(p)?.end || readBlood(p.blood)?.moon || readShadows(p.assassin)?.list;
   // 已經擊倒首領時播完名單或血月收招，停止首領計時與攻擊。
   if(m.hp<=0 && finishing()) {
     fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
@@ -203,6 +205,8 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
     return true;
   }
   const item=match.item??=rollRaidItem(p,d.tier,random);
+  if(p.legion) leaveSoul(p,b.floor.enemies[0],s.floor,d.tier);
+  else graveVictory(p,{boss:true},()=>match.sealRoll??=random(),()=>{});
   const o=tossGear(b,b.floor.enemies[0].x,item.id);
   p.raidDrop={id:item.id,x:o.x,ticks:d.ticks,hits:d.hits,dodges:d.dodges,xp};
   p.kills++;

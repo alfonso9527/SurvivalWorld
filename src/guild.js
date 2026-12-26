@@ -12,8 +12,8 @@ export function guildTarget(s) {
      !inProfession(p) || p.carry || !p.grounded || p.y!==BASE || g?.to) return null;
   if(!g) return Math.abs(p.x-guildEntrance.x)<=80?
     {x:guildEntrance.x,label:'進入電梯公會',button:'進塔',enter:true}:null;
-  if(g.level===2 && (p.career.job===SUMMONER || p.blood || p.assassin || p.swordplay || p.bow) && Math.abs(p.x-guildDesk)<=68)
-    return {x:guildDesk,label:p.blood?'噬血者轉階試煉':p.assassin?'刺客轉階試煉':p.bow?'弓箭手轉階試煉':p.swordplay?'刀客轉階試煉':'召喚師轉階試煉',button:'試煉',promotion:true};
+  if(g.level===2 && (p.career.job===SUMMONER || p.legion || p.blood || p.assassin || p.swordplay || p.bow) && Math.abs(p.x-guildDesk)<=68)
+    return {x:guildDesk,label:p.legion?'死靈君王轉階試煉':p.blood?'噬血者轉階試煉':p.assassin?'刺客轉階試煉':p.bow?'弓箭手轉階試煉':p.swordplay?'刀客轉階試煉':'召喚師轉階試煉',button:'試煉',promotion:true};
   if(g.level===3 && Math.abs(p.x-guildDesk)<=68)
     return {x:guildDesk,label:p.raidDrop?'返回'+roomForHero(p).place+'撿取裝備':'副本選關 · '+roomForHero(p).name,button:p.raidDrop?'拾回':'副本',raid:true};
   if(g.level===2 && Math.abs(p.x-guildDesk)<=68)

@@ -1925,9 +1925,27 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 #bloodTransfer button{flex:1;min-height:27px;background:linear-gradient(#5a1932,#321429);border:1px solid #bc526c;border-radius:5px;color:#fff3dc;font-size:max(11px,.76rem)}
 #bloodTransfer button+button{background:linear-gradient(#243753,#172332);border-color:#7595ad}
 #bloodTransfer button.pressed{border-color:#ffd481}
-@media(max-width:550px){.labJobs button:last-child{grid-column:1/-1}.bloodGauge b{font-size:9px}}
+@media(max-width:550px){.labJobs button:last-child:nth-child(odd){grid-column:1/-1}.bloodGauge b{font-size:9px}}
 
 /* 手機直向讓國度與血月訊息避開月心、尖塔及主角。 */
 @media (orientation:portrait) {
   #notice.royalNote{top:3%;font-size:.86rem;padding:.2rem .46rem}
+}
+
+/* 死靈君王的觸控指令與殿堂 */
+#necroBar{display:flex;gap:4px;pointer-events:auto}
+#necroBar button{flex:1;white-space:nowrap;color:#d4faff;border:1px solid #418dbc;background:linear-gradient(#1e476d,#0c1931);border-radius:6px;padding:3px 1px;min-height:28px;font-weight:bold;font-size:clamp(11px,5cqi,15px)}
+#necroBar button:disabled{opacity:.62}
+.graveHead,.graveRow{display:grid;gap:5px;padding:11px 13px;margin:7px 0;border:1px solid #365474;border-radius:9px;background:linear-gradient(105deg,#122844,#0b1528);overflow-wrap:anywhere}
+.graveHead b,.graveRow b{color:#9de9ff}
+.graveHall span{font-size:.91em;color:#bdd0ed}
+.graveHall nav,.graveTools,.graveRow>div{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.graveHall button.do{font-size:.92em;padding:.5em .65em;min-height:32px}
+.graveHall nav button:disabled{background:#235893;color:#eafaff;opacity:1}
+.graveHall select,.graveHall input{color:#eafaff;background:#0b192b;padding:6px 3px;border:1px solid #5e85a2;border-radius:4px}
+.graveRow input{width:5em}
+.graveHall [data-necro^=free]{color:#ffb7aa}
+@media(max-width:480px){
+  #trialBar.reaperBar span{font-size:0;line-height:18px}
+  #trialBar.reaperBar span:after{content:"亡靈殿呼喊、出征 · V 配招";font-size:12px}
 }

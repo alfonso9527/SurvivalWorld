@@ -1,3 +1,4 @@
+import { graveArms } from './reaper-art.js';
 import { bloodMantle, bloodLegs, bloodArms } from './blood-doll.js';
 import { bloodClaws } from './blood-art.js';
 import { twinKnives } from './shadow-art.js';
@@ -150,7 +151,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
   };
   // 抬劍經過眼睛時，劍身從角色背後揮過。
-  const raised=!p.blood && !p.assassin && !p.bow && !sheathe && !summoner && p.swing && angle<-.4;
+  const raised=!p.legion && !p.blood && !p.assassin && !p.bow && !sheathe && !summoner && p.swing && angle<-.4;
   // 施法時武器移至背側，保留已穿戴的外觀，讓出前手與法印的位置。
   if(cast && weapon) {
     c.save();c.translate(-9,-12);c.rotate(-2.38);handWeapon(c,weapon);c.restore();
@@ -167,13 +168,13 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
     rect(c,h,-5,2,10,'#ffcc6a');rect(c,h+2,-2,11,4,'#37859e');
     mitten(c,h+6,0,gloves);c.restore();
-  } else if(!p.blood && !p.assassin && !p.bow && !p.swing && !p.carry && weapon && !dead) {
+  } else if(!p.legion && !p.blood && !p.assassin && !p.bow && !p.swing && !p.carry && weapon && !dead) {
     c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
     c.rotate(p.swordplay?.guard?-1.32:-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
   }
   if(!raised) drawHead();
   if(possessed) possessionCrown(c,p,t,hx);
-  if(!p.carry && !p.blood && !p.assassin && !p.bow) {
+  if(!p.carry && !p.legion && !p.blood && !p.assassin && !p.bow) {
     const left=-10-Math.round(walk*3),wrist=-12+Math.round(walk*2);
     mitten(c,left,wrist,gloves);
     if(p.wear.sunring || p.wear.ruby) {
@@ -182,7 +183,9 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
   }
   if(caster && (cast || !weapon)) grimoire(c,t,cast?phase:0,cast?.reach||0);
-  if(p.blood && !p.carry && !dead) {
+  if(p.legion && !p.carry && !dead) {
+    graveArms(c,p,t,(x,y)=>mitten(c,x,y,gloves));
+  } else if(p.blood && !p.carry && !dead) {
     const hand=(x,y)=>mitten(c,x,y,gloves);
     if(pose && (pose.tier>=6 || pose.cast && pose.key!=='basic')) bloodArms(c,pose,hand);
     else bloodClaws(c,p,t,hand);
@@ -196,7 +199,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     line(c,6,-17,x-2,y-1,fabric?.l||dyes[p.color]?.y||palette.y,4);
     mitten(c,x,y,gloves);
     palmSeal(c,x+7,y,phase);
-  } else if(!p.blood && !p.assassin && !p.bow && !sheathe && !summoner && p.swing) {
+  } else if(!p.legion && !p.blood && !p.assassin && !p.bow && !sheathe && !summoner && p.swing) {
     c.save();c.translate(2,-17);c.rotate(angle);
     if(weapon) {
       c.translate(9,0);c.scale(1.38,1.38);handWeapon(c,weapon);

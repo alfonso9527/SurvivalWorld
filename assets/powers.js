@@ -62,7 +62,7 @@ export function artEffect(c,p,t) {
     const x=p.x-p.dir*(16+Math.round((t*110+i*16)%40));
     rect(c,x,p.y-6-i*5,14,2,'#ffdf87bd');
   }
-  if(a.flash<=0 || p.blood && a.fx?.startsWith('bn') || a.fx==='echo' || !ART[a.fx] || pactColor({key:a.fx})) return;
+  if(a.flash<=0 || p.legion && a.fx?.startsWith('nr') || p.blood && a.fx?.startsWith('bn') || a.fx==='echo' || !ART[a.fx] || pactColor({key:a.fx})) return;
   const progress=1-a.flash/.42,col=ART[a.fx].color;
   c.save();c.translate(p.x,p.y-21);c.scale(p.dir,1);c.globalAlpha=1-progress;
   if(p.swordplay && Object.hasOwn(swordArts,a.fx)) drawSwordArt(c,p,a.fx,progress);

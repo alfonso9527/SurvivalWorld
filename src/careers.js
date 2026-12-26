@@ -1,3 +1,4 @@
+import { reaperArts } from './reaper-data.js';
 import { BLOOD, bloodArts, freshBlood, bloodHint, bloodUpgrade } from './blood-data.js';
 import { readBlood, bloodCost } from './blood-state.js';
 import { ASSASSIN, freshAssassin, assassinArts, assassinHint, assassinUpgrade } from './assassin-data.js';
@@ -34,8 +35,10 @@ export const JOBS=[
   {name:'弓箭手',style:'遠距鎖敵，邊走邊射',skill:'trio',passive:'心眼鎖敵 · 每射一箭得 1 箭意，命中留下可召回的箭。',mark:'弓'},
   {name:'刺客',style:'隱身背刺，擊殺刷新攻擊技',skill:'veil',passive:'背刺必暴擊 · '+assassinHint,mark:'影'},
   {name:'噬血者',style:'獻血蓄力，命中吸血，無 MP',skill:'bnGive',passive:'免感冒和骨折 · '+bloodHint,mark:'血'},
+  {name:'死靈君王',style:'締結亡靈契約，統御冥界大軍',skill:'nrCut',passive:'亡者支配 · 擊倒敵人後可呼喊殘魂',mark:'冥'},
 ];
 export const ART={
+  ...reaperArts,
   ...bloodArts,
   ...assassinArts,
   ...bowArts,
@@ -105,6 +108,7 @@ export function known(p,k) {
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   if(Object.hasOwn(contractArts,k)) return p.career.job===SUMMONER && learned(p,k)>0;
   if(Object.hasOwn(advancedSwordArts,k)) return p.career.job===SWORDSMAN && !!p.swordplay?.sp?.[k];
+  if(Object.hasOwn(reaperArts,k)) return !!p.legion && (jobOwns(p,k) || !!p.legion.sp[k]);
   if(Object.hasOwn(bloodArts,k)) return !!p.blood && (jobOwns(p,k) || !!p.blood.sp[k]);
   if(Object.hasOwn(assassinArts,k)) return !!p.assassin && (jobOwns(p,k) || !!p.assassin.sp[k]);
   if(Object.hasOwn(bowArts,k)) return !!p.bow && (jobOwns(p,k) || !!p.bow.sp?.[k]);
@@ -169,6 +173,7 @@ export function artTitle(p,k) {
   return p.bow && k==='trio' && p.bow.sp.nineShot?'九連矢':p.bow && k==='drawBow' && p.bow.sp.cloudShot?'穿雲箭':p.pack?evolved(p,k,ART[k]?.name):swordEvolution(p,k)?.name??ART[k]?.name;}
 export const remaining=(p,k)=>k==='echo'?p.skill:p.career.timers[k]||0;
 export function recharge(p,k) {
+  if(reaperArts[k]?.tier===9) return ART[k].seconds;
   if(k==='summon') return 0;
   if(k==='bnStep' && readBlood(p.blood)?.blink) return .15;
   if(bloodArts[k] && (!bloodArts[k].tier && bloodArts[k].seconds<1 || bloodArts[k].tier===9)) return ART[k].seconds;
@@ -188,7 +193,7 @@ export function advanceArts(p,dt) {
   for(const k of Object.keys(a.timers)) {
     const left=a.timers[k]-dt;
     // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。
-    a.timers[k]=left<1e-9 && (k==='possession' || p.blood || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
+    a.timers[k]=left<1e-9 && (k==='possession' || p.legion || p.blood || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
   }
   if(p.pack?.possession && !a.timers.possession) endPossession(p);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);
@@ -211,6 +216,11 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
+  if(Object.hasOwn(reaperArts,key)) {
+    if(!ctx.castReaper) return;
+    const error=ctx.castReaper(key);
+    if(error) {emit('note',error);return;}
+  }
   if(p.blood) {
     if(bloodArts[key] && !ctx?.castBlood) return;
     const error=bloodArts[key]?ctx.castBlood(key):bloodCost(p,key);

@@ -1,3 +1,4 @@
+import { reaperKeys, reaperTree, reaperArts } from './reaper-data.js';
 import { bloodArts, bloodTree, bloodKeys } from './blood-data.js';
 import { assassinArts, assassinTree } from './assassin-data.js';
 import { bowArts, bowTree } from './bow-data.js';
@@ -14,6 +15,7 @@ import { hasRaidSkills } from './raid-data.js';
 // 體驗鍵位按 K L U I O J 儲存。J 留空代表本職普攻。
 export function raidCardKit(p) {
   if(!hasRaidSkills(p)) return null;
+  if(p.legion) return {tree:reaperTree,arts:reaperArts,keys:[...reaperKeys,null],tip:'沿用本人的亡靈與 MP，出征後可施放萬界歸墟。體驗戰不產生殘魂。'};
   if(p.blood) return {tree:bloodTree,arts:bloodArts,keys:[...bloodKeys,null],
     tip:'按住 1 獻血，長按 J 攻擊。血池不足時先累積，血月降臨有存量即可施放。'};
   if(p.swordplay) {
@@ -45,7 +47,7 @@ export function borrowRaidSkills(p,keys) {
   if(!Array.isArray(keys) || keys.length!==bindingKeys.length ||
     bindingKeys.some((_,i)=>keys[i]!==null && (typeof keys[i]!=='string' ||
       !Object.hasOwn(kit.arts,keys[i]) || keys.indexOf(keys[i])!==i))) return false;
-  const a=p.blood||p.assassin||p.bow||p.swordplay||p.pack;
+  const a=p.legion||p.blood||p.assassin||p.bow||p.swordplay||p.pack;
   p.raidForm=p.blood?{life:p.max}:{life:p.max,mana:a.mp};
   a.sp=raidSkillLevels(kit);
   delete p.career.styleSlots;

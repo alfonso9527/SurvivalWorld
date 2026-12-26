@@ -1,3 +1,5 @@
+import { reaperRival, reaperDecision } from './reaper-duel.js';
+import { reaperMana } from './reaper-data.js';
 import { bloodDecision, bloodRival } from './blood-duel.js';
 import { assassinDecision, assassinRival } from './assassin-duel.js';
 import { freshAssassin } from './assassin-data.js';
@@ -20,7 +22,7 @@ import { rivalInput, realmDamage } from './promotion-combat.js';
 
 export function promotionReason(s) {
   const p=s.hero;
-  if(!guildTarget(s)?.promotion || (!p.pack && !p.blood && !p.assassin && !p.swordplay && !p.bow) || s.duel) return '請到公會二樓的轉階水晶';
+  if(!guildTarget(s)?.promotion || (!p.pack && !p.legion && !p.blood && !p.assassin && !p.swordplay && !p.bow) || s.duel) return '請到公會二樓的轉階水晶';
   const {tier,max}=summonLevel(p.rank);
   if(tier===9) return '已達最高階';
   if(!awaitingTrial(p)) return '本階達到 '+max+' 級即可挑戰';
@@ -44,6 +46,7 @@ function pactRival(tier) {
 export function readyFighter(p,x,dir) {
   endPossession(p);
   delete p.guild;
+  if(p.legion) p.legion.mp=reaperMana(p);
   if(p.assassin) p.assassin=freshAssassin(p.assassin.sp);
   if(p.bow) p.bow=freshBow(p.bow.sp);
   if(p.swordplay) {
@@ -68,11 +71,11 @@ export function readySpirits(p) {
 export function beginPromotion(s) {
   if(promotionReason(s)) return null;
   const battle=structuredClone(s),p=battle.hero,tier=summonLevel(p.rank).tier+1;
-  const rival=p.blood?bloodRival(tier):p.assassin?assassinRival(tier):p.bow?bowRival(tier):p.swordplay?swordRival(tier):pactRival(tier);
+  const rival=p.legion?reaperRival(tier):p.blood?bloodRival(tier):p.assassin?assassinRival(tier):p.bow?bowRival(tier):p.swordplay?swordRival(tier):pactRival(tier);
   readyFighter(p,543,1);readyFighter(rival,877,-1);
   battle.floor.enemies=[rival];
   battle.duel={bounds:realmBounds,tier,ticks:0,decision:1.5,cast:'',result:''};
-  if(p.blood || p.assassin || p.swordplay || p.bow) battle.duel.pattern=0;
+  if(p.legion || p.blood || p.assassin || p.swordplay || p.bow) battle.duel.pattern=0;
   for(const actor of [p,rival]) actor.recoveryScale=1/(1+tier*tier*.55);
   const opponent={...battle,hero:rival,floor:{...battle.floor,enemies:[p]}};
   return {battle,opponent,origin:s.hero};
@@ -88,13 +91,14 @@ export function advancePromotion(match,input,emit=()=>{},random=Math.random) {
     hero.ice=Math.max(0,hero.ice-STEP);
     if(hero.knock) {hero.vx=hero.knock;hero.knock=0;}
     if(hero.ice) keys={...keys,axis:0,jump:false};
-    const hit=p.blood || p.assassin || p.swordplay || p.bow?swordDuelDamage(emit):realmDamage(hero,d,emit);
+    const hit=p.legion || p.blood || p.assassin || p.swordplay || p.bow?swordDuelDamage(emit):realmDamage(hero,d,emit);
     const art=fighterStep(side,keys,STEP,report,random,hit);
     if(art && hero===rival) d.cast=art;
   }
   if(input.eat) eat(battle,emit);
   move(battle,input,emit);
-  if(rival.hp>0 && p.blood) move(opponent,bloodDecision(opponent,p,d,emit,monsterGuard(p)),()=>{});
+  if(rival.hp>0 && p.legion) move(opponent,reaperDecision(opponent,p,d,emit,monsterGuard(p),random),()=>{});
+  else if(rival.hp>0 && p.blood) move(opponent,bloodDecision(opponent,p,d,emit,monsterGuard(p)),()=>{});
   else if(rival.hp>0 && p.assassin) move(opponent,assassinDecision(opponent,p,d,emit,monsterGuard(p),random),()=>{});
   else if(rival.hp>0 && p.bow) move(opponent,bowDecision(opponent,p,d,emit,monsterGuard(p)),()=>{});
   else if(rival.hp>0 && p.swordplay) move(opponent,swordDecision(rival,p,d,emit,monsterGuard(p)),()=>{});
@@ -113,6 +117,7 @@ export function settlePromotion(s,match,write) {
   p.rank++;
   syncPack(p);
   applyExperience(p);
+  if(p.legion) {rankLife(p);p.legion.mp=reaperMana(p);}
   if(p.pack) p.pack.mp=s.hero.pack.mp;
   if(!write({...s,hero:p})) return false;
   s.hero=p;

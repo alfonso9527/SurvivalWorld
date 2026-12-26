@@ -107,7 +107,7 @@ function raidGate(p,selected,useCard,kit) {
 }
 function raidKeyPanel(p,kit,keys=kit.keys) {
   const sample=structuredClone(p);
-  const job=sample.blood||sample.assassin||sample.bow||sample.swordplay||sample.pack;
+  const job=sample.legion||sample.blood||sample.assassin||sample.bow||sample.swordplay||sample.pack;
   job.sp=raidSkillLevels(kit);
   const list=Object.keys(kit.arts);
   const rows=[primarySlot,0,1,2,3,4].map(i=>{

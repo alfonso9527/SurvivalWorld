@@ -19,14 +19,15 @@ export const labBuilds={
   focus:{name:'集火指令',blade:false},
   possession:{name:'萬靈附生',blade:false,keys:['summon','bind','sanctum','blink','possession']},
   burst:{name:'靈魂爆發',blade:false,keys:['summon','revive','soulBurst','blink','possession']},
+  abyss:{name:'萬界歸墟',reaper:true},
   moon:{name:'血月降臨',blood:true,keys:bloodKeys},
   royal:{name:'血神連擊',blood:true,keys:['bnAncestor','bnGod','bnCopies','bnFury','bnStorm']},
   list:{name:'死亡名單',assassin:true,keys:listKeys},
   swarm:{name:'十二影衛',assassin:true,keys:swarmKeys}
 };
 function labFighter(id) {
-  const build=labBuilds[id],s=raidTrial(9,'fang',build.blood?'blood':build.assassin?'assassin':build.archer?'archer':build.blade,true),p=s.hero;
-  // 五職使用相同補給。九階六招保留原試演未分配的刀術點。
+  const build=labBuilds[id],s=raidTrial(9,'fang',build.reaper?'reaper':build.blood?'blood':build.assassin?'assassin':build.archer?'archer':build.blade,true),p=s.hero;
+  // 各職使用相同補給。九階六招保留原試演未分配的刀術點。
   p.food=p.keep.food=5;
   if(build.keys) {
     if(build.blade) {
@@ -50,13 +51,13 @@ export function combatLab(summoner=false) {
   const state=labFighter(id);
   // 只屬於本次試打分頁，換預設共用餘額，與正式家園隔離。
   state.home.elevatorCoins=1000;
-  return {id,state,heroes:new Map(),last:['boost','manual','sun','list','moon'],scores:new Map(),limit:0,run:null};
+  return {id,state,heroes:new Map(),last:['boost','manual','sun','list','moon','abyss'],scores:new Map(),limit:0,run:null};
 }
 export function selectLabBuild(lab,id,reset=false) {
   if(!Object.hasOwn(labBuilds,id) || lab.run) return false;
   lab.heroes.set(lab.id,lab.state.hero);
   lab.id=id;
-  lab.last[labBuilds[id].blood?4:labBuilds[id].assassin?3:labBuilds[id].archer?2:Number(labBuilds[id].blade)]=id;
+  lab.last[labBuilds[id].reaper?5:labBuilds[id].blood?4:labBuilds[id].assassin?3:labBuilds[id].archer?2:Number(labBuilds[id].blade)]=id;
   lab.state.hero=(!reset && lab.heroes.get(id)) || labFighter(id).hero;
   return true;
 }

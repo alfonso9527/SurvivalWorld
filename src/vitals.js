@@ -1,3 +1,6 @@
+import { readReaper } from './legion-battle.js';
+import { soulLoad, soulUpkeep } from './legion.js';
+import { reaperMana, legionLimit, reaperGain } from './reaper-data.js';
 import { bloodAmount, bloodLimit, readBlood } from './blood-state.js';
 import { intentLimit } from './assassin-data.js';
 import { shadowCue } from './assassin-state.js';
@@ -10,6 +13,7 @@ import { contractTree, learned, soulCapacity } from './contract-data.js';
 
 // 第三條依職業及技能解鎖，沒有資源的角色不保留空槽。
 export function specialGauge(p) {
+  if(p.legion) return {name:'亡靈槽',current:soulLoad(p.legion),max:legionLimit(p)};
   if(p.blood) return {name:'血池',current:Math.floor(bloodAmount(p)),max:bloodLimit(p)};
   if(p.assassin) return {name:'殺意',current:p.assassin.intent,max:intentLimit(p)};
   if(p.bow) return {name:'箭意',current:p.bow.intent,max:bowCapacity(p)};
@@ -31,12 +35,17 @@ export function updateVitals(p,el,put) {
   put('life',Math.ceil(p.hp)+' / '+p.max);
   fill('health',p.hp,p.max);
   const mana=el('mana'),resource=el('specialResource'),special=specialGauge(p);
-  const hideMana=!p.assassin && !p.bow && !p.pack && !p.swordplay,hideSpecial=!special;
+  const hideMana=!p.legion && !p.assassin && !p.bow && !p.pack && !p.swordplay,hideSpecial=!special;
   const transfer=el('bloodTransfer');
   if(transfer && transfer.hidden===!!p.blood) transfer.hidden=!p.blood;
   if(mana.hidden!==hideMana) mana.hidden=hideMana;
   if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
-  if(p.assassin || p.bow || p.swordplay) {
+  if(p.legion) {
+    const a=p.legion,cap=reaperMana(p),rate=readReaper(p)?.end?0:reaperGain(p)-soulUpkeep(readReaper(p)?.b.nrWorld)*soulLoad(a,true);
+    put('manaValue',Math.floor(a.mp)+' / '+cap);
+    put('manaRate',(rate>0?'+':'')+Number(rate.toFixed(2))+'/秒');
+    fill('manaFill',a.mp,cap);
+  } else if(p.assassin || p.bow || p.swordplay) {
     const a=p.assassin||p.bow||p.swordplay,cap=martialMana(p),motion=readMotion(p.swordplay);
     const rate=martialRegen(p)-(p.bow && readBow(p.bow)?.rush?3:0);
     put('manaValue',Math.floor(a.mp)+' / '+cap);

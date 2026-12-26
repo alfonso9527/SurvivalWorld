@@ -1,3 +1,4 @@
+import { reaperTrial } from './reaper-trial.js';
 import { bloodTrial } from './blood-trial.js';
 import { bloodCap } from './blood-data.js';
 import { assassinTrial } from './assassin-trial.js';
@@ -27,15 +28,16 @@ export function raidTrial(raw,set,sword=false,full=false) {
   return s;
 }
 function guildTrial(tier,level,sword,full) {
-  const s=sword==='blood'?bloodTrial(tier,full):sword==='assassin'?assassinTrial(tier,full):sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
+  const s=sword==='reaper'?reaperTrial(tier,full):sword==='blood'?bloodTrial(tier,full):sword==='assassin'?assassinTrial(tier,full):sword==='archer'?bowTrial(tier,full):sword?swordTrial(tier,false,full):contractTrial(tier);
   s.floor=floorState(11);
+  if(s.hero.legion) s.hero.legion.souls=[];
   Object.assign(s.floor,{started:true,open:true,aperture:1});
   Object.assign(s.hero,{x:guildDesk,guild:{level},kits:3});
   // 試演角色將部分合法點數分給雙攻及速度，正式角色完全沿用本人配置。
   for(const k of level===2?['blade','coat']:['blade']) s.hero.owned[k]=s.hero.wear[k]=true;
   const a=s.hero.attributes.spent,n=s.hero.rank-1;
   a.str=a.int=2*n;a.agi=n;
-  if(s.hero.blood) return s;
+  if(s.hero.legion || s.hero.blood) return s;
   if(sword) {
     (s.hero.assassin||s.hero.bow||s.hero.swordplay).mp=martialMana(s.hero);
     return s;

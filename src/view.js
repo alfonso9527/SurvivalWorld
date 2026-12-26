@@ -1,3 +1,4 @@
+import { graveBack, graveFront } from '../assets/reaper-art.js';
 import { bloodBack, bloodAvatar, bloodTrails, bloodFrame } from '../assets/blood-art.js';
 import { readBlood } from './blood-state.js';
 import { shadowBack, shadowFront, shadowCaption } from '../assets/shadow-art.js';
@@ -196,6 +197,7 @@ export function makeView(canvas) {
     const blood=p.blood && !s.dead && !s.travel && !p.guild;
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
+    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero);
     if(blood) bloodBack(c,p,t,hero,frameBlood);
     const assassin=p.assassin && !s.dead && !s.travel && !p.guild;
     const list=assassin && readShadows(p.assassin)?.list;
@@ -217,6 +219,7 @@ export function makeView(canvas) {
       drawSpirits(c,foe,t,strikes,false);
       c.restore();
       hero(c,foe,t,false,Math.sin(t*14)*stride,stride,foe.swing?s.duel.shot:null);
+      if(foe.legion) graveFront(c,foe,cam,w);
       artEffect(c,foe,t);
       drawSeal(c,foe,p);
     } else for(const m of a.enemies) if(visible(m) || m.wind || m.burst) {
@@ -257,7 +260,7 @@ export function makeView(canvas) {
     const bloodFx=blood && readBlood(p.blood);
     const crownSpace=frameBlood?.pose?frameBlood.pose.rise+
       (bloodFx.buff.bnGod?38:0)+(bloodFx.buff.bnRealm?54:bloodFx.buff.bnAncestor?19:0):0;
-    const extra=p.pack?.possession?Math.max(0,82-layout.cargo):0;
+    const extra=p.legion && !p.carry?25:p.pack?.possession?Math.max(0,82-layout.cargo):0;
     const cargo=layout.cargo+extra,hint=layout.hint+extra+crownSpace,scale=layout.scale;
     if(p.carry) {
       const item=placement(s);
@@ -287,6 +290,7 @@ export function makeView(canvas) {
       if(s.duel && !s.duel.raid) shadowFront(c,a.enemies[0],t,visible);
     }
     else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
+    if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
     if(!stop) artEffect(c,p,t);
     if(archer) {
       archeryFront(c,p,t,visible);
@@ -326,7 +330,7 @@ export function makeView(canvas) {
       rect(c,x,0,w,286,'#aa245682'); rect(c,x,0,2,285,'#ff705e');
       glow(c,x,150,37,'#fc2e6a91',7);
     }
-    if((p.blood || p.assassin || p.swordplay || p.bow) && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
+    if((p.legion || p.blood || p.assassin || p.swordplay || p.bow) && s.duel?.mark && !s.duel.raid) swordWarning(c,s.duel);
     if(s.duel?.raid && !s.duel.result) {
       if(s.duel.tier) drawRoomWarnings(c,s.duel,p,t);
       else clockWarning(c,s.duel);

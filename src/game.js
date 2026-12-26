@@ -1,3 +1,6 @@
+import { reaperContext, reaperUpdate } from './reaper-combat.js';
+import { graveVictory, leaveSoul } from './legion.js';
+import { royalHeart } from './reaper-data.js';
 import { bloodContext, bloodUpdate } from './blood-combat.js';
 import { bloodKill, addBlood, bloodSnapshot, bloodHeal } from './blood-state.js';
 import { nextFloorNumber, canRevisit, advancePast, exchangeFloor } from './floor-log.js';
@@ -225,6 +228,7 @@ function arrive(s, random, emit) {
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   const returning=s.destination?.returnFloor!==undefined;
   s.floor=nextFloor(s,random,tutorial,intruders);
+  if(s.hero.legion) s.hero.legion.souls=s.hero.legion.souls.filter(v=>v.d.grade===3);
   if(s.hero.bow) s.hero.bow.intent=0;
   if(s.hero.assassin) s.hero.assassin.intent=0;
   const spoiled=s.home.spoiled??0;
@@ -300,6 +304,10 @@ function finishEnemy(s,f,m,emit,random) {
     emit('break','練習完成，關門準備換樓',m.x,m.y-22);
     return;
   }
+  if(!s.duel && !s.floor.arena && !m.trial) {
+    if(p.legion) leaveSoul(p,m,s.floor);
+    else graveVictory(p,m,random,emit);
+  }
   if(p.blood) bloodKill(p);
   if(p.assassin) shadowKill(p,emit);
   awardCoins(s.home,m);
@@ -307,7 +315,7 @@ function finishEnemy(s,f,m,emit,random) {
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
   if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
-    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.blood||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
+    const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.legion||p.blood||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
   if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
@@ -447,7 +455,7 @@ function suitField(s,key) {
 }
 // 普通攻擊、特殊攻擊和守衛衝擊共用減傷、靈魂契約、無敵時間及死亡結算。
 export function monsterGuard(p) {
-  return gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0);
+  return (royalHeart(p)?3:1)*(gearBonus(p,'guard')+talentStat(p,'guard')+fashionStat(p,'guard')+(p.career.job===3?2:0));
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
@@ -598,13 +606,15 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  const direct=(p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
+  const direct=(p.legion || p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
     const loss=Math.min(amount,target.hp);
     target.hp-=amount;target.hurt=.16;target.alert=true;
     emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
     if(target.hp<=0) finishEnemy(s,a,target,emit,random);
     return loss;
   }));
+  const reaper=p.legion && reaperContext(s,dt,emit,random,direct);
+  if(reaper?.m.end) i={};
   const blood=p.blood && bloodContext(s,i,dt,emit,random,direct);
   if(blood?.m.moon) i={};
   const bow=p.bow && bowContext(s,i,dt,emit,random,direct);
@@ -659,7 +669,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
       if(i.heldArts&(1<<n) && (k==='bnGive'||k==='bnTake') && !p.career.timers[k]) {slot=n;break;}
     }
   }
-  const ctx=blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
+  const ctx=reaper || blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     if(receive) return receive(m,damage,cue,source,critical);
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
@@ -692,7 +702,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     bloodUpdate(blood,i.attack && !customAttack,art);
     if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
   }
-  if(!blood && !shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
+  if(reaper) {
+    reaperUpdate(reaper,i.attack && !customAttack,art);
+    if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
+  }
+  if(!reaper && !blood && !shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];

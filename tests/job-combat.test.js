@@ -1,3 +1,4 @@
+import { reaperArts } from '../src/reaper-data.js';
 import { hunterTrial, resetHunterTrial } from '../src/hunter-trial.js';
 import { fieldTrial, resetFieldTrial } from '../src/disaster-trial.js';
 import { courseTrial } from '../src/course-trial.js';
@@ -71,12 +72,12 @@ for(const [job,kit] of jobCombat.entries()) {
     assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
   });
 }
-test('J 十種職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
+test('J 各職業的射程、單體/群體、回血、控場與擊退皆依本職生效',()=>{
   for(const [job,kit] of jobCombat.entries()) {
     const s=scenario(job),p=s.hero,basic=basicAttack(p);
     const close=target(640),far=target(600+basic.range-1),out=target(600+basic.range+1);
     if(p.blood) p.blood.pool=10;
-    s.floor.enemies=[far,out,close];const hp=p.hp,damage=p.blood?attackPower(p)+10:attackPower(p)*(p.assassin ? .68*2 : p.bow ? 0.25 : 1);
+    s.floor.enemies=[far,out,close];const hp=p.hp,damage=p.blood?attackPower(p)+10:attackPower(p)*(p.assassin ? .68*2 : p.bow ? 0.25 : p.legion ? basic.scale : 1);
     run(s,{attack:true});
     assert.equal(close.hp,100-damage,kit.basic.name);
     assert.equal(far.hp,basic.limit?100:100-damage,kit.basic.name);
@@ -93,7 +94,7 @@ test('J 十種職業的射程、單體/群體、回血、控場與擊退皆依�
 test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
   for(const [job,kit] of jobCombat.entries()) {
     for(const [slot,key] of kit.arts.entries()) {
-      if(!newJobArts[key]?.hit && !bowArts[key]?.hit && !assassinArts[key]?.attack) continue;
+      if(!reaperArts[key]?.range && !newJobArts[key]?.hit && !bowArts[key]?.hit && !assassinArts[key]?.attack) continue;
       const s=scenario(job),p=s.hero,m=target(655);
       s.floor.enemies=[m];s.floor.blocks=[{x:630,w:10,h:150,hp:4,max:4}];
       run(s,{[artInputs[slot]]:true});assert.equal(m.hp,100,key);

@@ -32,7 +32,11 @@ export function prepareRecreation(s,random=Math.random) {
 export function newArrival(s,command,random=Math.random) {
   const p=s.hero,a=p.career;
   if(s.dead || s.travel) return false;
-  if(command==='birth') return drawBirth(p,random);
+  if(command==='birth') {
+    const ok=drawBirth(p,random);
+    if(ok && random()<.001) p.graveSeal={bosses:0,birth:true};
+    return ok;
+  }
   if(command==='start' && a.stage==='ready') {
     a.stage='haul';
     return true;

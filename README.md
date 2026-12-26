@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.66.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.67.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.67.0 隱藏職業「死靈君王」
+
+[零階呼喊](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=0&v=0.67.0) · [九階試招](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&v=0.67.0) · [滿編試演](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&army=full&v=0.67.0) · [六職試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=reaper&v=0.67.0)
+
+- 試演不碰正式帳號。零階場已準備三個殘魂，先按 **1** 呼喊「臣服吧，亡靈」，成功後按 **2** 出征。按 **3** 撤回、**4** 換武器、**H** 開啟亡靈殿堂。觸控可用生命條上方的按鈕。**V** 可分階學習和配置技能。
+- 九階場已派出小隊。建議先用 **L** 亡者國度減半維持費，再按 **K** 萬兵歸宗、**I** 君王審判，最後按 **O** 萬界歸墟。想改用死亡天災可進技能頁換鍵。滿編時若魔力歸零且收支相等，按 **3** 收兵回魔。
+- 正式選職保留五職。隱藏契約的暫定取得方式為出生覺醒、精英或首領掉落信物、累計擊敗三名首領。取得後按 **V** 確認轉職。原職技能與召喚物將永久失去，等級、配點、天賦與裝備保留。[完整技能](docs/CHARACTERS.md)與[試玩規則](docs/RULES.md)。
 
 ### v0.66.0 噬血者與血色王座
 
@@ -545,7 +553,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.66.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.67.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

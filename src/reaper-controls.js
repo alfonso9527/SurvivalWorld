@@ -1,0 +1,85 @@
+import { graveEligible, becomeReaper, localSouls, commandSouls, legionOrder } from './legion.js';
+import { graveHall } from './reaper-ui.js';
+import { reaperTier, reaperWeapons } from './reaper-data.js';
+import { readReaper } from './legion-battle.js';
+
+export function setupLegion({activeState,menu,display,refresh,write,blocked,note}) {
+  const bar=document.getElementById('necroBar'),box=document.getElementById('content');
+  let tab='call',offset=0;
+  const hot={KeyH:'hall',Digit1:'nearest',Digit2:'send',Digit3:'back',Digit4:'switch'};
+  const available=()=>!blocked() && !activeState().hero.mirror && !activeState().duel?.result;
+  function order(str,button) {
+    const s=activeState(),original=s.hero,page=menu(),scene=readReaper(original);
+    if(s.travel || s.dead || s.duel?.result || scene?.end || !page && !available()) return;
+    const [cmd,arg]=str.split(':'),id=Number(arg||0);
+    if(cmd==='accept') {
+      if(!['arts','arrival'].includes(page) || !graveEligible(original) || s.duel) return;
+      const p=structuredClone(original);
+      if(!becomeReaper(p)) {refresh('先放下家具並完成副本結算。');return;}
+      if(!window.confirm('確定轉為死靈君王？原職技能與召喚物將永久失去，無法復原。')) return;
+      if(!write({...s,hero:p})) {refresh('儲存失敗，保留原職業。');return;}
+      s.hero=p;display(page,'死靈君王已覺醒');return;
+    }
+    if(!original.legion) return;
+    if(cmd==='hall') {
+      if(page==='legion') return display('');
+      tab=localSouls(s).length && !s.duel?'call':'army';offset=0;display('legion');return;
+    }
+    if(page && page!=='legion') return;
+    if(cmd==='tab' || cmd==='page') {
+      if(cmd==='tab') tab=arg;
+      offset=cmd==='page'?id:0;refresh('');box.scrollTop=0;return;
+    }
+    if(s.duel && ['nearest','call','boost','free'].includes(cmd)) return note('返回公會後再處理契約');
+    const row=button?.closest('.graveRow'),team=row?.querySelector('select')??document.getElementById('graveTeam');
+    const qty=row?.querySelector('input')?.valueAsNumber??Infinity;
+    const p={...original,legion:structuredClone(original.legion)},a=p.legion;
+    let message='';
+    if(cmd==='nearest' || cmd==='call' || cmd==='boost') {
+      const nearest=cmd==='nearest'?localSouls({...s,hero:p}).sort((u,v)=>Math.abs(u.x-p.x)-Math.abs(v.x-p.x))[0]?.id:id;
+      message=nearest===undefined?'此處沒有殘魂':commandSouls({...s,hero:p},nearest,cmd==='boost');
+    } else if(cmd==='equip'||cmd==='switch') {
+      const cap=Math.min(6,reaperTier(p));
+      const next=cmd==='switch'?(a.weapon+1)%(cap+1):id;
+      if(next<0 || next>cap || !Number.isInteger(next)) return;
+      a.weapon=next;message='武裝 · '+reaperWeapons[next][0];
+    } else {
+      if(cmd==='free' && !window.confirm('永久解除'+(id?'所選數量的契約':Number(team?.value)?'這隊所有未鎖定的契約':'全部未鎖定的契約')+'？此操作無法復原。')) return;
+      message=legionOrder(p,cmd,id,qty,Number(team?.value||0));
+    }
+    if(!message) return;
+    if(!s.duel && !write({...s,hero:p})) message='儲存失敗，指令未生效。';
+    else {
+      if(scene && a.weapon!==original.legion.weapon && a.sp.nrLink) scene.b.link=8;
+      Object.assign(original.legion,a);
+    }
+    if(page) {
+      const scroll=box.scrollTop;
+      refresh(message);box.scrollTop=scroll;
+    } else note(message);
+  }
+  window.addEventListener('keydown',e=>{
+    if(!hot[e.code] || e.ctrlKey || e.altKey || e.metaKey || !activeState().hero.legion ||
+      (menu()?menu()!=='legion'||e.code!=='KeyH':!available())) return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!e.repeat) order(hot[e.code]);
+  },true);
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-necro]');
+    if(b && !b.disabled && e.detail<=1) order(b.dataset.necro,b);
+  });
+  return {
+    render:()=>graveHall(activeState(),tab,offset),
+    sync:()=>{
+      const p=activeState().hero;
+      const hidden=!p.legion || !!menu() || !available() || !!readReaper(p)?.end;
+      if(bar.hidden!==hidden) bar.hidden=hidden;
+      if(hidden) return;
+      const b=bar.children[1],count=localSouls(activeState()).length;
+      const text=count?'呼喊 '+count:'呼喊';
+      if(b.textContent!==text) b.textContent=text;
+      const disabled=!count || !!activeState().duel;
+      if(b.disabled!==disabled) b.disabled=disabled;
+    }
+  };
+}

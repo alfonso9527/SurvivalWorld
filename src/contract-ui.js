@@ -1,3 +1,4 @@
+import { reaperTreePage } from './reaper-ui.js';
 import { bloodTreePage } from './blood-ui.js';
 import { assassinTreePage } from './assassin-ui.js';
 import { bowTreePage } from './bow-ui.js';
@@ -32,6 +33,7 @@ export function packSummary(p) {
     burstPreview(p)+(a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
 }
 export function skillTreePage(p,selected) {
+  if(p.legion) return reaperTreePage(p,selected);
   if(p.blood) return bloodTreePage(p,selected);
   if(p.assassin) return assassinTreePage(p,selected);
   if(p.bow) return bowTreePage(p,selected);

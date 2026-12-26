@@ -1,3 +1,4 @@
+import { reaperMana } from './reaper-data.js';
 import { bloodCap } from './blood-data.js';
 import { abilityKeys, adjustAttributes, commitAttributes, pointsLeft, pointBudget, validAttributes } from './attributes.js';
 import { coinBalance, payCoins, validCoins } from './coins.js';
@@ -59,11 +60,11 @@ function resetCandidate(p,draft) {
     hero.hp=Math.min(hero.max,p.hp+Math.max(0,hero.max-p.max));
     hero.blood={...p.blood,pool:Math.min(p.blood.pool,bloodCap(hero))};
   }
-  if(p.assassin || p.bow || p.swordplay) {
+  if(p.legion || p.assassin || p.bow || p.swordplay) {
     hero.max=heroLifeLimit(hero);
     hero.hp=Math.min(hero.max,p.hp+Math.max(0,hero.max-p.max));
-    const key=p.assassin?'assassin':p.bow?'bow':'swordplay';
-    hero[key]={...p[key],mp:Math.min(p[key].mp,martialMana(hero))};
+    const key=p.legion?'legion':p.assassin?'assassin':p.bow?'bow':'swordplay';
+    hero[key]={...p[key],mp:Math.min(p[key].mp,p.legion?reaperMana(hero):martialMana(hero))};
   }
   return hero;
 }
@@ -81,6 +82,7 @@ export function saveAllocation(s,plan,write) {
   Object.assign(p,{attributes:hero.attributes,max:hero.max,hp:hero.hp});
   if(p.pack) p.pack=hero.pack;
   if(p.blood) p.blood.pool=hero.blood.pool;
+  if(p.legion) p.legion.mp=hero.legion.mp;
   if(p.assassin) p.assassin.mp=hero.assassin.mp;
   if(p.bow) p.bow.mp=hero.bow.mp;
   if(p.swordplay) p.swordplay.mp=hero.swordplay.mp;

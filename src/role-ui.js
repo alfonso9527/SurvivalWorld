@@ -1,3 +1,5 @@
+import { reaperSummary, reaperInvite } from './reaper-ui.js';
+import { reaperArts } from './reaper-data.js';
 import { bloodArts, bloodUpgrade } from './blood-data.js';
 import { bloodFee } from './blood-state.js';
 import { bloodSummary } from './blood-ui.js';
@@ -59,8 +61,8 @@ export function arrivalPage(s) {
     (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
   if(stage==='job') return banner+
-    '<p class="jobIntro">從五個職業中選一個。確認前可改選，就職後職業固定，玩法分支可另行更換。</p>'+
-    jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
+    '<p class="jobIntro">從五個職業中選一個。確認前可改選，取得隱藏契約後可另行轉職。玩法分支可更換。</p>'+
+    reaperInvite(p)+jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
   const branch=BRANCHES[p.career.branch];
   return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
     (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+
@@ -81,10 +83,10 @@ export function artsPage(p,selected) {
   const order=[primarySlot,...artKeys.keys()];
   const slots=bindingKeys.map((_,i)=>equippedArt(p,i));
   const basic=basicAttack(p);
-  const tiered=p.blood || p.assassin || p.bow || p.swordplay || p.pack,t=skillTier(p,selected);
+  const tiered=p.legion || p.blood || p.assassin || p.bow || p.swordplay || p.pack,t=skillTier(p,selected);
   const basicRow='<div class="entry"><div><b style="color:'+basic.color+'">本職普攻 · '+basic.name+'</b><span>'+basic.desc+' 射程 '+basic.range+'</span></div>'+
     '<button class="do" data-act="jobDefaults">套用本職預設</button></div>';
-  const loadout='<div class="loadout">'+order.map(i=>{
+  const loadout=reaperInvite(p)+'<div class="loadout">'+order.map(i=>{
     const key=slots[i];
     if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'"><kbd>J</kbd>'+basic.name+'</button>';
     const spec=ART[key]&&{...ART[key],name:artTitle(p,key)};
@@ -115,10 +117,10 @@ export function artsPage(p,selected) {
   const available=Object.keys(ART).filter(k=>known(p,k));
   if(!tiered) return basicRow+loadout+help+available.map(k=>artRow(k)).join('');
   // 進化技沿用原招式的頁次與鍵位。天賦、時裝與舊角色保留的技能不受分頁限制。
-  const tree=p.blood?bloodArts:p.assassin?assassinArts:p.bow?bowArts:p.swordplay?swordTree:contractArts;
+  const tree=p.legion?reaperArts:p.blood?bloodArts:p.assassin?assassinArts:p.bow?bowArts:p.swordplay?swordTree:contractArts;
   const keys=t?Object.keys(tree).filter(k=>tree[k].tier===t && (!p.swordplay || tree[k].art)):jobCombat[p.career.job].arts.filter(Boolean);
   const shared=available.filter(k=>!jobOwns(p,k) && !tree[k]);
-  return tierFrame(p,t,loadout+(p.blood?bloodSummary(p):p.assassin?assassinSummary(p):p.bow?bowSummary(p):p.swordplay?routesPanel(p,t):'')+
+  return tierFrame(p,t,loadout+(p.legion?reaperSummary(p):p.blood?bloodSummary(p):p.assassin?assassinSummary(p):p.bow?bowSummary(p):p.swordplay?routesPanel(p,t):'')+
     '<div class="tierArts">'+keys.map(k=>artRow(k)).join('')+'</div>'+
     (shared.length?'<details class="skillHelp" data-skill-fold="shared"><summary>共用技能 · 天賦與套裝（'+shared.length+'）</summary>'+
       shared.map(k=>artRow(k,true)).join('')+'</details>':'')+
