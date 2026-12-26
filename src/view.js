@@ -1,3 +1,4 @@
+import { godBack, godDoll, godFront } from '../assets/divine-art.js';
 import { drawEcho } from '../assets/outpost-art.js';
 import { sovereignPose } from '../assets/reaper-aura.js';
 import { graveBack, graveFront, graveAura } from '../assets/reaper-art.js';
@@ -125,7 +126,10 @@ export function makeView(canvas) {
     if(s.travel || s.dead) feedback.clear();
     shake=Math.max(0,shake-24*dt);
     const stop=!s.dead && !s.travel && timeStop(s.hero);
-    const {cam:baseCam,lift,x,y,walk,stride}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
+    const {cam:baseCam,lift:cameraLift,x,y,walk,stride}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
+    // 直向小螢幕預留神明操作列。場景、指引與互動位置共用相同的垂直位移。
+    const inset=s.hero.divine && w<360 && canvas.clientHeight?Math.max(0,Math.min(56,(s.duel?274:249)*360/canvas.clientHeight-100)):0;
+    const lift=cameraLift-(s.duel?0:inset);
     const cam=stop && !s.duel?endCamera(stop,baseCam,w):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y};
@@ -138,6 +142,7 @@ export function makeView(canvas) {
       const chamber=s.duel.raid && s.duel.tier && !s.duel.result;
       const span=chamber?2*Math.max(197,Math.abs(s.hero.x-clockCenter)+30):Math.abs(s.hero.x-a.enemies[0].x)+116;
       zoom=Math.min(1,w/span);
+      if(inset) c.translate(0,-inset);
       c.translate(w/2,BASE);c.scale(zoom,zoom);c.translate(-w/2,-BASE);
       if(chamber) c.translate(cam+w/2-clockCenter,0);
     }
@@ -201,6 +206,7 @@ export function makeView(canvas) {
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
     const aura=sovereignPose(p,t,s.dead,s.travel,stride);
+    if(p.divine && !s.dead && !s.travel) godBack(c,s,p,a,t);
     if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura);
     if(aura) graveAura(c,p,aura);
     if(blood) bloodBack(c,p,t,hero,frameBlood);
@@ -293,6 +299,10 @@ export function makeView(canvas) {
       }
       shadowFront(c,p,t,visible);
       if(s.duel && !s.duel.raid) shadowFront(c,a.enemies[0],t,visible);
+    }
+    else if(p.divine && !s.dead && !s.travel) {
+      godDoll(c,s,p,t,walk,()=>hero(c,p,t,false,walk,stride,shot),drawAbyss,drawRaidActor);
+      godFront(c,p,a,t);
     }
     else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);

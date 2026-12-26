@@ -1,0 +1,91 @@
+import { masks, godById, godOf, godForms, godPrice, godDrain, divineArts } from './divine-data.js';
+import { maskTrials, godOfferings, changeWeapon, giveOffering, godSwitch } from './divine-state.js';
+
+const godButton=(cmd,text,on=false,off=false)=>'<button type="button" data-act="god-'+cmd+'" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+text+'</button>';
+export function maskSelector(p,lab=false) {
+  const a=p.divine,g=godOf(p);
+  const cards=masks.map(d=>{
+    const owned=a.owned.includes(d.id);
+    return '<button type="button" data-act="god-pick-'+d.id+'" style="--gem:'+d.color+'" aria-pressed="'+(d===g)+'"'+
+      (owned && (lab || !a.form)?'':' disabled')+'><canvas aria-hidden="true" data-mask="'+d.id+'" width="56" height="50"></canvas><span>'+d.name+'</span></button>';
+  }).join('');
+  const costs=lab?'試打專用 · 自由換神':'香火 '+a.incense+'　'+(a.rest?'共用冷卻 '+Math.ceil(a.rest)+' 秒':'請神 '+godPrice+' 香火');
+  const tabs=godForms.map((name,n)=>godButton('form-'+n,(n===0 && a.form && !lab?'送神':name)+(n?'<small>×'+godDrain[n]+'</small>':''),n===a.form)).join('');
+  return '<section class="godPanel" style="--gem:'+g.color+'"><div class="godName"><b>萬神錄　'+g.title+'</b><span>'+costs+'</span></div>'+
+    '<div class="godMasks">'+cards+'</div><div class="godForms">'+tabs+'</div>'+
+    '<p><b>'+godForms[a.form]+'</b>　'+(a.form?g.forms[a.form-1]+' · 可維持 '+Math.ceil(a.left/godDrain[a.form])+' 秒':'神兵 · '+godById[a.weapon].basic.name+'，可自由混搭借招')+'</p>'+
+    '<details data-skill-fold="god"><summary>'+g.name+' · 技能與權柄</summary><p>庇佑　'+g.blessing+'</p><p>神降　'+g.passive+'</p><p>權柄　'+g.law+'</p>'+
+    '<p>J　'+g.basic.name+' · '+g.basic.desc+'</p>'+g.arts.map((k,i)=>'<p><b>'+'KLUIO'[i]+'　'+divineArts[k].name+'</b>　'+divineArts[k].desc+'</p>').join('')+'</details></section>';
+}
+export function maskBook(p) {
+  const a=p.divine,g=godOf(p);
+  const items=Object.entries(godOfferings).map(([k,[name,amount]])=>godButton('gift-'+k,name+' ×1　+'+amount,false,!p[k])).join('');
+  const list=masks.map(d=>{
+    const [key,n,title,rank]=maskTrials[d.id],owned=a.owned.includes(d.id);
+    return '<p><b style="color:'+d.color+'">'+d.name+'</b>　'+(owned?'已收錄 · '+d.blessing:rank+' · '+title+' '+Math.min(n,a.trials[key])+' / '+n)+'</p>';
+  }).join('');
+  return maskSelector(p)+'<div class="godInfo">'+(a.form?'降神中使用整套神技，送神會恢復原配置。':
+    '<div class="godForms">'+godButton('weapon-'+g.id,'借用'+g.basic.name,a.weapon===g.id)+godButton('kit-'+g.id,'套用前四招及神兵')+'</div>')+
+    '<details data-skill-fold="incense"><summary>供奉背包祭品 · 每次一份</summary><div class="godForms">'+items+'</div>擊殺一般怪物、精英、首領各得 5、15、50 香火。</details>'+
+    '<details data-skill-fold="tests"><summary>面具試煉與永久庇佑　'+a.owned.length+' / '+masks.length+'</summary>'+list+'</details>'+
+    '<p>首張隨機，完成試煉自動收錄。0 階 1 級固定。五神共用 30 分鐘冷卻，降神 180 秒。按 6、7、8 切境界，9 送神。倍率表示每秒消耗。費用、傷害與試煉為暫定試玩值。</p></div>';
+}
+export function labMask(p,id,form) {
+  if(!p.divine || !Object.hasOwn(godById,id)) return false;
+  const prior=p.divine.god;
+  if(godSwitch(p,id,form,true)) return false;
+  if(!form && prior!==id) changeWeapon(p,id,true);
+  return true;
+}
+// 正式角色變動先驗證完整快照。星門只回寫本人的請神資源，試打不接觸正式帳號。
+export function maskCommand(s,cmd,lab,write,battle=null) {
+  const p=battle?.hero??s.hero;
+  if(!p.divine || p.career.stage!=='play' || s.dead || s.travel || battle?.duel?.result) return '目前無法請神';
+  const [op,arg]=cmd.split('-'),a=p.divine;
+  if(!['form','pick','kit','weapon','gift'].includes(op)) return '無效操作';
+  const id=op==='pick'?arg:a.god,form=op==='form'?Number(arg):a.form;
+  if(lab && ['form','pick'].includes(op)) return labMask(p,id,form)?'':'無法切換';
+  const hero=structuredClone(s.hero);
+  if(op==='form' || op==='pick') {
+    const error=godSwitch(hero,id,form);
+    if(error) return error;
+  } else if(battle || (op==='gift'?!giveOffering(hero,arg):!changeWeapon(hero,arg,op==='kit'))) return '操作未完成';
+  if(!write({...s,hero})) return '儲存失敗，未扣除物資或香火';
+  if(battle) Object.assign(a,hero.divine);
+  else {
+    Object.assign(a,hero.divine);
+    Object.assign(s.hero,hero,{divine:a});
+  }
+  return '';
+}
+export function setupGodBar(bar,active,blocked,lab,command) {
+  let stamp='';
+  window.addEventListener('keydown',e=>{
+    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || !/^Digit[1-9]$/.test(e.code) || blocked() || !active().hero.divine) return;
+    const n=Number(e.code.slice(5));
+    if(n<6 && (!lab || !masks[n-1])) return;
+    e.preventDefault();e.stopImmediatePropagation();
+    command(n<6?'pick-'+masks[n-1].id:'form-'+(n===9?0:n-5));
+  },true);
+  bar.addEventListener('change',e=>{command('pick-'+e.target.value);e.target.blur();});
+  bar.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b) {command('form-'+b.value);b.blur();}
+  });
+  return ()=>{
+    const p=active().hero,a=p.divine;
+    bar.hidden=!a || blocked();
+    if(bar.hidden) return;
+    const g=godOf(p),tag=a.owned.join()+':'+a.form+':'+g.id;
+    if(stamp!==tag) {
+      stamp=tag;
+      bar.style.setProperty('--gem',g.color);
+      bar.innerHTML='<span class="godRead"></span><span class="godKeys"><select aria-label="切換神明"'+(!lab && a.form?' disabled':'')+'>'+
+        masks.filter(o=>a.owned.includes(o.id)).map(d=>'<option value="'+d.id+'"'+(d===g?' selected':'')+'>'+d.name+'</option>').join('')+
+        '</select>'+[1,2,3,0].map(n=>'<button type="button" value="'+n+'" aria-pressed="'+(n===a.form)+'">'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
+    }
+    const extra=g.id==='xing'?' 戰意 '+Math.floor(a.will):g.id==='guan'?' 刀勢 '+Math.floor(a.force):'';
+    const line=godForms[a.form]+' · '+(a.form?Math.ceil(a.left/godDrain[a.form])+' 秒'+extra:lab?'試打 · 自由切換':'香火 '+a.incense+(a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''));
+    if(bar.firstChild.textContent!==line) bar.firstChild.textContent=line;
+  };
+}

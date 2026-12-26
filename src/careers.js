@@ -1,3 +1,5 @@
+import { MEDIUM, godOf, divineArts, mortalKeys, godWeapon, hasMask } from './divine-data.js';
+import { firstMask } from './divine-state.js';
 import { REAPER, reaperArts, initLegion } from './reaper-data.js';
 import { BLOOD, bloodArts, freshBlood, bloodHint, bloodUpgrade } from './blood-data.js';
 import { readBlood, bloodCost } from './blood-state.js';
@@ -23,7 +25,7 @@ import { suitArts, activeSuit } from './fashion-power.js';
 import { inProfession, firstTrip } from './progression.js';
 import { talentStat } from './talent-data.js';
 // 就職與選單共用開放名單。JOBS 的索引是存檔編號，舊職業只供已就職角色讀取及使用。
-export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN,BLOOD,REAPER]);
+export const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN,BLOOD,REAPER,MEDIUM]);
 export const JOBS=[
   {name:'破陣者',skill:'wave',passive:'生命在一半以下時，普攻傷害 +1',mark:'武'},
   {name:'靈藥師',skill:'heal',passive:'罐頭額外回復 10 點生命',mark:'靈'},
@@ -36,8 +38,10 @@ export const JOBS=[
   {name:'刺客',style:'隱身背刺，擊殺刷新攻擊技',skill:'veil',passive:'背刺必暴擊 · '+assassinHint,mark:'影'},
   {name:'噬血者',style:'獻血蓄力，命中吸血，無 MP',skill:'bnGive',passive:'免感冒和骨折 · '+bloodHint,mark:'血'},
   {name:'死靈君王',style:'締結亡靈契約，統御冥界大軍',skill:'nrCut',passive:'亡者支配 · 擊倒敵人後可呼喊殘魂',mark:'冥'},
+  {name:'請神使',style:'隨機首張面具，請神切換三境',skill:'gdCloud',passive:'凡人之軀 · 固定 0 階 1 級，收集面具借用神兵與招式',mark:'神'},
 ];
 export const ART={
+  ...divineArts,
   ...reaperArts,
   ...bloodArts,
   ...assassinArts,
@@ -65,11 +69,15 @@ export function career(stage='job') {
 }
 export function mission() { return {counts:[0,0,0],claimed:false}; }
 // 職業編號沿用舊存檔。只有符合就職條件且明確指定現有職業才能套用。
-export function chooseJob(p,index) {
+export function chooseJob(p,index,random=Math.random) {
   const a=p.career;
   if(a.stage!=='job' || a.job!==null || !p.traits.length) return false;
   if(!selectableJobs.includes(index)) return false;
   a.job=index;
+  if(index===MEDIUM) {
+    firstMask(p,random);
+    p.rank=1;rankLife(p);
+  }
   if(index===REAPER) {initLegion(p);rankLife(p);}
   if(index===BLOOD) {
     p.blood=freshBlood();
@@ -85,7 +93,14 @@ export function chooseJob(p,index) {
     rankLife(p);
   }
   syncPack(p);
-  if(!a.slots.length) a.slots=[...jobCombat[index].arts];
+  if(p.divine) {
+    const kit=mortalKeys(godOf(p));
+    if(!a.slots.length) a.slots=kit;
+    else for(const k of kit.filter(Boolean)) {
+      const slot=a.slots.indexOf(null);
+      if(slot>=0) a.slots[slot]=k;
+    }
+  } else if(!a.slots.length) a.slots=[...jobCombat[index].arts];
   else {
     // 舊版待就職角色可保留原有共鳴、疾行及其位置。
     const empty=a.slots.indexOf(null);
@@ -109,6 +124,10 @@ export function known(p,k) {
   if(k==='echo'||k==='sprint') return !!p.career.legacyBasics || hasTalentArt(p,k);
   if(Object.hasOwn(contractArts,k)) return p.career.job===SUMMONER && learned(p,k)>0;
   if(Object.hasOwn(advancedSwordArts,k)) return p.career.job===SWORDSMAN && !!p.swordplay?.sp?.[k];
+  if(Object.hasOwn(divineArts,k)) {
+    const d=divineArts[k];
+    return hasMask(p,d.god) && (d.slot<4 || !!p.divine.form && p.divine.god===d.god);
+  }
   if(Object.hasOwn(reaperArts,k)) return !!p.legion && (jobOwns(p,k) || !!p.legion.sp[k]);
   if(Object.hasOwn(bloodArts,k)) return !!p.blood && (jobOwns(p,k) || !!p.blood.sp[k]);
   if(Object.hasOwn(assassinArts,k)) return !!p.assassin && (jobOwns(p,k) || !!p.assassin.sp[k]);
@@ -121,6 +140,7 @@ export function known(p,k) {
 // 時裝技能覆蓋在原欄位上，移開或拆套後可立即顯示底下的技能。
 export function equippedArt(p,slot) {
   if(firstTrip(p)) return slot===0?firstTalentArt(p):null;
+  if(p.divine?.form) return godOf(p).arts[slot]??null;
   const a=p.career,style=a.styleSlots?.[slot];
   return style && known(p,style)?style:baseArt(a,slot);
 }
@@ -132,7 +152,7 @@ function stopUnequipped(p) {
   if(!keys.includes('ride')) p.pack.riding=false;
 }
 export function equipArt(p,slot,k) {
-  if(!inProfession(p) || !validSlot(slot) || !known(p,k) || equippedArt(p,slot)===k) return false;
+  if(p.divine?.form || !inProfession(p) || !validSlot(slot) || !known(p,k) || equippedArt(p,slot)===k) return false;
   const a=p.career;
   if(Object.hasOwn(suitArts,k)) {
     const layer=a.styleSlots??={};
@@ -154,15 +174,15 @@ export function equipArt(p,slot,k) {
 }
 // 主動套用本職預設可以找回五招；已學技能、冷卻和時裝仍可重新配置。
 export function defaultJobArts(p) {
-  if(!inProfession(p)) return false;
-  p.career.slots=[...jobCombat[p.career.job].arts];
+  if(p.divine?.form || !inProfession(p)) return false;
+  p.career.slots=p.divine?mortalKeys(godWeapon(p)):[...jobCombat[p.career.job].arts];
   delete p.career.primary;
   delete p.career.styleSlots;
   stopUnequipped(p);
   return true;
 }
 export function removeArt(p,slot) {
-  if(!inProfession(p) || !validSlot(slot) || !equippedArt(p,slot)) return false;
+  if(p.divine?.form || !inProfession(p) || !validSlot(slot) || !equippedArt(p,slot)) return false;
   if(p.career.styleSlots?.[slot]) delete p.career.styleSlots[slot];
   else setBaseArt(p.career,slot,null);
   stopUnequipped(p);
@@ -217,6 +237,11 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
+  if(Object.hasOwn(divineArts,key)) {
+    if(!ctx?.castDivine) return;
+    const error=ctx.castDivine(key);
+    if(error) {emit('note',error);return;}
+  }
   if(Object.hasOwn(reaperArts,key)) {
     if(!ctx.castReaper) return;
     const error=ctx.castReaper(key);

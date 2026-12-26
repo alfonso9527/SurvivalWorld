@@ -1,3 +1,6 @@
+import { MEDIUM } from './divine-data.js';
+import { setupGodBar, maskCommand, labMask } from './divine-ui.js';
+import { paintMasks } from '../assets/divine-art.js';
 import { drawPost } from '../assets/outpost-art.js';
 import { campAction } from './outpost.js';
 import { echoAction } from './echo.js';
@@ -150,6 +153,11 @@ const save=storage(()=>trial??localStorage,msg=>{
 if(lab && bowGuest && (!params.has('build') || params.get('build')==='sun')) selectLabBuild(lab,'sun');
 if(lab && shadowGuest) selectLabBuild(lab,params.get('build')==='swarm'?'swarm':'list');
 if(lab && reaperGuest) selectLabBuild(lab,'abyss');
+if(lab && ['medium','divine'].includes(params.get('job'))) {
+  selectLabBuild(lab,'divine');
+  lab.refill=params.get('loop')==='1';
+  labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
+}
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
 const state=outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
@@ -260,6 +268,7 @@ function refreshPanel(...args) {
     modal.dataset.page=page;
     drawContractFaces(el('content'));
   }
+  if(state.hero.divine) paintMasks(root);
   if(special || match) {
     el('clearAccount').hidden=el('secondary').hidden=el('featureTip').hidden=true;
     if(match) el('content').querySelectorAll('[data-act^="tab-"]').forEach(b=>b.remove());
@@ -289,7 +298,7 @@ function refreshPanel(...args) {
       el('secondary').hidden=false;
       el('secondary').textContent='調整技能 · V';
     } else if(page==='attributes') {
-      el('heading').textContent='試打配點 · '+(state.hero.legion?'死靈君王':state.hero.blood?'噬血者':state.hero.assassin?'刺客':state.hero.bow?'弓箭手':state.hero.swordplay?'刀客':'召喚師');
+      el('heading').textContent='試打配點 · '+(state.hero.divine?'請神使':state.hero.legion?'死靈君王':state.hero.blood?'噬血者':state.hero.assassin?'刺客':state.hero.bow?'弓箭手':state.hero.swordplay?'刀客':'召喚師');
       el('secondary').hidden=false;
       el('secondary').textContent='返回試打';
     } else {
@@ -519,6 +528,7 @@ function toggleMenu(name) {
 modal.addEventListener('change',event=>{
   if(!match && page==='raid') {
     const control=event.target;
+    if(lab && state.hero.divine && control.id==='labRefill') {lab.refill=control.checked;return;}
     if(control.id==='starDeep') {
       raidChoice.deep=control.checked;
       if(lab) lab.deep=control.checked;
@@ -585,7 +595,13 @@ el('confirm').onclick=event=>{
     const selection=modal.querySelector('input[name="job"]:checked');
     if(stage==='job' && !selection) return;
     const command=stage==='job'?'job-'+selection.value:stage==='talent'?'birth':'start';
-    if(newArrival(state,command)) {
+    if(command==='job-'+MEDIUM) {
+      const next=structuredClone(state);
+      if(!newArrival(next,command)) return;
+      if(!save.write(next)) return refreshPanel('arrival','選職無法儲存，請檢查空間後再試。');
+      Object.assign(state.hero,next.hero);
+      sound.unlock();sound.play('arrive');display('arrival');
+    } else if(newArrival(state,command)) {
       sound.unlock();sound.play('arrive');persist();display(exploring(state.hero)?'':'arrival');
     }
     return;
@@ -642,6 +658,13 @@ modal.addEventListener('click',event=>{
     if(event.detail>1 || checkDeadline()) return;
     const msg=page==='outpost'?campAction(state,cmd.slice(5),postSlot,save.write):echoAction(state,cmd.slice(5),save.write);
     return refreshPanel(page,msg || '操作未完成，請確認值班需求、物資或儲存狀態。');
+  }
+  if(cmd.startsWith('god-') && !match && (page==='arts' || lab && page==='raid')) {
+    if(event.detail>1 || checkDeadline()) return;
+    const y=el('content').scrollTop;
+    const message=maskCommand(state,cmd.slice(4),!!lab,save.write);
+    refreshPanel(page,message || '萬神錄已更新');
+    el('content').scrollTop=y;return;
   }
   if(lab && !match && page==='raid' && cmd.startsWith('lab-')) {
     if(cmd==='lab-minute' || cmd==='lab-full') lab.limit=cmd==='lab-minute'?60:0;
@@ -999,7 +1022,7 @@ modal.addEventListener('click',event=>{
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 function startBattle(raidStart) {
-  match=raidStart?beginRaid(state,lab?{tier:lab.room,deep:lab.deep}:raidChoice,save.write):beginPromotion(state);
+  match=raidStart?beginRaid(state,lab?{tier:lab.room,deep:lab.deep}:raidChoice,lab?undefined:save.write):beginPromotion(state);
   if(!match && raidStart && raidChoice.useCard) return ui.note('體驗未開始，未扣卡。請確認持有數與存檔狀態。');
   if(!match) return display('');
   if(lab) {
@@ -1110,6 +1133,12 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?(state.floor.room>=0?'支線試玩 · 中央出口返回主街':'世界試玩 · 第一道路障前找支線'):practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
+const syncGod=setupGodBar(el('godBar'),activeState,()=>!!(page || story.open || state.dead || state.travel ||
+  state.hero.career.stage!=='play' || match?.battle.duel.result || el('accountDialog').open),!!lab,cmd=>{
+  const message=maskCommand(state,cmd,!!lab,save.write,match?.battle);
+  if(message) ui.note(message);
+  else sound.play('arrive');
+});
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
   write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide(),note:text=>ui.note(text)});
 const trialBar=outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
@@ -1169,7 +1198,8 @@ function frame(now) {
       if(match) {
         const result=match.battle.duel.raid?advanceRaid(match,inputFrame,emit):advancePromotion(match,inputFrame,emit);
         const timed=lab && recordLabFrame(lab,match.battle);
-        if(result || timed) {finishBattle(result || 'timed');break;}
+        const verdictNow=lab?match.battle.duel.result:result;
+        if(verdictNow || timed) {finishBattle(verdictNow || 'timed');break;}
         if(!stopped) view.advance(match.battle);
         tick-=STEP;
         if(contractRequest) {
@@ -1195,7 +1225,7 @@ function frame(now) {
       }
       if(syncStory()) break;
     }
-    if(!match && (dirty || now-lastSave>=1200)) {persist();lastSave=now;}
+    if((!match || state.hero.divine && !lab) && (dirty && !match || now-lastSave>=1200)) {persist();lastSave=now;}
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
@@ -1204,7 +1234,7 @@ function frame(now) {
   const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host);
   story.render(now);
   trialBar?.sync?.();
-  legionUI.sync();
+  legionUI.sync();syncGod();
   ui.update(activeState(),point,lock,mission,host);
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;

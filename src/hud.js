@@ -202,7 +202,7 @@ export function hud(avatar) {
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player','倖存者 '+p.id);
-    const swordLevel=(p.legion || p.blood || p.assassin || p.bow || p.swordplay) && summonLevel(p.rank);
+    const swordLevel=(p.divine || p.legion || p.blood || p.assassin || p.bow || p.swordplay) && summonLevel(p.rank);
     put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · '+job.name:'Lv.'+p.rank+(job?' · '+job.name:''));
     const xp=experienceMeter(p),strip=el('experience');
     if(lastRank!==p.rank || strip.getAttribute('aria-valuenow')!==String(xp.value)) {
@@ -213,6 +213,7 @@ export function hud(avatar) {
       el('xpFill').style.width=xp.percent+'%';
       put('xpLabel','EXP　'+xp.value+' / '+xp.max+'　'+xp.percent+'%');
     }
+    if(p.divine) put('xpLabel','萬神錄　'+p.divine.owned.length+' 張面具');
     if(awaitingTrial(p)) put('xpLabel','滿級　·　累積 '+p.xp+' EXP　·　公會二樓轉階');
     el('giftButton').classList.toggle('unread',p.talent.seq>p.talent.read);
     menu.classList.toggle('unread',p.talent.seq>p.talent.read);

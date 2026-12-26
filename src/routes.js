@@ -39,7 +39,7 @@ export function newArrival(s,command,random=Math.random) {
   }
   if(a.stage==='job') {
     if(typeof command!=='string' || !/^job-(0|[1-9]\d*)$/.test(command)) return false;
-    return chooseJob(p,Number(command.slice(4)));
+    return chooseJob(p,Number(command.slice(4)),random);
   }
   if(command.startsWith('route-') && a.stage==='route') return follow(p,Number(command.slice(6)));
   if(command==='start' && a.stage==='route' && a.branch!==null) {

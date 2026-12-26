@@ -1,0 +1,66 @@
+// 神明編號與技能代號寫入存檔。新增面具只追加資料，不用位階調高傷害。
+// 招式秒數、倍率、香火成本、試煉條件及境界耗時為暫定試玩值。
+export const MEDIUM=11;
+export const godForms=['凡人','演神','化神','成神'];
+export const godDrain=[0,1,2,6];
+export const godPrice=100;
+export const godDuration=180;
+export const godRest=1800;
+export const divineArts={};
+function godMask(id,name,title,color,weapon,range,basic,blessing,passive,law,forms,moves) {
+  const arts=moves.map(([key,label,seconds,desc],slot)=>{
+    divineArts[key]={name:label,seconds,desc,slot,god:id,color};
+    return key;
+  });
+  return {id,name,title,color,basic:{name:weapon,desc:basic,range,color},blessing,passive,law,forms,arts};
+}
+export const masks=[
+  godMask('wukong','孫悟空','齊天大聖','#ffcd54','如意金箍棒',126,'連擊延長棍身，越打越遠。',
+    '火眼金睛 · 標示寶箱、陷阱、敵人及密道。','身外化身 · 命中有機會拔毫毛化成分身。','跳出三界 · 脫離風場、重力與定身限制。',
+    ['金甲神棍，命中可生分身','大聖虛影，分身同步追擊','法天象地常駐，群棍掃全場'],[
+    ['gdCloud','筋斗雲',2,'穿過敵群，騰雲途中連擊，可在空中施放。'],
+    ['gdArmy','拔毛成兵',6,'派出三個分身，主動圍攻敵人。'],
+    ['gdStop','定身法',8,'定住同場敵人及首領，延後出招。'],
+    ['gdChange','七十二變',10,'化成最近敵人的模樣，借用牠的攻擊方式。'],
+    ['gdGiant','法天象地',12,'巨棍掃全場，最後砸地。成神時分身共同重擊。']]),
+  godMask('yang','楊戩','顯聖真君','#7beaff','三尖兩刃刀',118,'三段刺擊，命中逐層破甲。',
+    '天眼通 · 顯示世界規則與目標生命。','哮天神犬 · 神犬追擊天眼鎖定的敵人。','勘破萬法 · 穿透護盾、鏡像與減傷。',
+    ['天眼破防，神犬隨行','銀甲神將，神犬巨大化','天眼常開，命中必觸發天罰'],[
+    ['gdEye','天眼開',5,'標記全場弱點，神犬優先追擊。'],
+    ['gdFlash','縱地金光',2,'閃至目標身後，連刺弱點。'],
+    ['gdHound','哮天噬魂',6,'神犬撲咬並封鎖敵人招式。'],
+    ['gdBody','八九玄功',10,'提高攻速，每擊追加神兵。'],
+    ['gdRay','天罰神光',12,'天眼聚光穿透全場，標記的敵人承受額外光束。']]),
+  godMask('nezha','哪吒','中壇元帥','#ff7661','火尖槍',112,'連續突刺，命中時提高攻速。',
+    '蓮花化身 · 每個新世界可抵擋一次致命傷，無法抵擋崩塌。','風火輪 · 按住跳躍升空，向下降落，留下火焰。','三頭六臂 · 可同時施放多招，互不打斷。',
+    ['踏火飛行，並行施法','哪吒虛影，神兵自主出擊','六臂常駐，六件神兵連攻'],[
+    ['gdRing','乾坤圈',2,'連續彈射六次，只有一名敵人時來回命中。'],
+    ['gdSilk','混天綾',5,'將敵人拉向身前並束縛。'],
+    ['gdWheel','風火穿雲',3,'踏輪突進，沿途連環引爆。'],
+    ['gdArms','三頭六臂',10,'展開六臂，神兵同時出擊。'],
+    ['gdLotus','九天神火',12,'九道龍火環繞敵人，最後引爆火蓮。']]),
+  godMask('guan','關羽','關聖帝君','#60efb1','青龍偃月刀',148,'按住蓄力，放開或滿蓄後揮出刀氣。',
+    '武聖 · 敵人生命高於自己時，傷害提高。','青龍刀勢 · 移動、命中與蓄力累積刀勢。','一刀定生死 · 滿勢可斬殺剩餘生命 20% 以下的敵人，包含首領。',
+    ['赤兔奔襲，蓄勢斬敵','武聖虛影，每刀追加青龍','刀勢常滿，每一刀都可斬殺'],[
+    ['gdHorse','赤兔奔雷',3,'騎赤兔衝鋒，迅速累積刀勢。'],
+    ['gdReturn','拖刀計',4,'拖刀蓄力後回身重斬。'],
+    ['gdFear','武聖威壓',7,'震懾全場，敵人停止行動並降低防禦。'],
+    ['gdDragon','青龍附刃',9,'青龍纏刀，攻擊時追加龍擊。'],
+    ['gdDuel','單刀赴會',12,'穿越目標，收刀時消耗出手的刀勢結算斬擊。']]),
+  godMask('xing','刑天','上古戰神','#ff9450','干戚',109,'斧盾交擊，命中累積戰意。',
+    '不屈戰意 · 生命越低，傷害、攻速及吸血越高。','戰意滔天 · 每次命中提升傷害、攻速和範圍。','戰無止境 · 同次請神的戰意不衰減，沒有層數上限。',
+    ['干戚交擊，疊加戰意','無首戰神，斧盾一同追擊','每秒自動加戰意，戰意效益翻倍'],[
+    ['gdRift','開山裂地',3,'向前劈出裂縫，連環震擊。'],
+    ['gdRam','戰神衝撞',3,'持盾衝鋒，破壞路障，將敵人聚到身前。'],
+    ['gdCry','不屈戰吼',6,'牽引全場，每個目標都會提供戰意。'],
+    ['gdSpin','狂戰八荒',8,'揮舞巨斧，反覆吸附附近敵人。'],
+    ['gdEnd','天地俱滅',12,'巨斧從天而降，依戰意擴大範圍及威力，保留全部戰意。']])
+];
+export const godById=Object.fromEntries(masks.map(g=>[g.id,g]));
+export const godOf=p=>godById[p.divine.god];
+export const godWeapon=p=>p.divine.form?godOf(p):godById[p.divine.weapon];
+export const wearingGod=(p,id)=>!!p.divine?.form && (!id || p.divine.god===id);
+export const hasMask=(p,id)=>!!p.divine?.owned.includes(id);
+export const mortalKeys=g=>[...g.arts.slice(0,4),null];
+export const godKit={basic:masks[0].basic,arts:mortalKeys(masks[0])};
+export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。七職試打可自由換神及切換境界。';

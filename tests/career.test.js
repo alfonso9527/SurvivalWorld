@@ -165,32 +165,35 @@ test('先前走過的房間可在選擇探勘後重新調查，每間只計一�
   record(s);
 });
 
-test('六個開放職業全部可看可選，選擇不耗亂數且只發指定技能，讀檔後不能重選',()=>{
+test('七職皆可選，只有請神使抽一張面具，讀檔後不能重選',()=>{
   const rngForbidden=()=>assert.fail('就職不應取用亂數');
   for(const index of selectableJobs) {
     const job=JOBS[index];
     const s=jobScreen(start(rng)),before=structuredClone(s);
     const html=arrivalPage(s);
-    assert.equal(html.match(/name="job"/g).length,6);
+    assert.equal(html.match(/name="job"/g).length,7);
     assert.ok(!html.includes(' checked') && !html.includes('抽取職業'));
     assert.ok(html.includes(job.name) && html.includes(job.passive) && html.includes(job.style));
-    assert.ok(html.includes(ART[job.skill].name) && html.includes(ART[job.skill].desc));
+    if(index===11) assert.match(html,/萬神錄.*隨機取得一張/);
+    else assert.ok(html.includes(ART[job.skill].name) && html.includes(ART[job.skill].desc));
     assert.deepEqual(s,before);
-    assert.ok(newArrival(s,'job-'+index,rngForbidden));
+    let rolls=0;
+    assert.ok(newArrival(s,'job-'+index,index===11?()=>{rolls++;return 0;}:rngForbidden));
+    assert.equal(rolls,index===11?1:0);
     assert.equal(s.hero.career.job,index);
     assert.equal(s.hero.career.stage,'route');
     assert.equal(s.hero.career.branch,null);
     assert.equal(s.hero.career.slots[jobCombat[index].arts.indexOf(job.skill)],job.skill);
     assert.deepEqual(s.hero.traits,before.hero.traits);
     const restored=record(s);
-    assert.ok(!newArrival(restored,'job-'+(index===10?5:index+1),rngForbidden));
+    assert.ok(!newArrival(restored,'job-'+(index===11?5:index+1),rngForbidden));
     assert.deepEqual(restored,s);
   }
 });
-test('選職卡沿用六職原編號，直接指定已下架職業也無法就職',()=>{
+test('選職卡沿用七職原編號，直接指定已下架職業也無法就職',()=>{
   const s=jobScreen(start(rng)),before=structuredClone(s),html=arrivalPage(s);
-  assert.deepEqual(selectableJobs,[5,6,7,8,9,10]);
-  assert.deepEqual(selectableJobs.map(i=>JOBS[i].name),['召喚師','刀客','弓箭手','刺客','噬血者','死靈君王']);
+  assert.deepEqual(selectableJobs,[5,6,7,8,9,10,11]);
+  assert.deepEqual(selectableJobs.map(i=>JOBS[i].name),['召喚師','刀客','弓箭手','刺客','噬血者','死靈君王','請神使']);
   assert.deepEqual([...html.matchAll(/name="job" value="(\d+)"/g)].map(x=>Number(x[1])),selectableJobs);
   for(let i=0;i<5;i++) {
     assert.ok(!html.includes(JOBS[i].name));
@@ -199,7 +202,7 @@ test('選職卡沿用六職原編號，直接指定已下架職業也無法就�
     assert.deepEqual(s,before);
   }
 });
-test('舊五職保留原技能、分支、生命、物資與冷卻，重建後回到六職選擇',()=>{
+test('舊五職保留原技能、分支、生命、物資與冷卻，重建後回到七職選擇',()=>{
   for(let i=0;i<5;i++) {
     const s=create(i,2),a=s.hero.career;
     a.timers[JOBS[i].skill]=2.75;s.hero.hp=21;s.home.gear=51;

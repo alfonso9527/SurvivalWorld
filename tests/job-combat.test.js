@@ -39,7 +39,7 @@ for(const [job,kit] of jobCombat.entries()) {
     assert.equal(new Set(kit.arts).size,5);
     for(const other of jobCombat.filter(j=>j!==kit)) for(const k of other.arts) assert.ok(!known(p,k));
     for(const [slot,k] of kit.arts.entries()) {
-      if(!k) {assert.equal(slot,p.assassin?4:2);continue;}
+      if(!k) {assert.equal(slot,p.assassin || p.divine?4:2);continue;}
       if(k==='summon') {run(s,{skill:true});assert.equal(p.pack.active,false);summonAction(p,'allOn');continue;}
       p.hp=20;
       const m=target(650),rear=target(550);
@@ -67,7 +67,7 @@ for(const [job,kit] of jobCombat.entries()) {
       assert.ok(remaining(p,k)<recharge(p,k),k);
     }
     const timers={...p.career.timers},focus=p.swordplay?.focus;
-    assert.ok(removeArt(p,p.assassin?3:4));assert.ok(routeAction(s,'jobDefaults'));
+    assert.ok(removeArt(p,p.assassin || p.divine?3:4));assert.ok(routeAction(s,'jobDefaults'));
     assert.equal(p.swordplay?.focus,focus);
     assert.deepEqual(p.career.slots,kit.arts);assert.deepEqual(p.career.timers,timers);
   });
@@ -106,13 +106,14 @@ test('所有新傷害技能及 J 遵守牆壁、電梯門和搬運限制',()=>{
     assert.equal(m.hp,100);
   }
 });
-test('新角色就職前不能使用本職招式；就職選單只顯示開放六職的六鍵',()=>{
+test('新角色就職前不能使用本職招式；就職選單顯示六職的六鍵或請神使的隨機面具',()=>{
   const s=start(rng);assert.equal(basicAttack(s.hero).name,'攻擊');
   for(const k of Object.keys(newJobArts)) assert.ok(!known(s.hero,k));
   for(const id of artInputs.slice(1)) run(s,{[id]:true});
   assert.deepEqual(s.hero.career.timers,{});
   jobScreen(s);
   for(const id of selectableJobs) {
+    if(id===11) {assert.match(arrivalPage(s),/請神使.*萬神錄.*孫悟空、楊戩、哪吒、關羽、刑天/);continue;}
     const kit=jobCombat[id];
     assert.ok(arrivalPage(s).includes(kit.basic.name));
     for(const k of kit.arts) assert.ok(arrivalPage(s).includes(ART[k]?.name??'空位'));

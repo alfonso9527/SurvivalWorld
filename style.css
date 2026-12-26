@@ -2020,3 +2020,31 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .campBoard .lotActions button:only-child{grid-column:1/-1}
 @media(min-width:800px){.campBoard .lotActions{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:455px){.campBoard>.quick:last-child button{flex-basis:40%}}
+
+/* 萬神錄與神降。境界和神明選擇各占一列，窄畫面保留五張面具。 */
+.jobOption.godJob{grid-column:1/-1}
+.godPanel,.godInfo{background:linear-gradient(135deg,#19293b,#0c1628);border:1px solid #4c627b;border-radius:10px;padding:.55em .7em;margin:.5em 0}
+.godName{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px}
+.godName span{font-size:.8em;color:#c3d6e2}
+.godPanel b,.godPanel summary{color:var(--gem)}
+.godMasks,.godForms,.godKeys{display:flex;align-items:stretch;gap:.33em;margin:.4em 0}
+.godMasks button,.godForms button,.godKeys button,.godKeys select{font-weight:700;font-size:.91em;flex:1;min-width:0;border:1px solid #42566a;border-radius:6px;color:#dbe3ef;background:#0e1b2d;padding:.34em .15em;touch-action:manipulation}
+.godForms{flex-wrap:wrap}
+.godForms button{flex-basis:20%;min-height:34px}
+.godInfo .godForms button{flex-basis:40%}
+.godMasks button{display:grid;justify-items:center;background:radial-gradient(ellipse at center 32%,color-mix(in srgb,var(--gem) 16%,#132235),#0c1727 80%);gap:1px}
+.godMasks canvas{width:min(100%,56px);height:auto;image-rendering:pixelated}
+.godMasks button[aria-pressed=true],.godForms button[aria-pressed=true],.godKeys button[aria-pressed=true]{color:var(--gem,#ffda7a);border-color:currentColor;box-shadow:inset 0 -2px currentColor;background-color:#26344b}
+.godMasks button:disabled:not([aria-pressed=true]),.godForms button:disabled{opacity:.54}
+.godForms small{margin-left:.3em;font-size:.82em;color:#a7bfd1}
+.godPanel summary,.godInfo summary{cursor:pointer;font-weight:bold;padding:.35em 0}
+#content :is(.godPanel,.godInfo) p{font-size:.88em;line-height:1.43;margin:.2em 0}
+#godBar{pointer-events:auto;display:block;color:var(--gem);font-weight:800;font-size:clamp(10px,1vw,14px);text-align:center}
+.godKeys{margin:2px 0;gap:2px}
+.godKeys button,.godKeys select{font-size:inherit;padding:2px 0;min-height:28px;white-space:nowrap}
+.godKeys select{flex:1.85;color:var(--gem)}
+.godKeys select:disabled{opacity:1}
+@media(min-width:741px){.labJobs button{flex-direction:column;gap:.2em;font-size:.95em;white-space:nowrap;padding:.4em 0}}
+@media(max-width:740px){.labChoice.labJobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.labJobs button{gap:.15em;font-size:.91em}.labJobs svg{width:1.12em}.labJobs button:last-child:nth-child(odd){grid-column:3/5}}
+@media(max-width:500px){.labChoice.labJobs{grid-template-columns:repeat(3,minmax(0,1fr))}.labJobs button:last-child:nth-child(odd){grid-column:1/-1}.godMasks button,.godForms button{font-size:.85em}.godPanel,.godInfo{padding:.48em}.godForms small{display:block}}
+@media(max-height:480px) and (orientation:landscape){#vitals:has(#godBar:not([hidden])){width:max(178px,28vw)}.godKeys button,.godKeys select{min-height:22px}#godBar{font-size:10px}}

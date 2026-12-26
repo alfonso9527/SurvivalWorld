@@ -13,7 +13,7 @@ export function validHealth(a) {
 }
 export function afflict(p,key,emit=()=>{},now=Date.now()) {
   const a=p.health;
-  if(p.blood && key==='fracture' || !a || a[key]!==null || !Object.hasOwn(illnessNames,key)) return false;
+  if(p.divine?.form || p.blood && key==='fracture' || !a || a[key]!==null || !Object.hasOwn(illnessNames,key)) return false;
   a[key]=now+(key==='fracture'?3:1)*hourMs;
   emit('ailment',illnessNames[key]+(key==='fracture'?'！三小時後無法行動，前往安全層':'！現實一小時內使用解毒劑，離線仍計時'));
   return true;
@@ -24,14 +24,14 @@ export function lethalCondition(p,now=Date.now()) {
   const i=a.infection??Infinity,t=a.poison??Infinity;
   return now<Math.min(i,t)?'':i<=t?'infection':'poison';
 }
-export const immobile=(p,now=Date.now())=>(p.health?.fracture??Infinity)<=now;
-export const groundedByIllness=p=>!!p.condition?.ill || p.health?.poison!=null;
+export const immobile=(p,now=Date.now())=>!p.divine?.form && (p.health?.fracture??Infinity)<=now;
+export const groundedByIllness=p=>!p.divine?.form && (!!p.condition?.ill || p.health?.poison!=null);
 export const missRate=p=>Math.min(.6,Math.floor((p.health?.awake??0)/900)*.15);
 export function bodyTemp(s) {
   return inCabin(s)?cabinStatus(s).temp:ambientTemps[s.floor.world.id]??24;
 }
 export function walkFactor(s,now=Date.now()) {
-  if(s.duel || s.floor.tutorial || s.floor.arena) return 1;
+  if(s.hero.divine?.form || s.duel || s.floor.tutorial || s.floor.arena) return 1;
   const a=s.hero.health;
   const temp=s.floor.ventilated?bodyTemp(s):ambientTemps[s.floor.world.id]??24;
   const thermal=(temp<=12 || temp>=32) && !s.floor.protectedTrip ? .75:1;

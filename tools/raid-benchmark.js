@@ -124,7 +124,8 @@ for(const set of ['', 'fang']) {
   if(process.argv.includes('--sword')) continue;
   for(let tier=0;tier<10;tier++) measure(tier,SUMMONER,set);
   for(const job of selectableJobs) {
-    if(job===SUMMONER || job===SWORDSMAN) continue;
+    // 請神使固定零階，各面具與境界另由專屬試打驗證。
+    if(job===SUMMONER || job===SWORDSMAN || job===11) continue;
     for(let tier=0;tier<(process.argv.includes('--all')?10:1);tier++) measure(tier,job,set);
   }
 }

@@ -38,6 +38,7 @@ export function award(p,amount) {
   return applyExperience(p);
 }
 export function applyExperience(p) {
+  if(p.divine) return false;
   const old=p.rank;
   // 保留已取得的階級。超過當階上限的經驗原樣留在 xp，結算時不重複套用天賦。
   const cap=p.pack?summonTierEnd(p.pack.tier):p.legion||p.blood||p.assassin||p.swordplay||p.bow?summonTierEnd(summonLevel(p.rank).tier):Infinity;

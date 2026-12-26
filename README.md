@@ -1,10 +1,19 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.69.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.70.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.70.0 請神使與萬神錄
+
+[持續練招 · 五神自由切換](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=medium&god=wukong&form=1&loop=1&v=0.70.0) · [七職試打 · 直接試五神](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=medium&god=wukong&form=1&v=0.70.0) · [第二層選職試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=2&v=0.70.0) · [正式遊戲](https://alfonso9527.github.io/SurvivalWorld/?v=0.70.0)
+
+- 想看完整招式可勾「持續練招」。每次擊破後首領立即補滿生命，技能和境界接著計時。按暫停結束或選 60 秒試打。取消勾選即可正常挑戰。
+- 試打先點面具與境界，按「開始試打」。戰中按 **1～5** 依序換成孫悟空、楊戩、哪吒、關羽、刑天，按 **6／7／8** 切換演神、化神、成神，**9** 送神。手機點生命條上方的神明與按鈕。**J** 普攻，**K、L、U、I、O** 放招。戰中可以換神，免香火與請神冷卻，不動正式存檔。
+- 正式遊戲完成首趟交貨並換樓後可直接選「請神使」。確認時隨機獲得一張面具。角色固定 0 階 1 級。按 **V** 打開萬神錄，查看試煉、供奉與技能。凡人能混搭收錄過的神兵及借招，降神時自動換上五招，送神恢復原配置。
+- 正式請神最長 3 分鐘，五神從發動起共用 30 分鐘冷卻。滿時間下演神、化神、成神各可維持 180、90、30 秒。切換境界會沿用剩餘時間，提前送神也要等冷卻。香火、消耗速度、試煉與傷害數字為暫定試玩值。
 
 ### v0.69.0 死靈君王開放一般選職
 
@@ -589,7 +598,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.69.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.70.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

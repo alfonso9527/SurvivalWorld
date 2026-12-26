@@ -1,3 +1,4 @@
+import { godOf, godForms } from './divine-data.js';
 import { raidSets, raidPools } from './raid-gear.js';
 import { raidRooms } from './raid-rooms.js';
 import { receiveRaidItem, toggleGear, equippedItem } from './equipment.js';
@@ -40,6 +41,7 @@ export function deployLab(lab,kind,count) {
   return true;
 }
 export function labFormation(p) {
+  if(p.divine) return godOf(p).name+'・'+godForms[p.divine.form];
   const a=p.legion;
   return a?a.rows.filter(r=>r.out).map(r=>r.d.name+' × '+r.n).join('、')||'單人':'';
 }
@@ -69,7 +71,7 @@ export function labOptions(lab) {
 export function scoreBreakdown(r) {
   const b=r.sources;
   if(!b) return '';
-  const parts=[['hero','本體'],['spirit','召喚物／軍團'],['status','持續傷害'],['finish','終焉結算']];
+  const parts=[['hero','本體'],['spirit',r.id==='divine'?'神力追擊':'召喚物／軍團'],['status','持續傷害'],['finish',r.id==='divine'?'斬殺':'終焉結算']];
   return '<div class="sourceBars">'+parts.filter(([k])=>b[k]>0).map(([k,title])=>{
     const pct=100*b[k]/Object.values(b).reduce((n,x)=>n+x,0);
     return '<div><span>'+title+'</span><meter value="'+Math.min(100,pct)+'" max="100"></meter><b>'+Math.round(b[k]).toLocaleString('zh-TW')+' · '+pct.toFixed(1)+'%</b></div>';

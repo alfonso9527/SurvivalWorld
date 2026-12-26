@@ -127,7 +127,7 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
   const choose='<button class="do" type="button" data-act="raid-choose">重新選關</button>';
   const button=(key,text)=>'<button class="do" type="button" data-act="raid-'+key+'">'+text+'</button>';
   const back='返回大廳';
-  const hint='<p>'+info.guide+'</p>';
+  const hint=(p.divine?'<p>請神使固定 0 階 1 級，不使用九階體驗卡。香火、神降時間及請神冷卻與本人共用。</p>':'')+'<p>'+info.guide+'</p>';
   if(p.raidDrop && (page==='raid' || page==='duelPause')) {
     const item=raidItems[p.raidDrop.id],paused=page==='duelPause';
     const keep=demo?'試演重新整理後會重置。':'先離開也可以，回公會三樓的星門就能繼續撿。';

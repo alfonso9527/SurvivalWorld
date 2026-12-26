@@ -43,18 +43,19 @@ test('四職及舊職業皆能用剛好 10 幣退回創角及成長的六項投�
     jobScreen(s);
     assert.ok(fixtureJob(s,job));
     for(const cmd of ['route-0','start']) assert.ok(newArrival(s,cmd,()=>.4));
-    p.rank=7;s.home.elevatorCoins=10;
+    if(!p.divine) p.rank=7;
+    const bonus=p.divine?0:30;s.home.elevatorCoins=10;
     const db=file(),add=attributePlan(s);
     change(s,add,...abilityKeys.map(k=>'more-'+k));
     assert.ok(saveAllocation(s,add,db.write));
     assert.equal(s.home.elevatorCoins,10);
     const {base,free}=p.attributes,before=structuredClone(p.traits),plan=attributePlan(s);
     change(s,plan,'wash');
-    assert.equal(pointsLeft({...p,attributes:plan.draft}),free+30);
+    assert.equal(pointsLeft({...p,attributes:plan.draft}),free+bonus);
     assert.ok(saveAllocation(s,plan,db.write),job);
     assert.equal(s.home.elevatorCoins,0);assert.deepEqual(p.attributes.base,base);
     assert.equal(p.attributes.free,free);assert.deepEqual(p.traits,before);
-    assert.equal(pointsLeft(p),free+30);assert.ok(abilityKeys.every(k=>p.attributes.spent[k]===0));
+    assert.equal(pointsLeft(p),free+bonus);assert.ok(abilityKeys.every(k=>p.attributes.spent[k]===0));
     assert.equal(saveAllocation(s,plan,assert.fail),false);assert.deepEqual(db.read(),s);
   }
 });
@@ -146,7 +147,7 @@ test('召喚師洗點同步本體、化身、附生上限，不重召、不復�
   assert.ok(p.pack.possession.attack<a.possession.attack);assert.deepEqual(p.pack.possession.ids,a.possession.ids);
   endPossession(p);assert.ok(validPack(p));assert.equal(p.pack.units[1].hp,0);
 });
-test('六職十三套預設都能洗點，互相切換保留分配，試打分身沿用當前配置',()=>{
+test('七職十四套預設都能洗點，互相切換保留分配，試打分身沿用當前配置',()=>{
   const lab=combatLab(),s=lab.state,db=file();
   assert.equal(s.home.elevatorCoins,1000);
   for(const [i,id] of Object.keys(labBuilds).entries()) {

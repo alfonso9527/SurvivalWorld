@@ -1,3 +1,6 @@
+import { godContext, godUpdate } from './divine-combat.js';
+import { wearingGod } from './divine-data.js';
+import { divineWin, lotusSave } from './divine-state.js';
 import { stepEcho } from './echo.js';
 import { sighting, rememberLife } from './outpost.js';
 import { reaperContext, reaperUpdate } from './reaper-combat.js';
@@ -309,6 +312,7 @@ function finishEnemy(s,f,m,emit,random) {
   }
   if(!s.duel && !s.floor.arena && !m.trial) {
     sighting(s.home,m);
+    if(p.divine) divineWin(p,m,emit);
     if(p.legion) leaveSoul(p,m,s.floor);
     else graveVictory(p,m,random,emit);
   }
@@ -463,13 +467,13 @@ export function monsterGuard(p) {
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
-  if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(wearingGod(p) || shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,(p.blood?p.hp:hp)-net);breakFocus(p,net);
   p.hurt=.72;
   emit('hurt','',p.x,p.y-26,null,{amount:net,source:'hurt'});
-  if(!p.hp) die(s,emit,'遭怪物擊倒');
+  if(!p.hp) {if(!lotusSave(p,s.floor.n,emit)) die(s,emit,'遭怪物擊倒');}
   else if(net>0 && !s.floor.tutorial && !s.floor.arena && p.career.stage==='play') {
     if((m.undead || m.infectedLook) && !s.floor.protectedTrip) afflict(p,'infection',emit);
     else if(m.big && (wave || net>=15)) afflict(p,'fracture',emit);
@@ -610,13 +614,14 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  const direct=(p.legion || p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
+  const direct=(p.divine || p.legion || p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
     const loss=Math.min(amount,target.hp);
     target.hp-=amount;target.hurt=.16;target.alert=true;
     emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
     if(target.hp<=0) finishEnemy(s,a,target,emit,random);
     return loss;
   }));
+  const divine=p.divine && !s.duel?.result && godContext(s,dt,emit,random,direct);
   const reaper=p.legion && reaperContext(s,dt,emit,random,direct);
   if(reaper?.m.end) i={};
   const blood=p.blood && bloodContext(s,i,dt,emit,random,direct);
@@ -654,10 +659,15 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
   const speed=speedOf(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
-  const wind=axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
-  const terrain=swim?.58:outside?voyageSpeed(f,axis):1;
+  const free=wearingGod(p,'wukong');
+  const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
+  const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
   const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
   p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
+  if((free || wearingGod(p,'nezha')) && !p.carry && !p.guild && (s.duel || !inside(p))) {
+    if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;
+    else if(!p.grounded) p.vy=i.down?210:Math.max(0,p.vy)*.4;
+  }
   integrate(s,p,dt,obstacles(s),true,i.down);
   // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
   if(s.duel?.result==='loot') return null;
@@ -673,7 +683,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
       if(i.heldArts&(1<<n) && (k==='bnGive'||k==='bnTake') && !p.career.timers[k]) {slot=n;break;}
     }
   }
-  const ctx=reaper || blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
+  const ctx=divine || reaper || blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
     if(receive) return receive(m,damage,cue,source,critical);
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
@@ -685,6 +695,9 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const marks=end?endTargets(s):null;
   const focus=p.swordplay?.focus;
   const art=slot<0?null:beginArt(p,slot,emit,end?{marks}:ctx);
+  if(divine && wearingGod(p,'nezha')) {
+    for(let j=0;j<artInputs.length;j++) if(j!==slot && i[artInputs[j]]) beginArt(p,j,emit,ctx);
+  }
   if(art===finalBlade) {startEnd(s,marks);return art;}
   if(art && bookFor(art)) beginBook(p,a,art);
   if(readMotion(p.swordplay)?.auto) {
@@ -710,7 +723,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     reaperUpdate(reaper,i.attack && !customAttack,art);
     if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
   }
-  if(!reaper && !blood && !shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
+  if(divine) {
+    godUpdate(divine,i.attack && !customAttack);
+    if(!receive) a.enemies=a.enemies.filter(o=>o.hp>0);
+  }
+  if(!divine && !reaper && !blood && !shadow && !bow && !p.carry && !p.swing && i.attack && (!customAttack || basicHeld) && !readMotion(p.swordplay)?.hold) {
     if(!axis) {
       const closest=a.enemies.filter(m=>near(m,p,basicAttack(p).range) && Math.abs(p.y-m.y)<=(m.big?53:39) && (!sealed(s) || inside(m)===inside(p)) && !obstacles(s).some(w=>(w.x-m.x)*(w.x-p.x)<0))
         .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
@@ -743,7 +760,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     return;
   }
   advancePast(s,dt);
-  if(!f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
+  if(!wearingGod(p) && !f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
     const before=missRate(p);
     p.health.awake+=dt;
     if(before<missRate(p)) emit('note','長期缺眠，攻擊可能落空 · 回艙睡覺');
@@ -835,9 +852,11 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     die(s,emit,'被崩塌的樓層吞沒');
     return;
   }
-  advanceNeeds(s,dt,emit);
-  advanceCondition(s,dt,emit);
-  if(fieldTick(s,dt,emit)) return die(s,emit,'未能避開環境危害');
+  if(!wearingGod(p)) {
+    advanceNeeds(s,dt,emit);
+    advanceCondition(s,dt,emit);
+    if(fieldTick(s,dt,emit) && !lotusSave(p,f.n,emit)) return die(s,emit,'未能避開環境危害');
+  }
   const walls=obstacles(s);
   for(const m of a.enemies) {
     if(m.practice) {

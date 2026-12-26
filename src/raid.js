@@ -1,3 +1,5 @@
+import { divineWin, lotusSave } from './divine-state.js';
+import { wearingGod } from './divine-data.js';
 import { ensurePost, sighting } from './outpost.js';
 import { starDamage, starOpening } from './star-armor.js';
 import { readReaper } from './legion-battle.js';
@@ -31,6 +33,8 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys,deep=false
   if(useCard && (waiting || !Number.isSafeInteger(cards) || cards<1 || typeof write!=='function')) return null;
   if(waiting) tier=raidItems[waiting.id].tier;
   const battle=structuredClone(s),p=battle.hero,max=raidLife(tier);
+  // 正式星門沿用本人的香火、境界時間和共用冷卻。試打只操作分身。
+  if(p.divine && write) p.divine=s.hero.divine;
   // 避開兩側機關，讀取待撿物與原鐘塔沿用舊起點。
   readyFighter(p,clockCenter-(tier && !waiting?62:105),1);
   if(useCard && !borrowRaidSkills(p,keys)) return null;
@@ -76,7 +80,7 @@ export function clockHit(p,m,key,emit) {
   return raidHit(p,m,raidMoves[key].hit,key==='wave',emit,key==='sweep');
 }
 export function raidHit(p,m,amount,wave,emit,push=false) {
-  if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(wearingGod(p) || shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
   const raw=Math.min(amount,Math.floor((p.max-1)/10));
   const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave);
@@ -139,8 +143,10 @@ function clockDamage(d,emit) {
     d.raw+=amount;
     return delta*clockImpact(d.tier)*roomPower(d)*(d.open?1.5:1)*(m.ice?1.06:1);
   };
-  const hit=(m,amount,cue,source='hero',critical=false,book=false,pierce=false)=>{
-    const value=mitigate(m,amount,book);
+  const hit=(m,amount,cue,source='hero',critical=false,book=false,pierce=false,authority='')=>{
+    // 神力已按本場強度換算，保留機關減傷。天眼可穿盾，斬殺只記錄剩餘生命。
+    const value=authority==='execute' || authority==='pierce'?amount:
+      authority==='god'?(d.room?.mirrors?0:amount*roomPower(d)*(d.open?1.5:1)):mitigate(m,amount,book);
     const loss=starDamage(d,m,value+(pierce && value>0?Math.max(0,amount-value)*.25:0),source);
     if(!loss) return;
     m.hp-=loss;
@@ -175,16 +181,18 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
   d.ticks++;
   if(input.eat) eat(s,emit);
-  const keys=roomInput(d,p,input);
+  const roomKeys=roomInput(d,p,input),keys=wearingGod(p)?input:roomKeys;
   if(d.tier===3) inspectMask(d,m,p,keys,emit);
   fighterStep(s,keys,STEP,emit,random,clockDamage(d,emit));
   if(timeStop(p)) return '';
   if(m.hp>0) {
     const dodges=d.dodges;
-    if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
+    if(p.divine && m.ice>0) {m.ice=Math.max(0,m.ice-STEP);m.hurt=Math.max(0,m.hurt-STEP);}
+    else if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));
     else clockStep(d,m,p,emit);
     starOpening(d,dodges,emit);
   }
+  if(!p.hp) lotusSave(p,s.floor.n,emit);
   d.result=p.hp<=0?'lost':m.hp<=0 && !finishing()?'won':'';
   return d.result;
 }
@@ -212,6 +220,7 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
     return true;
   }
   const item=match.item??=rollRaidItem(p,d.tier,random);
+  if(p.divine) divineWin(p,{boss:true},()=>{});
   if(p.legion) leaveSoul(p,b.floor.enemies[0],s.floor,d.tier);
   else graveVictory(p,{boss:true},()=>match.sealRoll??=random(),()=>{});
   const o=tossGear(b,b.floor.enemies[0].x,item.id);

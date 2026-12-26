@@ -99,7 +99,7 @@ test('前兩層委託、生存筆記與回顧共用解鎖指引和常駐外觀�
   for(const line of [JSON.stringify(floorCourses.slice(0,2)),JSON.stringify(errandStories.slice(0,3)),
       noteAction(s,{id:'departure'}).line+noteAction(s,{id:'keys'}).line]) {
     assert.ok(line.includes(reaperPathHint));
-    assert.match(line,/死靈君王都能直接選/);
+    assert.match(line,/死靈君王和請神使都能直接選/);
     assert.ok(line.includes(reaperHint));
   }
 });

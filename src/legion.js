@@ -9,7 +9,7 @@ export const soulCount=a=>a.rows.reduce((s,r)=>s+(r.out?r.n:0),0);
 export const soulPrice=(p,d,revive=false)=>soulWeight(d)*(revive?3:1)*(p.legion.sp.nrPact?.8:1);
 export function becomeReaper(p) {
   if(p.legion || p.duel || p.carry || p.raidDrop || p.career.stage!=='play') return false;
-  for(const k of ['pack','blood','assassin','bow','swordplay']) delete p[k];
+  for(const k of ['pack','blood','assassin','bow','swordplay','divine']) delete p[k];
   const a=p.career;
   Object.assign(a,{job:REAPER,slots:[...reaperKit.arts],learned:[],timers:{},fx:'',flash:0,sprint:0,ward:0});
   delete a.primary;delete a.legacyBasics;

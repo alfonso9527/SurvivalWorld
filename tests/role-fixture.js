@@ -17,7 +17,7 @@ export function jobScreen(s) {
 }
 // 僅在測試中重建 v0.62.0 已就職的舊角色，保留舊技能、裝備與存檔回歸案例。
 export function fixtureJob(s,id) {
-  if(![0,1,2,3,4].includes(id)) return newArrival(s,'job-'+id);
+  if(![0,1,2,3,4].includes(id)) return newArrival(s,'job-'+id,()=>0);
   const a=s.hero.career;
   assert.equal(a.stage,'job');assert.equal(a.job,null);
   Object.assign(a,{stage:'route',job:id,slots:[...jobCombat[id].arts]});

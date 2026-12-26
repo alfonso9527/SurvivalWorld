@@ -1,3 +1,5 @@
+import { MEDIUM, godOf, divineArts } from './divine-data.js';
+import { maskBook } from './divine-ui.js';
 import { reaperSummary, reaperInvite } from './reaper-ui.js';
 import { reaperArts } from './reaper-data.js';
 import { bloodArts, bloodUpgrade } from './blood-data.js';
@@ -25,6 +27,10 @@ import { inside } from './physics.js';
 import { missionReward } from './routes.js';
 
 function identity(p) {
+  if(p.divine) {
+    const g=godOf(p);
+    return '<div class="vocation" style="--glint:'+g.color+'"><i>神</i><div><strong>請神使 · 首張面具　'+g.name+'</strong><span>'+g.blessing+'</span><span>V 萬神錄 · 6 演神 · 7 化神 · 8 成神 · 9 送神</span></div></div>';
+  }
   const job=JOBS[p.career.job],spec=ART[job.skill] || {name:'無主動技能',desc:'職業技能欄留空',color:'#a7c8da'};
   return '<div class="vocation" style="--glint:'+spec.color+'"><i>'+job.mark+'</i><div><strong>'+job.name+
     '　·　'+spec.name+'</strong><span>'+(p.pack?packHint(p):'')+spec.desc+'</span><span>被動　'+job.passive+'</span></div></div>';
@@ -40,6 +46,9 @@ function choices(s,draft) {
 function jobOptions() {
   return '<div class="jobOptions" role="radiogroup" aria-label="自選職業">'+selectableJobs.map(i=>{
     const job=JOBS[i],art=ART[job.skill];
+    if(i===MEDIUM) return '<label class="jobOption godJob" style="--glint:#ffce75"><input type="radio" name="job" value="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons.gdCloud+'"/></svg>'+
+      '<span class="jobName">'+job.name+'</span><span class="jobSkill"><b>萬神錄</b> · 不升級</span><span class="jobBrief">'+job.style+'</span>'+
+      '<span class="jobEffect">確認後隨機取得一張神格面具，首張附 100 香火。</span><span class="jobPassive">'+job.passive+'</span><span class="jobKit">孫悟空、楊戩、哪吒、關羽、刑天　·　五神共用 30 分鐘冷卻</span></label>';
     const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(jobIcons[job.skill]||'')+'"/></svg>';
     return '<label class="jobOption" style="--glint:'+(art?.color||'#ced7ed')+'">'+
       '<input type="radio" name="job" value="'+i+'">'+icon+
@@ -115,6 +124,11 @@ export function artsPage(p,selected) {
       '<div class="quick">'+buttons+'</div></div>';
   }
   const available=Object.keys(ART).filter(k=>known(p,k));
+  if(p.divine) {
+    const g=godOf(p);
+    if(p.divine.form) return maskBook(p)+'<h2>降神技能</h2>'+g.arts.map((k,i)=>'<div class="entry"><div><b>'+'KLUIO'[i]+' · '+ART[k].name+'</b><span>'+ART[k].desc+'</span></div></div>').join('');
+    return maskBook(p)+basicRow+loadout+help+available.filter(k=>!divineArts[k] || divineArts[k].god===g.id).map(k=>artRow(k)).join('');
+  }
   if(!tiered) return basicRow+loadout+help+available.map(k=>artRow(k)).join('');
   // 進化技沿用原招式的頁次與鍵位。天賦、時裝與舊角色保留的技能不受分頁限制。
   const tree=p.legion?reaperArts:p.blood?bloodArts:p.assassin?assassinArts:p.bow?bowArts:p.swordplay?swordTree:contractArts;

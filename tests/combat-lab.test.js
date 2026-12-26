@@ -12,18 +12,19 @@ import { trialStore } from '../src/contract-trial.js';
 import { equipArt } from '../src/careers.js';
 
 const noEffect=()=>{},seed=()=>.31;
-test('六職十三套預設都能進入相同的九階星門、同配裝同補給，來回切換可通過暫存檢查',()=>{
+test('七職十四套預設都能進入相同的九階星門、同配裝同補給，來回切換可通過暫存檢查',()=>{
   const lab=combatLab(true),db=trialStore(),save=storage(()=>db,assert.fail);
   assert.equal(lab.id,'boost');
   const spent=structuredClone(lab.state.hero.attributes.spent);
   for(const id of Object.keys(labBuilds)) {
     assert.ok(selectLabBuild(lab,id));
-    const p=lab.state.hero,m=beginRaid(lab.state);
+    const p=lab.state.hero,m=beginRaid(lab.state,{tier:lab.room});
     assert.equal(m.battle.duel.tier,9);
     assert.equal(m.battle.floor.enemies[0].hp,raidLife(9));
-    assert.equal(summonLevel(p.rank).level,999);
+    assert.equal(summonLevel(p.rank).level,p.divine?1:999);
     assert.equal(raidStats(p).counts.fang,6);
-    assert.deepEqual(p.attributes.spent,spent);
+    if(p.divine) assert.equal(p.attributes.spent.str,1);
+    else assert.deepEqual(p.attributes.spent,spent);
     assert.equal(p.food+p.kits,8);
     assert.equal(labKeys(p).length,6);
     if(p.pack) assert.equal(p.pack.units.filter(u=>u.out).length,11);

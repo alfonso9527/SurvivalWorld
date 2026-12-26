@@ -1,3 +1,5 @@
+import { validDivine } from './divine-state.js';
+import { divineArts, hasMask } from './divine-data.js';
 import { validOutpost } from './outpost.js';
 import { validLegion } from './legion.js';
 import { reaperArts } from './reaper-data.js';
@@ -146,7 +148,9 @@ function validRole(p,c,f,version) {
   } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
   if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
   if(!validLayout(widths(c),c.tier+1)) return false;
-  const allowedCast=k=>Object.hasOwn(reaperArts,k) || Object.hasOwn(bloodArts,k) || Object.hasOwn(assassinArts,k) || Object.hasOwn(bowArts,k)?known(p,k):!Object.hasOwn(advancedSwordArts,k) || !!p.swordplay?.sp?.[k];
+  if(!validDivine(p)) return false;
+  if(p.divine && [...a.slots,a.primary].some(k=>divineArts[k]?.slot===4)) return false;
+  const allowedCast=k=>Object.hasOwn(divineArts,k)?hasMask(p,divineArts[k].god):Object.hasOwn(reaperArts,k) || Object.hasOwn(bloodArts,k) || Object.hasOwn(assassinArts,k) || Object.hasOwn(bowArts,k)?known(p,k):!Object.hasOwn(advancedSwordArts,k) || !!p.swordplay?.sp?.[k];
   return validLegion(p) && validBlood(p) && validAssassin(p) && validBow(p) && validSword(p) && validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
     && c.items.every((o,i)=>fitsCabin(c,o,i))
     && validSlots(p,version)

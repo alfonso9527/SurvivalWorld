@@ -1,3 +1,4 @@
+import { godKit, godWeapon } from './divine-data.js';
 import { reaperKit, reaperBasic } from './reaper-data.js';
 import { bloodKit, bloodBasic } from './blood-data.js';
 import { assassinKit, assassinBasic } from './assassin-data.js';
@@ -18,7 +19,7 @@ export const jobCombat=[
     arts:['shieldBash','ward','bulwark','repulse','sanctuary']},
   {basic:{name:'連發彈',desc:'遠距離單體機械射擊，射程最遠。',range:180,limit:1,color:'#ffce67'},
     arts:['burstShot','pull','shockMine','overdrive','railgun']},
-  summonKit,swordKit,bowKit,assassinKit,bloodKit,reaperKit
+  summonKit,swordKit,bowKit,assassinKit,bloodKit,reaperKit,godKit
 ];
 const hit=(name,desc,seconds,color,range,scale,extra={})=>({name,desc,seconds,color,range,scale,hit:true,...extra});
 const utility=(name,desc,seconds,color,extra)=>({name,desc,seconds,color,...extra});
@@ -47,7 +48,7 @@ export const newJobArts={
   railgun:hit('穿甲砲','前方 290 範圍，造成 3.5 倍普攻傷害，可貫穿敵人但不能穿牆',20,gold,290,3.5)
 };
 const starterBasic={name:'攻擊',desc:'近距離普通攻擊。',range:64,color:'#65ecfd'};
-export const basicAttack=p=>p.legion?reaperBasic(p):p.blood?bloodBasic(p):p.assassin?assassinBasic(p):p.bow?bowBasic(p):p.swordplay?bladeBasic(p):p.pack?{...summonKit.basic,name:evolved(p,'basic',summonKit.basic.name),
+export const basicAttack=p=>p.divine?godWeapon(p).basic:p.legion?reaperBasic(p):p.blood?bloodBasic(p):p.assassin?assassinBasic(p):p.bow?bowBasic(p):p.swordplay?bladeBasic(p):p.pack?{...summonKit.basic,name:evolved(p,'basic',summonKit.basic.name),
   desc:p.pack.sp.chainBolt?'連鎖命中並回魔。'+(p.pack.sp.prismBolt?'附加元素。':'')+(p.pack.sp.echoBolt?'夥伴追擊。':'')+(p.pack.sp.thunderBolt?'追加天罰。':''):summonKit.basic.desc}:jobCombat[p.career?.job]?.basic??starterBasic;
 export const jobOwns=(p,k)=>jobCombat[p.career?.job]?.arts.includes(k)??false;
 // 升級舊配置時只填底層的空格，不移動既有技能或時裝覆蓋。

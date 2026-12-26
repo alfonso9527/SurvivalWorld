@@ -5,7 +5,7 @@ import { availableSP, skillRequirement } from './skill-points.js';
 export const REAPER=10;
 export const reaperSchools=['喚靈者','亡靈使者','死亡騎士','冥界戰將','暗影領主','亡靈統帥','冥界大公','死靈君王','死亡主宰','永恆死靈君王'];
 export const reaperTransferHint='已選其他職業的角色，累計擊敗 3 名首領或從精英、首領取得冥王信物後，可按 V 在「冥界的低語」轉為死靈君王。正式副本計入，體驗卡與試打不計。';
-export const reaperPathHint='首趟交貨換樓後，召喚師、刀客、弓箭手、刺客、噬血者和死靈君王都能直接選。'+reaperTransferHint;
+export const reaperPathHint='首趟交貨換樓後，召喚師、刀客、弓箭手、刺客、噬血者、死靈君王和請神使都能直接選。'+reaperTransferHint;
 export const reaperHint='死靈君王用 H 開啟亡靈殿堂。自己或軍團擊殺後，按 1 呼喊「臣服吧，亡靈」，每個殘魂限三次。按 2 出征，亡靈會自行追擊、施放生前招式，沒有敵人就拆附近的路障。3 撤回、4 換武器。召喚、維持與復活消耗 MP。亡靈不成長，解約後永久離開。本人升到九階後，君王虛影、冥火與足下法陣自動顯現。';
 export const reaperTier=p=>summonLevel(p.rank).tier;
 export const royalHeart=p=>!!p.legion && reaperTier(p)>=7;

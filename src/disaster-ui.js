@@ -1,3 +1,4 @@
+import { hasMask } from './divine-data.js';
 import { nextFloorNumber } from './floor-log.js';
 import { voyageReport } from './voyage-ui.js';
 import { squall } from './voyage.js';
@@ -62,7 +63,7 @@ function cityRoute(s,{row,sectionTitle,intro}) {
 
 export function surveyPanel(s,{row,sectionTitle,intro,action}) {
   const {floor:f,elevator:c,hero:p}=s,d=f.disaster,w=worldById(f.world.id);
-  const radar=c.radar??0,read=radar || d?.linked || f.elapsed>=30;
+  const radar=c.radar??0,read=radar || hasMask(s.hero,'yang') || d?.linked || f.elapsed>=30;
   const live=f.enemies.length+f.rooms.reduce((n,r)=>n+r.enemies.length,0);
   const stock=f.loot.length+f.rooms.reduce((n,r)=>n+r.loot.length,0);
   const site=streetSignals(f)[0];
