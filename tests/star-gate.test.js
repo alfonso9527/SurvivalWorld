@@ -45,36 +45,46 @@ test('軍團名單檢查單位槽重、單一首領、試打中禁止替換與�
   assert.ok(deployLab(l,'zero',1));assert.equal(soulLoad(p.legion),110);
   beginLabRun(l);assert.equal(deployLab(l,'mix',0),false);
 });
-test('星甲累計遞減與拆段無關，普通非軍團不套用，破綻僅在深層生效',()=>{
-  const make=()=>({deep:true,ticks:2,dodges:1,breach:0,pressure:0,sources:{hero:0,spirit:0}});
-  const m={max:1000000,hp:1000000},a=make(),b=make();
-  const all=starDamage(a,m,1e10);
-  const split=starDamage(b,m,3e9,'spirit')+starDamage(b,m,7e9,'hero');
-  assert.ok(Math.abs(all-split)<1e-6);assert.ok(all<1e5);
-  const c=make();starOpening(c,0,silent);assert.equal(c.breach,242);
+test('星門不二次壓低本體、軍團、持續傷害或終焉結算，溢傷不計入成績',()=>{
+  for(const deep of [false,true]) {
+    const d={deep,ticks:1,breach:0,sources:{hero:0,spirit:0,status:0,finish:0}};
+    const m={hp:1000000,max:1000000};
+    for(const source of ['hero','spirit','status','finish']) {
+      const loss=starDamage(d,m,240000,source);
+      assert.equal(loss,240000);m.hp-=loss;
+    }
+    assert.equal(starDamage(d,m,1e10,'spirit'),40000);
+    assert.deepEqual(d.sources,{hero:240000,spirit:280000,status:240000,finish:240000});
+    m.hp=0;assert.equal(starDamage(d,m,1e10,'finish'),0);
+  }
+});
+test('破綻只在深層成功閃避後生效，四秒後回復原傷害',()=>{
+  const m={max:1000000,hp:1000000};
+  const c={deep:true,ticks:2,dodges:1,breach:0,sources:{hero:0}};
+  starOpening(c,0,silent);assert.equal(c.breach,242);
   assert.equal(starDamage(c,m,100),165);c.ticks=242;
   assert.equal(starDamage(c,m,100),100);
-  const d={...make(),deep:false};starOpening(d,0,assert.fail);
+  const d={...c,deep:false};starOpening(d,0,assert.fail);
   assert.equal(starDamage(d,m,1e10),m.hp);
 });
-test('九階滿編主動追擊能看見機關，收支吻合。普通與深層試打分列',()=>{
+test('九階滿編沿用原本的爆發傷害，能在首個機關前擊倒首領。普通與深層試打分列',()=>{
   const l=combatLab();selectLabBuild(l,'abyss');deployLab(l,'mix',30900);
   for(const deep of [false,true]) {
     l.deep=deep;
     const m=beginRaid(l.state,{tier:9,deep}),b=m.battle;
     beginLabRun(l);
-    for(let i=0;i<9000 && !b.duel.result;i++) {
+    for(let i=0;i<60 && !b.duel.result;i++) {
       advanceRaid(m,{},silent,fixed);recordLabFrame(l,b);
     }
-    assert.equal(b.duel.result,'won');assert.ok(b.duel.ticks>60*(deep?75:30));
-    assert.ok(b.duel.hits+b.duel.dodges>0);
+    assert.equal(b.duel.result,'won');assert.equal(b.duel.ticks,17);
+    assert.equal(b.duel.hits+b.duel.dodges,0);
     const sources=b.duel.sources;
     assert.ok(sources.spirit>0);
     assert.ok(Math.abs(Object.values(sources).reduce((a,b)=>a+b)-l.run.damage)<.01);
     finishLabRun(l,'won');
   }
   const rows=l.scores.get(0);
-  assert.equal(rows.length,2);assert.ok(rows[0].seconds>rows[1].seconds);
+  assert.equal(rows.length,2);assert.notEqual(rows[0].deep,rows[1].deep);assert.equal(rows[0].seconds,rows[1].seconds);
   const panel=labPanel(l,false)[1];assert.match(panel,/召喚物／軍團/);assert.match(panel,/深層/);
 });
 function victory(s,ops,write) {

@@ -38,7 +38,7 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys,deep=false
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,useCard,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
     wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay,!!p.blood),dodges:0,hits:0};
-  Object.assign(battle.duel,{deep:deep===true && !waiting,armyArmor:!!p.legion,pressure:0,breach:0,
+  Object.assign(battle.duel,{deep:deep===true && !waiting,breach:0,
     sources:{hero:0,spirit:0,status:0,finish:0}});
   if(tier) battle.duel.room=roomState(tier);
   if(waiting) {
@@ -172,7 +172,7 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
     if(!timeStop(p) && m.hp<=0) d.result='won';
     return d.result;
   }
-  if(d.ticks%Math.round(1/STEP)===0) d.raw=d.pressure=0;
+  if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
   d.ticks++;
   if(input.eat) eat(s,emit);
   const keys=roomInput(d,p,input);

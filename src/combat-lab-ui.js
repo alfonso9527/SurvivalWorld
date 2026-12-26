@@ -66,7 +66,7 @@ export function labPanel(lab,pause) {
     tip=combo.map(step).filter(Boolean).join(' → ')+(keyOf('deathList')?'。':'。按 V 配置死亡名單。');
   }
   if(p.blood) tip=lab.id==='moon'?'先施放始祖真身與血源解放，再用血之國度、萬血神兵累積超額血池，最後釋放血月。':'開啟始祖真身、血神降臨與分身，長按 J，穿插萬刃風暴。';
-  if(p.legion) tip='君王與軍團共享星門首領每秒的承傷遞減。先開亡者國度，再施放萬兵歸宗與君王審判。萬界歸墟耗盡 MP，按 H 調整軍團。';
+  if(p.legion) tip='先開亡者國度，再施放萬兵歸宗與君王審判。萬界歸墟耗盡 MP，按 H 調整軍團。';
   const note=p.legion?soulCount(p.legion)+' 隻出戰':p.blood?'入場血池 '+Math.floor(p.blood.pool):p.assassin?'入場殺意 0 / 10,000':p.bow?'入場箭意 0 / 10,000':blade?'刀術剩餘 '+swordPoints(p)+' 點':p.pack.units.filter(u=>u.out).length+' 隻出戰';
   return ['六職業試打','<section class="labBoard">'+
     '<div class="labBoss"><canvas id="raidPreview" data-tier="'+lab.room+'" width="312" height="205" aria-label="'+info.name+'"></canvas><div>'+
