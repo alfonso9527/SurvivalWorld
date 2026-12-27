@@ -8,6 +8,7 @@ import { arrowScale } from './bow-data.js';
 import { soulBurstPerSoul, spiritAttackHint } from './contract-data.js';
 // 每章有固定的任務代號與旗標。地點、對話、獎勵均為試玩安排，不改世界難度。
 export const dronePost=44;
+export const bladeHint='請神使借用神兵、召喚師以契書施法，短劍不會顯示在身上，裝備加成仍然生效。';
 export const errandStories=[
   null,
   {title:'留一個人的位置',name:'小叮',role:'引導機',x:dronePost,
@@ -44,7 +45,7 @@ export const errandStories=[
     end:'收到了！「星燈商街，等待最後一班電梯。」世界階級只會上下差一階，高階物資更多。想回舊樓層，回艙關門後到電梯管理選「回訪樓層」。倒數不會停，世界崩塌前記得回去。你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','pin','map']},
   {title:'劍鞘上的星星',name:'鐵叔',role:'流浪鐵匠',x:286,look:3,coat:'#995537',hair:'#453749',color:'#ffcc63',
     ask:'搜救隊的劍鞘上都刻了一顆星。一隻怪物叼走了隊員的短劍，我得知道他還活著。',
-    goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可直接核對。',
+    goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可直接核對。'+bladeHint,
     end:'劍還熱著。他就在前面！帶著它去吧，別讓他等太久。公會三樓的星門能選 0～9 階。進去前先看首領的模樣，正式挑戰打贏了，就能收集那一階的套裝。',coins:3,flags:['kill','blade','wear']},
   {title:'最後一班電梯',name:'青岫',role:'公會調查員',x:302,look:5,coat:'#644c98',hair:'#37314e',color:'#e4bcff',
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',

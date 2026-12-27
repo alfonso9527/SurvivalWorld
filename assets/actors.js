@@ -90,7 +90,10 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const look=p.look||{},fabric=fabrics[look.suit];
   const gloves=fabrics[look.gloves]||(p.wear.magnet?fabrics.fox:p.wear.grip?fabrics.pilot:null);
   const shoes=fabrics[look.shoes]||(p.wear.greaves?fabrics.tide:null);
-  const weapon=look.weapon||(p.wear.blade?'blade':p.wear.hammer?'hammer':p.swordplay?'practiceBlade':'');
+  // 凡人的神兵由神明圖層繪製。召喚師的普通及副本佩劍只套用屬性，保留自選時裝。
+  const commonArms=!p.legion && !p.blood && !p.assassin && !p.bow && !p.divine;
+  const swingWeapon=commonArms && !summoner && !sheathe && p.swing;
+  const weapon=look.weapon||(p.wear.blade && !summoner?'blade':p.wear.hammer?'hammer':p.swordplay?'practiceBlade':'');
   const possessed=summoner && !dead && p.pack?.possession;
   if(possessed) possessionBack(c,p,t,bob,stride);
   if(pose?.royal) bloodMantle(c,pose,stride);
@@ -153,7 +156,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
   };
   // 抬劍經過眼睛時，劍身從角色背後揮過。
-  const raised=!p.legion && !p.blood && !p.assassin && !p.bow && !p.divine && !sheathe && !summoner && p.swing && angle<-.4;
+  const raised=swingWeapon && angle<-.4;
   // 施法時武器移至背側，保留已穿戴的外觀，讓出前手與法印的位置。
   if(cast && weapon) {
     c.save();c.translate(-9,-12);c.rotate(-2.38);handWeapon(c,weapon);c.restore();
@@ -170,7 +173,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
     rect(c,h,-5,2,10,'#ffcc6a');rect(c,h+2,-2,11,4,'#37859e');
     mitten(c,h+6,0,gloves);c.restore();
-  } else if(!p.legion && !p.blood && !p.assassin && !p.bow && !p.divine && !p.swing && !p.carry && weapon && !dead) {
+  } else if(commonArms && !p.swing && !p.carry && weapon && !dead) {
     c.save();c.translate(10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17);
     c.rotate(p.swordplay?.guard?-1.32:-.75+Math.sin(t*3)*.04);handWeapon(c,weapon);c.restore();
   }
@@ -201,7 +204,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     line(c,6,-17,x-2,y-1,fabric?.l||dyes[p.color]?.y||palette.y,4);
     mitten(c,x,y,gloves);
     palmSeal(c,x+7,y,phase);
-  } else if(!p.legion && !p.blood && !p.assassin && !p.bow && !sheathe && !summoner && p.swing) {
+  } else if(swingWeapon) {
     c.save();c.translate(2,-17);c.rotate(angle);
     if(weapon) {
       c.translate(9,0);c.scale(1.38,1.38);handWeapon(c,weapon);
