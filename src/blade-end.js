@@ -41,7 +41,7 @@ function stopStrike(p,q,beat,random,mitigate) {
   const scale=spec.scale*(1+(spec.echo?.35:0)+(spec.afterimage?.25:0)+(spec.doubleEdge?.5:0));
   const extra=(activeSuit(p)?.elite||0)+(p.career.branch===0?2:0);
   const base=attackPower(p)*scale,power=raidPower(p);
-  // 在既有減傷後放大五套合招，不改變首領減傷曲線及後續亂斬的基準。
+  // 機關判定後放大五套合招，後續亂斬仍採原倍率。
   const multiplier=beat.key?endMultipliers.book:1;
   for(const mark of q.targets) {
     const target=mark.target;

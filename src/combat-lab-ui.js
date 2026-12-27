@@ -5,12 +5,14 @@ import { soulCount } from './legion.js';
 import { abilityKeys, abilityNames, pointsLeft } from './attributes.js';
 import { labBuilds, labKeys, labStats } from './combat-lab.js';
 import { raidRooms } from './raid-rooms.js';
-import { raidLife } from './raid-data.js';
+import { raidDamageHint, raidLife } from './raid-data.js';
 import { jobIcons } from '../assets/job-icons.js';
 import { artKeys, primarySlot } from './skill-bar.js';
 import { equippedArt, artTitle } from './careers.js';
 import { swordPoints } from './sword.js';
 
+// 首幀擊倒仍有實際戰鬥時間，成績需與 DPS 的分母一致。
+const labSeconds=n=>n.toFixed(n>0 && n<1?3:1);
 const labNumber=n=>n.toLocaleString('zh-TW');
 const labResult={won:'擊破',timed:'滿 60 秒',lost:'落敗',leave:'提前結束'};
 const labKeyNames=['J',...artKeys];
@@ -30,8 +32,8 @@ function labScores(lab) {
   return title+rows.map(r=>{
     const build=labBuilds[r.id];
     return '<details class="labScore"><summary><span><b>'+(r.refill?'持續練招 × '+r.rounds:build.medium?'請神使':build.reaper?'死靈君王':build.blood?'噬血者':build.assassin?'刺客':build.archer?'弓箭手':build.blade?'刀客':'召喚師')+' · '+build.name+'</b>　'+labResult[r.result]+'</span>'+
-      '<strong>'+labNumber(r.dps)+' DPS</strong><span>'+r.seconds.toFixed(1)+' 秒</span></summary>'+
-      '<div>扣血 '+labNumber(r.damage)+'　最佳 10 秒 '+(r.peak===null?'未滿 10 秒':labNumber(r.peak))+'　副本計時 '+r.game.toFixed(1)+' 秒</div>'+
+      '<strong>'+labNumber(r.dps)+' DPS</strong><span>'+labSeconds(r.seconds)+' 秒</span></summary>'+
+      '<div>扣血 '+labNumber(r.damage)+'　最佳 10 秒 '+(r.peak===null?'未滿 10 秒':labNumber(r.peak))+'　副本計時 '+labSeconds(r.game)+' 秒</div>'+
       '<div>'+r.room+' 階 '+raidRooms[r.room].name+' · '+(r.deep?'深層':'一般')+' · '+raidSets[r.set].name+'　'+r.formation+'</div>'+scoreBreakdown(r)+
       '<div>自由點　'+labPoints(r.spent)+'</div>'+labLoadout(r.keys)+'</details>';
   }).join('');
@@ -39,7 +41,7 @@ function labScores(lab) {
 export function labPanel(lab,pause) {
   if(pause) {
     const r=labStats(lab.run);
-    return ['試打暫停','<div class="labPause"><strong>'+labNumber(r.dps)+' DPS</strong><p>試打 '+r.seconds.toFixed(1)+' 秒　副本計時 '+r.game.toFixed(1)+' 秒</p>'+
+    return ['試打暫停','<div class="labPause"><strong>'+labNumber(r.dps)+' DPS</strong><p>試打 '+labSeconds(r.seconds)+' 秒　副本計時 '+labSeconds(r.game)+' 秒</p>'+
       '<p>已造成 '+labNumber(r.damage)+' 傷害。暫停期間不計時。</p>'+
       '<button class="do" data-act="raid-leave">結束本場並查看紀錄</button></div>','繼續試打'];
   }
@@ -82,7 +84,7 @@ export function labPanel(lab,pause) {
     '<p class="labTip">' +tip+(p.assassin?' <a class="shadowLink" href="?training=assassin&amp;tier=9&amp;mode=chain" target="_blank" rel="noopener">練習連殺 ↗</a>':'')+'</p>'+
     '<div class="labChoice labLimit" role="group" aria-label="試打時間">'+labChoice('full','完整挑戰',!lab.limit)+labChoice('minute','60 秒試打',!!lab.limit)+'</div>'+
     labScores(lab)+'<details class="labHelp"><summary>操作與計時規則</summary>'+
-    '<p>A、D 移動，空白鍵跳躍，Esc 暫停。手機使用畫面按鍵。'+info.guide+'</p>'+
+    '<p>A、D 移動，空白鍵跳躍，Esc 暫停。手機使用畫面按鍵。'+raidDamageHint+info.guide+'</p>'+
     '<p>平均 DPS 用首領實際扣血除以試打秒數。終焉時停計入試打，副本鐘會暫停。兩種模式分開記錄，點成績可看當場按鍵、配點、最佳連續 10 秒傷害與副本計時。每套預設各自保留配點，還原預設會重置該套技能和配點。重新整理會清除成績與自訂配置。沒有經驗、掉落或死亡懲罰。</p></details></section>',
     '開始試打 · '+(p.divine?'請神使':p.legion?'死靈君王':p.blood?'噬血者':p.assassin?'刺客':p.bow?'弓箭手':blade?'刀客':'召喚師')];
 }

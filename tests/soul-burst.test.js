@@ -86,6 +86,9 @@ test('九階試打契約頁與實戰共用傷害，附生、鳳凰共生和套�
   for(const enhanced of [false,true]) {
     const r=beginRaid(lab.state),p=r.battle.hero;
     if(enhanced) assert.equal(beginArt(p,4,noop),'possession');
+    // 將首領血量設為足夠容納整次爆發的測試值，以實際扣血驗證倍率。
+    const boss=r.battle.floor.enemies[0];
+    boss.hp=boss.max=1e9;
     const power=soulBurstStats(p).power;
     assert.equal(Math.round(power),enhanced?78460384:7130762);
     assert.ok(contractPage(p).includes(Math.round(power).toLocaleString('zh-TW')));
@@ -93,7 +96,9 @@ test('九階試打契約頁與實戰共用傷害，附生、鳳凰共生和套�
     advanceRaid(r,{third:true},(k,t,x,y,c,data)=>{if(data?.source==='hero') hits.push(data.amount);},()=>.73);
     assert.equal(hits.length,1);assert.ok(hits[0]>0);
     const expected=Math.round(power*1.3)*raidPower(p);
-    assert.equal(r.battle.duel.raw,expected);
+    assert.equal(hits[0],expected);
+    assert.equal(r.battle.duel.sources.hero,expected);
+    assert.ok(Math.abs(boss.max-boss.hp-expected)<1e-6);
     assert.equal(p.pack.souls,33);
     assert.equal(activeUnits(p).length,0);
     assert.deepEqual(lab.state,original);

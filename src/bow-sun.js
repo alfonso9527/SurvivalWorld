@@ -3,7 +3,7 @@ import { earnArrows } from './bow-state.js';
 import { heroAttackPower } from './attack-power.js';
 import { raidPower } from './raid-gear.js';
 
-// 金箭逐輪命中。每標記九日，每次爆炸完整累加，先合併同一輪的命中再交給既有副本減傷。
+// 金箭逐輪命中。每標記九日，每次爆炸完整累加，先合併同一輪的命中再交給副本機關判定。
 export const sunArc={count:9,draw:.8,interval:.12,flight:.32,radius:108,burn:5,rate:.05};
 export function markSuns(p,m,targets) {
   const power=heroAttackPower(p)*p.bow.intent;

@@ -197,7 +197,7 @@ test('冷卻、攻擊、攻速及血牛套實際改變人物與召喚輸出，�
   const data=set=>{
     const a=beginRaid(raidTrial(3,set)),p=a.battle.hero,d=a.battle.duel;
     advanceRaid(a,{attack:true},()=>{},()=>.4);
-    return [p.swing,d.raw];
+    return [p.swing,d.sources.hero+d.sources.spirit];
   };
   assert.ok(data('gale')[0]<data('fang')[0]);
   assert.ok(data('fang')[1]>data('heart')[1]);
@@ -241,6 +241,7 @@ test('第九層裝備筆記與第十層公會指引預告正式星門，試演�
   const panel=raidPanel(s,'raid',null,true,'clock')[1];
   assert.match(panel,/9 階/);
   assert.match(panel,/獨立試演/);
+  for(const text of [guild.text,panel]) assert.match(text,/連擊不衰減/);
   for(const set of Object.values(raidSets)) assert.ok(gear.text.includes(set.name) && panel.includes(set.name));
   assert.ok(!raidPanel(s,'raid',null,false)[1].includes('raidTier'));
 });

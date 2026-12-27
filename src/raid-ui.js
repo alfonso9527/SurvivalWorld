@@ -2,7 +2,7 @@ import { starChoice } from './star-armor.js';
 import { STEP } from './data.js';
 import { summonLevel } from './summon-data.js';
 import { raidXP } from './raid.js';
-import { raidLife, raidCardCount, raidCardPrice } from './raid-data.js';
+import { raidDamageHint, raidLife, raidCardCount, raidCardPrice } from './raid-data.js';
 import { raidCardKit, raidSkillLevels } from './raid-card.js';
 import { JOBS, artTitle } from './careers.js';
 import { bindingKeys, primarySlot } from './skill-bar.js';
@@ -141,7 +141,8 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
     button('leave','放棄挑戰'),'繼續戰鬥'];
   if(page==='raidResult') {
     const {ticks,hits,dodges,loot,result}=report;
-    const score='<p>用時 '+elapsedRaid(ticks)+'　閃過 '+dodges+' 招　被擊中 '+hits+' 次</p>';
+    const duration=ticks>0 && ticks*STEP<1?(ticks*STEP).toFixed(3)+' 秒':elapsedRaid(ticks);
+    const score='<p>用時 '+duration+'　閃過 '+dodges+' 招　被擊中 '+hits+' 次</p>';
     if(useCard) {
       const won=result==='won',failed=result==='failed';
       const reward=won?'經驗 +'+report.xp+'　·　本人 '+tier+' 階 '+level+' 級':
@@ -168,5 +169,5 @@ export function raidPanel(s,page,report,demo,set,choice={}) {
     (useCard?raidKeyPanel(p,kit,options.keys):'')+
     '<div class="raidArts">'+Object.values(info.moves).map(o=>'<span>'+o.name+'</span>').join('')+'</div>'+hint+
     '<p>'+(useCard?'體驗只更換本場技能與職業資源，原角色不會轉階。':'公會分身帶入裝備、技能與出戰名單。')+(p.blood?'入場補滿生命，血池沿用本人存量，可按 1 獻血。':'入場回滿，')+'補給會歸還。離場不保留戰況，原有疾病倒數仍會繼續。</p>'+
-    raidWardrobe(p)+'<p>套裝加成、機關與首領的連擊減傷均為試玩值。</p>',back];
+    raidWardrobe(p)+'<p>'+raidDamageHint+'首領生命與套裝加成為試玩值。</p>',back];
 }

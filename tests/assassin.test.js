@@ -15,6 +15,7 @@ import { martialMana } from '../src/combat-attributes.js';
 import { equipArt, known, recharge } from '../src/careers.js';
 import { raidTrial, promotionTrial } from '../src/promotion-trial.js';
 import { beginPromotion, advancePromotion, settlePromotion } from '../src/promotion.js';
+import { raidLife } from '../src/raid-data.js';
 import { beginRaid, advanceRaid } from '../src/raid.js';
 import { combatLab, selectLabBuild, labKeys, beginLabRun, recordLabFrame, labStats } from '../src/combat-lab.js';
 import { labPanel } from '../src/combat-lab-ui.js';
@@ -174,7 +175,7 @@ test('四職試打兩套刺客鍵位與首領實戰，原角色、冷卻、結�
     }
     assert.equal(r.battle.duel.result,'won');
     assert(!readShadows(r.battle.hero.assassin).list);
-    assert.equal(labStats(l.run).damage,2160000);assert.deepEqual(p,copy);l.run=null;
+    assert.equal(labStats(l.run).damage,raidLife(l.room));assert.deepEqual(p,copy);l.run=null;
   }
 });
 test('每個主動技能都能從快捷欄施放，消耗與冷卻不因裝在其他鍵改變',()=>{

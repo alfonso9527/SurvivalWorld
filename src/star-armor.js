@@ -1,4 +1,4 @@
-// 沿用星門原本的傷害結算。破綻只提供反擊加成，來源統計只計實扣生命。
+// 星門最後一步只處理反擊與剩餘生命。破綻只提供反擊加成，來源統計只計實扣生命。
 export function starDamage(d,target,amount,source) {
   if(amount<=0 || target.hp<=0) return 0;
   const net=d.deep && d.breach>d.ticks?amount*1.65:amount;

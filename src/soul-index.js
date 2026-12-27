@@ -50,7 +50,9 @@ export function validSoulSpec(d) {
     !d.moves.every(v=>v && plainSoulText(v.name) && range(v.hit,1e8) && range(v.wind,60) && soulId(v.shape))) return false;
   if(d.grade===3) {
     const base=soulSpec({},d.tier,true);
-    if(d.id!==base.id || d.max!==base.max || d.atk!==base.atk || d.name!==base.name ||
+    // v0.72.0 以前的契約和待呼喚靈魂保留生前血量，只接受該階確切的歷史值。
+    const legacyLife=21600*(d.tier+1)**2;
+    if(d.id!==base.id || (d.max!==base.max && d.max!==legacyLife) || d.atk!==base.atk || d.name!==base.name ||
       d.moves.length!==base.moves.length || d.moves.some((v,i)=>['name','hit','shape','wind'].some(k=>v[k]!==base.moves[i][k]))) return false;
   }
   return true;

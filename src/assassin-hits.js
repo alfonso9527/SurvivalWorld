@@ -20,7 +20,7 @@ export function shadowDamage(ctx,o,amount,critical=false,pierce=false,source='he
   const {p,m,hit}=ctx;
   if(!o || o.hp<=0 || !(amount>0)) return 0;
   const before=o.hp;
-  const applied=hit(o,amount,null,source,critical,false,pierce);
+  const applied=hit(o,amount,null,source,critical,pierce?'shadow':'');
   const loss=applied??Math.min(before,Math.max(0,before-o.hp));
   if(loss>0 && m.buff.bloodZone) {
     const life=p.hp+loss*.08*(p.recoveryScale??1);

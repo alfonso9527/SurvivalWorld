@@ -352,7 +352,7 @@ function strike(s,emit,art,random,ctx,focus) {
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
   const spec=blade?swordStrike(p,art,base,focus):base;
-  const cast=blade?{field:f,key:art,gain:bladeGain(p.swordplay,art),book:!!readMotion(p.swordplay)?.auto}:null,marked=[];
+  const cast=blade?{field:f,key:art,gain:bladeGain(p.swordplay,art)}:null,marked=[];
   let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
@@ -412,7 +412,7 @@ function strike(s,emit,art,random,ctx,focus) {
     }
     if(s.duel) {
       const before=m.hp;
-      ctx.hit(m,dealt,null,'hero',critical,cast?.book);
+      ctx.hit(m,dealt,null,'hero',critical);
       if(m.hp<before) {
         connected=true;
         if(bloodShot) bloodHeal(p,bloodShot);

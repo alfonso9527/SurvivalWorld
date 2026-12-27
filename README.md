@@ -1,10 +1,17 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.72.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.73.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.73.0 副本傷害與首領生命
+
+[九階召喚師跨階試打](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=summoner&v=0.73.0) · [公會星門試演](https://alfonso9527.github.io/SurvivalWorld/?training=raid&tier=9&v=0.73.0)
+
+- 在七職試打的「首領」欄切換 0 階終鐘守衛與 9 階零號司梯者，保留同一名角色與配裝。副本取消每秒傷害壓縮、職業及關卡換算與刀客合招折算。護盾、鏡像、破綻、冰凍與技能本身的條件仍生效。
+- 十位首領改採各階固定試玩生命，允許直接擊倒。紀錄只計實扣血量，不足一秒的成績顯示至小數第三位。完整血量和實測見[首領戰](docs/BOSS.md)。
 
 ### v0.72.0 電梯異變與隨機事件
 
@@ -620,7 +627,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.72.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.73.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

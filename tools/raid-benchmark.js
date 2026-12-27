@@ -1,3 +1,6 @@
+import { combatLab, selectLabBuild } from '../src/combat-lab.js';
+import { MEDIUM } from '../src/divine-data.js';
+import { labMask } from '../src/divine-ui.js';
 import { artInputs } from '../src/skill-bar.js';
 import { bladeCost, focusCost } from '../src/sword-focus.js';
 import { SWORDSMAN } from '../src/sword-data.js';
@@ -15,6 +18,14 @@ import { fieldAt, valveAt, doorAt } from '../src/raid-rules.js';
 import { raidRooms } from '../src/raid-rooms.js';
 import { clockCenter } from '../src/raid-data.js';
 
+// --roster 用實際技能欄測通關，保留舊版的固定時長基準以便歷史比對。
+const roster=process.argv.includes('--roster');
+function mediumTrial() {
+  const lab=combatLab();
+  assert.ok(selectLabBuild(lab,'divine'));
+  assert.ok(labMask(lab.state.hero,'wukong',3));
+  return lab.state;
+}
 // 只讀場上公開的提示，使用方向、跳躍和職業鍵完成機制。
 function followRoom(d,p,m,input) {
   const r=d.room,a=d.wind&&d.mark;
@@ -50,14 +61,15 @@ function followRoom(d,p,m,input) {
 
 // 使用固定種子、正常鍵位與物理更新。看到地面預警才選擇落點，過程不更改血量或位置。
 function measure(tier,job,set) {
-  const trained=job===SWORDSMAN && process.argv.includes('--trained');
+  const trained=job===SWORDSMAN && (roster || process.argv.includes('--trained'));
   const mode=job===REAPER?'reaper':job===BLOOD?'blood':job===ARCHER?'archer':job===ASSASSIN?'assassin':job===SWORDSMAN;
-  const s=raidTrial(tier,set,mode,trained || job===BLOOD);
+  const s=job===MEDIUM?mediumTrial():raidTrial(tier,set,mode,roster || trained || job===BLOOD);
   assert.equal(s.hero.career.job,job);
-  const match=beginRaid(s),p=match.battle.hero,d=match.battle.duel;
-  let prior=null,goal=clockCenter,seed=741,holding=false;
+  const match=beginRaid(s,{tier}),p=match.battle.hero,d=match.battle.duel;
+  let prior=null,goal=clockCenter,seed=741,holding=false,frames=0;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  while(!d.result && d.ticks*STEP<900) {
+  while(!d.result && frames*STEP<900) {
+    frames++;
     const x=p.x;
     if(!tier && d.wind && prior!==d.mark) {
       prior=d.mark;
@@ -70,7 +82,19 @@ function measure(tier,job,set) {
     const input={attack:true,axis:Math.abs(goal-x)>6?Math.sign(goal-x):0,eat:p.hp<45,
       jump:d.wind>0 && d.wind<.29 && d.mark.key==='wave' && p.grounded};
     if(d.ticks%210===0 && !p.pack) input.skill=true;
-    if(job===BLOOD) {
+    if(roster && (job===ARCHER || job===ASSASSIN)) {
+      // 九階弓手召影後蓄箭意再射日，刺客先疊印再啟動死亡名單。
+      input.skill=false;
+      const n=d.ticks;
+      if(tier<9) {
+        if(n%25===0) input[artInputs[n/25%5]]=true;
+      } else if(job===ARCHER) {
+        input.third=n===0;input.fourth=n===36;
+        input.skill=n===72;input.fifth=n%1900===375;
+      } else {
+        input.fourth=n===0;input.second=n===16;input.skill=n===230;input.fifth=n%1900===270;
+      }
+    } else if(job===BLOOD) {
       // 零階空池先獻血，再靠噬咬和血爪回補。高階使用各自的試演鍵位。
       input.skill=false;
       if(p.blood.pool<40 && p.hp>p.max*.25) input.giveBlood=true;
@@ -110,9 +134,14 @@ function measure(tier,job,set) {
     holding=trained && tier===9 && keys.attack && p.swordplay.focus<focusCost(p.career.primary);
     advanceRaid(match,keys,()=>{},random);
   }
-  const seconds=Math.round(d.ticks*STEP);
-  console.log(tier+' 階 '+raidRooms[tier].name+' '+JOBS[job].name+' · '+(set?'攻擊六件':'鋼鋒短劍')+' · '+seconds+' 秒 · 中招 '+d.hits+' 次');
-  if(d.result!=='won' || seconds<(set?180:300) || seconds>600) failures.push([tier,job,set,seconds,d.result]);
+  const seconds=roster?Number((frames*STEP).toFixed(2)):Math.round(d.ticks*STEP);
+  if(roster) {
+    // 包含時停、名單及血月收招，核對完整血量和實扣來源統計。
+    const boss=match.battle.floor.enemies[0],total=Object.values(d.sources).reduce((sum,n)=>sum+n,0);
+    assert.ok(Math.abs(boss.max-boss.hp-total)<.001,job+' / '+tier+' 傷害不符');
+  }
+  console.log(tier+' 階 '+raidRooms[tier].name+' '+JOBS[job].name+' · '+(job===MEDIUM?'悟空成神 · 九階攻擊六件':set?'攻擊六件':'鋼鋒短劍')+' · '+seconds+' 秒 · 中招 '+d.hits+' 次');
+  if(d.result!=='won' || !roster && (seconds<(set?180:300) || seconds>600)) failures.push([tier,job,set,seconds,d.result]);
 }
 const failures=[];
 for(const set of ['', 'fang']) {
@@ -125,8 +154,12 @@ for(const set of ['', 'fang']) {
   for(let tier=0;tier<10;tier++) measure(tier,SUMMONER,set);
   for(const job of selectableJobs) {
     // 請神使固定零階，各面具與境界另由專屬試打驗證。
-    if(job===SUMMONER || job===SWORDSMAN || job===11) continue;
-    for(let tier=0;tier<(process.argv.includes('--all')?10:1);tier++) measure(tier,job,set);
+    if(job===SUMMONER || job===SWORDSMAN) continue;
+    if(job===MEDIUM) {
+      if(roster && set) for(let tier=0;tier<10;tier++) measure(tier,job,set);
+      continue;
+    }
+    for(let tier=0;tier<(roster || process.argv.includes('--all')?10:1);tier++) measure(tier,job,set);
   }
 }
 assert.deepEqual(failures,[]);

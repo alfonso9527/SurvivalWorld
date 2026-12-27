@@ -23,7 +23,7 @@ import { shareDamage } from './pack-defense.js';
 import { ordinaryBossXP, xpGain, applyExperience } from './workshop.js';
 import { receiveRaidItem } from './equipment.js';
 import { rollRaidItem, raidItems } from './raid-gear.js';
-import { raidCardCount, bladeBookReference, clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, clockImpact, clockReference, raidExperienceFactor } from './raid-data.js';
+import { raidCardCount, clockBounds, clockCenter, raidLife, raidMoves, raidPatterns, clockPhase, raidExperienceFactor } from './raid-data.js';
 
 export const raidTier=p=>summonLevel(p.rank).tier;
 export const raidXP=(p,tier)=>xpGain(p,ordinaryBossXP)*raidExperienceFactor(tier);
@@ -41,7 +41,7 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys,deep=false
   const boss={...monster(clockCenter,true),kind:raidRooms[tier].id,hp:max,max,clockCore:100*(tier+1),ice:0};
   Object.assign(battle.floor,{enemies:[boss],blocks:[],ledges:[],sites:[],zones:[],loot:[]});
   battle.duel={raid:true,tier,useCard,bounds:clockBounds,ticks:0,result:'',phase:1,pattern:0,rest:2,
-    wind:0,flash:0,charge:0,open:0,raw:0,reference:clockReference(tier,!!p.pack,!!p.swordplay,!!p.blood),dodges:0,hits:0};
+    wind:0,flash:0,charge:0,open:0,dodges:0,hits:0};
   Object.assign(battle.duel,{deep:deep===true && !waiting,breach:0,
     sources:{hero:0,spirit:0,status:0,finish:0}});
   if(tier) battle.duel.room=roomState(tier);
@@ -131,23 +131,17 @@ function clockStep(d,m,p,emit) {
     }
   }
 }
-// 首領按每秒累計輸出遞減，分次只取新增傷害，避免攻擊段數改變同等輸出的收益。
-// 沒有鎖血或最低戰鬥時間。冰凍時鐘芯更脆，招式時序仍與預警同步。
-function clockDamage(d,emit) {
-  const curve=n=>Math.pow(n/d.reference,n<d.reference ? .24 : .46);
-  const mitigate=(m,amount,book=true)=>{
-    // 每套包含多招。先換算九階合招的原始輸出，終焉專屬倍率由時停流程在減傷後計入。
-    if(book) amount/=bladeBookReference;
-    if(m.hp<=0 || amount<=0 || d.room?.mirrors) return 0;
-    const delta=curve(d.raw+amount)-curve(d.raw);
-    d.raw+=amount;
-    return delta*clockImpact(d.tier)*roomPower(d)*(d.open?1.5:1)*(m.ice?1.06:1);
+// 每一段直接使用職業交付的傷害。共用機關與反擊時機，終焉在收刀時才結算扣血。
+export function raidDamage(d,emit) {
+  const mitigate=(m,amount,authority='')=>{
+    if(m.hp<=0 || amount<=0) return 0;
+    if(authority==='execute' || authority==='pierce') return amount;
+    const value=amount*roomPower(d)*(d.open?1.5:1)*(m.ice && authority!=='god'?1.06:1);
+    // 絕對暗殺只穿透被護盾擋下的部分，鏡像期間仍須先找到本體。
+    return authority==='shadow' && value>0 && value<amount?value+(amount-value)*.25:value;
   };
-  const hit=(m,amount,cue,source='hero',critical=false,book=false,pierce=false,authority='')=>{
-    // 神力已按本場強度換算，保留機關減傷。天眼可穿盾，斬殺只記錄剩餘生命。
-    const value=authority==='execute' || authority==='pierce'?amount:
-      authority==='god'?(d.room?.mirrors?0:amount*roomPower(d)*(d.open?1.5:1)):mitigate(m,amount,book);
-    const loss=starDamage(d,m,value+(pierce && value>0?Math.max(0,amount-value)*.25:0),source);
+  const hit=(m,amount,cue,source='hero',critical=false,authority='')=>{
+    const loss=starDamage(d,m,mitigate(m,amount,authority),source);
     if(!loss) return;
     m.hp-=loss;
     m.hurt=.12;
@@ -169,21 +163,20 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   const finishing=()=>readReaper(p)?.end || readBlood(p.blood)?.moon || readShadows(p.assassin)?.list;
   // 已經擊倒首領時播完名單或血月收招，停止首領計時與攻擊。
   if(m.hp<=0 && finishing()) {
-    fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
+    fighterStep(s,{},STEP,emit,random,raidDamage(d,emit));
     if(!finishing()) d.result='won';
     return d.result;
   }
   if(timeStop(p)) {
-    fighterStep(s,{},STEP,emit,random,clockDamage(d,emit));
+    fighterStep(s,{},STEP,emit,random,raidDamage(d,emit));
     if(!timeStop(p) && m.hp<=0) d.result='won';
     return d.result;
   }
-  if(d.ticks%Math.round(1/STEP)===0) d.raw=0;
   d.ticks++;
   if(input.eat) eat(s,emit);
   const roomKeys=roomInput(d,p,input),keys=wearingGod(p)?input:roomKeys;
   if(d.tier===3) inspectMask(d,m,p,keys,emit);
-  fighterStep(s,keys,STEP,emit,random,clockDamage(d,emit));
+  fighterStep(s,keys,STEP,emit,random,raidDamage(d,emit));
   if(timeStop(p)) return '';
   if(m.hp>0) {
     const dodges=d.dodges;

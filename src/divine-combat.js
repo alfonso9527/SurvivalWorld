@@ -89,7 +89,7 @@ export function godContext(s,dt,emit,random,hit) {
     const slice=(n,who,execute=false)=>{
       if(o.hp<=0) return;
       const before=o.hp;
-      hit(o,n,null,who,eye,false,false,execute?'execute':god('yang')?'pierce':form?'god':'');
+      hit(o,n,null,who,eye,execute?'execute':god('yang')?'pierce':form?'god':'');
       if(o.hp>=before) return;
       // 只在實扣生命時畫命中火花。同幀同一敵人的多段傷害合併顯示。
       const last=m.impacts.at(-1);

@@ -50,7 +50,7 @@ export function resolveBlades(s,dt,receive,impact,emit) {
       if(!s.duel && sealed(s) && inside(p)!==inside(target)) continue;
       if(receive) {
         const hp=target.hp;
-        receive(target,damage,null,'hero',critical,cast.book);
+        receive(target,damage,null,'hero',critical);
         if(target.hp>=hp) continue;
       } else impact(target,damage,critical);
       manaOnHit(p);

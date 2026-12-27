@@ -210,14 +210,20 @@ test('血祭只存可容納的量，暫時血池和續攻不能跨地圖或重�
   assert.ok(!readBlood(p.blood).moon);
   assert.ok(s.floor.enemies.every(o=>o.hp===o.max));assert.equal(p.blood.pool,0);
 });
-test('星門按所選關卡換算血池傷害，正常與體驗相同，滿池普攻不能一秒跳過首領',()=>{
+test('星門滿池普攻在正式與體驗共用傷害，跨階可一擊擊破低階王',()=>{
   const s=raidTrial(9,'fang','blood',true);
   s.hero.raidCards=1;
   const normal=beginRaid(s),card=beginRaid(s,{tier:9,useCard:true},()=>true);
-  assert.equal(normal.battle.duel.reference,10000);
-  assert.equal(normal.battle.duel.reference,card.battle.duel.reference);
-  assert.equal(beginRaid(s,{tier:0}).battle.duel.reference,100);
-  for(let i=0;i<60;i++) advanceRaid(normal,{attack:true},noop,rng);
-  const boss=normal.battle.floor.enemies[0];
-  assert.ok(boss.hp>0 && boss.hp<boss.max);
+  const low=beginRaid(s,{tier:0});
+  const first=match=>{
+    const {hero,floor}=match.battle,m=floor.enemies[0];
+    hero.x=m.x-40;
+    advanceRaid(match,{attack:true},noop,()=>.42);
+    return m.max-m.hp;
+  };
+  const hit=first(normal);
+  assert.ok(hit>low.battle.floor.enemies[0].max);
+  assert.equal(first(card),hit);
+  assert.equal(first(low),low.battle.floor.enemies[0].max);
+  assert.equal(low.battle.duel.result,'won');
 });

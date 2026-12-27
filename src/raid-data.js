@@ -3,10 +3,13 @@ export const raidCardPrice=100;
 export const raidCardCount=p=>p.raidCards??0;
 export const hasRaidSkills=p=>!!(p.legion || p.blood || p.assassin || p.bow || p.swordplay || p.pack);
 
-// 終鐘守衛試玩表。領地、節奏、攻擊力和鐘甲曲線可獨立調整，不改世界難度。
+// 終鐘守衛試玩表。領地、節奏、攻擊力和生命可獨立調整，不改世界難度。
 export const clockBounds=[416,1017];
 export const clockCenter=710;
-export const raidLife=tier=>21600*(tier+1)**2;
+// 各階固定試玩血量，所有職業及模式共用。既有亡靈沿用取得當時的快照。
+const raidHealth=[4800,7200,10000,13500,17000,22000,28000,35000,42000,3000000];
+export const raidLife=tier=>raidHealth[tier];
+export const raidDamageHint='首領血量固定，連擊不衰減。護盾、鏡像與破綻仍會影響傷害。';
 export const raidMoves={
   wave:{name:'震鐘',hint:'準備跳躍',wind:1.85,hit:6},
   hammer:{name:'墜錘',hint:'離開紅框',wind:1.9,hit:7},
@@ -21,13 +24,4 @@ export const raidPatterns=[
 ];
 export const clockPhase=m=>m.hp>m.max*.7?1:m.hp>m.max*.35?2:3;
 export const raidExperienceFactor=tier=>10*(tier+1)**2;
-// 同階同血量。刀客與召喚師的技能隨階級增長，副本基準依階級查表，不讀取個人裝備或已投入的點數。
-export const clockImpact=tier=>46.45*(tier+1)**2;
-const swordReference=[22,16,23,20,26,17,31,28,21,32];
-// 噬血者會把整池加進攻擊力。只在星門按關卡套用暫定換算基準，體驗與正式挑戰相同。
-const bloodReference=[100,250,500,1000,1500,2500,4000,5000,7500,10000];
-export const clockReference=(tier,pack,sword=false,blood=false)=>blood?bloodReference[tier]:sword?swordReference[tier]:pack?[30,100,265,530,940,1400,2260,2860,3930,10300][tier]:12;
 export const raidPhaseTitle=['巡鐘','逆擺','午夜'];
-
-// 九階一次展開多個基礎技能，副本內以同一倍率換算，不套用於手動招式。試玩值。
-export const bladeBookReference=15;
