@@ -25,7 +25,7 @@ export const inCabin=s=>!s.duel && s.floor.room<0 && inside(s.hero);
 export function needsActive(s) {
   const f=s.floor;
   return inProfession(s.hero) && !s.dead && !s.travel && !s.duel && f.started &&
-    !atHaven(f) && !f.tutorial && !f.arena && !inCabin(s);
+    (!atHaven(f) || f.rooms?.[f.room]?.sector!==undefined) && !f.tutorial && !f.arena && !inCabin(s);
 }
 // 預估和結算共用尚未扣掉的零頭。這是純出艙消耗時間，不預測戰鬥或崩塌。
 const thirstFactor=s=>s?.floor?.world?.id==='dunes' && !s.floor.protectedTrip?1.5:1;

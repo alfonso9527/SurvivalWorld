@@ -1,3 +1,5 @@
+import { adamId } from '../src/adam-data.js';
+import { paintAdam, adamWarning } from './adam.js';
 import { wearsDeathCrown, deathDiadem } from './reaper-regalia.js';
 import { sovereignBack, sovereignWards } from './reaper-aura.js';
 import { glow, rect, line, poly, textAt, surface, fade } from './paint.js';
@@ -165,6 +167,20 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     const u=m.units.get(r.id);
     if(!u || drawn>=18) continue;
     const phase=(t*9+r.id)%6,pose=legionPose(u,m.t),hit=pose.hit;
+    if(r.d.id===adamId) {
+      const strike=u.impact && m.t-u.cast<.42?{...u.impact,left:.42-m.t+u.cast}:null;
+      c.save();c.globalAlpha=.87;
+      if(u.charge) adamWarning(c,u.charge,{left:cam,right:cam+w},false,true);
+      if(strike) adamWarning(c,strike,{left:cam,right:cam+w},true,true);
+      paintAdam(c,pose.x,pose.y,u.dir,r.hp,t,u.charge,strike,true,Math.abs(u.fromX-u.x)>1);
+      if(u.horde>m.t) for(const side of [-1,1]) {
+        glow(c,pose.x+side*59,pose.y-18,27,'#367affad');
+        c.save();c.translate(pose.x+side*59,pose.y);c.scale(.31,.31);
+        paintAdam(c,0,0,u.dir,r.hp,t,null,null,true,true);c.restore();
+      }
+      textAt(c,'契約 · '+(u.charge?u.name:'亞當'),pose.x,pose.y-132,10,'#b0f7ff');
+      c.restore();drawn++;continue;
+    }
     const img=spiritFrame(r.d,r.d.grade===3?hit?5:Math.floor(phase/2):Math.floor(phase));
     if(!img) continue;
     const count=Math.min(r.n,r.d.grade>=2?1:e?6:3,18-drawn);

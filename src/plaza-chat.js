@@ -1,5 +1,5 @@
 import { portBots, portDistricts } from './plaza-data.js';
-import { portName, portQuote, portStock } from './plaza-trade.js';
+import { portReady, portName, portQuote, portStock } from './plaza-trade.js';
 
 // 全離線。人機輪流聊天，從對話辨識交易意向。真正的報價與成交一律經過市集。
 const portMaterials=[['wood',/木材|木頭|木料/],['gear',/零件|齒輪/],['gem',/晶石|水晶/],['herb',/藥草|草藥/]];
@@ -7,6 +7,7 @@ const portSelect=(list,index)=>list[index%list.length];
 const portLine=(who,text,op='buy',qty=1)=>({who,text,op,qty});
 const marketActions={buy:'賣你',sell:'收購',swap:'換給你'};
 function portInvite(s,o,op,qty) {
+  if(!portReady(s)) return portLine(o,'我在'+portDistricts[o.district].name+'，回四樓可以找我交易'+portName(o.goods)+'！');
   if(op==='suit') return portLine(o,'帶沒穿的副本裝來吧！我換同階、同部位的另一套。',op);
   const q=portQuote(s,o.id,'chat',op,qty);
   if(!q?.limit) return portLine(o,portName(o.goods)+'在這層的額度用完了，看看別人的攤吧。',op);
@@ -60,6 +61,7 @@ export function portConversation(s,seed=0) {
     if(/交易|價錢|價格|幾塊|多少錢/.test(text)) return portInvite(s,who,'buy',1);
     if(/回去|下樓|出去|回三樓/.test(text)) return portLine(who,'搭星軌繞回迎星廣場，往左走到樓梯按 E 就能回三樓。');
     if(/樓|怎麼走|位置|哪裡|在哪/.test(text)) return portLine(who,'我在'+portDistricts[who.district].name+(who.h?'的天橋上':'的街上')+'。星軌按 E 可以去下一區！');
+    if(/亞當|世界王|世界[Bb][Oo][Ss][Ss]|末日/.test(text)) return portLine(who,'亞當在病毒原點，記得避開紅區，看到藍光要站進去！');
     if(/王|副本|組隊|打團|boss/i.test(text)) return portLine(who,'從廣場左側回三樓就能選副本。我是人機，這趟只能幫你補給。');
     if(/請神|面具|香火/.test(text)) return portLine(who,'請神使不看裝備階級。我會先留一套血牛裝。');
     if(/你好|安安|嗨|哈囉|hi|hello/i.test(text)) return portLine(who,'嗨！我是'+who.job+'，剛從'+portDistricts[who.district].name+'過來。你缺什麼？');

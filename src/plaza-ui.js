@@ -1,3 +1,5 @@
+import { inside } from './physics.js';
+import { metroZone } from './metro.js';
 import { atPort, portBots, portDistricts } from './plaza-data.js';
 import { portReady, portName } from './plaza-trade.js';
 import { portConversation } from './plaza-chat.js';
@@ -15,7 +17,7 @@ export function setupPlaza(s,write,stop,blocked,note) {
   const [,people,expand,fold]=box.firstChild.children;
   const [,log,list,form]=box.children,input=form.firstChild;
   const deal=setupDeal(s,write,message=>{view();post({text:message});note(message);},stop);
-  let conversation,clock=0,wait=0,answer,mode='chat';
+  let conversation,clock=0,wait=0,answer,mode='chat',place='',bulletin='';
   function view(next='chat') {
     const mini=next==='mini',roster=next==='list',large=next==='large';
     box.dataset.mode=mode=next;
@@ -31,7 +33,7 @@ export function setupPlaza(s,write,stop,blocked,note) {
   expand.onclick=()=>view(mode==='large'?'chat':'large');
   fold.onclick=()=>view(mode==='mini'?'chat':'mini');
   function trade(id,source,action,count) {
-    if(!blocked()) deal.open(id,source,action,count);
+    if(!blocked() && portReady(s)) deal.open(id,source,action,count);
   }
   function post({who,text,op,qty,self}) {
     const pinned=log.scrollHeight-log.clientHeight-log.scrollTop<12;
@@ -39,7 +41,7 @@ export function setupPlaza(s,write,stop,blocked,note) {
     tag.textContent=who?who.name:self?'我':'星港';
     tag.style.color=who?.color??(self?'#fbfaf0':'#ffd68a');
     msg.append(tag,' '+text);row.append(msg);
-    if(who) {
+    if(who && portReady(s)) {
       const b=document.createElement('button');
       b.textContent='交易';b.title='與'+who.name+'交易';
       b.onclick=()=>trade(who.id,'chat',op,qty);
@@ -78,20 +80,30 @@ export function setupPlaza(s,write,stop,blocked,note) {
     }
   },true);
   function sync(dt) {
-    if(!atPort(s.hero) || !portReady(s)) {
+    const p=s.hero,f=s.floor,hub=atPort(p) && portReady(s);
+    const remote=s.elevator.guildChat && !s.dead && !s.travel && !p.guild && p.career.stage==='play' &&
+      (metroZone(f) || f.room===-1 && inside(p));
+    if(!hub && !remote) {
       if(conversation) {
-        deal.close();input.value='';log.replaceChildren();conversation=answer=null;box.hidden=true;
+        deal.close();input.value='';answer=null;box.hidden=true;
+        if(s.dead) {log.replaceChildren();conversation=null;place='';}
       }
       return;
     }
     box.hidden=blocked();
     if(box.hidden) {deal.close();return;}
-    if(!conversation) {
-      view();clock=0;conversation=portConversation(s,Math.floor(s.floor.elapsed/15)%10);
-      post({text:'本機人機頻道 · 點交易詢價，確認才成交。'});
+    const next=hub?'port':metroZone(f)?'outer':'home';
+    if(place!==next || !conversation) {
+      place=next;clock=0;answer=null;
+      if(!conversation) conversation=portConversation(s,Math.floor(s.floor.elapsed/15)%10);
+      box.classList.toggle('remote',!hub);
+      view(hub?'chat':'mini');
+      post({text:hub?'本機人機頻道 · 點交易詢價，確認才成交。':'公會頻道已連線 · 可聊天，交易請回四樓。'});
       post(conversation.ambient());post(conversation.ambient());
       requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight;});
     }
+    const news=s.elevator.metropolis?.news.at(-1);
+    if(news && news!==bulletin) {bulletin=news;post({text:news});}
     if(deal.busy()) return;
     if(answer && (wait-=dt)<=0) {post(answer);answer=null;}
     if((clock+=dt)>=7) {post(conversation.ambient());clock=0;}

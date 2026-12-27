@@ -1,3 +1,4 @@
+import { adamId, adamRate, autoPact } from './adam-data.js';
 import { REAPER, initLegion, reaperKit, reaperTier, reaperTree, reaperMana, reaperGain, royalHeart, legionLimit, reaperSP } from './reaper-data.js';
 import { soulSpec, soulSignature, soulWeight, validSoulSpec } from './soul-index.js';
 import { rankLife } from './talents.js';
@@ -42,6 +43,7 @@ export function leaveSoul(p,m,f,raidTier) {
   if(!p.legion || m.practice || m.trial || m.hp>0 || m.career) return;
   const d=soulSpec(m,raidTier??m.tier??reaperTier(p),raidTier!==undefined);
   if(!validSoulSpec(d)) return;
+  if(d.id===adamId && [...p.legion.rows,...p.legion.souls].some(r=>r.d.id===adamId)) return;
   const a=p.legion;
   a.souls.push({id:++a.seq,d,tries:0,x:Math.round(m.x),floor:f.n,room:f.room??-1});
 }
@@ -53,6 +55,7 @@ export function localSouls(s) {
     (v.d.grade===3 || v.floor===s.floor.n && v.room===(s.floor.room??-1)));
 }
 export function callChance(p,v,boost=false) {
+  if(v.d.id===adamId) return adamRate;
   const diff=reaperTier(p)-v.d.tier,awake=royalHeart(p);
   if(awake && diff>0) return 1;
   const raw=[.8,.5,.25,.1,.1][v.d.grade]+diff*.05+effectiveChance(p,'event')/10000;
@@ -72,10 +75,10 @@ export function commandSouls(s,id,boost=false,random=Math.random) {
     const d=v.d;
     if(d.grade>=2 && a.rows.some(r=>soulSignature(r.d)===soulSignature(d))) {duplicate++;continue;}
     if(soulLoad(a)+soulWeight(d)>legionLimit(p)) {skip++;continue;}
-    const extra=boost && v.tries===2 && callChance(p,v)<1?lastPrice(d):0;
+    const extra=d.id!==adamId && boost && v.tries===2 && callChance(p,v)<1?lastPrice(d):0;
     if(a.mp<extra) {low++;continue;}
     a.mp-=extra;
-    if(random()<callChance(p,v,!!extra)) {
+    if(d.id===adamId && autoPact(s.elevator) || random()<callChance(p,v,!!extra)) {
       if(!keepSoul(p,d)) continue;
       gone.add(v);won++;
     }
@@ -173,6 +176,7 @@ export function validLegion(p) {
     if(r.d.grade>=2) {if(r.n!==1 || bosses.has(id)) return false;bosses.add(id);}
   }
   if(a.guard && !a.rows.some(r=>r.id===a.guard)) return false;
+  if(a.souls.filter(v=>v.d.id===adamId).length>Number(!bosses.has(adamId))) return false;
   return a.souls.every(v=>nat(v.tries) && v.tries<3 && nat(v.floor) && Number.isSafeInteger(v.room) && Number.isFinite(v.x)) &&
     reaperSP(p)>=0 && soulLoad(a)<=legionLimit(p);
 }

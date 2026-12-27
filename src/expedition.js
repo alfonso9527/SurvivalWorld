@@ -102,6 +102,7 @@ export function interact(s,o,emit,random=Math.random) {
   if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',report);
 }
 export function recallReason(s) {
+  if(s.floor.rooms?.[s.floor.room]?.sector!==undefined) return '請使用街區上方的回程信標';
   if(inside(s.hero)) return '已在電梯內';
   if(s.floor.recalled) return '本層已使用';
   if(!hasDevice(s.elevator,'beacon')) return '需安置信標';

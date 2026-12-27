@@ -2,6 +2,7 @@ import { roomForHero } from './raid-rooms.js';
 import { gearName, gearSlots, gearItems, equippedItem } from './equipment.js';
 import { forgePrices } from './gear-loot.js';
 import { gearIcon } from '../assets/gear-icons.js';
+import { metroZone, metroNames } from './metro.js';
 import { atPort, portDistricts, portGates, portPeople, portPosition } from './plaza-data.js';
 import { guildLanding, guildHalls, guildTitle, guildDesk } from './guild-data.js';
 import { havenShops } from './haven-data.js';
@@ -49,6 +50,9 @@ export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
 export function havenMap(s,{sectionTitle,row,intro}) {
   const x=s.hero.x;
   const distance=target=>Math.abs(target-x)<10?'就在這裡':(target<x?'← ':'→ ')+walkDistance(x,target);
+  const street=metroZone(s.floor);
+  if(street) return sectionTitle('外界 · 末日都市')+intro('左右兩端按 E，越往右越危險。回程信標返回原樓層的電梯，受到傷害會中斷。')+
+    metroNames.map((name,i)=>row(i<=s.hero.metroChart?name:'未探索',i===street.sector?'所在地':i?i===10?'世界 BOSS':(i-1)+' 階':'安全區')).join('');
   if(s.hero.guild) {
     const g=s.hero.guild;
     if(atPort(s.hero)) return sectionTitle('公會四樓 · 星港市集')+

@@ -17,6 +17,7 @@ import { survivalAlert } from './survival-ui.js';
 import { chanceText } from './luck.js';
 import { cabinHappiness, expansionGoal } from './happiness.js';
 import { awaitingTrial, summonLevel } from './summon-data.js';
+import { metroZone, metroTarget } from './metro.js';
 import { guildTarget } from './guild.js';
 import { atPort, portIndex, portDistricts } from './plaza-data.js';
 import { guildHall } from './guild-data.js';
@@ -62,6 +63,10 @@ function put(id,value) {
 export function promptFor(s,site=portal(s)) {
   const p=s.hero,f=s.floor;
   if(s.duel || s.dead || s.travel || !p.grounded) return null;
+  if(metroZone(f)) {
+    const door=metroTarget(s);
+    return door?['E','door',door.label]:null;
+  }
   if(f.room>=0 && area(f).sites.some(o=>o.type==='exit' && passageClosed(f,o))) {
     return recallReason(s)?null:['B','inventory','打開背包用信標'];
   }
@@ -105,6 +110,7 @@ function goal(s,touch) {
   if(!s.elevator.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
   if(atPort(p)) return '星港市集 · 靠近交易或按 Enter 聊天';
   if(p.guild) return p.guild.to?'正在走樓梯':'靠近樓梯按 E 或點提示　·　從一樓左側回商街';
+  if(metroZone(f)) return '街道兩端按 E 通行 · 回程信標受傷中斷';
   if(atHaven(f)) return inside(p)?(f.started && !f.open?manualDepartureTip(s,touch):'向右逛商街 · 地圖可查看服務'):'靠近店員交談 · 左側返回電梯';
   if(f.room<0 && f.disaster?.dose>=65 && !inside(p)) return '← 危害過高，立即回艙';
   if(f.room<0 && f.enemies.some(inside)) return '有怪物闖入電梯！';
@@ -272,8 +278,9 @@ export function hud(avatar) {
     el('pinned').hidden=!pin || urgent;
     if(pin) put('pinned','◆　'+pin.title+'　›');
     const profile=worldById(f.world.id);
-    put('number',String(f.n).padStart(2,'0')+'F');put('place',atPort(p)?portDistricts[portIndex(p.x)].name:p.guild?'電梯公會':section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
-    put('region',p.guild?p.guild.level+'F':atHaven(f)?'商街':(f.exploration?f.exploration.tier+'階 · ':'')+f.world.region+' 區');
+    const city=metroZone(f);
+    put('number',city?'外界':String(f.n).padStart(2,'0')+'F');put('place',atPort(p)?portDistricts[portIndex(p.x)].name:p.guild?'電梯公會':section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
+    put('region',city?(city.sector===10?'核心':city.sector?'第 '+city.sector+' 環':'安全區'):p.guild?p.guild.level+'F':atHaven(f)?'商街':(f.exploration?f.exploration.tier+'階 · ':'')+f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'開門後起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
     const ready=(!guide || guide.control==='next') && !departureReason(s,f.room===-1 && inside(p));
@@ -282,7 +289,7 @@ export function hud(avatar) {
     el('stayClock').hidden=!ready && !s.travel && (!f.started || !!guide && !guide.preview || stayReady(f));
     put('stayClock',s.travel?'電梯運行中':ready?(touch?'點此換樓':'按 R 自行換樓'):status);
     const hazard=f.started && hazardLabel(f);
-    put('worldClock',p.guild?(p.guild.to?'前往 '+guildHall(p.guild.to).name:guildHall(p.guild.level).name):atHaven(f)?'和平區 · 永不崩塌':world+(havenNumber(nextFloorNumber(s))?' · 下站安全層':'')+(hazard?' · '+hazard:f.float?' · 靈潮':''));
+    put('worldClock',city?'末日都市 · 永不崩塌':p.guild?(p.guild.to?'前往 '+guildHall(p.guild.to).name:guildHall(p.guild.level).name):atHaven(f)?'和平區 · 永不崩塌':world+(havenNumber(nextFloorNumber(s))?' · 下站安全層':'')+(hazard?' · '+hazard:f.float?' · 靈潮':''));
     el('clock').classList.toggle('danger',collapsing(f) || f.disaster?.dose>=75);
     if(performance.now()>until) put('notice','');
     const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';
@@ -369,7 +376,7 @@ export function hud(avatar) {
       const item=document.querySelector('#pad [data-key="'+key+'"]');
       if(item.textContent!==str) item.textContent=str;
     };
-    const door=primary || guide?.close?((primary??guide).phase==='take'?'互動':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
+    const door=city?(metroTarget(s)?'通行':'互動'):primary || guide?.close?((primary??guide).phase==='take'?'互動':'交談'):guildTarget(s)?.button || (shopAtHero(s)?'交談':site && passageClosed(f,site)?'封閉':site || !canDoor(s)?'互動':!s.elevator.door?'修門':f.open?'關門':'開門');
     label('door',door);put('doorLabel',door);
     const basic=basicAttack(p);
     for(const [i,id] of bindingInputs.entries()) {

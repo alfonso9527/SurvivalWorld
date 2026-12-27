@@ -2244,3 +2244,43 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
  #portChat form,#portChat .portHead{padding:.15em .32em}
  #portChat input{min-height:1.6em;padding:.12em .32em}
 }
+
+/* 末日都市的回程與血量列放在場景外，不覆蓋招式警戒線。 */
+body.metroActive{--outer-height:calc(clamp(53px,8vh,68px) + env(safe-area-inset-top))}
+body.metroActive #game{top:var(--outer-height);height:auto}
+#metroBar{display:flex;position:absolute;inset:0 0 auto;align-items:center;justify-content:center;gap:7px;height:var(--outer-height);padding:env(safe-area-inset-top) max(7px,env(safe-area-inset-right)) 0 max(7px,env(safe-area-inset-left));font-size:clamp(13px,1.12vw,17px);background:linear-gradient(105deg,#0b162b,#202338,#101729);border-bottom:1px solid #735565}
+#metroBar button,#metroDialog button,#metroDialog select{border-radius:6px;border:1px solid #52607a;color:#cce8ff;background:#1c334b;padding:.52em .84em;font:inherit;white-space:nowrap}
+#metroBar button:hover,#metroDialog button:enabled:hover{border-color:#a9ffe5}
+#metroBar #metroStatus{position:relative;isolation:isolate;padding:.16em .55em;flex:1;max-width:780px;min-width:0;overflow:hidden;border-color:#604455;background:#171b30;color:#fffffc}
+#metroStatus i{position:absolute;inset:auto auto 0 0;height:5px;background:linear-gradient(90deg,#bb244d,#ff7960,#ffd88f);box-shadow:0 -6px 26px #f82e526e;z-index:-1}
+#metroStatus span,#metroStatus b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#metroStatus b{color:#9ae9ef;font-size:.88em;line-height:1.42;padding-bottom:.12em}
+#metroStatus.warning b{color:#ffdb81}
+#metroBar #metroStart,#metroDialog .metroGo{background:linear-gradient(#a93247,#721d38);border-color:#ffb178;color:#fff0c6;font-weight:900}
+#metroBar #metroCall{background:#173e78;color:#a3ffff;border-color:#54c9ff}
+#metroDialog[open]{width:min(94vw,490px);display:block;padding:1em 1.2em;overflow:auto;border:1px solid #796879;background:linear-gradient(135deg,#1a2946,#0d1425 66%);font:600 clamp(14px,1.15vw,17px)/1.55 "Microsoft JhengHei","Noto Sans TC",sans-serif}
+#metroDialog .metroTitle,#metroDialog label{display:flex;justify-content:space-between;align-items:center;margin:.5em 0}
+#metroDialog .metroTitle{margin-top:0;padding-bottom:.5em;border-bottom:1px solid #445777}
+#metroDialog strong{color:#ffdbad;font-size:1.24em}
+#metroDialog p{margin:.68em 0;color:#d6e3ed}
+#metroDialog .metroTip{color:#86f6de}
+#metroDialog select{width:64%}
+#metroDialog .metroGo{width:100%}
+#metroDialog .metroGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#metroDialog .metroGrid button{padding:.56em .25em;font-size:.94em}
+#metroDialog button:disabled,#metroDialog select:disabled{opacity:.55;cursor:default}
+#portChat.remote .portLog button,#portChat.remote .portHead [title="人機名單"]{display:none}
+#portChat.remote[data-mode=mini]{bottom:auto;top:32%;opacity:.84}
+@media(max-width:650px),(max-height:499px){
+ #metroBar{font-size:12px;gap:4px}
+ #metroBar button{padding:.64em .52em}
+ #metroBar #metroStatus{padding:.15em .2em}
+ #metroBar #metroStatus b{font-size:11px}
+ body.metroActive{--outer-height:calc(46px + env(safe-area-inset-top))}
+ #metroDialog .metroGrid button{font-size:12px}
+}
+@media(max-width:410px){
+ #metroBar #metroSetup{font-size:0;padding:9px 6px}
+ #metroBar #metroSetup:after{content:"試玩";font-size:12px}
+ #portChat.remote[data-mode=mini]{top:26%}
+}

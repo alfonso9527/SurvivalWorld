@@ -1,3 +1,6 @@
+import { metroNews } from './metro.js';
+import { metroVow } from '../assets/metro.js';
+import { adamId } from './adam-data.js';
 import { soulLoad, graveEligible, becomeReaper, localSouls, commandSouls, legionOrder } from './legion.js';
 import { graveHall } from './reaper-ui.js';
 import { reaperTier, reaperWeapons } from './reaper-data.js';
@@ -51,10 +54,20 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
     if(cmd==='nearest' && soulLoad(a)>soulLoad(original.legion))
       message+=' · 按 2 或進亡靈殿出征';
 
-    if(!s.duel && !write({...s,hero:p})) message='儲存失敗，指令未生效。';
+    const boundAdam=a.rows.some(r=>r.d.id===adamId) && !original.legion.rows.some(r=>r.d.id===adamId);
+    if(boundAdam) message='臣服吧，亡靈！亞當已締約 · 按 2 出征';
+    const record=boundAdam && s.elevator.metropolis?structuredClone(s.elevator.metropolis):null;
+    if(record) metroNews(record,'倖存者 '+p.id+' 已收服世界級亡靈 · 原初感染者亞當');
+    const elevator=record?{...s.elevator,metropolis:record}:s.elevator;
+    if(!s.duel && !write({...s,hero:p,elevator})) message='儲存失敗，指令未生效。';
     else {
       if(scene && a.weapon!==original.legion.weapon && a.sp.nrLink) scene.b.link=8;
       Object.assign(original.legion,a);
+      if(boundAdam) {
+        if(record) s.elevator.metropolis=record;
+        metroVow.set(original.legion,performance.now());
+        if(page==='legion') {tab='army';offset=0;}
+      }
     }
     if(page) {
       const scroll=box.scrollTop;
@@ -69,7 +82,7 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
   },true);
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-necro]');
-    if(b && !b.disabled && e.detail<=1) order(b.dataset.necro,b);
+    if(b && !b.disabled && (e.detail<=1 || b.id==='metroCall' && b.dataset.necro.startsWith('send:'))) order(b.dataset.necro,b);
   });
   return {
     render:()=>graveHall(activeState(),tab,offset),

@@ -4,6 +4,7 @@ import { needsActive, needSeconds } from './survival.js';
 import { suggestedMeal, localSupply } from './survival-plan.js';
 import { expansionGoal } from './happiness.js';
 import { isSupplyCase } from './supplies.js';
+import { metroZone, metroNames } from './metro.js';
 import { atPort, portDistricts, portIndex } from './plaza-data.js';
 import { guildTarget } from './guild.js';
 import { guildTitle, guildDesk } from './guild-data.js';
@@ -73,6 +74,8 @@ export function journeyPlan(s,prefs,touch=false) {
   };
   const interact=(title,verb,x)=>tip(title,(touch?'點頭頂提示':'按 E ')+verb,'map',x,'door');
   const roomExit=f.room<0?null:area(f).sites.find(o=>o.type==='exit' && !passageClosed(f,o));
+  const city=metroZone(f);
+  if(city) return tip(city.name,city.sector===10?'躲避紅區 · R 回電梯':('右端 E 前往'+metroNames[city.sector+1]+' · R 回程'),'map');
   if(fieldUrgent(s)) return tip('先確保安全',f.room>=0?(roomExit?'往中央出口撤離':'出口封閉，查看回程信標'):'確認電梯位置和危害，優先撤回艙內','map',f.room>=0?roomExit?.x:GATE);
   if(atHaven(f)) {
     if(cabin && !f.open) return f.started?tip('準備出發',manualDepartureTip(s,touch),'map',GATE):interact('抵達安全層','開門逛商街',GATE);

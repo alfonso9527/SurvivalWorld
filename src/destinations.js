@@ -64,7 +64,7 @@ export function validJourney(s) {
   const {floor:f,destination:d,deathFloor,deathWorld}=s;
   // 舊版已生成的樓層和運行中目的地不改寫。新安全層拒絕敵人、襲擊及錯誤樓號。
   if(atHaven(f) && (!havenNumber(f.n) || f.limit!==null || f.stay?.required!==0 || f.enemies.length ||
-    f.resting?.length || f.rooms?.length || f.events?.length || f.sites?.length || f.zones?.length ||
+    f.resting?.length || (f.rooms?.length && !(f.room===0 && f.rooms.length===1 && f.rooms[0]?.sector!==undefined)) || f.events?.length || f.sites?.length || f.zones?.length ||
     f.gifts?.trial==='active' || f.registered!==undefined && typeof f.registered!=='boolean')) return false;
   if(d?.id===havenProfile.id && !havenNumber(nextFloorNumber(s))) return false;
   if(!validStop(f.world) || worldById(f.world.id).theme!==f.theme) return false;

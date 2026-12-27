@@ -1,3 +1,4 @@
+import { adamId, autoPact } from './adam-data.js';
 import { readReaper } from './legion-battle.js';
 import { reaperSchools, reaperTier, reaperWeapons, reaperTransferHint, reaperHint, royalHeart, reaperTree, reaperReason, reaperSP, reaperGain, reaperMana, legionLimit } from './reaper-data.js';
 import { graveEligible, soulUpkeep, soulLoad, soulCount, soulPrice, localSouls, callChance, lastPrice } from './legion.js';
@@ -38,7 +39,7 @@ function spiritRow(p,r) {
   const d=r.d,id=':'+r.id,price=soulPrice(p,d,!r.hp);
   const action=!r.hp?'revive':r.out?'back':'send';
   return '<section class="graveRow"><b>'+soulTitle(d)+' × '+r.n+'</b><span>'+(r.out?'出戰':r.hp?'待命':'陣亡')+
-    '　HP '+Math.ceil(r.hp)+' / '+d.max+'　攻擊 '+d.atk+'　防禦 '+d.guard+'</span><span>'+d.moves.map(v=>v.name).join('、')+'</span>'+
+    '　HP '+Math.ceil(r.hp)+' / '+d.max+'　攻擊 '+d.atk+'　防禦 '+d.guard+'</span><span>'+d.moves.map(v=>v.name).join('、')+(d.id===adamId?' · '+d.passives.join('、'):'')+'</span>'+
     '<div>數量 <input type="number" aria-label="操作數量" min="1" max="'+r.n+'" value="'+r.n+'">'+
     ghostBtn(action+id,r.out?'撤回':(r.hp?'出征':'復活')+' · 每隻 '+Number(price.toFixed(1))+' MP')+
     ghostBtn('lock'+id,r.lock?'已鎖定':'鎖定')+ghostBtn('free'+id,'解約',r.lock)+
@@ -56,12 +57,12 @@ export function graveHall(s,tab='call',offset=0) {
   if(tab==='call') {
     rows=pending;
     info=(a.rows.some(r=>!r.out && r.hp)?ghostBtn('send','待命亡靈出征 · 自動追擊'):'')+
-      '<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，最後一次可加注 MP。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
+      '<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，一般殘魂最後一次可加注 MP。亞當固定 0.1%，試演可切換必定回應。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
       (awake && pending.length?ghostBtn('call:0','全場呼喊',!!s.duel):'')+(pending.length?'':'<p>擊倒怪物後在原地圖呼喊。正式副本首領可在返回大廳後呼喊。</p>');
     render=v=>{
-      const rate=callChance(p,v),no=!!s.duel || load+soulWeight(v.d)>max;
-      return '<section class="graveRow"><b>'+soulTitle(v.d)+'</b><span>剩餘 '+(3-v.tries)+' 次 · 成功率 '+Math.floor(rate*100)+'%</span><div>'+
-        ghostBtn('call:'+v.id,'臣服吧，亡靈',no)+(v.tries===2 && rate<1?ghostBtn('boost:'+v.id,'強化至 '+Math.floor(callChance(p,v,true)*100)+'% · '+lastPrice(v.d)+' MP',no):'')+'</div></section>';
+      const world=v.d.id===adamId,rate=world && autoPact(s.elevator)?1:callChance(p,v),no=!!s.duel || load+soulWeight(v.d)>max;
+      return '<section class="graveRow"><b>'+soulTitle(v.d)+'</b><span>剩餘 '+(3-v.tries)+' 次 · 成功率 '+(world?rate*100:Math.floor(rate*100))+'%</span><div>'+
+        ghostBtn('call:'+v.id,'臣服吧，亡靈',no)+(!world && v.tries===2 && rate<1?ghostBtn('boost:'+v.id,'強化至 '+Math.floor(callChance(p,v,true)*100)+'% · '+lastPrice(v.d)+' MP',no):'')+'</div></section>';
     };
   } else if(tab==='army') {
     rows=a.rows;

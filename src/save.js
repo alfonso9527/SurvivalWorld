@@ -28,6 +28,7 @@ import { validInterior } from './interior.js';
 import { isSupplyCase, upgradeSnacks } from './supplies.js';
 import { validToss } from './ground-gear.js';
 import { isGearDrop } from './gear-loot.js';
+import { validMetro } from './metro.js';
 import { validPort } from './plaza-trade.js';
 import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
@@ -167,7 +168,7 @@ function validRole(p,c,f,version) {
     && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
 }
 function valid(s,version=SAVE_VERSION) {
-  if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s) || !validPort(s.floor)) return false;
+  if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s) || !validPort(s.floor) || !validMetro(s)) return false;
   // 共用原有的逐層校驗。角色不會留在已離開的公會、房間或旅途中。
   if(s.itinerary!==undefined) {
     const hero={...s.hero,guild:undefined,salvage:undefined};

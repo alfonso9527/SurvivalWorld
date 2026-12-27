@@ -56,7 +56,7 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
       const top=BASE-i*DECK;
       if(actor.y<=top && y>=top && x>=deckLeft(s.elevator,i)+22 && x<=GATE-12) floor=Math.min(floor,top);
     }
-    const platforms=atPort(actor)?portPads:[...area(s.floor).ledges,...furniture(s)];
+    const platforms=area(s.floor).broken>0?[]:atPort(actor)?portPads:[...area(s.floor).ledges,...furniture(s)];
     for(const b of platforms) {
       const d=GOODS[b.type] || b;
       const top=bottom(b)-d.h;

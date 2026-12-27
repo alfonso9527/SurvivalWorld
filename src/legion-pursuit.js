@@ -51,12 +51,12 @@ export function advanceLegionUnit(ctx,front,r,mode,awake) {
     if(w.block.hp>0 && (!wall || Math.abs(w.x-u.x)<Math.abs(wall.x-u.x))) wall=w;
   }
   const aim=foe || wall,boss=r.d.grade>=2;
-  let lane=boss?78:39;
+  let lane=r.d.grade===5?60:boss?78:39;
   if(foe) {
     const pack=front.assigned.get(foe)??{total:0,large:0,small:0};
     front.assigned.set(foe,pack);pack.total++;
     const slot=boss?pack.large++:pack.small++;
-    lane+=boss?(slot%3)*55:Math.floor(slot%4/2)*31;
+    lane+=r.d.grade===5?0:boss?(slot%3)*55:Math.floor(slot%4/2)*31;
     // 交手時固定站位。近身的大型亡靈繞到敵人另一側，前排則從兩側夾擊。
     if(foe!==u.foe) {
       u.side=Math.sign(u.x-foe.x)||-p.dir;

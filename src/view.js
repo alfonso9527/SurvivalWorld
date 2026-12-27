@@ -1,3 +1,6 @@
+import { paintAdam } from '../assets/adam.js';
+import { metroArch, metroScene, metroOath } from '../assets/metro.js';
+import { metroZone, metroGate, metroBoss } from './metro.js';
 import { drawPort } from '../assets/plaza.js';
 import { atPort } from './plaza-data.js';
 import { makeContact } from '../assets/contact.js';
@@ -142,11 +145,15 @@ export function makeView(canvas) {
     // 直向小螢幕預留神明操作列。場景、指引與互動位置共用相同的垂直位移。
     const inset=s.hero.divine && w<360 && canvas.clientHeight?Math.max(0,Math.min(56,(s.duel?274:249)*360/canvas.clientHeight-100)):0;
     const lift=cameraLift-(s.duel?0:inset);
-    const cam=stop && !s.duel?endCamera(stop,baseCam,w):baseCam;
+    const streetZone=metroZone(f),arenaBoss=metroBoss(streetZone);
+    const span=streetZone?.sector===10?Math.max(445,Math.abs((arenaBoss?.x??x)-x)+260):w;
+    const factor=Math.min(1,w/span);
+    const cam=stop && !s.duel?endCamera(stop,baseCam,w):streetZone?.sector===10?
+      Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y};
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
-    const visible=o=>o.x>=cam-100 && o.x<cam+w+100;
+    const visible=o=>o.x>=cam-100-(w/factor-w)/2 && o.x<cam+w+100+(w/factor-w)/2;
     c.save();
     let zoom=1;
     if(s.duel) {
@@ -158,10 +165,11 @@ export function makeView(canvas) {
       c.translate(w/2,BASE);c.scale(zoom,zoom);c.translate(-w/2,-BASE);
       if(chamber) c.translate(cam+w/2-clockCenter,0);
     }
+    if(factor<1) {c.translate(w/2,241);c.scale(factor,factor);c.translate(-w/2,-241);}
     c.translate(-cam,lift);
     if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
-    else if(atPort(p)) drawPort(c,f,p,t,cam,w);
+    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);}
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);
@@ -174,7 +182,8 @@ export function makeView(canvas) {
       drawFarm(c,s.home,t);
       upstairs(c,s.elevator,cam,w,lift,farm,lit);
     }
-    if(rift) drawRift(c,f,rift,cam,w,t);
+    if(streetZone) metroScene(c,s,t,cam-(w/factor-w)/2,w/factor);
+    else if(rift) drawRift(c,f,rift,cam,w,t);
     else for(const z of a===f?f.zones:[a]) {
       if(z.left>cam+w || z.right<cam) continue;
       if(!scenes.has(z)) {
@@ -183,7 +192,7 @@ export function makeView(canvas) {
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
-    if(!s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
+    if(!streetZone && !s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) {
       if(f.rift && o.type==='enter' && o.to===f.rift.room) {
@@ -191,7 +200,7 @@ export function makeView(canvas) {
         riftArch(c,o.x,theme.tone,t,theme.name);
       } else landmark(c,f,s.home,o,t);
     }
-    for(const o of a.ledges) if(visible(o)) platform(c,o);
+    if(!(a.broken>0)) for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
     if(!s.duel) drawRadio(c,s,t);
     if(a===f && !s.duel && s.elevator.zero) zeroCabin(c,s,t);
@@ -259,6 +268,7 @@ export function makeView(canvas) {
       const type=hunterType(m);
       if(m.mutant) glow(c,m.x,m.y-23,42,"#b4f8369e");
       if(rift && m.elite===3 && m.hp>0) riftMantle(c,m,rift,t);
+      if(m.adam) {paintAdam(c,m.x,m.y,m.dir,m.hp,t,m.cast,m.impact,false,!!m.vx);continue;}
       if(m.undead) drawInfected(c,m,t,enemies.frame(m));
       else if(type && !type.travel) drawHunter(c,m,type,t,enemies.frame(m));
       else drawAbyss(c,m,t,enemies.frame(m));
@@ -329,6 +339,7 @@ export function makeView(canvas) {
     }
     else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
+    if(p.legion && !s.dead) metroOath(c,p,t);
     if(!stop) artEffect(c,p,t);
     if(archer) {
       archeryFront(c,p,t,visible);

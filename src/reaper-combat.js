@@ -123,6 +123,7 @@ function reaperPulse(ctx,w) {
 function advanceAbyss(ctx) {
   const {m,emit}=ctx,e=m.end,age=m.t-e.start;
   if(e.wave<5 && age>=1.42+e.wave*.37) {
+    if(e.wave===4) e.total+=legionStrike(ctx,'nrEnd',5);
     e.total+=legionStrike(ctx,'nrEnd',e.wave++);
     emit('lowKey');
   }

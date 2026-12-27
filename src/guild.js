@@ -1,3 +1,4 @@
+import { metroGate } from './metro.js';
 import { atPort, portTarget, portStart, portDistricts } from './plaza-data.js';
 import { roomForHero } from './raid-rooms.js';
 import { SUMMONER } from './summon-data.js';
@@ -12,6 +13,7 @@ export function guildTarget(s) {
   if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
      !inProfession(p) || p.carry || !p.grounded || g?.to) return null;
   if(atPort(p)) {
+    if(p.y===BASE && Math.abs(p.x-metroGate)<37) return {x:metroGate,metro:true,label:'外界之門 · 末日都市',button:'外界'};
     const local=portTarget(p,f.elapsed,BASE);
     if(local) return local;
   }
@@ -29,6 +31,7 @@ export function guildTarget(s) {
 export function useGuild(s,emit) {
   const o=guildTarget(s);
   if(!o) return false;
+  if(o.metro) {emit('metroGate');return true;}
   if(o.person) {emit('portTrade',o.person);return true;}
   if(o.ride!==undefined) {
     const p=s.hero;

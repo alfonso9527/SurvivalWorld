@@ -1,3 +1,5 @@
+import { adamSpirit } from './adam-spirit.js';
+import { adamId } from './adam-data.js';
 import { legionFront, advanceLegionUnit, legionInSight } from './legion-pursuit.js';
 import { damageBarrier } from './barriers.js';
 import { reaperMana, royalHeart } from './reaper-data.js';
@@ -70,6 +72,10 @@ export function legionStrike(ctx,mode='',grade=-1) {
     if(!r.out || grade>=0 && r.d.grade!==grade) continue;
     const d=r.d;
     const {u,foe,wall}=advanceLegionUnit(ctx,front,r,mode,awake);
+    if(d.id===adamId && !wall) {
+      total+=adamSpirit(ctx,front,r,u,foe,mode,boost*(awake?3:1),spiritTrace);
+      continue;
+    }
     const aim=foe||wall;
     if(!aim || !mode && (m.t<u.next || Math.abs(aim.x-u.x)>(d.grade>=2?340:90))) continue;
     const tempo=(b.nrRage?.55:1)*(awake?.8:1);

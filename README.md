@@ -1,10 +1,19 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.77.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.78.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.78.0 末日都市與世界 BOSS 亞當
+
+[滿血討伐](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&v=0.78.0) · [尾刀練習](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=last&v=0.78.0) · [直接呼喊](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=call&v=0.78.0) · [亡靈試戰](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=army&phase=9&v=0.78.0) · [都市探索](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=city&v=0.78.0) · [四樓入口](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=gate&v=0.78.0) · [一般遊戲](https://alfonso9527.github.io/SurvivalWorld/?v=0.78.0)
+
+- 想試收服就選「尾刀練習」。按開始討伐後用 J 搶最後 1 HP，按 1 呼喊「臣服吧，亡靈」，2 讓軍團出征，H 開亡靈殿堂。手機可直接點上方的呼喊和亞當出征。出征後點「亡靈試戰」可重開一場對戰本體。
+- 試玩設定可換七職業和指定亞當起始生命。亡靈試戰改為調整我方亞當。尾刀及呼喊練習預設必定回應，可切回一般機率。試玩只用記憶體，重開或套用設定會重置。
+- 一般遊戲先搭電梯到「殭屍都市」踏出艙門。到安全層公會四樓星港，選外界之門。從營地向右走到街道盡頭按 E 深入，左端按 E 回上區。沒有電梯，按 R 或回程信標返回原層，受傷會中斷。
+- 進入核心後可和三名本機人機討伐。看上方預警、紅色危險區及藍色避難區，點血條看戰報。死靈君王需親手或由軍團尾刀，離開前就地呼喊。暫定每次 0.1%，最多三次，預留 20,000 亡靈槽。一般遊戲仍會永久死亡。
 
 ### v0.77.0 公會四樓 · 星港市集
 
@@ -660,7 +669,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.77.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.78.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

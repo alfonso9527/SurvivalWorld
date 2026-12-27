@@ -1,3 +1,5 @@
+import { metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery } from './metro.js';
+import { metroCredit, metroFinish, metroTick } from './metro-combat.js';
 import { riftHere, riftTick } from './rift.js';
 import { handleKeys, steerHero } from './handling.js';
 import { zeroArrival } from './zero.js';
@@ -268,6 +270,7 @@ function arrive(s, random, emit) {
 }
 function die(s, emit, cause) {
   if(s.dead) return;
+  if(metroZone(s.floor)) metroLeave(s,false);
   if(!s.duel) rememberLife(s);
   const p=s.hero;
   const dest=carryDestination(s.elevator,p.carry);
@@ -313,6 +316,8 @@ export function successor(s,random=Math.random,interactive=false) {
 }
 // 主人與召喚物共用一次擊倒結算，保留分支、試煉、掉落及經驗。
 function finishEnemy(s,f,m,emit,random) {
+  if(m.adam) return metroFinish(s,m,emit);
+  if(m.horde) return;
   if(isDojoTarget(m)) {m.hp=m.max;emit('note','練習靶已復原');return;}
   const p=s.hero;
   if(m.practice) {
@@ -336,7 +341,7 @@ function finishEnemy(s,f,m,emit,random) {
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
-  if(award(p,m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
+  if(award(p,metroZone(s.floor)?(m.big?8:4)*(m.tier+1)**2:m.kind==='king'?ordinaryBossXP:m.big?4:2)) {
     const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.legion||p.blood||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
@@ -347,6 +352,7 @@ function finishEnemy(s,f,m,emit,random) {
     const id=rollGear(p,m,random);
     if(id) f.loot.push(tossGear(s,m.x,id));
   }
+  if(metroZone(s.floor)) return;
   if(questDefeat(s,m)) prepareQuestFloor(s,m.x);
   emit('break','',m.x,m.y-22);
   trialKill(s,m,emit);
@@ -485,10 +491,12 @@ function enemyHit(s,m,damage,emit,wave=false) {
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,(p.blood?p.hp:hp)-net);breakFocus(p,net);
+  const street=metroZone(s.floor);
+  if(street?.signal && net>0) {street.signal=0;emit('note','受到傷害，信標中斷');}
   p.hurt=.72;
   emit('hurt','',p.x,p.y-26,null,{amount:net,source:'hurt'});
   if(!p.hp) {if(!lotusSave(p,s.floor.n,emit)) die(s,emit,'遭怪物擊倒');}
-  else if(net>0 && !s.floor.tutorial && !s.floor.arena && p.career.stage==='play') {
+  else if(net>0 && !m.adam && !s.floor.tutorial && !s.floor.arena && p.career.stage==='play') {
     if((m.undead || m.infectedLook) && !s.floor.protectedTrip) afflict(p,'infection',emit);
     else if(m.big && (wave || net>=15)) afflict(p,'fracture',emit);
   }
@@ -781,6 +789,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(!exploring(p)) return;
   if(timeStop(p)) {
     advanceEnd(s,dt,emit,random,target=>finishEnemy(s,area(f),target,emit,random));
+    if(metroZone(f)) metroCredit(s,emit);
     return;
   }
   advancePast(s,dt);
@@ -806,7 +815,18 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     climbGuild(p,dt,emit);
     return;
   }
-  const retiring=groundedByIllness(p) && !inCabin(s);
+  metroDiscovery(s,emit);
+  const metro=metroZone(f);
+  if(metro) {
+    if(i.next) metroRecall(s);
+    if(i.door) {
+      const exit=metroTarget(s);
+      if(exit && metroRoute(s,exit.dest)) {emit('gate','末日都市 · '+metroNames[exit.dest]);return;}
+      emit('note','到街道兩端按 E 通行，回電梯用回程信標');
+    }
+    i={...i,next:false,door:false,moveItem:false};
+  }
+  const retiring=!metro && groundedByIllness(p) && !inCabin(s);
   if(retiring) {
     // 已在外面仍可沿原路撤回，不開新支線。
     const retreat=f.room<0?-1:Math.sign(area(f).sites.find(o=>o.type==='exit')?.x-p.x);
@@ -831,13 +851,14 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     depart(s,emit,random);
     if(s.travel) return;
   }
-  if(f.started) {
+  if(f.started && !metro) {
     if(!wasStarted) {advanceStay(f,dt);advanceWorld(f,dt);}
     if(collapsed(f)) return evacuate(s,random,emit);
     expeditionTick(s,dt,emit,random);
   }
   const art=fighterStep(s,i,dt,emit,random);
-  if(f.n>=12 && !timeStop(p)) {stepEcho(s,dt,emit);radioStep(s,dt,emit);}
+  if(metro) metroCredit(s,emit);
+  if(!metro && f.n>=12 && !timeStop(p)) {stepEcho(s,dt,emit);radioStep(s,dt,emit);}
   if(art && !inCabin(s) && f.room===-1 && !s.duel) questSkill(p);
   if(timeStop(p)) return;
   // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。
@@ -869,6 +890,12 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     emit('pickup',MATERIALS[o.type]+' +1',o.x,o.y-9);
     return false;
   });
+  if(metro) {
+    if(!wearingGod(p)) {advanceNeeds(s,dt,emit);advanceCondition(s,dt,emit);}
+    metroTick(s,dt,enemyHit,emit);
+    return;
+  }
+  metroDiscovery(s,emit);
   bank(s,emit);
   escortTick(s,dt);
   f.seen=Math.max(p.x,f.seen);

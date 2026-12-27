@@ -1,3 +1,4 @@
+import { adamId, adamFee, adamSpec, validAdamSpec } from './adam-data.js';
 import { riftThemes } from './rift.js';
 import { bestiary } from './enemy-types.js';
 import { infectedLooks } from './disaster-data.js';
@@ -6,9 +7,9 @@ import { raidRooms } from './raid-rooms.js';
 import { raidLife } from './raid-data.js';
 
 // 怪物資料與副本房間是唯一來源。新物種加入圖鑑後即可收服，未列名的場景個體也能建立快照。
-const soulGrades=['普通','精英','世界首領','副本首領','活動首領'];
+const soulGrades=['普通','精英','世界首領','副本首領','活動首領','世界級 BOSS'];
 export const soulGrade=d=>soulGrades[d.grade];
-export const soulWeight=d=>d.grade<2?d.grade+1:10*(d.grade-1+d.tier);
+export const soulWeight=d=>d.id===adamId?adamFee:d.grade<2?d.grade+1:10*(d.grade-1+d.tier);
 const soulInfected=['普通感染者','暴走感染者','肥胖感染者','感染警衛'];
 const soulTricks={boar:'衝鋒',toad:'墜擊',bat:'俯衝',mole:'鑽地',mantis:'突斬',king:'震波',ape:'破門重擊',lynx:'撕咬',runner:'猛撲',cub:'撕咬'};
 const soulId=k=>typeof k==='string' && /^[a-zA-Z][\w-]{0,63}$/.test(k);
@@ -19,6 +20,7 @@ function soulMoves(raw,atk) {
   }));
 }
 export function soulSpec(o,tier,raid=false) {
+  if(o.adam && !raid) return adamSpec();
   const room=raid?raidRooms[tier]:null;
   const look=o.infectedLook||'ordinary';
   const id=room?.id || (o.undead?'infected-'+look:o.kind|| (o.big?'ape':'lynx'));
@@ -46,10 +48,11 @@ export function soulBook() {
   const mobs=Object.keys(bestiary).concat(['cub','runner']).map(kind=>soulSpec({kind,big:kind==='king'||kind==='ape'},0));
   const extra=riftThemes.flatMap((t,i)=>[...t.mobs,'king'].map(kind=>soulSpec({kind,riftFamily:i,elite:1,big:kind==='king'},0)));
   return [...mobs,...extra,soulSpec({kind:'king',big:true,duel:true},0),...infectedLooks.map(infectedLook=>soulSpec({undead:true,infectedLook},0)),
-    ...raidRooms.map((_,t)=>soulSpec({},t,true))];
+    ...raidRooms.map((_,t)=>soulSpec({},t,true)),adamSpec()];
 }
 export const soulSignature=d=>d.grade===3?'raid-'+d.id:d.id;
 export function validSoulSpec(d) {
+  if(d?.id===adamId || d?.grade===5) return validAdamSpec(d);
   const range=(n,max)=>Number.isFinite(n) && n>=0 && n<=max;
   if(!d || !soulId(d.id) || !plainSoulText(d.name) || !Number.isInteger(d.grade) || !range(d.grade,4) ||
     !Number.isInteger(d.tier) || !range(d.tier,9) || !range(d.max,1e10) || !d.max || !range(d.atk,1e7) ||
