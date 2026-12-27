@@ -6,18 +6,22 @@ import { maxMana, summonAction } from './contract.js';
 import { known, remaining } from './careers.js';
 import { STEP } from './data.js';
 
-// 高階多隻同時命中，僅在神域內讓雙方共用同一條傷害遞減曲線。
+// 神域普通命中走遞減曲線。比例段保留結界、護盾與契約分攤，跳過倍率及餘數池。
 export function realmDamage(attacker,d,emit) {
-  return (m,amount,cue,source,critical)=>{
+  return (m,amount,cue,source,critical,authority)=>{
     if(m.hp<=0 || m.career.ward) return;
-    const guard=gearBonus(m,'guard')+talentStat(m,'guard')+fashionStat(m,'guard');
-    // 保留小額命中的餘數，避免連擊因每次進位而放大。高階同時抑制治療循環。
-    const scaled=Math.max(1,amount-guard)/(3+.52*d.tier*d.tier);
-    m.remainder=(m.remainder||0)+scaled;
-    const hit=m.remainder>=(d.tier>=6?7:1)?Math.floor(m.remainder):0;
-    m.remainder-=hit;
+    const fixed=authority==='percent';
+    let hit=amount;
+    if(!fixed) {
+      const guard=gearBonus(m,'guard')+talentStat(m,'guard')+fashionStat(m,'guard');
+      // 保留小額命中的餘數，避免連擊因每次進位而放大。高階同時抑制治療循環。
+      const scaled=Math.max(1,amount-guard)/(3+.52*d.tier*d.tier);
+      m.remainder=(m.remainder||0)+scaled;
+      hit=m.remainder>=(d.tier>=6?7:1)?Math.floor(m.remainder):0;
+      m.remainder-=hit;
+    }
     if(!hit) return;
-    const loss=shareDamage(m,hit,attacker.id===0?emit:()=>{},attacker);
+    const loss=shareDamage(m,hit,attacker.id===0?emit:()=>{},attacker,false,fixed);
     if(!loss) return;
     m.hp=Math.max(0,m.hp-loss);m.hurt=.12;
     const hurt=attacker.id===0;

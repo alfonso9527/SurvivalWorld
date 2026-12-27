@@ -1,8 +1,8 @@
-// 星門最後一步只處理反擊與剩餘生命。破綻只提供反擊加成，來源統計只計實扣生命。
-export function starDamage(d,target,amount,source) {
+// 星門先算破綻，再比較降神保底。未命中不補傷害，來源統計只計實扣生命。
+export function starDamage(d,target,amount,source,authority='',minimum=0) {
   if(amount<=0 || target.hp<=0) return 0;
-  const net=d.deep && d.breach>d.ticks?amount*1.65:amount;
-  const loss=Math.min(target.hp,net);
+  const net=authority!=='percent' && d.deep && d.breach>d.ticks?amount*1.65:amount;
+  const loss=Math.min(target.hp,Math.max(net,minimum));
   const kind=['spirit','status','finish'].includes(source)?source:'hero';
   d.sources[kind]+=loss;
   return loss;

@@ -12,7 +12,7 @@ function downSpirit(p,u,emit) {
   fallSpirits(p,[u]);
   emit('note',spiritList[u.id].name+(u.egg?' 化為鳳凰蛋':' 陣亡，可在契約頁復甦'));
 }
-export function shareDamage(p,damage,emit,enemy=null,wave=false) {
+export function shareDamage(p,damage,emit,enemy=null,wave=false,fixed=false) {
   if(p.legion) return legionDefense(p,damage,emit,enemy,wave);
   if(p.blood) return bloodDefense(p,damage,emit);
   if(p.assassin) return shadowDefense(p,damage,emit);
@@ -31,11 +31,13 @@ export function shareDamage(p,damage,emit,enemy=null,wave=false) {
     if(enemy?.kind==='runner') b.poison=4*resist*(1-.3*bonusOf(p,3));
   }
   if(enemy && hasUnit(p,7)) enemy.retaliate=true;
-  if(enemy?.weakness>0) damage*=.7;
-  if(wave) damage*=1-.1*learned(p,'affinity');
-  if(b.defense || hasUnit(p,10)) damage*=.8;
-  if(a.barrier) damage*=1-.1*learned(p,'barrier');
-  damage=Math.max(0,damage-bonusOf(p,7));
+  if(!fixed) {
+    if(enemy?.weakness>0) damage*=.7;
+    if(wave) damage*=1-.1*learned(p,'affinity');
+    if(b.defense || hasUnit(p,10)) damage*=.8;
+    if(a.barrier) damage*=1-.1*learned(p,'barrier');
+    damage=Math.max(0,damage-bonusOf(p,7));
+  }
   if(learned(p,'refuge') && !b.refuge && p.hp-damage<p.max*.35) {
     a.shield+=10*learned(p,'refuge');b.refuge=24;
   }
@@ -55,7 +57,7 @@ export function shareDamage(p,damage,emit,enemy=null,wave=false) {
   let unpaid=0;
   for(const u of list) {
     const stats=spiritStats(p,u);
-    const reduction=(learned(p,'bond1')?.8:1)*(u.revived?.6:1)/(1+(wave?stats.resist:stats.armor));
+    const reduction=fixed?1:(learned(p,'bond1')?.8:1)*(u.revived?.6:1)/(1+(wave?stats.resist:stats.armor));
     const portion=pool/list.length;
     const hit=portion*reduction;
     const absorbed=Math.min(hit,u.shield);
@@ -68,7 +70,7 @@ export function shareDamage(p,damage,emit,enemy=null,wave=false) {
       u.passive=20;contractHeal(p,u,stats.max*.4);u.slow=0;emit('note','蟒 · 蛻皮');
     }
   }
-  const net=Math.max(0,Math.round(damage-share+unpaid));
+  const net=fixed?damage-share+unpaid:Math.max(0,Math.round(damage-share+unpaid));
   if(net>=p.hp && hasUnit(p,6) && !b.rabbit) {
     const rabbit=a.units[6];
     rabbit.hp=0;rabbit.out=false;rabbit.flash=0;

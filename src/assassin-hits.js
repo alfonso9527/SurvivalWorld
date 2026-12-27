@@ -16,11 +16,11 @@ export function breakVeil(m) {
   return first;
 }
 // 實扣血量用於吸血與判定免傷，不以飄字或溢傷計數。分身與連段合併回報，保留命中數。
-export function shadowDamage(ctx,o,amount,critical=false,pierce=false,source='hero') {
+export function shadowDamage(ctx,o,amount,critical=false,authority='',source='hero') {
   const {p,m,hit}=ctx;
   if(!o || o.hp<=0 || !(amount>0)) return 0;
   const before=o.hp;
-  const applied=hit(o,amount,null,source,critical,pierce?'shadow':'');
+  const applied=hit(o,amount,null,source,critical,authority);
   const loss=applied??Math.min(before,Math.max(0,before-o.hp));
   if(loss>0 && m.buff.bloodZone) {
     const life=p.hp+loss*.08*(p.recoveryScale??1);
@@ -40,7 +40,7 @@ export function shadowStrike(ctx,o,hits,scale,options={}) {
   const bonus=(tag.curse?1.4:1)*(sp.thirst?1+.5*(1-o.hp/o.max):1)*
     (sp.pressure?1+Math.min(1,tag.count*.0005):1);
   const amount=shadowPower(p,m)*scale*n*crit*bonus*(options.open?2:1)*(echo?shadePower(a):1);
-  if(!shadowDamage(ctx,o,amount,critical,options.open && !!sp.trueStrike)) return;
+  if(!shadowDamage(ctx,o,amount,critical,options.open && sp.trueStrike?'shadow':'')) return;
   if(!echo || sp.echoMark) {
     if(sp.weakPoint) tag.count+=n*(b.deathPact?3:1);
     if(!options.list) refillIntent(p,n*(1+(critical?2:0)+(back?3:0)));
@@ -67,7 +67,7 @@ export function shadowEffects(ctx,dt) {
     if(o.hp<=0 || !m.field.enemies.includes(o) || !ctx.allowed(o)) {m.marks.delete(o);continue;}
     tag.curse=Math.max(0,tag.curse-dt);
     if(tag.bleed && (tag.next-=dt)<=1e-9) {
-      tag.bleed--;tag.next+=1;shadowDamage(ctx,o,tag.bleedPower,false,false,'status');
+      tag.bleed--;tag.next+=1;shadowDamage(ctx,o,tag.bleedPower,false,'','status');
     }
     if(tag.timer && (tag.timer-=dt)<=1e-9) {
       tag.timer=0;

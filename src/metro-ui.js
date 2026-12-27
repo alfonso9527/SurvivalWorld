@@ -1,3 +1,4 @@
+import { VERSION } from './data.js';
 import { metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
 import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, autoPact, practicePact, trialLoan } from './adam-data.js';
 import { metroSelection, metroJobs, metroDemos } from './metro-trial.js';
@@ -67,7 +68,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     const go=button('套用並重新試玩',()=>{
       const url=new URL(location.href);
       url.search=new URLSearchParams({training:'adam',mode:pick.value,job:role.value,
-        phase:phase.value||'100',chance:rate.value,march:army.value,v:'0.78.1'});
+        phase:phase.value||'100',chance:rate.value,march:army.value,v:VERSION});
       location.assign(url);
     });
     go.className='metroGo';modal.append(go);

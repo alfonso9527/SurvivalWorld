@@ -91,7 +91,7 @@ function shadowAttack(ctx,key,list) {
       for(const enemy of list) {
         if(enemy.hp>enemy.max*.25) continue;
         if(enemy.big || enemy.duel || ctx.s.duel) {
-          if(sp.reaperEye) shadowDamage(ctx,enemy,enemy.max*.05,true);
+          if(sp.reaperEye) shadowDamage(ctx,enemy,enemy.max*.05,false,'percent');
         } else shadowDamage(ctx,enemy,enemy.hp,true);
         if(!paid && enemy.hp<=0 && sp.chainReap) {refund();paid=true;}
       }
@@ -104,7 +104,7 @@ function shadowAttack(ctx,key,list) {
     case 'lastBreath':{
       const extra=(o.max-o.hp)*.15;
       strike(o,2,2);
-      if(o.hp>0) shadowDamage(ctx,o,o.big || o.duel || ctx.s.duel?Math.min(o.max*.03,extra):extra);
+      if(o.hp>0) shadowDamage(ctx,o,o.big || o.duel || ctx.s.duel?Math.min(o.max*.03,extra):extra,false,'percent');
       break;
     }
     case 'calamity':

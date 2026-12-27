@@ -3,7 +3,8 @@ import { skillTerms } from './skill-points.js';
 // 暫定試玩倍率。原生攻擊力與靈魂爆發的每魂係數各自獨立。
 export const spiritAttackScale=10;
 export const spiritBaseAttack=tier=>tier===0?1:2+tier;
-export const spiritAttackHint='試玩期間，召喚物的物攻與魔攻提高至原本的 '+spiritAttackScale+' 倍，契約面板已計入。';
+export const dragonPercent=2.5;
+export const spiritAttackHint='試玩期間，召喚物的物攻與魔攻提高至原本的 '+spiritAttackScale+' 倍，契約面板已計入。鳳凰和應龍的比例扣血不吃倍率。天地裁決每層龍印扣 '+dragonPercent+'%，最多五層。';
 export const soulCapacity=100;
 export const soulBurstPerSoul=10;
 export const soulBurstFormula='出戰召喚物主攻擊力總和 ×（靈魂數量 × '+soulBurstPerSoul+'）';

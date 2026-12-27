@@ -135,14 +135,17 @@ function clockStep(d,m,p,emit) {
 export function raidDamage(d,emit) {
   const mitigate=(m,amount,authority='')=>{
     if(m.hp<=0 || amount<=0) return 0;
+    // 鏡像遮住本體時仍無法命中。其餘開窗、護甲與冰凍倍率不影響比例段。
+    if(authority==='percent') return roomPower(d)===0?0:amount;
     if(authority==='execute' || authority==='pierce') return amount;
     const value=amount*roomPower(d)*(d.open?1.5:1)*(m.ice && authority!=='god'?1.06:1);
     // 絕對暗殺只穿透被護盾擋下的部分，鏡像期間仍須先找到本體。
     return authority==='shadow' && value>0 && value<amount?value+(amount-value)*.25:value;
   };
-  const hit=(m,amount,cue,source='hero',critical=false,authority='')=>{
-    const loss=starDamage(d,m,mitigate(m,amount,authority),source);
+  const hit=(m,amount,cue,source='hero',critical=false,authority='',minimum=0)=>{
+    const loss=starDamage(d,m,mitigate(m,amount,authority),source,authority,minimum);
     if(!loss) return;
+    if(loss<=minimum) critical=false;
     m.hp-=loss;
     m.hurt=.12;
     emit(critical?'critical':'hit','',m.x,m.y-48,cue,{amount:loss,source,critical,target:m,big:true});

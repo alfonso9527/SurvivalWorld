@@ -639,7 +639,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  const direct=(p.divine || p.legion || p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical)=>{
+  const direct=(p.divine || p.legion || p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical,_authority,minimum=0)=>{
+    if(amount<minimum) {amount=minimum;critical=false;}
     const loss=Math.min(amount,target.hp);
     target.hp-=amount;target.hurt=.16;target.alert=true;
     emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
@@ -714,8 +715,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
       if(i.heldArts&(1<<n) && (k==='bnGive'||k==='bnTake') && !p.career.timers[k]) {slot=n;break;}
     }
   }
-  const ctx=divine || reaper || blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical)=>{
-    if(receive) return receive(m,damage,cue,source,critical);
+  const ctx=divine || reaper || blood || shadow || bow || (p.pack?packEncounter(p,a.enemies,obstacles(s),edges(s),(m,damage,cue,source,critical,authority)=>{
+    if(receive) return receive(m,damage,cue,source,critical,authority);
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);

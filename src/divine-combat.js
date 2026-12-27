@@ -4,7 +4,7 @@ import { barrierTargets, damageBarrier } from './barriers.js';
 import { heroAttackPower } from './attack-power.js';
 import { raidPower, raidTempo } from './raid-gear.js';
 import { martialTempo, martialAttack } from './combat-attributes.js';
-import { hasMask, godWeapon, wearingGod } from './divine-data.js';
+import { hasMask, godWeapon, wearingGod, godFloorPercent } from './divine-data.js';
 import { divineClock } from './divine-state.js';
 import { invokeMove } from './divine-moves.js';
 
@@ -77,8 +77,9 @@ export function godContext(s,dt,emit,random,hit) {
   }
   const injured=hasMask(p,'xing')?Math.max(0,1-p.hp/p.max):0;
   const will=()=>a.will*(form===3?2:1);
-  // 降神以九階基準和當場最強敵人取高值。凡人仍吃角色裝備、配點及全部庇佑。
-  const base=form?Math.max(3200,...foes.map(o=>Math.max(o.max*.002,o.attack||0)+1))*martialAttack(p):heroAttackPower(p);
+  // 降神的攻擊力照常套倍率。生命保底留到每段命中的最後，連追擊也不拿保底乘倍率。
+  const base=form?Math.max(3200,...foes.map(o=>(o.attack||0)+1))*martialAttack(p):heroAttackPower(p);
+  const floor=form?foes.reduce((max,o)=>Math.max(max,o.max),0)*godFloorPercent/100:0;
   function strike(o,scale,source='hero') {
     if(!o || o.hp<=0) return;
     const d=mark(o),eye=d.eye>m.t || god('yang') && form===3;
@@ -89,7 +90,7 @@ export function godContext(s,dt,emit,random,hit) {
     const slice=(n,who,execute=false)=>{
       if(o.hp<=0) return;
       const before=o.hp;
-      hit(o,n,null,who,eye,execute?'execute':god('yang')?'pierce':form?'god':'');
+      hit(o,n,null,who,eye,execute?'execute':god('yang')?'pierce':form?'god':'',execute?0:floor);
       if(o.hp>=before) return;
       // 只在實扣生命時畫命中火花。同幀同一敵人的多段傷害合併顯示。
       const last=m.impacts.at(-1);

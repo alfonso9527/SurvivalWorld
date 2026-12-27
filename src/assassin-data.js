@@ -5,7 +5,7 @@ import { availableSP, skillRequirement } from './skill-points.js';
 // 追加職業編號，舊職業順序固定。除已指定的殺意、段數、繼承與終結公式，數值暫供試玩。
 export const ASSASSIN=8;
 export const assassinSchools=['刺客','暗殺者','影刃','夜行者','血影','幽冥刺客','幻影殺手','死神','暗影君王','終極暗殺者'];
-export const assassinHint='刺客按 K 隱匿、L 瞬身背刺，長按 J 追擊。擊殺立刻刷新一般攻擊技能，隱身、位移、增益和死亡名單仍要冷卻。';
+export const assassinHint='刺客按 K 隱匿、L 瞬身背刺，長按 J 追擊。擊殺立刻刷新一般攻擊技能，隱身、位移、增益和死亡名單仍要冷卻。靈魂收割與靈魂撕裂的比例扣血不吃倍率。';
 export const assassinKit={
   basic:{name:'雙刃連擊',desc:'長按雙匕首連刺，每次兩段，背刺必定暴擊。',range:76,color:'#dfafff',limit:1},
   arts:['veil','ambush','knifeDance','mistStep',null]
