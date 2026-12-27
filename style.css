@@ -2158,3 +2158,16 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
  #modal[data-page=zero]:has(.zeroPlay) footer{margin-top:.3em;padding-top:0}
  #modal[data-page=zero]:has(.zeroPlay) footer button{min-height:32px;padding:.3em}
 }
+
+/* 雙塔挑戰與角色星印 */
+.riftPick,.sigilBox{border:1px solid #3a6073;background:linear-gradient(133deg,#123449,#0c172b);padding:.8em;border-radius:.55em;margin-bottom:.8em;color:#bce8ed}
+.riftPick>b,.sigilBox>b{color:#ffda92;font-size:1.06em}
+.riftPick>div{margin:.7em 0;display:flex;flex-wrap:wrap;gap:.3em}
+.riftPick select,.sigilBox button{font:inherit;border-radius:.42em;color:#cbf9fe;background:#172e45;padding:.52em;border:1px solid #3b5c75;max-width:100%;min-height:39px}
+.riftPick select{flex:auto}
+#riftNew{background:#226360;border:1px solid #4cc8bc;color:#fff7e1;width:100%;min-height:42px}
+.sigilBox article{padding:.6em .75em;background:#0a1826b0;margin:.42em 0;border-left:3px solid;font-size:.94em;line-height:1.6}
+.sigilBox article>div{color:#d7e3ea}
+.sigilBox button{margin:.28em .32em 0 0;font-size:.91em}
+.sigilBox button:hover,#riftNew:hover{background:#326080}
+.sigilGrade0{color:#79d8ff}.sigilGrade1{color:#d6a2ff}.sigilGrade2{color:#ffca62}

@@ -1,3 +1,4 @@
+import { riftHere, riftLimit } from './rift.js';
 import { diving } from './world-rooms.js';
 import { guildHall } from './guild-data.js';
 import { DECK, deckLeft, bottom, footDeck } from './building.js';
@@ -11,6 +12,8 @@ export function edges(s) {
     return [left-22,right+9];
   }
   const f=s.floor;
+  const r=riftHere(f);
+  if(r && !r.open) return [area(f).left,riftLimit];
   return f.room>=0 ? [area(f).left,area(f).right] : [leftEnd(s.elevator),f.end];
 }
 

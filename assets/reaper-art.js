@@ -13,7 +13,7 @@ const shadeFrames=new Map();
 // 沿用生前的原圖集與步幀。只在首用該格時轉換亮度，保留透明邊緣與盔甲細節。
 function spiritFrame(d,n) {
   const raid=d.grade===3;
-  const k=d.id+'-'+n;
+  const k=d.id+'-'+n,shape=d.id.replace(/^rift[012]-/,'');
   if(shadeFrames.has(k)) return shadeFrames.get(k);
   const c=surface(180,116);
   c.imageSmoothingEnabled=true;
@@ -26,7 +26,7 @@ function spiritFrame(d,n) {
     c.drawImage(img,n%q*w,Math.floor(n/q)*h,w,h,-x,-y,w,h);
   } else if(d.id.startsWith('infected-')) {
     if(!infectedSprite(c,{infectedLook:d.id.slice(9),x:0,y:0,dir:1},n)) return;
-  } else if(!drawGait(c,d.id==='crownKing'?'king':Object.hasOwn(bestiary,d.id)?d.id:'lynx',n)) return;
+  } else if(!drawGait(c,shape==='crownKing'?'king':Object.hasOwn(bestiary,shape)?shape:'lynx',n)) return;
   const data=c.getImageData(0,0,180,116),a=data.data;
   for(let i=0;i<a.length;i+=4) if(a[i+3]) {
     const l=(a[i]*.32+a[i+1]*.53+a[i+2]*.15)/255;

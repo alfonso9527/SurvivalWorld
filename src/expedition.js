@@ -1,3 +1,4 @@
+import { addRift, riftAction, riftTarget } from './rift.js';
 import { roomTarget, roomAction, roomClock } from './world-actions.js';
 import { liveRules, voyageRules } from './voyage.js';
 import { fieldInteraction, fieldAction } from './disaster.js';
@@ -29,6 +30,8 @@ export const hiddenEntrance=(f,o)=>o.type==='enter' &&
   f.blocks.some(b=>b.secret && (b.entryX??b.x)===o.x && b.hp>0);
 export function portal(s) {
   const f=s.floor,p=s.hero;
+  const star=riftTarget(s);
+  if(star) return star;
   if(!p.grounded || p.y!==BASE) return null;
   const objective=roomTarget(s);
   if(objective) return objective;
@@ -38,7 +41,7 @@ export function portal(s) {
     o.type!=='crew' && o.type!=='pet');
 }
 export function siteName(f,o) {
-  if(o.type==='field' || o.type==='explore') return o.action;
+  if(o.type==='rift' || o.type==='field' || o.type==='explore') return o.action;
   if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
   if(o.type==='exit') return '返回主街';
   if(o.type==='crew' || o.type==='pet') return '';
@@ -56,6 +59,7 @@ export function openFloor(s,random) {
   const f=s.floor;
   if(f.started || !f.open || f.rich!==null) return;
   if(f.arena) for(const m of f.enemies) m.alert=true;
+  addRift(f,monster);
   f.rich=luckyRoll(s.hero,'floor',random);
   if(f.rich) {
     for(const x of [410,870,1350,...f.zones.map(z=>z.left+500)]) f.loot.push(drop(x,BASE,'gem'));
@@ -64,13 +68,14 @@ export function openFloor(s,random) {
 export function interact(s,o,emit,random=Math.random) {
   const p=s.hero,f=s.floor;
   if(!o || s.dead || s.travel) return;
+  if(o.type==='rift') return riftAction(s,o,emit,monster,warp);
   if(o.type==='explore') return roomAction(s,o,emit);
   if(o.type==='field') return fieldAction(s,o,emit);
   if(o!==portal(s)) return;
   if(o.type==='enter' || o.type==='exit') {
     if(passageClosed(f,o)) return emit('note','通道已崩塌');
     f.room=o.type==='enter'?o.to:-1;
-    warp(p,o.x);
+    warp(p,o.type==='enter' && f.rift?.room===o.to?o.x+65:o.x);
     if(f.room>=0) {
       const room=area(f);
       room.visited=true;

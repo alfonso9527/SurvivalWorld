@@ -1,3 +1,5 @@
+import { sigilPanel } from './sigil-ui.js';
+import { sigilChange } from './sigil.js';
 import { raidWardrobe } from './raid-ui.js';
 import { gearIcon } from '../assets/gear-icons.js';
 import { gearSlots, gearItems, gearName, gearLabels, gearBonus, gearText, slotItems, equippedItem } from './equipment.js';
@@ -17,7 +19,7 @@ function raidChoices(p,slot) {
 }
 export function setupEquipment(s,write,onSuccess) {
   const content=document.getElementById('content');
-  let slot='weapon',plain=false;
+  let slot='weapon',plain=false,confirmId=0;
   function render(message='') {
     const p=s.hero;
     const slots=Object.entries(gearSlots).map(([k,label])=>{
@@ -39,7 +41,7 @@ export function setupEquipment(s,write,onSuccess) {
       const value=gearBonus(p,key);
       return value?'<span>'+label+' <b>+'+value+'</b></span>':'';
     }).join('');
-    content.innerHTML='<div class="gearGrid"><div class="gearDisplay"><canvas id="gearModel" width="104" height="96"></canvas>'+
+    content.innerHTML=sigilPanel(p,confirmId)+'<div class="gearGrid"><div class="gearDisplay"><canvas id="gearModel" width="104" height="96"></canvas>'+
       '<div><b>倖存者 '+p.id+'</b><small>'+(plain?'預覽裝備原貌':'顯示目前穿搭')+'</small>'+
       '<button class="do" data-act="gear-plain">'+(plain?'顯示時裝':'隱藏時裝預覽')+'</button></div></div>'+
       '<div><div class="gearSlots">'+slots+'</div><div class="gearChoices">'+choices+'</div></div></div>'+
@@ -55,7 +57,17 @@ export function setupEquipment(s,write,onSuccess) {
     for(const canvas of content.querySelectorAll('[data-piece]')) gearIcon(canvas,slot,canvas.dataset.piece);
   }
   function act(command) {
-    const [task,id]=command.split('-');
+    const [task,id,n]=command.split('-');
+    const approved=confirmId;
+    confirmId=0;
+    if(task==='sigil') {
+      if(id==='ask') confirmId=Number(n);
+      if(id==='scrap' && approved!==Number(n)) return;
+      const msg=sigilChange(s,command,write);
+      render();
+      document.getElementById('feedback').textContent=msg;
+      return;
+    }
     if(task==='plain') plain=!plain;
     else if(task==='slot' && Object.hasOwn(gearSlots,id)) slot=id;
     else if((task==='wear'||task==='make') && (slotItems(slot).includes(id) || task==='wear' && raidItems[id]?.slot===slot)) {

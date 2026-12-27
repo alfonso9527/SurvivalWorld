@@ -1,3 +1,4 @@
+import { sigilBonus } from './sigil.js';
 import { raidItems, slotTitles, validRaidGear } from './raid-gear.js';
 import { rankLife } from './talents.js';
 import { questHas, questMark } from './quest-record.js';
@@ -30,7 +31,7 @@ const gearSources=Object.fromEntries(Object.keys(gearLabels).map(k=>[k,gearKeys.
 export function gearBonus(p,key) {
   let total=key==='hit' && p.raidGear?.wear.weapon?1:0;
   for(const id of gearSources[key]) if(p.wear[id] && p.owned[id]) total+=gearItems[id].bonus[key];
-  return total;
+  return total+sigilBonus(p,key);
 }
 export function toggleGear(p,id) {
   const raid=Object.hasOwn(raidItems,id);

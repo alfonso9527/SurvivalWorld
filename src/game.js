@@ -1,3 +1,5 @@
+import { riftHere, riftTick } from './rift.js';
+import { handleKeys, steerHero } from './handling.js';
 import { zeroArrival } from './zero.js';
 import { tuneRadio, radioTravel, radioArrival, radioStep } from './anomaly.js';
 import { godContext, godUpdate } from './divine-combat.js';
@@ -316,6 +318,11 @@ function finishEnemy(s,f,m,emit,random) {
     emit('break','練習完成，關門準備換樓',m.x,m.y-22);
     return;
   }
+  const rift=riftHere(s.floor);
+  if(rift && m.elite===3 && !rift.won) {
+    rift.won=true;rift.clock=0;
+    emit('bank','守門者倒下 · 王座右側按 E 拿星印');
+  }
   if(!s.duel && !s.floor.arena && !m.trial) {
     sighting(s.home,m);
     if(p.divine) divineWin(p,m,emit);
@@ -599,6 +606,9 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const still=immobile(p);
   const startX=p.x;
   if(still) {i={};p.jumpBuffer=p.vx=0;}
+  const handling=handleKeys(p,a,i,dt,!still && !equippedArt(p,primarySlot) && !s.travel && !s.duel?.result,
+    !still && !p.carry && !p.pack?.riding && !wearingGod(p) && !diving(f));
+  i=handling.i;
   advanceArts(p,dt);
   const motion=readMotion(p.swordplay);
   if(motion && !s.duel?.result) {
@@ -646,6 +656,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const riding=p.pack?.riding&&!p.carry;
   const outside=!s.duel && !p.guild && !inside(p) && f.started;
   const swim=outside && diving(f);
+  if(!swim && i.down && p.grounded && p.y<BASE && !inside(p) && !p.guild) {
+    // 下穿的第一瞬間取消離台寬限，避免同時按跳反而往上。
+    p.grace=p.jumpBuffer=0;
+    if(!obstacles(s).some(b=>p.y===BASE-b.h && near(p,b,b.w/2+9))) p.vy=132;
+  }
   if(swim && i.down) {p.vy=190;p.jumpBuffer=0;}
   if(swim && p.jumpBuffer && p.y>=BASE-90) {
     p.vy=-286;p.grounded=false;p.grace=p.jumpBuffer=0;
@@ -657,6 +672,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
     } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
+    handling.h.short=!inside(p) && !swim && !p.carry && !riding && !p.guild && !wearingGod(p);
     if(outside && !swim && liveRules(f).includes('spring')) p.vy*=1.08;
     p.grace=p.jumpBuffer=0;
     p.grounded=false;
@@ -669,7 +685,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
   const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
-  p.vx+=bound(desired-p.vx,-dt*1770,dt*1770);
+  steerHero(p,desired,axis,dt);
   if((free || wearingGod(p,'nezha')) && !p.carry && !p.guild && (s.duel || !inside(p))) {
     if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;
     else if(!p.grounded) p.vy=i.down?210:Math.max(0,p.vy)*.4;
@@ -864,6 +880,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     advanceCondition(s,dt,emit);
     if(fieldTick(s,dt,emit) && !lotusSave(p,f.n,emit)) return die(s,emit,'未能避開環境危害');
   }
+  riftTick(s,dt,enemyHit,emit);
+  if(s.dead) return;
   const walls=obstacles(s);
   for(const m of a.enemies) {
     if(m.practice) {

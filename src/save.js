@@ -1,3 +1,5 @@
+import { validRift } from './rift.js';
+import { validSigils } from './sigil.js';
 import { validZero } from './zero.js';
 import { canWeave } from './voyage.js';
 import { validRadio } from './anomaly.js';
@@ -171,7 +173,7 @@ function valid(s,version=SAVE_VERSION) {
     if(!validItinerary(s,floor=>valid({...archived,floor}))) return false;
   }
   if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
-  if(!validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
+  if(!validSigils(s.hero.sigils) || !validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
   if(typeof s.home.manualStorage!=='boolean' || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
@@ -199,7 +201,7 @@ function valid(s,version=SAVE_VERSION) {
     && f.end===LENGTH+f.zones.length*WIDTH
     && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
     && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
-    && list(f.sites,knownSite) && validLiving(f) && validCity(f) && validExploration(f,worldById(f.world?.id));
+    && list(f.sites,knownSite) && validLiving(f) && validCity(f) && validRift(f) && validExploration(f,worldById(f.world?.id));
 }
 // 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
 function expandDoll(p) {

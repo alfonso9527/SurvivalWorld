@@ -1,3 +1,6 @@
+import { makeContact } from '../assets/contact.js';
+import { drawRift, riftArch, riftMarkFoe, riftMantle } from '../assets/rift-art.js';
+import { riftHere, riftThemes } from './rift.js';
 import { zeroCabin } from '../assets/zero-art.js';
 import { drawRadio, radioTransit } from '../assets/anomaly-art.js';
 import { godBack, godDoll, godFront, godCaption } from '../assets/divine-art.js';
@@ -81,6 +84,7 @@ export function makeView(canvas) {
   const motion=makeMotion(),enemies=makeEnemyMotion(),spirits=makeSpiritMotion();
   gaitTextures();
   const drawStage=raidStage();
+  const contact=makeContact();
   let realm,tower,sky, street, streetWorld, streetLit, floor, shake=0, particles=[];
   const scenes=new Map();
   // 命中座標固定於世界，移動或轉身時不跟著施法者移動。
@@ -98,13 +102,15 @@ export function makeView(canvas) {
   resize();
   function effect(kind,x,y,cue,number) {
     if(number) feedback.hit(x,y,number);
+    if(kind==='hit' || kind==='critical' || kind==='hurt') contact.add(kind,x,y);
     if(kind==='place' && cue?.key) {feedback.cast(cue);return;}
     if(kind==='swing') {shot=cue && {...cue,startX:x,startY:y};return;}
     if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special,left:cue.left,right:cue.right});
     if(kind==='critical') kind='hit';
-    if(['hit','hurt','break'].includes(kind)) shake=kind==='hit'?2:4;
+    if(['hit','hurt','break'].includes(kind)) shake=Math.max(shake,kind==='hit'?1.25:3);
     if(x===undefined || cue) return;
     const color=kind==='hurt'?'#ff6443':kind==='pickup'?'#55ffee':'#ffcd67';
+    if(particles.length>300) particles.splice(0,15);
     for(let i=0;i<15;i++) {
       particles.push({x,y,vx:(r()-.5)*153,vy:-r()*110-10,life:.15+r()*.32,color:i%3?color:'#fff7dd'});
     }
@@ -121,7 +127,9 @@ export function makeView(canvas) {
       sky=skyline(f.theme);
     }
     const a=area(f);
+    const rift=riftHere(f);
     if(a!==floor) {
+      contact.clear();
       if(floor) {shot=null;feedback.clear();}
       floor=a;particles=[];scenes.clear();shake=0;
     }
@@ -163,7 +171,8 @@ export function makeView(canvas) {
       drawFarm(c,s.home,t);
       upstairs(c,s.elevator,cam,w,lift,farm,lit);
     }
-    for(const z of a===f?f.zones:[a]) {
+    if(rift) drawRift(c,f,rift,cam,w,t);
+    else for(const z of a===f?f.zones:[a]) {
       if(z.left>cam+w || z.right<cam) continue;
       if(!scenes.has(z)) {
         if(scenes.size>=4) scenes.delete(scenes.keys().next().value);
@@ -173,11 +182,16 @@ export function makeView(canvas) {
     }
     if(!s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
-    for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) landmark(c,f,s.home,o,t);
+    for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) {
+      if(f.rift && o.type==='enter' && o.to===f.rift.room) {
+        const theme=riftThemes[f.rift.family];
+        riftArch(c,o.x,theme.tone,t,theme.name);
+      } else landmark(c,f,s.home,o,t);
+    }
     for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
     if(!s.duel) drawRadio(c,s,t);
-    if(!s.duel && s.elevator.zero) zeroCabin(c,s,t);
+    if(a===f && !s.duel && s.elevator.zero) zeroCabin(c,s,t);
     function shadow(x,w) {
       c.fillStyle='#07101ebd';c.beginPath();c.ellipse(x,BASE+2,w,3,0,0,Math.PI*2);c.fill();
     }
@@ -241,10 +255,12 @@ export function makeView(canvas) {
       shadow(m.x,m.big?33:21);
       const type=hunterType(m);
       if(m.mutant) glow(c,m.x,m.y-23,42,"#b4f8369e");
+      if(rift && m.elite===3 && m.hp>0) riftMantle(c,m,rift,t);
       if(m.undead) drawInfected(c,m,t,enemies.frame(m));
       else if(type && !type.travel) drawHunter(c,m,type,t,enemies.frame(m));
       else drawAbyss(c,m,t,enemies.frame(m));
       drawSeal(c,m,p);
+      if(rift && m.elite && m.hp>0) riftMarkFoe(c,m,rift,t);
       if(m.practice) {
         rect(c,m.x-23,m.y-63,46,13,'#392818');
         textAt(c,'練習怪',m.x,m.y-57,9,'#ffdf81');
@@ -317,6 +333,7 @@ export function makeView(canvas) {
     }
     if(s.duel && !s.duel.raid) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
     for(const fx of feedback.casts) drawPactCast(c,fx,true);
+    contact.draw(c,p,cam,w,lift,dt);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
       v.vy+=320*dt;

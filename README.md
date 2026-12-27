@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.74.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.75.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.75.0 雙塔裂隙
+
+[七職獵場試演](https://alfonso9527.github.io/SurvivalWorld/?training=rift&v=0.75.0) · [刀客直達赤銅天爐](https://alfonso9527.github.io/SurvivalWorld/?training=rift&job=blade&zone=1&tier=0&go=1&v=0.75.0) · [一般遊戲](https://alfonso9527.github.io/SurvivalWorld/?v=0.75.0)
+
+- 外出時短按空白鍵小跳、按住跳高，按 S 穿過單向平台。急停與轉向更快，普攻收招前可先按一次 J。
+- 往右跳上西塔和東塔，在塔頂按 E 點燈。清掉兩隻精英後可啟動地面星門。想拿傳說品質，先跳到星門右上方取隱星。擊倒首領後在寶匣按 E 拿星印和星砂，按 C 進入裝備管理。
+- 試演可按 Esc 重選職業、獵場階級與場地，重開即重置，不讀寫一般遊戲存檔。一般遊戲從 12 樓起，部分新開的探索世界會在主街出現入口。注意崩塌倒數，帶著本尊進入仍有永久死亡風險。
 
 ### v0.74.0 零號航線
 
@@ -636,7 +644,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.74.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.75.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

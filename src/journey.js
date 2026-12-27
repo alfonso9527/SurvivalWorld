@@ -1,3 +1,4 @@
+import { riftHere, riftGoal, riftTarget } from './rift.js';
 import { needRules, provisions } from './provision-data.js';
 import { needsActive, needSeconds } from './survival.js';
 import { suggestedMeal, localSupply } from './survival-plan.js';
@@ -101,6 +102,11 @@ export function journeyPlan(s,prefs,touch=false) {
     }
   }
   if(f.room>=0) {
+    if(riftHere(f) && roomExit && !f.tutorial) {
+      const target=riftTarget(s);
+      if(target && target.key!==8) return interact(area(f).name,target.action,target.x);
+      return tip(area(f).name,riftGoal(f,p).replace('按 E',touch?'點提示':'按 E'));
+    }
     if(!roomExit) return tip('出口已封閉','查看回程信標','inventory');
     if((path==='world' || auto && f.mission.claimed) && !p.carry && !p.salvage && task?.phase!=='return') {
       const box=closestVisible(p,area(f).sites,o=>o.type==='cache' && !o.done);
@@ -112,6 +118,10 @@ export function journeyPlan(s,prefs,touch=false) {
     }
     if(portal(s)===roomExit) return interact('探索支線','返回主街',roomExit.x);
     return walk('探索支線','中央出口',roomExit.x);
+  }
+  if(f.rift && auto && !f.tutorial && f.started && !p.carry && !f.rift.claimed && p.x>231 && p.x<535) {
+    const room=f.rooms[f.rift.room];
+    return portal(s)?.to===f.rift.room?interact('雙塔裂隙','進入'+room.name,room.center):walk('雙塔裂隙',room.name,room.center);
   }
   if(task?.phase==='claim') return tip('本層任務完成',task.hint,'routes');
   const back=title=>!f.open && canDoor(s)?interact(title,'開門進艙',GATE):walk(title,'回電梯',CABIN_RIGHT);

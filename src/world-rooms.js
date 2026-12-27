@@ -65,7 +65,7 @@ export function validExploration(f,profile) {
   if(!validTicket(v) || !profile || !Object.hasOwn(worldRooms,profile.id)) return false;
   const spec=voyageSpec(v,profile);
   for(const key of Object.keys(spec)) if(JSON.stringify(spec[key])!==JSON.stringify(v[key])) return false;
-  if(v.districts!==f.zones.length || v.room!==v.districts+1 || f.rooms.length!==v.room+1 ||
+  if(v.districts!==f.zones.length || v.room!==v.districts+1 || f.rooms.length!==v.room+1+Number(!!f.rift) ||
      v.stay!==f.stay.required || (f.limit!==v.limit && !(profile.overload && f.disaster?.boss!=='sealed' && f.limit===v.limit-profile.overload))) return false;
   const r=f.rooms[v.room],w=worldRooms[profile.id];
   if(profile.id==='outbreak'?f.disaster?.city?.annex!==v.room:r.center!==600+v.seed%23 || r.name!==w.name) return false;

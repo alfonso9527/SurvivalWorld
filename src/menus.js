@@ -133,7 +133,7 @@ function workshop(s) {
     intro('製作家具後會直接搬起。在空位放下才有效果。裝備和藥包跟隨目前角色。')+
     sectionTitle('設施與家具')+['bench','bed','barrel','stove','generator','battery','climate','shower','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
     sectionTitle('補給與裝備')+recipe(s,'kits')+
-    entry('六欄裝備','武器、防具、鞋靴、手套、護符與戒指',action('tab-gear','裝備管理'))+
+    entry('裝備與星印','武器、防具、鞋靴、手套、護符、戒指與裂隙星印',action('tab-gear','裝備管理'))+
     Object.keys(EQUIP).map(k=>recipe(s,k)).join('');
 }
 function recreationPage(s) {
@@ -162,6 +162,7 @@ function character(p) {
   return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(p.divine?'　·　固定 0 階 1 級':awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
     stats+row('擊倒 '+p.kills+' 隻',(p.legion||p.blood||p.assassin||p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((p.blood?bloodPower(p):attackPower(p)*raidPower(p)).toFixed(p.assassin||p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*(p.blood?bloodPower(p):raidPower(p))).toFixed(2)):''))+
     row('天賦 '+p.traits.length+' 項','裝備 '+equipped.length+' / '+Object.keys(gearSlots).length)+
+    (p.sigils?entry('裂隙星印 · '+p.sigils.items.length+' 枚','星砂 '+p.sigils.dust+'　·　強化、鑑定與替換',action('tab-gear','裝備管理')):'')+
     entry(lookName(p.look),styleSummary(p.look),'')+
     (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+
     sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
@@ -186,7 +187,7 @@ function chart(s) {
       const closed=frontier(f)<r.center;
       const hidden=r.secret && hiddenEntrance(f,{type:'enter',x:r.center});
       const building=f.disaster?.city && cityBuildings[r.building];
-      const name=i===f.exploration?.room?'世界支線':building && !hidden?'搜索 · '+MATERIALS[building.stock]:
+      const name=i===f.rift?.room?'雙塔裂隙':i===f.exploration?.room?'世界支線':building && !hidden?'搜索 · '+MATERIALS[building.stock]:
         i===0?worldName(f.world):escapeText(f.zones[i-1]?.name??DISTRICTS[r.kind].name);
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+(building && !hidden?building.color:DISTRICTS[r.kind].color)+'"></i><span>'+streetMark(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';

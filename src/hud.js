@@ -1,3 +1,4 @@
+import { riftHere, riftGoal } from './rift.js';
 import { readReaper } from './legion-battle.js';
 import { bloodCost, readBlood } from './blood-state.js';
 import { nextFloorNumber } from './floor-log.js';
@@ -117,6 +118,8 @@ function goal(s,touch) {
   if(f.room<0 && boss && near(p,boss,320)) return boss.target==='shock' && boss.wind?'地面衝擊！跳起閃避':'晶冠守衛　'+Math.ceil(boss.hp)+' / '+Math.ceil(boss.max)+'　·　擊倒後可開啟寶庫';
   if(f.room<0 && f.zones.length && !boss && !f.sites.at(-1).done && p.x>f.end-650) return '守衛已倒下　·　往右開啟寶庫';
   if(f.gifts.trial==='active' && f.room===0) return '進化試煉 · 剩餘 '+area(f).enemies.filter(o=>o.trial).length+' 名守衛';
+  if(riftHere(f)) return riftGoal(f,p);
+  if(f.rift && f.room===-1 && !f.tutorial && p.x>=232 && p.x<=520 && !f.rift.claimed) return '雙塔裂隙 · 到星門按 E 挑戰';
   if(inWorldRoom(f)) {
     const o=roomObjective(f);
     if(!o) return (p.x>area(f).center?'← ':'→ ')+'支線完成 · 從中央出口回主街';

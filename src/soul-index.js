@@ -1,3 +1,4 @@
+import { riftThemes } from './rift.js';
 import { bestiary } from './enemy-types.js';
 import { infectedLooks } from './disaster-data.js';
 import { crownMoves } from './crown.js';
@@ -33,12 +34,18 @@ export function soulSpec(o,tier,raid=false) {
     moves[0].name='重擊';
     moves.push({name:'震波',hit:30,wind:1,shape:'wave'});
   }
+  const rift=Number.isInteger(o.riftFamily) && riftThemes[o.riftFamily];
+  if(rift && !room) {
+    if(id==='king') for(const name of ['荊棘追蹤','熔鐵地浪','雙月夾擊']) moves.push({name,hit:13,wind:1,shape:'wave'});
+    return {id:'rift'+o.riftFamily+'-'+id,name:id==='king'?rift.king:'精英·'+name,grade,tier,max,atk,guard:0,speed:type?.speed??80,moves};
+  }
   const speed=o.speed??type?.speed??(id==='runner'||id==='lynx'?131:id==='king'?80:o.big?58:86);
   return {id:o.duel && id==='king'?'crownKing':id,name:!o.duel && id==='king'?'晶冠守衛':name,grade,tier,max,atk,guard:o.defense??0,speed,moves};
 }
 export function soulBook() {
   const mobs=Object.keys(bestiary).concat(['cub','runner']).map(kind=>soulSpec({kind,big:kind==='king'||kind==='ape'},0));
-  return [...mobs,soulSpec({kind:'king',big:true,duel:true},0),...infectedLooks.map(infectedLook=>soulSpec({undead:true,infectedLook},0)),
+  const extra=riftThemes.flatMap((t,i)=>[...t.mobs,'king'].map(kind=>soulSpec({kind,riftFamily:i,elite:1,big:kind==='king'},0)));
+  return [...mobs,...extra,soulSpec({kind:'king',big:true,duel:true},0),...infectedLooks.map(infectedLook=>soulSpec({undead:true,infectedLook},0)),
     ...raidRooms.map((_,t)=>soulSpec({},t,true))];
 }
 export const soulSignature=d=>d.grade===3?'raid-'+d.id:d.id;
