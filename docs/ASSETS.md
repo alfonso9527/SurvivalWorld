@@ -1,5 +1,11 @@
 # 美術資源與串接規範
 
+## v0.71.0 請神使五神演出
+
+- `assets/divine-motion.js` 定義重心、軀幹、手部、兵器和步幅的關鍵格。`assets/divine-doll.js` 繪製五神的臉譜、披掛和神兵。`assets/divine-art.js` 分層繪製神降、坐騎與神影，跟招延遲暫用 65 毫秒。
+- `assets/divine-ink.js` 提供筆鋒、光帶和火花。`assets/divine-strikes.js` 繪製普攻與神技，五招大絕的分段演出見 `assets/divine-finish.js`。測試時須檢查雙向出招、狹窄視窗與首領傳送門的提示。
+- `assets/divine-audio.js` 以 Web Audio 合成破風、命中和神技聲，短時間內合併重複音效，沿用遊戲音效開關。音高、衰減與音量為暫定試玩值。
+
 ## v0.70.0 請神使的面具與神降
 
 - assets/divine-doll.js 繪製原創像素臉譜、冠飾、神兵與動作。五神分別使用金、冰藍、朱紅、青綠與琥珀色，萬神錄按鈕和場景角色共用造型。

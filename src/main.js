@@ -9,6 +9,7 @@ import { setupLegion } from './reaper-controls.js';
 import { reaperTrial, setupReaperTrial } from './reaper-trial.js';
 import { learnReaper } from './reaper-data.js';
 import { rankLife } from './talents.js';
+import { shrineSoundCue } from '../assets/divine-audio.js';
 import { bloodCue } from '../assets/blood-audio.js';
 import { readBlood } from './blood-state.js';
 import { learnBlood, bloodCap } from './blood-data.js';
@@ -1113,7 +1114,7 @@ function emit(kind,message,x,y,cue,number) {
   const actor=activeState().hero;
   const scene=readBlood(actor.blood);
   const casting=scene?.gesture && scene.gesture.at===scene.clock && scene.gesture.key===actor.career.fx;
-  sound.play(bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
+  sound.play(shrineSoundCue(actor,kind)??bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
   if(kind==='bloodBeat') return;
   view.effect(kind==='bloodSnap'?'break':kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;

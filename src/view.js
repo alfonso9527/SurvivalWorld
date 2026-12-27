@@ -1,4 +1,4 @@
-import { godBack, godDoll, godFront } from '../assets/divine-art.js';
+import { godBack, godDoll, godFront, godCaption } from '../assets/divine-art.js';
 import { drawEcho } from '../assets/outpost-art.js';
 import { sovereignPose } from '../assets/reaper-aura.js';
 import { graveBack, graveFront, graveAura } from '../assets/reaper-art.js';
@@ -302,7 +302,7 @@ export function makeView(canvas) {
     }
     else if(p.divine && !s.dead && !s.travel) {
       godDoll(c,s,p,t,walk,()=>hero(c,p,t,false,walk,stride,shot),drawAbyss,drawRaidActor);
-      godFront(c,p,a,t);
+      if(!s.duel?.result) godFront(c,p,a,t);
     }
     else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
@@ -370,6 +370,7 @@ export function makeView(canvas) {
     feedback.advance(dt);
     c.restore();
     fade(c,0,0,w,85,'#050d1dca','#06102500');
+    if(p.divine && !s.dead && !s.travel && !s.duel?.result) godCaption(c,p,w,zoom,inset);
     if(stop) endCaption(c,stop,w);
     if(list) shadowCaption(c,p,w);
     if(p.hurt>.48) {

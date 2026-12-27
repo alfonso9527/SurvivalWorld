@@ -1,3 +1,5 @@
+import { shrinePose } from './divine-motion.js';
+import { godFire, inkRibbon, inkStroke, inkStar } from './divine-ink.js';
 import { glow, line, poly, rect } from './paint.js';
 
 // 冠飾、儺面與胸甲共用同一套 28 格像素原稿。左右半臉對稱，眼神隨角色面向偏移。
@@ -68,9 +70,10 @@ function shrineMask(c,id,crest) {
 export function drawMaskIcon(c,g) {
   c.save();c.clearRect(0,0,56,50);c.translate(28,24);c.scale(2,2);shrineMask(c,g.id,false);c.restore();
 }
-export function godArm(c,id,angle,x=11,y=-15,scale=1) {
+export function godArm(c,id,angle,x=11,y=-15,scale=1,lit=false) {
   const [a,b,h]=godPaint[id];
-  c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(Math.min(1.35,scale),scale);
+  if(lit) glow(c,2,-32,20,godFire[id][1]+'92');
   const rod=id==='wukong',blade=id==='guan',axe=id==='xing';
   rect(c,-2,-31,4,51,godInk);rect(c,-1,-30,2,49,rod?'#e43729':b);
   rect(c,0,-27,1,44,rod?'#ff8752':h);
@@ -94,44 +97,128 @@ export function godArm(c,id,angle,x=11,y=-15,scale=1) {
     }
     rect(c,-4,-31,8,3,godGilt);
   }
+  if(lit) {
+    const [rim,hot,edge]=godFire[id];
+    if(axe || blade) {
+      inkStroke(c,axe?[[11,-38],[16,-31],[14,-21],[10,-18]]:[[7,-50],[8,-41],[10,-33],[8,-25]],edge,1.6);
+      inkStroke(c,[[0,-26],[5,-26],[7,-31],[4,-29]],hot,1.3);
+    } else rect(c,-1,rod?-39:-48,2,rod?10:15,edge);
+    inkStar(c,axe?12:blade?7:0,blade?-50:axe || rod?-38:-47,5,edge);
+    rect(c,-2,5,1,11,rim);
+  }
   rect(c,-4,-3,8,6,godInk);rect(c,-3,-2,6,4,a);rect(c,-2,-2,4,1,godGilt);c.restore();
 }
-export function deityDoll(c,id,t,m,walk=0,arms=false) {
-  const [a,b,h]=godPaint[id],na=id==='nezha',axe=id==='xing',wu=id==='wukong';
-  const phase=Math.min(1,Math.max(0,(m.t-m.cast)*3.8));
-  const swing=m.cast>0 && phase<1?Math.sin(phase*Math.PI):0;
-  const turn=.44+2.08*swing-.98*m.charge;
-  // 風中飄帶、尾羽與足下火輪
+// 角色軀幹以腰帶為轉軸，靴底留在地面。每隻手先算持兵點，再連接手肘與肩甲。
+function divineLimb(c,x,y,xx,yy,paint,arm) {
+  const [,b,h]=paint,k=arm?3:-3;
+  const joint=[(x+xx)/2+k,(y+yy)/2+(arm?4:-1)];
+  inkStroke(c,[[x,y],joint,[xx,yy]],godInk,7);
+  inkStroke(c,[[x,y],joint,[xx,yy]],b,5);
+  inkStroke(c,[joint,[xx,yy]],paint[0],3.5);
+  rect(c,joint[0]-3,joint[1]-2,6,3,godUmber);
+  rect(c,joint[0]-2,joint[1]-2,5,1,godGilt);
+  rect(c,joint[0],joint[1]-2,2,2,h);
+}
+function godHelm(c,id,t,pulse) {
+  const [a,b,h]=godPaint[id],wu=id==='wukong',yu=id==='guan',na=id==='nezha';
+  if(wu) for(const sign of [-1,1]) {
+    const plume=Array.from({length:22},(_,i)=>[sign*6-i*1.54,-7-i*2.1+i*i*.101+sign*i*.22+Math.sin(i*.34-t*6)*1.4]);
+    inkRibbon(c,plume,1.7,[b,a,godGilt]);
+    for(let j=2;j<20;j+=4) rect(c,plume[j][0],plume[j][1]-1,2,3,h);
+    inkStar(c,...plume.at(-1),3,godGilt);
+  }
+  if(id==='yang' || yu) {
+    const tail=Array.from({length:13},(_,i)=>[-4-i*1.8,-3+i*.8+Math.sin(t*5-i*.35)*2]);
+    inkRibbon(c,tail,3,[godInk,b,h]);
+    inkRibbon(c,tail.map(([x,y])=>[x+4,y+4]),2,[b,a,h]);
+  }
+  c.save();c.scale(1.13,1.12);shrineMask(c,id,true);c.restore();
+  if(yu) for(let j=0;j<3;j++) inkStroke(c,[[j-2,10],[j-3,17],[j*1.5-7+Math.sin(t*5)*2,23-j]],j===1?'#35626a':godInk,2);
+  if(na) {
+    rect(c,-2,-7,4,3,godGilt);rect(c,-1,-7,2,4,'#ff324a');
+    for(const v of [-1,1]) {rect(c,v*10-1,-8,3,2,godGilt);rect(c,v*10-1,-9,2,1,godIvory);}
+  }
+  // 斜眉、側視瞳孔及眼尾的戰紋，讓頭部與武器方向一致。
   for(const v of [-1,1]) {
-    for(let i=0;i<24;i++) {
-      const y=-21+i*.53+v*3+Math.sin(t*6-i*.23+v)*3;
-      rect(c,-6-i,y,2,na?4:3,na?'#ff3347':v>0?b:a);rect(c,-6-i,y,1,1,v===1?godGilt:h);
-      if(wu) rect(c,v*5-i,-46-Math.sin(i*.12)*15+Math.sin(t*6-i*.1)*2-v*3,2,3,i%4?godGilt:a);
-    }
-    const x=v*(5+walk*4),y=Math.min(0,v*walk*5);
-    rect(c,x-4,y-9,8,9,godInk);rect(c,x-3,y-7,6,4,b);rect(c,x-3,y-3,7,2,godGilt);
+    rect(c,v*4-2,1,5,3,godInk);rect(c,v*4-2,2,4,1,pulse?godFire[id][2]:godIvory);
+    rect(c,v*4+1,2,1,2,godInk);
+    inkStroke(c,[[v*2,1],[v*6,-.5]],godInk,1.5);
+    if(pulse) inkStroke(c,[[v*4,2],[v*4-8*pulse,.4]],godFire[id][1],1);
+    if(wu || yu) rect(c,v*6-1,4,2,1,godUmber);
+  }
+  if(id==='yang') inkStar(c,0,-2,3+pulse*3,'#a5ffff');
+}
+function godShield(c,x,y,angle) {
+  c.save();c.translate(x,y);c.rotate(angle);
+  for(const [s,col] of [[1,godInk],[.91,godGilt],[.81,godUmber],[.68,'#491c2b']]) {
+    poly(c,[[-11,-9],[-7,-14],[0,-11],[8,-14],[11,-5],[9,7],[0,15],[-10,8]].map(([u,v])=>[u*s,v*s]),col);
+  }
+  for(const d of [-1,1]) {
+    inkStroke(c,[[d*7,-6],[d*2,-3],[d*3,1],[d*6,-1]],'#ff9145',1.6);
+    rect(c,d*4-1,-3,3,2,godIvory);
+    rect(c,d*3-1,4,2,4,godGilt);
+  }
+  inkStar(c,0,0,4,'#fff4ae');c.restore();
+}
+export function deityDoll(c,id,t,m,walk=0,arms=false,lag=0) {
+  const paint=godPaint[id],[a,b,h]=paint,na=id==='nezha',axe=id==='xing',wu=id==='wukong',yu=id==='guan';
+  const {pose,progress,step}=shrinePose(m,id,t,lag);
+  const [x,y,tilt,hx,hy,angle,spread,length]=pose,hip=y-12;
+  const pulse=Math.sin(progress*Math.PI),jump=Math.min(0,y+3);
+  const scarf=na?['#a40c47','#ff3359','#ffad87']:[b,a,yu?'#75ffd0':godGilt];
+  for(const dir of [-1,1]) {
+    const fabric=Array.from({length:18},(_,i)=>[x-3-i*(na?2.65:2.15),hip-10+dir*4+i*(na?0:.53)+Math.sin(t*5-i*.31+dir)*i*(na?.64:.29)-pulse*i*.54]);
+    inkRibbon(c,fabric,na?2.4:dir===1?3.8:5,scarf,.06);
+    if(!na) inkStroke(c,fabric.slice(6),h,1);
+    const q=dir*(spread+walk*5),foot=Math.min(0,dir*walk*6)+jump;
+    divineLimb(c,x+dir*3,hip,q,foot-3,paint,false);
+    rect(c,q-4,foot-6,10,6,godInk);rect(c,q-3,foot-5,6,3,b);rect(c,q-2,foot-5,5,1,h);
+    rect(c,q-3,foot-2,8,1,godGilt);rect(c,q+3,foot-3,2,1,godIvory);
     if(na) {
-      glow(c,x,y,12,'#ff6335b3');
-      for(let j=0;j<12;j++) rect(c,x+Math.cos(t*11+j*.53)*5,y+Math.sin(t*11+j*.53)*4,2,2,j%3?godGilt:'#ff5230');
+      glow(c,q,foot,14,'#ff673baf');
+      c.save();c.translate(q,foot);c.rotate(t*10);
+      for(let i=0;i<8;i++) {
+        c.rotate(Math.PI/4);poly(c,[[-2,-4],[1,-7],[6,-8],[2,-4]],i%2?godGilt:'#ff4623');
+      }
+      c.strokeStyle='#ffffb1';c.lineWidth=1.4;c.beginPath();c.arc(0,0,4,0,2*Math.PI);c.stroke();c.restore();
     }
-    if(arms) {godArm(c,id,v*1.3+Math.sin(t*5)*.23,v*15,-18,.72);godArm(c,id,v*.58+Math.cos(t*7)*.24,v*11,-27,.6);}
   }
-  poly(c,[[-10,-25],[10,-25],[14,-7],[8,-5],[0,-9],[-11,-5]],godInk);
-  rect(c,-9,-25,18,17,b);rect(c,-7,-21,14,10,a);
-  for(let j=0;j<3;j++) for(let i=-2;i<=2;i++) {
-    const y=-22+j*4-Math.abs(i);rect(c,i*3-1,y,3,3,i===0?godGilt:b);rect(c,i*3-1,y,2,1,h);
+  // 後兩對手與主手錯開出擊，六臂各有護腕和握點。
+  if(arms && na) for(const dir of [-1,1]) for(const j of [0,1]) {
+    const k=t*6+dir*1.4+j*2,turn=dir*(.55+j*.83)+Math.sin(k)*(.16+pulse*.32);
+    const xx=x+dir*(13+j*6)+Math.cos(k)*2,yy=hip-16+j*11+Math.sin(k)*3;
+    divineLimb(c,x,hip-8,xx,yy,paint,true);
+    godArm(c,id,turn,xx,yy,.61,!!pulse);
   }
-  for(const v of [-1,1]) {
-    const x=11*v;rect(c,x-5,-25,10,10,godInk);rect(c,x-4,-24,8,7,b);
-    rect(c,x-4,-23,8,3,godGilt);rect(c,x-3,-23,6,1,godIvory);rect(c,x-2,-20,4,2,a);
-    line(c,x-2,-16,x-5,-6,godGilt,2);
+  c.save();c.translate(x,hip);c.rotate(tilt);
+  const width=axe?14:10;
+  poly(c,[[-width,-13],[width,-13],[width+3,6],[6,8],[0,5],[-width,8]],godInk);
+  for(const dir of [-1,1]) {
+    c.save();c.scale(dir,1);
+    poly(c,[[0,-12],[width,-13],[width-2,0],[width+1,5],[6,6],[0,2]],b);
+    poly(c,[[0,-10],[width-2,-11],[7,-1],[2,0]],a);
+    inkStroke(c,[[0,-5],[width-3,-11],[width,-11]],h,1.6);
+    for(let i=0;i<3;i++) {
+      const v=i*3;
+      inkStroke(c,[[1,v-7],[5,v-9],[7,v-9]],dir>0?godGilt:godUmber,1.4);
+      rect(c,4+i,2,2,3,i===1?godGilt:a);
+    }
+    const u=width-1;
+    poly(c,[[u-4,-13],[u+3,-15],[u+9,-11],[u+7,-10],[u+9,-5],[u+2,-4],[u-4,-7]],godInk);
+    poly(c,[[u-3,-12],[u+3,-14],[u+7,-10],[u+2,-8],[u-3,-9]],godGilt);
+    rect(c,u-1,-12,5,2,godIvory);rect(c,u,-10,5,3,a);rect(c,u+2,-9,2,2,h);
+    if(axe) {inkStroke(c,[[u,-13],[u+5,-19],[u+4,-24]],godUmber,4);inkStroke(c,[[u,-14],[u+5,-19],[u+4,-25]],godGilt,1.5);}
+    c.restore();
   }
-  rect(c,-9,-13,18,3,godUmber);rect(c,-3,-14,6,5,godGilt);rect(c,-1,-13,2,3,h);
-  if(axe) {
-    rect(c,-15,-32,30,10,godInk);rect(c,-13,-31,26,7,b);
-    for(const v of [-1,1]) line(c,v*10,-30,v*15,-39,godGilt,2);
-    rect(c,-20,-24,10,21,godInk);rect(c,-19,-23,8,18,godUmber);rect(c,-18,-22,6,15,b);rect(c,-17,-19,4,5,godGilt);
-  }
-  c.save();c.translate(1,axe?-21:-34);c.scale(1.18,1.18);shrineMask(c,id,true);c.restore();
-  godArm(c,id,turn,11+swing*6,-15);
+  rect(c,-9,-2,18,4,godUmber);rect(c,-8,-2,16,1,godGilt);
+  poly(c,[[-4,0],[0,-4],[4,0],[0,4]],godGilt);rect(c,-1,-1,3,3,h);
+  c.save();c.translate(2,axe?-9:-23);c.rotate(-tilt*.6);
+  godHelm(c,id,t,pulse);c.restore();c.restore();
+  const shield=step==='bash'?pulse*20:0;
+  const ox=axe?x-12+shield:hx-Math.sin(angle)*14,oy=axe?hip-3:hy+Math.cos(angle)*14;
+  divineLimb(c,x-7,hip-7,ox,oy,paint,true);
+  if(axe) godShield(c,ox,oy,-.15-tilt);
+  divineLimb(c,x+9+tilt*8,hip-8,hx,hy,paint,true);
+  godArm(c,id,angle,hx,hy,length,progress<1 || !!m.charge);
+  if(!axe) {rect(c,ox-3,oy-3,7,6,godInk);rect(c,ox-2,oy-2,5,4,a);rect(c,ox-2,oy-2,5,1,godGilt);}
 }

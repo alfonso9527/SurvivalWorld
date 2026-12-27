@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.70.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.71.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.71.0 請神使 · 五神出招重製
+
+[五神持續練招 · 成神開場](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=medium&god=wukong&form=3&loop=1&v=0.71.0) · [正式遊戲](https://alfonso9527.github.io/SurvivalWorld/?v=0.71.0)
+
+- 按「開始試打」後，用 **1～5** 切換孫悟空、楊戩、哪吒、關羽、刑天。**6／7／8** 切境界，**9** 送神。手機可點生命條上方的選單和按鈕。
+- 用 **J** 比較五把神兵的起手和收勢，關羽要按住再放開。**K、L、U、I、O** 施放神技，試試 **O** 的巨棍、天眼雷光、火蓮、青龍和裂地重斧。**M** 切換音效。
+- 本體與神影先後出手。神影殘像與招式題字只供辨識，傷害、命中時間、境界與冷卻沿用前版。
 
 ### v0.70.0 請神使與萬神錄
 
@@ -598,7 +606,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.70.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.71.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

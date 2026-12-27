@@ -63,4 +63,4 @@ export const wearingGod=(p,id)=>!!p.divine?.form && (!id || p.divine.god===id);
 export const hasMask=(p,id)=>!!p.divine?.owned.includes(id);
 export const mortalKeys=g=>[...g.arts.slice(0,4),null];
 export const godKit={basic:masks[0].basic,arts:mortalKeys(masks[0])};
-export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。七職試打可自由換神及切換境界。';
+export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。七職試打可自由換神及切換境界。O 為降神大招，直排題字顯示招式名。關羽按住 J 蓄力，放開揮刀。';

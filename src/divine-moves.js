@@ -12,8 +12,8 @@ export function invokeMove(ctx,k) {
     return all.filter(o=>o.x>=Math.min(start,p.x)-22 && o.x<=Math.max(start,p.x)+22);
   };
   if(!first && ['gdChange','gdHound','gdFlash','gdDuel'].includes(k)) return '附近沒有目標';
-  m.cast=m.t;m.basic=false;
-  trace(k,first,['gdLotus','gdDuel','gdGiant','gdEnd','gdRay'].includes(k)?1.1:.56,start);
+  const ultimate=['gdLotus','gdDuel','gdGiant','gdEnd','gdRay'].includes(k);
+  const action=trace(k,first,ultimate?1.18:k==='gdSpin'?1.7:.72,start,{ultimate});
   switch(k) {
     case 'gdCloud': each(dash(220),3.5);p.vy=-120;p.grounded=false;break;
     case 'gdArmy':
@@ -71,4 +71,5 @@ export function invokeMove(ctx,k) {
       wave(1,0,()=>{each(targets(range),18+a.will*.24);smash(range);},.5);break;
     }
   }
+  action.end=p.x;
 }

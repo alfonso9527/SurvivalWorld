@@ -1,3 +1,4 @@
+import { playShrineSound } from '../assets/divine-audio.js';
 import { playBloodSound } from '../assets/blood-audio.js';
 import { artKeys, artInputs } from './skill-bar.js';
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
@@ -85,7 +86,7 @@ export function audio(button,waves) {
     if(ctx.state==='suspended') ctx.resume().catch(()=>{});
   }
   function play(type) {
-    if(!ctx || muted || !type || playBloodSound(ctx,output,type) || !notes[type]) return;
+    if(!ctx || muted || !type || playShrineSound(ctx,output,type) || playBloodSound(ctx,output,type) || !notes[type]) return;
     const [a,b,d]=notes[type],t=ctx.currentTime;
     const osc=ctx.createOscillator(),volume=ctx.createGain();
     osc.type='triangle';

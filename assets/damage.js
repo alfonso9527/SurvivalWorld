@@ -17,6 +17,7 @@ const hitColors={
   hero:['#fffbcc','#ffdc6a','#ff942e','#762638'],
   spirit:['#e7ffff','#72fff4','#36c5ff','#234194'],
   status:['#fff1ff','#edaaff','#ba75ff','#5c267a'],
+  finish:['#ffffdf','#88ffdc','#28dfad','#0f4262'],
   hurt:['#fff0dc','#ff9a91','#ff3959','#7b1435'],
   critical:['#ffffd6','#fff15a','#ff7728','#ad1c35']
 };
@@ -36,8 +37,8 @@ function hitTile(key,digit) {
   return c.canvas;
 }
 function hitIcon(c,source,x) {
-  const mark=source==='spirit'?[0,20,20,65,73,28,62,54]:source==='status'?[4,4,14,14,31,31,31,14]:[0,0,0,127,127];
-  const col=hitColors[source][1];
+  const mark=source==='finish'?[1,3,7,14,92,56,28,32]:source==='spirit'?[0,20,20,65,73,28,62,54]:source==='status'?[4,4,14,14,31,31,31,14]:[0,0,0,127,127];
+  const col=hitColors[Object.hasOwn(hitColors,source)?source:'hero'][1];
   for(const edge of [1,0]) mark.forEach((bits,y)=>{
     for(let i=0;i<7;i++) if(bits&(64>>i)) rect(c,x+i-edge,y-4-edge,1+2*edge,1+2*edge,edge?'#15132b':col);
   });
@@ -92,7 +93,7 @@ export function numberLayout(numbers,cam,width,lift,stage=null) {
 }
 export function drawDamage(c,numbers,cam,width,lift,stage=null) {
   for(const {n,x,y,label,span,scale} of numberLayout(numbers,cam,width,lift,stage)) {
-    const key=n.critical?'critical':n.source;
+    const key=n.critical?'critical':Object.hasOwn(hitColors,n.source)?n.source:'hero';
     c.save();c.translate(x,y);
     c.globalAlpha=Math.min(1,(n.life-n.age)/.22);
     const pop=scale*(1+.18*Math.max(0,1-n.age/.115));

@@ -1,3 +1,7 @@
+import { divineStrikes, divineInscription } from './divine-strikes.js';
+import { shrinePose } from './divine-motion.js';
+import { heavenEye, jadeDragon } from './divine-finish.js';
+import { godFire, godOut, inkBeam, inkStar, inkSweep, inkBurst, inkStroke, inkRibbon } from './divine-ink.js';
 import { godScene } from '../src/divine-combat.js';
 import { godById, godWeapon, hasMask } from '../src/divine-data.js';
 import { godArm, deityDoll, drawMaskIcon } from './divine-doll.js';
@@ -19,40 +23,48 @@ function divineRing(c,x,y,r,color,t,ratio=1) {
   }
   c.restore();
 }
-function divineEye(c,x,y,r,t) {
-  c.save();c.translate(x,y);glow(c,0,0,r*1.7,'#16caff66',.6);
-  for(const [f,col] of [[1,'#779bca'],[.94,'#0e2d50'],[.77,'#fff9d6']])
-    poly(c,[[-r*f,0],[-r*.45*f,-r*.27*f],[0,-r*.35*f],[r*.45*f,-r*.27*f],[r*f,0],[0,r*.31*f]],col);
-  divineRing(c,0,0,r*.24,'#0d719e',t*2);rect(c,-2,-r*.2,4,r*.36,'#1a3f60');
-  c.restore();
-}
 function godBeast(c,x,y,t,dir,horse,scale) {
   c.save();c.translate(x,y);c.scale(dir*scale,scale);
-  const base=horse?'#862739':'#1d304d',rim=horse?'#ff965e':'#80e5ff';
-  const neck=horse?12:3;
-  for(const v of [-1,1]) {
-    const stride=Math.sin(t*12)*4*v;
-    for(const i of [-1,1]) {
-      line(c,i*6,-8,i*8+stride,-3,base,3);line(c,i*8+stride,-3,i*9+stride,0,rim,2);
-    }
+  const hide=horse?'#962638':'#233d66',shade=horse?'#481634':'#111932',rim=horse?'#ff8240':'#76ebff';
+  const pace=t*(horse?14:17),h=horse?7:0;
+  const leg=(sign,side)=>{
+    const u=pace+side*1.8+sign*.84;
+    const a=sign*8,b=a+Math.sin(u)*5,foot=b+Math.cos(u)*4,lift=Math.min(0,Math.sin(u)*5);
+    const pts=[[a,-7-h],[b,-4-h*.5+lift],[foot,lift]];
+    inkStroke(c,pts,'#100f21',4);inkStroke(c,pts,side===1?hide:shade,2.5);
+    rect(c,foot-1,lift-2,4,2,rim);rect(c,b-1,-6-h*.5+lift,3,2,side===1?'#ffcc65':shade);
+  };
+  for(const i of [-1,1]) leg(i,-1);
+  c.translate(0,-h+Math.sin(pace)*1.4);
+  const tail=Array.from({length:11},(_,j)=>[-8-j*1.9,-9-j*.55+Math.sin(t*10-j*.39)*j*.49]);
+  inkRibbon(c,tail,horse?3.6:2.4,[shade,hide,rim]);
+  poly(c,[[-13,-12],[-9,-16],[1,-14],[11,-17],[15,-10],[10,-4],[-9,-5],[-13,-8]],shade);
+  poly(c,[[-12,-12],[-9,-15],[1,-12],[11,-16],[10,-8],[2,-6],[-8,-8]],hide);
+  inkStroke(c,[[-11,-13],[-8,-15],[3,-13],[8,-15]],rim,1.4);
+  for(let i=0;i<3;i++) poly(c,[[9,-14-i*3],[1-i*2,-12-i*4+Math.sin(t*13+i)*2],[12,-18-i*4]],i%2?hide:rim);
+  if(horse) {
+    poly(c,[[4,-13],[9,-24],[14,-26],[15,-17],[10,-6]],hide);
+    rect(c,-7,-16,12,7,'#285959');rect(c,-7,-12,12,2,'#ffcf68');
   }
-  line(c,-8,-9,-13,-12,rim,3);line(c,-13,-12,-17,-16+Math.sin(t*9)*3,base,3);
-  rect(c,-9,-11,18,7,base);rect(c,-7,-11,15,2,rim);
-  line(c,4,-10,7,-11-neck,base,6);line(c,6,-11,9,-10-neck,rim,2);
-  rect(c,6,-14-neck,8,7,base);rect(c,12,-11-neck,5,4,base);rect(c,11,-12-neck,2,1,'#fff19e');
-  poly(c,[[6,-13-neck],[5,-19-neck],[11,-14-neck]],rim);rect(c,6,-9-neck,3,3,'#ffdf70');
+  c.save();c.translate(12,horse?-23:-15);
+  poly(c,[[-6,2],[-5,-9],[0,-5],[3,-8],[5,-2],[11,1],[10,5],[5,6],[0,5],[-4,8]],shade);
+  poly(c,[[-5,1],[-4,-6],[1,-1],[5,-1],[9,2],[7,4],[2,3],[0,6]],hide);
+  inkStroke(c,[[-4,-7],[-1,-3],[4,-1],[7,2]],rim,1.4);
+  rect(c,2,0,3,1,'#fffba8');rect(c,7,4,3,1,'#fff3cd');
+  inkStroke(c,[[-6,1],[-3,6],[0,7]],'#ffcf68',2);
+  if(!horse) inkBeam(c,3,0,-16,-3,1.1,godFire.yang);
+  c.restore();c.restore();
+  c.save();c.translate(x,y);c.scale(dir*scale,scale);
+  for(const i of [-1,1]) leg(i,1);
   c.restore();
 }
-function skyDragon(c,t) {
-  for(let i=48;i>=0;i--) {
-    const u=i*.093+t*2,x=Math.cos(u)*69,y=-80+Math.sin(u)*24+i*.58;
-    rect(c,x-3,y-3,7,6,'#0e605d');rect(c,x-2,y-3,4,2,'#86febb');
-    if(!(i%3)) rect(c,x,y-5,2,3,'#ffcf67');
-    if(!i) {rect(c,x-6,y-6,14,12,'#218e78');line(c,x-5,y-5,x-9,y-13,'#ffdf74',2);rect(c,x+2,y-4,4,2,'#fff');rect(c,x+6,y,8,4,'#ffce6b');}
-  }
+// 正式副本結算後戰鬥時鐘停止，拾取階段只保留神像待機，避免招式蓋住掉落物。
+function shrineStage(s,p) {
+  const m=godScene(p);
+  return m && s.duel?.result?{t:m.t,change:-1,actions:[],copies:[],b:{},fx:[],charge:0}:m;
 }
 export function godBack(c,s,p,field,t) {
-  const m=godScene(p),a=p.divine,g=godWeapon(p);
+  const m=shrineStage(s,p),a=p.divine,g=godWeapon(p);
   if(hasMask(p,'wukong')) {
     for(const o of [...(field.sites??[]),...(field.blocks??[]),...(field.objects??[])]) {
       if(o.done || o.hp===0 || !o.secret && !/box|chest|trap|hidden|cache|vault/i.test(o.type??'')) continue;
@@ -61,7 +73,16 @@ export function godBack(c,s,p,field,t) {
     }
   }
   if(!m) return;
-  const x=p.x,y=p.y,f=a.form,asc=f===3,h=g.color;
+  const x=p.x,y=p.y,f=a.form,asc=f===3,h=g.color,colors=godFire[g.id],age=m.t-m.change;
+  const final=m.actions.findLast(v=>v.ultimate);
+  const born=godOut(age*2.7);
+  if(final) {
+    const r=(m.t-final.at)/final.life;
+    c.save();c.globalAlpha*=Math.sin(Math.PI*r)*.56;
+    glow(c,final.x,final.y-62,380,'#040420',.78);
+    glow(c,final.x,final.y-38,152,colors[0]+'91');
+    c.restore();
+  }
   if(f) {
     glow(c,x,y-29,65,h+'44');
     divineRing(c,x,y-2,32+f*5,h,t,.22);
@@ -69,32 +90,56 @@ export function godBack(c,s,p,field,t) {
       const v=(t*42+i*11)%80;
       rect(c,x+Math.cos(i+t*1.4)*28,y-v,1,v<50?3:1,h);
     }
+    if(age<.65 && !m.depart) {
+      const grow=godOut(age*3),fade=1-(age/.65)**2;
+      c.save();c.globalAlpha*=fade;
+      glow(c,x,y-81,102,colors[1]+'c9',1.45);
+      for(let i=0;i<12;i++) {
+        const dx=(i%2?1:-1)*(20+7*i)*grow;
+        inkBeam(c,x+dx*.32,y,x+dx,y-(106+i*23%100)*grow,1+i%4,colors);
+        inkStar(c,x+dx,y-(106+i*23%100)*grow,3+i%5,colors[2],i);
+      }
+      divineRing(c,x,y-49-grow*34,12+59*grow,colors[1],age*3);
+      c.restore();
+    }
     if(f>=2 || m.b.giant) {
-      c.save();c.translate(x-p.dir*(asc?51:39),y-18+Math.sin(t*3)*4);c.scale(p.dir,1);
-      const scale=asc || m.b.giant?2.96:2.05;
-      glow(c,0,-77,109,h+'4d');
-      divineRing(c,0,-scale*28,scale*20,h+'af',-t*.34);
-      if(g.id==='yang' && asc) divineEye(c,25,-144,55,t);
-      if(g.id==='guan') skyDragon(c,t);
-      c.scale(scale,scale);c.globalAlpha=asc?.8:.52;
-      deityDoll(c,g.id,t,m,0,g.id==='nezha' || m.b.arms);
+      const pose=shrinePose(m,g.id,t,.065),pulse=Math.sin(pose.progress*Math.PI);
+      const scale=(asc || m.b.giant?2.65:1.97)*(.74+.26*born);
+      c.save();c.translate(x-p.dir*((asc?65:49)-pulse*8),y-22+Math.sin(t*3)*4+(1-born)*34);c.scale(p.dir,1);
+      c.globalAlpha*=born;
+      glow(c,0,-72,128,colors[0]+'85');
+      divineRing(c,0,-scale*28,scale*22,h+'c9',-t*.34);
+      for(let i=0;i<8;i++){
+        const theta=t*.45+i*Math.PI/4;
+        inkStar(c,Math.cos(theta)*scale*22,-scale*28+Math.sin(theta)*scale*22,4+i%2*3,colors[2],theta);
+      }
+      if(g.id==='yang' && asc) heavenEye(c,0,-145,38,t);
+      if(g.id==='guan' && (m.b.dragon || m.charge>.3)) jadeDragon(c,54,-112,t,.68);
+      if(pulse>.15) {
+        c.save();c.globalAlpha*=.68*pulse;
+        inkSweep(c,12,-48,121,-2.2+pose.progress,2.65,9,colors,.03,pose.step==='rise'?-.67:.61);
+        c.restore();
+      }
+      c.scale(scale,scale);c.globalAlpha*=asc?.94:.7;
+      deityDoll(c,g.id,t,m,0,g.id==='nezha' || m.b.arms,.065);
       c.restore();
     }
   }
   const foe=field.enemies.find(o=>o.hp>0);
   if((f && g.id==='yang') || m.b.hound) {
-    const xx=foe?foe.x-33+Math.sin(t*7)*11:x-29*p.dir;
-    godBeast(c,xx,foe?.y??y,t,foe?Math.sign(foe.x-xx)||1:p.dir,false,f>=2?1.65:1);
+    const leap=m.fx.findLast(v=>v.key==='dog'),q=leap?Math.sin(Math.PI*(m.t-leap.at)/leap.life):0;
+    const xx=foe?foe.x-(49-q*31)*p.dir:x-29*p.dir;
+    godBeast(c,xx,(foe?.y??y)-q*29,t,p.dir,false,f>=2?1.65:1);
   }
   if(m.b.horse) godBeast(c,x,y,t,p.dir,true,1.48);
   if(m.copies.length) for(let i=0;i<Math.min(6,m.copies.length);i++) {
     const dx=(i%2?1:-1)*(29+Math.floor(i/2)*17)+Math.sin(t*5+i)*6;
     c.save();c.translate((foe?.x??x)+dx,foe?.y??y);const k=asc?1.03:.68;
-    c.scale(-Math.sign(dx)*k,k);c.globalAlpha=.69;deityDoll(c,'wukong',t,m,Math.sin(t*10+i));c.restore();
+    c.scale(-Math.sign(dx)*k,k);c.globalAlpha=.69;deityDoll(c,'wukong',t+i*.124,m,Math.sin(t*10+i),false,.026*i);c.restore();
   }
 }
 export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
-  const m=godScene(p),g=godWeapon(p);
+  const m=shrineStage(s,p),g=godWeapon(p);
   if(p.carry || !m) return regular();
   if(m.b.copy) {
     const o={...m.copy,x:p.x,y:p.y,dir:p.dir,hurt:0};
@@ -102,10 +147,21 @@ export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
     else drawAbyss(c,o,t);
     return;
   }
-  if(!p.divine.form) regular();
+  const {pose}=shrinePose(m,g.id,t);
+  if(!p.divine.form) {
+    c.save();c.translate(p.x+pose[0]*p.dir*.53,p.y+pose[1]*.52);c.rotate(pose[2]*p.dir*.52);
+    c.translate(-p.x,-p.y);regular();c.restore();
+  }
   c.save();c.translate(p.x,p.y-(m.b.horse?16:0));c.scale(p.dir,1);
+  if(g.id==='guan' && m.charge) {
+    glow(c,9,-23,38,'#26ffc294');
+    for(let i=0;i<7;i++) {
+      const a=i*.898+t*7,d=(1-Math.min(1,m.charge))*56;
+      inkBeam(c,9+Math.cos(a)*d,-23+Math.sin(a)*d,9,-23,2,godFire.guan);
+    }
+  }
   if(p.divine.form) deityDoll(c,g.id,t,m,walk,g.id==='nezha' && p.divine.form===3 || m.b.arms);
-  else godArm(c,g.id,.44+(p.swing?Math.sin(Math.min(1,p.swing/.26)*Math.PI)*2.2:0)-m.charge,11,-15,.84);
+  else godArm(c,g.id,pose[5],pose[3]*.88,pose[4],pose[7]*.88,!!p.swing);
   c.restore();
 }
 export function godFront(c,p,field,t) {
@@ -114,53 +170,22 @@ export function godFront(c,p,field,t) {
     const y=o.y-(o.big?91:53),tag=m?.marks.get(o);
     if(hasMask(p,'yang')) textAt(c,Math.ceil(o.hp)+' / '+o.max,o.x,y,8,'#bff7ff');
     if(hasMask(p,'wukong') && !o.alert && !o.big) textAt(c,'◇',o.x,y-9,9,'#ffdf80');
-    if(tag?.eye>m?.t || p.divine.form===3 && g.id==='yang') divineEye(c,o.x,y-14,16,t);
+    if(tag?.eye>m?.t || p.divine.form===3 && g.id==='yang') heavenEye(c,o.x,y-14,16,t);
   }
   if(!m) return;
   if(m.t-m.change<.7 && (p.divine.form || m.depart)) {
     const r=(m.t-m.change)/.7;
     c.save();c.globalAlpha=1-r;
+    const colors=godFire[g.id];
     divineRing(c,p.x,p.y-10-90*r,22+40*r,h,t,.35);
+    inkBurst(c,p.x,p.y-18,r,colors,1.45,20);
+    for(const dir of [-1,1]) inkSweep(c,p.x,p.y-8-r*29,29+47*r,t*4+dir*1.57,3.5,3.6,colors,dir*.23,.34);
     for(let i=-3;i<=3;i++) line(c,p.x+i*8,p.y,p.x+i*8,p.y-100-r*42,h,i?1:4);
     c.restore();
   }
-  for(const v of m.fx) {
-    const r=(m.t-v.at)/v.life,x=v.x,y=v.y-29,d=v.dir,k=v.key;
-    c.save();c.globalAlpha=Math.min(1,2*(1-r));c.translate(x,y);
-    if(k==='gdRay' || k==='gdEye') {
-      if(k==='gdEye') divineEye(c,0,-56,38,t);
-      else {
-        glow(c,0,0,42,'#91ffffaa');rect(c,-8,-196,16,218,'#49bfff7e');rect(c,-3,-196,6,215,'#f4ffff');
-        for(let i=-2;i<=2;i++) line(c,i*18,-135,i*4,12,'#96f9ff',1);
-      }
-    } else if(k==='gdLotus' || k==='gdWheel' || k==='gdRing') {
-      if(k==='gdRing') divineRing(c,(v.from-x)*(1-r),-22*Math.sin(Math.PI*r),11,'#ffd777',t*10);
-      else {
-        for(let i=0;i<9;i++) {
-          c.rotate(Math.PI*2/9);const len=60*(1-r)+14;
-          poly(c,[[0,0],[-11,len*.7],[0,len],[12,len*.6]],'#ff394ba3');line(c,0,0,0,len,'#ffcc50',2);
-        }
-        glow(c,0,0,20+r*80,'#fff1b9d9');
-      }
-    } else if(['gdGiant','gdEnd','gdRift'].includes(k)) {
-      godArm(c,k==='gdGiant'?'wukong':'xing',Math.PI*(.1+Math.min(1,r*2)*.85),0,-90,2.7);
-      for(let j=0;j<12;j++) {
-        const dx=(j-6)*19*r;
-        line(c,dx,28,dx+Math.sin(j)*23,14-Math.sin(r*Math.PI)*((j%4)*11),h,3);
-      }
-      glow(c,0,26,130,h+'ce',.35);
-    } else if(['gdStop','gdFear','gdCry','gdBody','gdArms','gdArmy','gdChange'].includes(k)) {
-      divineRing(c,v.from-x,2,12+r*75,h,t);
-    } else if(k==='gdDragon' || k==='gdDuel' || k==='gdReturn') {
-      skyDragon(c,t);line(c,-d*110,32,d*110,-32,'#faffce',3);line(c,-105,18,105,-18,h,2);
-    } else {
-      if(k!=='swing') line(c,v.from-x,6,0,-5,k==='gdSilk'?'#ff274a':h,3);
-      c.scale(d,1);c.rotate((r-.5)*1.5);
-      for(let j=0;j<8;j++) {
-        c.strokeStyle=j===3?'#fffbdc':h+'a0';c.lineWidth=1.3;
-        c.beginPath();c.arc(-22,5,24+j,-1.65+r,.2+r);c.stroke();
-      }
-    }
-    c.restore();
-  }
+  divineStrikes(c,m,g.id);
+}
+export function godCaption(c,p,w,zoom,inset) {
+  const m=godScene(p),v=m?.actions.findLast(o=>o.ultimate);
+  if(v) divineInscription(c,v,m.t-v.at,w,zoom,inset);
 }
