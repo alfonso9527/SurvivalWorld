@@ -1,3 +1,5 @@
+import { signalFiles, signalJobs } from './anomaly-data.js';
+import { newRadio, newSignal } from './anomaly.js';
 import { ensurePost } from './outpost.js';
 import { SWORDSMAN } from './sword-data.js';
 import { start } from './game.js';
@@ -10,7 +12,7 @@ import { voyageTicket } from './voyage.js';
 import { portal, interact, openFloor } from './expedition.js';
 
 // 兩參數呼叫仍提供舊版固定場地，方便重現舊檔。網頁試演指定階級，使用正式生成流程。
-export function fieldTrial(id,seed=17,tier,room=false) {
+export function fieldTrial(id,seed=17,tier,room=false,role=SWORDSMAN) {
   const demo=tier!==undefined;
   const w=(demo?knownWorlds.find(world=>world.id===id):disasterOf(id))??disasterProfiles[0];
   const rng=mapRandom(seed),s=start(rng),destination={id:w.id,visit:2,region:1};
@@ -24,7 +26,7 @@ export function fieldTrial(id,seed=17,tier,room=false) {
   s.floor=floorState(2,demo?mapRandom(destination.seed):rng,{destination});
   if(s.floor.disaster) s.floor.disaster.visitor=(seed-17+300)%3;
   s.hero.career.stage='job';
-  for(const cmd of ['job-'+SWORDSMAN,'route-0','start']) newArrival(s,cmd,rng);
+  for(const cmd of ['job-'+role,'route-0','start']) newArrival(s,cmd,rng);
   s.elevator.logbook=[...new Set(['market',w.id])];
   s.hero.kits=3;
   if(demo) {
@@ -53,5 +55,15 @@ export function outpostTrial() {
   o.lots[1]='bed';o.lots[3]='stove';o.lots[5]='bench';
   o.crew.push({job:'food',id:1});
   o.stock.food=1;
+  return s;
+}
+
+export function signalTrial(id) {
+  id=Object.hasOwn(signalFiles,id)?id:'rider';
+  const s=fieldTrial('twilight',17,0,false,signalJobs[id]?.[0]??SWORDSMAN);
+  s.floor.n=12;
+  s.home.food=5;
+  s.elevator.radio=newRadio();
+  s.elevator.radio.live=newSignal(12,id,'leave');
   return s;
 }

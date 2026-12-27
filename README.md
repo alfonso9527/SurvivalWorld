@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.71.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.72.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.72.0 電梯異變與隨機事件
+
+[試玩活著的電梯](https://alfonso9527.github.io/SurvivalWorld/?training=signals&event=heart&v=0.72.0) · [探索不存在的樓層](https://alfonso9527.github.io/SurvivalWorld/?training=signals&event=minus&v=0.72.0) · [救援少女](https://alfonso9527.github.io/SurvivalWorld/?training=signals&event=rescue&v=0.72.0)
+
+- 試演不寫入正式存檔。可在通訊頁切換 11 個情境或重試，切換會重開試演。選擇「開啟負樓層投影」後，沿艙內底層依序往左、右、中間走，點訊號收取報酬。
+- 正式遊戲從第 12 層起，主動前往新的普通樓層有機會收到異常訊號。按 **Y**、點場景訊號，或從 **T → 電梯異常訊號** 查看。空手回艙處理，前往新樓前記得完成並結算。
+- 入侵者能造成永久死亡。活電梯吃下罐頭只會甦醒，需要另外確認才會永久共生，之後換到新樓能自動修門。機率、報酬與時間均為試玩暫定值。
 
 ### v0.71.1 修正攻擊時多出的佩劍
 
@@ -612,7 +620,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.71.1.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.72.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

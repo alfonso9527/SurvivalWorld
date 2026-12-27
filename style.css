@@ -2048,3 +2048,55 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 @media(max-width:740px){.labChoice.labJobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.labJobs button{gap:.15em;font-size:.91em}.labJobs svg{width:1.12em}.labJobs button:last-child:nth-child(odd){grid-column:3/5}}
 @media(max-width:500px){.labChoice.labJobs{grid-template-columns:repeat(3,minmax(0,1fr))}.labJobs button:last-child:nth-child(odd){grid-column:1/-1}.godMasks button,.godForms button{font-size:.85em}.godPanel,.godInfo{padding:.48em}.godForms small{display:block}}
 @media(max-height:480px) and (orientation:landscape){#vitals:has(#godBar:not([hidden])){width:max(178px,28vw)}.godKeys button,.godKeys select{min-height:22px}#godBar{font-size:10px}}
+
+/* 電梯內的短波通訊。光柱操作仍能看見兩端的地板。 */
+#signalBadge:not([hidden]){display:flex;align-items:center;gap:.55em;position:absolute;z-index:4;top:29%;left:50%;transform:translateX(-50%);max-width:78%;min-height:36px;padding:.36em .85em .36em .45em;color:#fff6e7;font-size:clamp(12px,1.1vw,16px);line-height:1.3;border:1px solid var(--signal);background:#0d1629ee;border-radius:.38em;box-shadow:0 4px 0 #040c16}
+#signalBadge b{background:var(--signal);color:#101d2b;padding:.18em .5em;border-radius:.17em}
+#signalBadge span{white-space:nowrap}
+#modal[data-page=signal]{width:min(44em,96vw)}
+.sigPanel{font-size:1em;line-height:1.5}
+.sigPicker,.sigTools{display:flex;align-items:center;gap:.6em;color:#aac7d7;font-size:.92em;flex-wrap:wrap}
+.sigPicker{margin-bottom:.72em}
+.sigPicker select,.sigTools button,.sigPicker button{background:#162839;color:#c9eef7;border:1px solid #416378;border-radius:5px;min-height:36px;font-size:1em;padding:.36em .7em}
+.sigPicker select{flex:1;min-width:8em}
+.sigCard{position:relative;overflow:hidden;border-radius:7px;border:1px solid #42627b;background:#071322}
+#signalArt{width:100%;image-rendering:pixelated;display:block;min-height:94px;object-fit:fill}
+.sigTitle{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:.22em;padding:0 36% 0 4%;background:linear-gradient(90deg,#071221fa 3%,#081422dc 40%,transparent 73%);text-shadow:0 2px 2px #000}
+.sigTitle small,.sigTitle span{font:bold .84em monospace;color:var(--signal);letter-spacing:.04em}
+.sigTitle strong{font-size:1.66em;line-height:1.42;letter-spacing:.06em;color:#fff9e8}
+#content .sigCopy{font-size:1.02em;line-height:1.65;color:#e2ecf2;margin:.8em .15em}
+.sigOptions{display:grid;gap:.5em}
+.sigChoice{text-align:left;display:grid;grid-template-columns:35% 1fr;align-items:center;gap:.55em;padding:.72em 1em;background:#132b3b;border:1px solid #34556b;border-left:3px solid var(--signal);border-radius:.32em}
+.sigChoice b{color:#edf6ff}
+.sigChoice span{font-size:.92em;color:#bcd3e7;line-height:1.45}
+.sigChoice.hazard{border-left-color:#ff9875;background:#33242d}
+.sigChoice.hazard b,.sigChoice.hazard span{color:#ffc2a8}
+.sigChoice.special{border-left-color:#ffe19c;background:#302c24}
+.sigChoice.special b{color:#ffdf92}
+.sigChoice:enabled:is(:hover,:focus-visible),.sigTools button:hover,.sigPicker button:hover{border-color:var(--signal);filter:brightness(1.2)}
+.sigChoice:disabled{opacity:.64;cursor:default}
+.sigGuide{background:#183241;border-radius:.4em;color:var(--signal);padding:.65em .9em;margin:.6em 0}
+.sigTools{justify-content:space-between;margin:.75em 0 .36em}
+.sigNote{color:#91abbf;letter-spacing:0;font-size:.85em;font-weight:500;line-height:1.5;font-family:inherit}
+.sigLog{color:#b4cbdb;margin-top:.72em;border-top:1px solid #385368;padding:.52em 0;font-size:.94em}
+.sigLog summary{cursor:pointer;color:#95dfde}
+.sigLog div{padding:.45em .15em}
+.sigLog b{color:#ffdc93}
+@media(max-width:560px){
+  #modal[data-page=signal]{padding:.84em}
+  .sigChoice{grid-template-columns:1fr;gap:.1em;padding:.56em .75em}
+  .sigTitle strong{font-size:1.28em;letter-spacing:0}
+  .sigTitle small,.sigTitle span{font-size:.75em}
+  .sigTools,.sigPicker{gap:.4em;font-size:.85em}
+}
+@media(orientation:portrait){
+  #signalBadge:not([hidden]){top:15%;min-height:35px;max-width:95%}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #signalBadge:not([hidden]){top:32%;min-height:31px}
+  #modal[data-page=signal]{padding:.5em .94em;max-height:97dvh}
+  #modal[data-page=signal] #edition{display:none}
+  #modal[data-page=signal] #heading{font-size:1.08em;margin:.12em 0}
+  #signalArt{height:102px;object-fit:cover;object-position:50% 59%}
+  .sigChoice{padding:.49em .72em}
+}

@@ -1,3 +1,4 @@
+import { tuneRadio, radioTravel, radioArrival, radioStep } from './anomaly.js';
 import { godContext, godUpdate } from './divine-combat.js';
 import { wearingGod } from './divine-data.js';
 import { divineWin, lotusSave } from './divine-state.js';
@@ -193,6 +194,7 @@ function depart(s,emit,random) {
   if(s.elevator.target && s.destination.id===s.elevator.target) s.elevator.power--;
   delete s.elevator.target;
   s.travel=1.25;
+  tuneRadio(s);
   emit('leave',s.hero.career.stage==='haul'?'尚未交貨 · 下一層繼續首趟搬運':'');
 }
 // 由回訪頁直接出發，寫入失敗不扣驅動電力、不變更已選航線。
@@ -256,6 +258,7 @@ function arrive(s, random, emit) {
   s.hero.swing=0;
   emit('arrive',(!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world))+
     (lost?' · 食物腐敗 '+lost+' 份':'')+(!gridPower(s.elevator)?' · 停電，請手搖復電':''));
+  radioArrival(s,!returning && !s.dead && !collapsed(f),emit);
 }
 function die(s, emit, cause) {
   if(s.dead) return;
@@ -750,6 +753,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(s.dead || settleHealth(s,Date.now(),emit) || !s.hero.traits.length) return;
   if(s.travel>0) {
     s.travel-=dt;
+    radioTravel(s,emit);
     if(s.travel<=0) arrive(s,random,emit);
     return;
   }
@@ -813,7 +817,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     expeditionTick(s,dt,emit,random);
   }
   const art=fighterStep(s,i,dt,emit,random);
-  if(f.n>=12 && !timeStop(p)) stepEcho(s,dt,emit);
+  if(f.n>=12 && !timeStop(p)) {stepEcho(s,dt,emit);radioStep(s,dt,emit);}
   if(art && !inCabin(s) && f.room===-1 && !s.duel) questSkill(p);
   if(timeStop(p)) return;
   // 塔內與商街分屬不同空間，移動技能不能越過大廳邊界或拾取街上的物品。

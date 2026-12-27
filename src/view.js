@@ -1,3 +1,4 @@
+import { drawRadio, radioTransit } from '../assets/anomaly-art.js';
 import { godBack, godDoll, godFront, godCaption } from '../assets/divine-art.js';
 import { drawEcho } from '../assets/outpost-art.js';
 import { sovereignPose } from '../assets/reaper-aura.js';
@@ -174,6 +175,7 @@ export function makeView(canvas) {
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) landmark(c,f,s.home,o,t);
     for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
+    if(!s.duel) drawRadio(c,s,t);
     function shadow(x,w) {
       c.fillStyle='#07101ebd';c.beginPath();c.ellipse(x,BASE+2,w,3,0,0,Math.PI*2);c.fill();
     }
@@ -380,6 +382,7 @@ export function makeView(canvas) {
     }
     if(s.travel) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
+      radioTransit(c,s,w,t);
     }
     return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:(host.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
