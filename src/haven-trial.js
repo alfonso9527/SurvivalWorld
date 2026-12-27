@@ -1,3 +1,5 @@
+import { portGate } from './plaza-data.js';
+import { MEDIUM } from './divine-data.js';
 import { BLOOD } from './blood-data.js';
 import { newArrival } from './routes.js';
 import { start } from './game.js';
@@ -99,4 +101,18 @@ export function setupReturnBar(s,open,available) {
   replay.onclick=retry;
   document.body.prepend(bar);
   return {retry,sync:()=>{cabin.disabled=shop.disabled=!ready();}};
+}
+
+// 只有獨立試演提供基本物資與九階備品，交易、存檔驗證和裝備操作走一般流程。
+export function plazaTrial(stairs=false) {
+  const rng=()=>.31,s=start(rng);
+  s.floor=floorState(2,rng);
+  s.hero.career.stage='job';
+  for(const cmd of ['job-'+MEDIUM,'route-0','start']) newArrival(s,cmd,rng);
+  s.floor=floorState(11,rng);
+  Object.assign(s.floor,{open:true,started:true,aperture:1});
+  Object.assign(s.home,{elevatorCoins:120,wood:4,gear:5,gem:2,herb:1,store:2});
+  Object.assign(s.hero,{guild:{level:stairs?3:4},x:stairs?880:portGate+100,dir:1,
+    raidGear:{owned:['r9fangweapon','r9heartbody'],wear:{}}});
+  return s;
 }

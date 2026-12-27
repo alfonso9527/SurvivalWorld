@@ -18,6 +18,7 @@ import { chanceText } from './luck.js';
 import { cabinHappiness, expansionGoal } from './happiness.js';
 import { awaitingTrial, summonLevel } from './summon-data.js';
 import { guildTarget } from './guild.js';
+import { atPort, portIndex, portDistricts } from './plaza-data.js';
 import { guildHall } from './guild-data.js';
 import { shopAtHero } from './haven.js';
 import { atHaven, havenNumber } from './haven-data.js';
@@ -102,6 +103,7 @@ function goal(s,touch) {
     return '← 立即撤離　崩塌距離 '+Math.max(0,Math.ceil((frontier(f)-p.x)/10))+' m';
   }
   if(!s.elevator.door) return f.repair?'門板損壞  ·  冷卻 '+Math.ceil(f.repair)+' 秒':'回電梯修復門板';
+  if(atPort(p)) return '星港市集 · 靠近交易或按 Enter 聊天';
   if(p.guild) return p.guild.to?'正在走樓梯':'靠近樓梯按 E 或點提示　·　從一樓左側回商街';
   if(atHaven(f)) return inside(p)?(f.started && !f.open?manualDepartureTip(s,touch):'向右逛商街 · 地圖可查看服務'):'靠近店員交談 · 左側返回電梯';
   if(f.room<0 && f.disaster?.dose>=65 && !inside(p)) return '← 危害過高，立即回艙';
@@ -270,7 +272,7 @@ export function hud(avatar) {
     el('pinned').hidden=!pin || urgent;
     if(pin) put('pinned','◆　'+pin.title+'　›');
     const profile=worldById(f.world.id);
-    put('number',String(f.n).padStart(2,'0')+'F');put('place',p.guild?'電梯公會':section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
+    put('number',String(f.n).padStart(2,'0')+'F');put('place',atPort(p)?portDistricts[portIndex(p.x)].name:p.guild?'電梯公會':section(f,p.x)?.name||(f.rich?'晶礦層':profile.name));
     put('region',p.guild?p.guild.level+'F':atHaven(f)?'商街':(f.exploration?f.exploration.tier+'階 · ':'')+f.world.region+' 區');
     const left=Math.ceil(collapseRemaining(f));
     const world=f.limit===null?'永不崩塌':!f.started?'開門後起算':'崩塌 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');

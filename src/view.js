@@ -1,3 +1,5 @@
+import { drawPort } from '../assets/plaza.js';
+import { atPort } from './plaza-data.js';
 import { makeContact } from '../assets/contact.js';
 import { drawRift, riftArch, riftMarkFoe, riftMantle } from '../assets/rift-art.js';
 import { riftHere, riftThemes } from './rift.js';
@@ -159,6 +161,7 @@ export function makeView(canvas) {
     c.translate(-cam,lift);
     if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
+    else if(atPort(p)) drawPort(c,f,p,t,cam,w);
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);

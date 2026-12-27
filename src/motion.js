@@ -9,7 +9,7 @@ function motionPose(s,width,from) {
   const p=s.hero,[lo,hi]=edges(s);
   const margin=atHaven(s.floor)?Math.min(640,width*.46):0;
   const target=s.duel?(p.x+s.floor.enemies[0].x-width)/2:p.guild?p.x-width*.46:bound(p.x-width*.43,lo,Math.max(lo,hi-width+margin));
-  const camera=from?from.camera+(target-from.camera)*cameraFollow:target;
+  const camera=from && (p.guild?.level!==4 || Math.abs(from.x-p.x)<500)?from.camera+(target-from.camera)*cameraFollow:target;
   const distance=from && p.grounded && from.grounded?Math.abs(p.x-from.x):0;
   // 依實際落地位移踏步，受牆阻擋時收腳。疾行時限制擺腿頻率。
   const phase=(from?.phase??0)+Math.min(distance*.093,STEP*21);

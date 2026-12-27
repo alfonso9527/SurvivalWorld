@@ -1,5 +1,6 @@
 import { inWorldRoom } from './world-rooms.js';
 import { roomObjective } from './world-actions.js';
+import { portGate, portRight, portGates, portPeople, portPads, portPosition } from './plaza-data.js';
 import { guildHall, guildDesk, guildLanding } from './guild-data.js';
 import { atHaven, havenShops } from './haven-data.js';
 import { BASE, GATE } from './data.js';
@@ -88,6 +89,15 @@ export function radarModel(s,guide,wide=false) {
   }
   if(p.guild) {
     const g=p.guild,level=g.to??g.level;
+    if(level===4) {
+      const scale=228/(portRight-portGate+74);
+      const pin=x=>6+Math.round(Math.max(0,x-portGate+74)*scale);
+      for(const o of portGates) marks.push({type:'gate',x:pin(o.x),y:45});
+      for(const o of portPeople) marks.push({type:o.ai?'event':'gate',x:pin(portPosition(o,f.elapsed).x),y:altitude(BASE-o.h)});
+      marks.push({type:'player',x:pin(p.x),y:altitude(p.y)});
+      return {marks,position:pin(p.x),limit:234,from:6,to:234,target:null,
+        ledges:portPads.map(o=>({x:pin(o.x-o.w/2),y:altitude(BASE-o.h),w:Math.round(o.w*scale)}))};
+    }
     const mapX=x=>6+Math.round((x-250)*228/920);
     for(const o of guildLanding(level)) marks.push({type:'gate',x:mapX(o.x),y:45});
     marks.push({type:'event',x:mapX(guildDesk),y:45},{type:'player',x:mapX(p.x),y:altitude(p.y)});

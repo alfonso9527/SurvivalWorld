@@ -2183,3 +2183,64 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .sigilBox button{margin:.28em .32em 0 0;font-size:.91em}
 .sigilBox button:hover,#riftNew:hover{background:#326080}
 .sigilGrade0{color:#79d8ff}.sigilGrade1{color:#d6a2ff}.sigilGrade2{color:#ffca62}
+
+/* 公會四樓。聊天靠近街景邊緣，保留走跳、互動和職業技能的位置。 */
+#portChat,#portDeal[open]{--sea:#78f2dc;background:linear-gradient(140deg,#142943f5,#08192ff5);border:1px solid #508aa3;border-radius:9px;color:#effaff;box-shadow:0 4px 16px #04081f66,inset 0 1px #cbefff18;font:600 clamp(13px,1.05vw,16px)/1.42 "Microsoft JhengHei","Noto Sans TC",sans-serif}
+#portChat{position:absolute;left:max(1.35rem,env(safe-area-inset-left));bottom:24%;width:min(31vw,400px);z-index:12;overflow:hidden}
+#portChat *{touch-action:pan-y}
+.portHead,.portLog>div,#portChat form,.portQty,.portModes,.portSubmit,.portPair{display:flex;align-items:center;gap:.45em}
+.portHead{color:#ecfaff;padding:.24em .42em .24em .74em;background:linear-gradient(100deg,#18425a,#152c46);border-bottom:1px solid #365772}
+.portHead strong{flex:1;letter-spacing:.06em}
+.portHead strong:before{content:'✦';color:var(--sea);margin-right:.46em}
+#portChat button,#portDeal button,#portDeal select,#portChat input{border:1px solid #375471;background:#182f4b;border-radius:5px;padding:.3em .6em;min-height:2.1em;font:inherit;color:inherit}
+#portChat .portHead button{background:#10273c;border-color:#2a5066;color:#bdf8fc}
+#portChat button:enabled:hover,#portDeal button:enabled:hover,#portDeal [aria-pressed=true]{color:var(--sea);border-color:#62c8be;background:#153f4b}
+#portChat .portLog,#portChat .portList{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#36667d transparent;padding:.3em .6em;height:clamp(82px,15vh,185px)}
+#portChat[data-mode=large] .portLog,#portChat .portList{height:min(42vh,340px)}
+#portChat[data-mode=mini]{width:fit-content}
+#portChat .portList button{width:100%;text-align:left;padding:.5em;margin:.08em 0}
+.portLog>div{justify-content:space-between;overflow-wrap:anywhere;min-height:2em;padding:.14em 0}
+.portLog b{margin-right:.15em}
+#portChat .portLog button{flex-shrink:0;font-size:.93em;padding:.15em .6em;background:#143c46;color:#94fbe1;border-color:#317273}
+#portChat form{padding:.35em .48em;background:#07182b;border-top:1px solid #304662}
+#portChat input{width:0;flex:1;user-select:text;-webkit-user-select:text;background:#0b1e34;font-weight:500;outline-color:var(--sea)}
+#portChat input::placeholder{color:#a7c0d3}
+#portChat form button,#portDeal .portSubmit button:last-child:enabled{background:#82ecd5;color:#0a2633;border-color:#adffea;font-weight:900}
+#portDeal[open]{display:block;width:min(94vw,440px);padding:.84em;overflow:auto;max-height:94dvh;font-size:clamp(14px,1.12vw,16px)}
+#portDeal .portHead{margin:-.84em -.84em .7em;padding:.6em .9em;font-size:1em}
+#portDeal button{min-height:2.55em}
+.portBalance{color:#ffd585;text-align:center;margin-bottom:.85em}
+.portModes button,.portSubmit button,.portQty b,.portPair>div{flex:1;text-align:center}
+.portQty,#portDeal select{width:100%;margin-top:.75em}
+#portDeal select{padding:.6em .25em;font-size:.92em}
+#portDeal button:disabled{opacity:.44;cursor:default}
+.portPair{align-items:stretch;margin-top:.75em}
+.portPair>div{padding:.86em .38em;background:#0b1b31;color:#afc6db;border-radius:5px;border:1px solid #31465d}
+.portPair b{display:block;color:#ffcf9d;font-size:1.12em;padding-top:.24em}
+.portPair>div+div b{color:var(--sea)}
+.portReason{margin:.7em 0;color:#aecad9;text-align:center}
+#portDeal:has(.portSubmit button:disabled) .portReason{color:#ffc388}
+@media(orientation:portrait){
+ #portChat{top:max(18%,117px);bottom:auto;left:3%;width:min(94%,415px)}
+ #portChat .portLog{height:clamp(60px,12vh,118px)}
+ #portChat input{font-size:16px;min-height:1.85em}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #portChat{bottom:24%;width:min(39vw,324px);left:max(7px,env(safe-area-inset-left));font-size:12px}
+ #portChat .portLog{height:clamp(46px,15vh,76px)}
+ #portChat[data-mode=large],#portChat[data-mode=list]{width:min(84vw,384px);bottom:15%}
+ #portChat form,#portChat .portHead{padding:.21em .38em}
+ #portChat input{font-size:16px;min-height:1.65em;padding:0 .22em}
+ #portDeal[open]{padding:.66em}
+ #portDeal .portHead{margin:-.66em -.66em .5em;padding:.24em .75em}
+ .portBalance,.portReason,.portQty,.portPair,#portDeal select{margin:.4em 0}
+ .portPair>div{padding:.3em}
+}
+#game:has(#dock.expanded) #portChat{visibility:hidden}
+.portGearNote{padding:.65em .8em;color:var(--mint);border-left:3px solid;background:#122e3c}
+@media(orientation:portrait) and (max-height:710px){
+ #portChat{top:99px;font-size:12px}
+ #portChat .portLog{height:clamp(34px,7vh,51px);padding:.16em .42em}
+ #portChat form,#portChat .portHead{padding:.15em .32em}
+ #portChat input{min-height:1.6em;padding:.12em .32em}
+}

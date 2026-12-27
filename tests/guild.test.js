@@ -86,7 +86,7 @@ test('搬運、跳躍中不能入塔，錯誤樓層與跨層跳接拒絕存檔�
   s.hero.carry={type:'box',x:270};use(s);assert.equal(s.hero.guild,undefined);
   s.hero.carry=null;tick(s,{jump:true});use(s);assert.equal(s.hero.guild,undefined);
   tick(s,{},100);use(s);
-  for(const g of [{level:0},{level:4},{level:1,to:3},{level:1,to:2},{level:1,approach:true}]) {
+  for(const g of [{level:0},{level:5},{level:1,to:3},{level:1,to:2},{level:1,approach:true}]) {
     const bad=structuredClone(s);bad.hero.guild=g;
     assert.equal(storage(()=>trialStore(),()=>{}).write(bad),false);
   }

@@ -41,6 +41,7 @@ import { rollGear, receiveGear, isGearDrop } from './gear-loot.js';
 import { isSupplyCase, caseSize } from './supplies.js';
 import { raidPower, raidTempo } from './raid-gear.js';
 import { climbGuild, useGuild } from './guild.js';
+import { atPort } from './plaza-data.js';
 import { guildHall } from './guild-data.js';
 import { atHaven } from './haven-data.js';
 import { advanceNeeds, replenish, inCabin } from './survival.js';
@@ -656,7 +657,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const riding=p.pack?.riding&&!p.carry;
   const outside=!s.duel && !p.guild && !inside(p) && f.started;
   const swim=outside && diving(f);
-  if(!swim && i.down && p.grounded && p.y<BASE && !inside(p) && !p.guild) {
+  if(!swim && i.down && p.grounded && p.y<BASE && !inside(p) && (!p.guild || atPort(p))) {
     // 下穿的第一瞬間取消離台寬限，避免同時按跳反而往上。
     p.grace=p.jumpBuffer=0;
     if(!obstacles(s).some(b=>p.y===BASE-b.h && near(p,b,b.w/2+9))) p.vy=132;
@@ -672,7 +673,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
     } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
-    handling.h.short=!inside(p) && !swim && !p.carry && !riding && !p.guild && !wearingGod(p);
+    handling.h.short=!inside(p) && !swim && !p.carry && !riding && (!p.guild || atPort(p)) && !wearingGod(p);
     if(outside && !swim && liveRules(f).includes('spring')) p.vy*=1.08;
     p.grace=p.jumpBuffer=0;
     p.grounded=false;
@@ -813,7 +814,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     i={axis:i.axis===retreat?i.axis:0,jump:i.jump,down:i.down,eat:i.eat,door:i.door && (canDoor(s) || portal(s)?.type==='exit' || !!p.guild)};
   }
   if(i.door && useGuild(s,emit)) return;
-  if(i.door && p.guild) emit('note','走近樓梯、出口或大廳中央再互動');
+  if(i.door && p.guild) emit('note',atPort(p)?'靠近攤主、人機或星軌站再按 E':'走近樓梯、出口或大廳中央再互動');
   else if(i.door) {
     const site=portal(s);
     if(!interactionEnabled(s,site)) emit('note',fieldInteraction(s)?.reason || '附近沒有可互動的目標');

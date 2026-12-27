@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.76.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.77.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.77.0 公會四樓 · 星港市集
+
+[直接逛四樓](https://alfonso9527.github.io/SurvivalWorld/?training=haven&start=plaza&v=0.77.0) · [從三樓上樓](https://alfonso9527.github.io/SurvivalWorld/?training=haven&start=plaza&stairs=1&v=0.77.0) · [一般遊戲](https://alfonso9527.github.io/SurvivalWorld/?v=0.77.0)
+
+- 在安全層進入電梯公會，走到三樓副本大廳右端按 E。四樓有 5 個街區、5 位攤主和 10 位人機。往右逛、跳上天橋，或在星軌站按 E 到下一區，最後一站繞回廣場。廣場左側下樓。
+- 聊天大廳進場自動開啟。按 Enter 或點輸入框試試「收木材 2」「賣晶石 1」「換零件」「換裝備」。點回覆旁的「交易」或「10 人機」名單選人，也能在街上靠近對方按 E。確認才成交。人機依本機規則接話，現階段沒有真人連線。
+- 試玩入口使用獨立的 0 階 1 級請神使，提供 120 電梯幣、材料和兩件 9 階裝備。可直接開裝備頁穿戴，重新整理重置，不影響一般遊戲。
 
 ### v0.76.0 請神冷卻與香火抵扣
 
@@ -652,7 +660,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.76.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.77.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

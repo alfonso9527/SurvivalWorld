@@ -41,7 +41,7 @@ export function setupEquipment(s,write,onSuccess) {
       const value=gearBonus(p,key);
       return value?'<span>'+label+' <b>+'+value+'</b></span>':'';
     }).join('');
-    content.innerHTML=sigilPanel(p,confirmId)+'<div class="gearGrid"><div class="gearDisplay"><canvas id="gearModel" width="104" height="96"></canvas>'+
+    content.innerHTML=(p.divine?'<p class="portGearNote">請神使 · 已取得的 0～9 階裝備皆可穿戴，六個部位可跨階混搭。</p>':'')+sigilPanel(p,confirmId)+'<div class="gearGrid"><div class="gearDisplay"><canvas id="gearModel" width="104" height="96"></canvas>'+
       '<div><b>倖存者 '+p.id+'</b><small>'+(plain?'預覽裝備原貌':'顯示目前穿搭')+'</small>'+
       '<button class="do" data-act="gear-plain">'+(plain?'顯示時裝':'隱藏時裝預覽')+'</button></div></div>'+
       '<div><div class="gearSlots">'+slots+'</div><div class="gearChoices">'+choices+'</div></div></div>'+

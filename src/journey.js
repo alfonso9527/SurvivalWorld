@@ -4,6 +4,7 @@ import { needsActive, needSeconds } from './survival.js';
 import { suggestedMeal, localSupply } from './survival-plan.js';
 import { expansionGoal } from './happiness.js';
 import { isSupplyCase } from './supplies.js';
+import { atPort, portDistricts, portIndex } from './plaza-data.js';
 import { guildTarget } from './guild.js';
 import { guildTitle, guildDesk } from './guild-data.js';
 import { havenShops, nearbyShop, atHaven } from './haven-data.js';
@@ -82,7 +83,8 @@ export function journeyPlan(s,prefs,touch=false) {
       const g=p.guild;
       if(g.to) return tip('樓梯','前往 '+guildTitle(g.to));
       if(g.level===1 && Math.abs(p.x-guildDesk)<=72) return interact('電梯公會 · 星野','交談',guildDesk);
-      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　轉階水晶　下樓 →','← 下樓　副本星門 →'];
+      if(atPort(p)) return tip(portDistricts[portIndex(p.x)].name,'E 交易或搭星軌 · 上天橋找旅人','map');
+      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　轉階水晶　下樓 →','← 下樓　星門　上四樓 →'];
       return tip(guildTitle(g.level),hint[g.level-1],'map',guildDesk);
     }
     const shop=nearbyShop(p.x);

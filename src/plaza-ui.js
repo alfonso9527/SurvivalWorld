@@ -1,0 +1,100 @@
+import { atPort, portBots, portDistricts } from './plaza-data.js';
+import { portReady, portName } from './plaza-trade.js';
+import { portConversation } from './plaza-chat.js';
+import { setupDeal } from './plaza-deal.js';
+
+export function setupPlaza(s,write,stop,blocked,note) {
+  const box=document.createElement('aside');
+  box.id='portChat';box.hidden=true;
+  box.setAttribute('aria-label','星港聊天大廳');
+  box.innerHTML='<div class="portHead"><strong>聊天大廳</strong><button title="人機名單"></button>'+
+    '<button aria-label="展開聊天紀錄">↗</button><button aria-label="收起聊天">−</button></div>'+
+    '<div class="portLog" role="log" aria-live="polite"></div><div class="portList" hidden></div>'+
+    '<form><input maxlength="80" aria-label="輸入聊天訊息" placeholder="收木材 2、賣晶石 1…" autocomplete="off" enterkeyhint="send"><button>送出</button></form>';
+  document.getElementById('game').append(box);
+  const [,people,expand,fold]=box.firstChild.children;
+  const [,log,list,form]=box.children,input=form.firstChild;
+  const deal=setupDeal(s,write,message=>{view();post({text:message});note(message);},stop);
+  let conversation,clock=0,wait=0,answer,mode='chat';
+  function view(next='chat') {
+    const mini=next==='mini',roster=next==='list',large=next==='large';
+    box.dataset.mode=mode=next;
+    people.hidden=expand.hidden=mini;
+    people.textContent=roster?'回聊天':portBots.length+' 人機';
+    expand.textContent=large?'↙':'↗';
+    expand.setAttribute('aria-label',large?'縮小聊天紀錄':'展開聊天紀錄');
+    fold.textContent=mini?'＋':'−';fold.setAttribute('aria-label',mini?'開啟聊天':'收起聊天');
+    list.hidden=!roster;log.hidden=mini || roster;form.hidden=mini || roster;
+    if(!log.hidden) log.scrollTop=log.scrollHeight;
+  }
+  people.onclick=()=>view(mode==='list'?'chat':'list');
+  expand.onclick=()=>view(mode==='large'?'chat':'large');
+  fold.onclick=()=>view(mode==='mini'?'chat':'mini');
+  function trade(id,source,action,count) {
+    if(!blocked()) deal.open(id,source,action,count);
+  }
+  function post({who,text,op,qty,self}) {
+    const pinned=log.scrollHeight-log.clientHeight-log.scrollTop<12;
+    const row=document.createElement('div'),msg=document.createElement('span'),tag=document.createElement('b');
+    tag.textContent=who?who.name:self?'我':'星港';
+    tag.style.color=who?.color??(self?'#fbfaf0':'#ffd68a');
+    msg.append(tag,' '+text);row.append(msg);
+    if(who) {
+      const b=document.createElement('button');
+      b.textContent='交易';b.title='與'+who.name+'交易';
+      b.onclick=()=>trade(who.id,'chat',op,qty);
+      row.append(b);
+    }
+    log.append(row);
+    if(log.childElementCount>60) log.firstChild.remove();
+    if(pinned || self || mode!=='large') log.scrollTop=log.scrollHeight;
+  }
+  for(const o of portBots) {
+    const b=document.createElement('button');
+    b.textContent=o.name+' · '+o.job+'　'+portDistricts[o.district].name+'　'+portName(o.goods)+' ›';
+    b.onclick=()=>trade(o.id,'chat');list.append(b);
+  }
+  input.onfocus=stop;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const text=input.value.trim().slice(0,80);
+    if(!text || !conversation || blocked() || deal.busy()) return;
+    if(answer) post(answer);
+    post({text,self:true});input.value='';
+    answer=conversation.reply(text);wait=.38;clock=0;
+    input.blur();document.getElementById('screen').focus();
+  };
+  // 聊天輸入與交易視窗攔下遊戲快捷鍵，保留輸入法選字及原生按鈕操作。
+  window.addEventListener('keydown',e=>{
+    if(deal.busy()) {e.stopImmediatePropagation();return;}
+    if(box.hidden || document.getElementById('dock').classList.contains('expanded')) return;
+    if(e.target===input) {
+      e.stopImmediatePropagation();
+      if(e.isComposing || e.keyCode===229) return;
+      if(e.key==='Escape') {e.preventDefault();input.blur();}
+      if(e.key==='Enter') {e.preventDefault();if(!e.repeat) form.requestSubmit();}
+    } else if(e.key==='Enter' && !e.repeat && e.target.tagName!=='BUTTON' && !blocked()) {
+      e.preventDefault();e.stopImmediatePropagation();view();input.focus();
+    }
+  },true);
+  function sync(dt) {
+    if(!atPort(s.hero) || !portReady(s)) {
+      if(conversation) {
+        deal.close();input.value='';log.replaceChildren();conversation=answer=null;box.hidden=true;
+      }
+      return;
+    }
+    box.hidden=blocked();
+    if(box.hidden) {deal.close();return;}
+    if(!conversation) {
+      view();clock=0;conversation=portConversation(s,Math.floor(s.floor.elapsed/15)%10);
+      post({text:'本機人機頻道 · 點交易詢價，確認才成交。'});
+      post(conversation.ambient());post(conversation.ambient());
+      requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight;});
+    }
+    if(deal.busy()) return;
+    if(answer && (wait-=dt)<=0) {post(answer);answer=null;}
+    if((clock+=dt)>=7) {post(conversation.ambient());clock=0;}
+  }
+  return {sync,trade,busy:deal.busy};
+}

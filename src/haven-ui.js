@@ -2,6 +2,7 @@ import { roomForHero } from './raid-rooms.js';
 import { gearName, gearSlots, gearItems, equippedItem } from './equipment.js';
 import { forgePrices } from './gear-loot.js';
 import { gearIcon } from '../assets/gear-icons.js';
+import { atPort, portDistricts, portGates, portPeople, portPosition } from './plaza-data.js';
 import { guildLanding, guildHalls, guildTitle, guildDesk } from './guild-data.js';
 import { havenShops } from './haven-data.js';
 import { raidCardPrice, raidCardCount } from './raid-data.js';
@@ -50,6 +51,11 @@ export function havenMap(s,{sectionTitle,row,intro}) {
   const distance=target=>Math.abs(target-x)<10?'就在這裡':(target<x?'← ':'→ ')+walkDistance(x,target);
   if(s.hero.guild) {
     const g=s.hero.guild;
+    if(atPort(s.hero)) return sectionTitle('公會四樓 · 星港市集')+
+      intro('每區有一位攤主和兩位人機。靠近按 E 交易，星軌站可前往下一區。天橋上的人機也能在聊天室交易。')+
+      row('下樓 · 副本大廳',distance(guildLanding(4)[0].x))+
+      portDistricts.map((d,i)=>sectionTitle(d.name)+portPeople.filter(o=>o.district===i).map(o=>row((o.ai?'人機':'攤主')+' · '+o.name+(o.h?'（天橋）':''),distance(portPosition(o,s.floor.elapsed).x))).join('')+
+        row('星軌 → '+portDistricts[portGates[i].to].name,distance(portGates[i].x))).join('');
     return sectionTitle('電梯公會　·　'+guildTitle(g.level))+
       intro('走到樓梯口，按 E、X 或點頭頂提示上下樓。一樓左側通往星燈商街。')+
       guildLanding(g.level).map(o=>row(o.label,distance(o.x))).join('')+

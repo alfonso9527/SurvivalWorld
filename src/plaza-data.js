@@ -1,0 +1,50 @@
+// 星港專用座標，角色與攤位共用四樓的地面與天橋。新報價和每座安全層的庫存為暫定試玩值。
+export const portGate=1154;
+export const portSpan=1024;
+export const portDistricts=[
+  {name:'迎星廣場',sign:'旅人商會',color:'#61efd9',shade:'#197984',vendor:'星棠',goods:'wood',ai:['落雨','阿柴'],job:['刀客','召喚師']},
+  {name:'赤銅工坊',sign:'銅火鍛坊',color:'#ffbc70',shade:'#aa493d',vendor:'鐵燈',goods:'gear',ai:['小滿','鏽刃'],job:['刺客','刀客']},
+  {name:'流螢花園',sign:'流螢藥房',color:'#b2f18e',shade:'#34754d',vendor:'青禾',goods:'herb',ai:['莓果','竹風'],job:['弓箭手','噬血者']},
+  {name:'月潮碼頭',sign:'月潮商行',color:'#8ad7ff',shade:'#3657ac',vendor:'汐音',goods:'gem',ai:['白鯨','小燼'],job:['死靈君王','請神使']},
+  {name:'觀星塔院',sign:'銀河貨棧',color:'#dfa7ff',shade:'#76499a',vendor:'夜衡',goods:'gem',ai:['半夏','南星'],job:['召喚師','請神使']}
+];
+export const portHint='公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。確認後才會動用電梯箱物資和電梯幣。請神使可穿戴已取得的 0～9 階裝備。';
+export const atPort=p=>p.guild?.level===4 && !p.guild.to;
+export const portStart=i=>portGate+portSpan*i;
+export const portRight=portStart(portDistricts.length)-42;
+export const portIndex=x=>Math.min(portDistricts.length-1,Math.max(0,Math.floor((x-portGate+24)/portSpan)));
+export const portPeople=[],portPads=[],portGates=[];
+const portGoods=['wood','gear','herb','gem'];
+for(const [i,d] of portDistricts.entries()) {
+  const x=portStart(i);
+  const pads=[
+    [[484,58,140],[629,110,156],[787,110,164],[920,58,104]],
+    [[492,61,132],[643,120,148],[795,120,156],[933,64,90]],
+    [[476,52,124],[618,85,148],[783,138,178],[941,72,88]],
+    [[495,64,144],[640,122,124],[786,96,168],[929,50,108]],
+    [[480,63,116],[612,126,144],[782,126,196],[932,59,94]]
+  ][i];
+  for(const [dx,h,w] of pads) portPads.push({x:x+dx,h,w});
+  portGates.push({x:x+410,to:(i+1)%portDistricts.length});
+  const person=(id,name,job,goods,dx,h,coat,hair,ai)=>({id,name,job,goods,x:x+dx,h,coat,hair,ai,district:i,color:d.color});
+  portPeople.push(person('shop'+i,d.vendor,d.sign,d.goods,217,0,d.shade,'#613e51',false),
+    person('walk'+i,d.ai[0],d.job[0],d.goods,675,0,['#37649e','#b84e60','#65943e','#a77854','#7646b1'][i],'#392e54',true),
+    person('roof'+i,d.ai[1],d.job[1],portGoods[(i+2)%4],pads[2][0],pads[2][1],'#954e77',['#cd9740','#574078','#3a808b','#3c5178','#b26043'][i],true));
+}
+export const portBots=portPeople.filter(o=>o.ai);
+export function portPosition(o,t) {
+  const phase=t*.53+o.district*1.63+(o.h?1.1:0),range=o.ai?(o.h?45:99):0;
+  return {x:Math.round(o.x+Math.sin(phase)*range),h:o.h,face:Math.cos(phase)>0?1:-1,
+    walk:range?Math.sin(t*9)*Math.min(1,Math.abs(Math.cos(phase))*1.5):0};
+}
+export function portTarget(p,t,base) {
+  if(!atPort(p) || !p.grounded) return null;
+  for(const o of portPeople) {
+    const {x,h}=portPosition(o,t);
+    if(p.y===base-h && Math.abs(p.x-x)<=67) return {person:o.id,x,label:(o.ai?'人機':'攤主')+' · '+o.name+'　交易',button:'交易'};
+  }
+  if(p.y===base) for(const gate of portGates) {
+    if(Math.abs(p.x-gate.x)<=46) return {x:gate.x,ride:gate.to,label:'星軌 → '+portDistricts[gate.to].name,button:'搭乘'};
+  }
+  return null;
+}

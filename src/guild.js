@@ -1,3 +1,4 @@
+import { atPort, portTarget, portStart, portDistricts } from './plaza-data.js';
 import { roomForHero } from './raid-rooms.js';
 import { SUMMONER } from './summon-data.js';
 import { guildDesk, guildEntrance, guildExit, guildHall, guildLanding, guildStairs, guildTitle } from './guild-data.js';
@@ -9,7 +10,12 @@ import { BASE } from './data.js';
 export function guildTarget(s) {
   const {hero:p,floor:f}=s,g=p.guild;
   if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
-     !inProfession(p) || p.carry || !p.grounded || p.y!==BASE || g?.to) return null;
+     !inProfession(p) || p.carry || !p.grounded || g?.to) return null;
+  if(atPort(p)) {
+    const local=portTarget(p,f.elapsed,BASE);
+    if(local) return local;
+  }
+  if(p.y!==BASE) return null;
   if(!g) return Math.abs(p.x-guildEntrance.x)<=80?
     {x:guildEntrance.x,label:'進入電梯公會',button:'進塔',enter:true}:null;
   if(g.level===2 && (p.career.job===SUMMONER || p.legion || p.blood || p.assassin || p.swordplay || p.bow) && Math.abs(p.x-guildDesk)<=68)
@@ -23,6 +29,14 @@ export function guildTarget(s) {
 export function useGuild(s,emit) {
   const o=guildTarget(s);
   if(!o) return false;
+  if(o.person) {emit('portTrade',o.person);return true;}
+  if(o.ride!==undefined) {
+    const p=s.hero;
+    p.x=portStart(o.ride)+110;p.dir=1;p.vx=p.vy=p.swing=p.jumpBuffer=0;
+    regroupPack(p);
+    emit('gate','星軌抵達 · '+portDistricts[o.ride].name);
+    return true;
+  }
   if(o.raid) {emit('raid');return true;}
   if(o.promotion) {emit('promotion');return true;}
   if(o.notice) {emit('note',o.notice);return true;}
@@ -55,7 +69,7 @@ export function climbGuild(p,dt,emit) {
   p.x=target;p.vx=0;
   if(g.approach) {delete g.approach;return;}
   g.level=g.to;delete g.to;
-  p.dir=target>guildDesk?-1:1;
+  p.dir=g.level===4 || target<=guildDesk?1:-1;
   emit('gate',guildTitle(g.level)+(p.dir===1?'　大廳 →':'　← 大廳'));
 }
 export function validGuild(s) {

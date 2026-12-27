@@ -3,7 +3,7 @@ import { townPerson } from './haven.js';
 import { guildDesk, guildEntrance, guildExit, guildHalls, guildStairs, guildRise, guildSteps, guildAltitude, guildTitle } from '../src/guild-data.js';
 import { BASE } from '../src/data.js';
 
-const towerInk='#0b1226',towerGold='#f7c580',towerOffset=guildRise*2+112;
+const towerInk='#0b1226',towerGold='#f7c580',towerOffset=guildRise*3+112;
 function towerStar(c,x,y,r,color) {
   poly(c,[[x,y-r],[x+r*.28,y-r*.28],[x+r,y],[x+r*.28,y+r*.28],[x,y+r],[x-r*.28,y+r*.28],[x-r,y],[x-r*.28,y-r*.28]],color);
 }
@@ -125,13 +125,18 @@ function towerStair(c,r) {
   }
   line(c,r.foot,-39,r.top,-guildRise-39,'#39283b',6);
   line(c,r.foot,-40,r.top,-guildRise-40,color,3);
-  towerPlaque(c,r.foot-side*6,-111,108,side>0?'2F 樓梯 ↗':'↖ 樓梯 3F',color);
+  towerPlaque(c,r.foot-side*6,-111,108,r.lower===3?'星港 4F ↗':side>0?'2F 樓梯 ↗':'↖ 樓梯 3F',color);
   towerPlaque(c,r.top,-111-guildRise,106,'下樓至 '+r.lower+'F',color);
 }
 export function guildBackdrop() {
   const c=surface(1420,towerOffset+380),r=seed(724);
   c.translate(0,towerOffset+BASE);
   for(const [i,h] of guildHalls.entries()) {
+    if(i===3) {
+      fade(c,135,-4*guildRise,1180,guildRise,'#0c1028','#396688');
+      towerPlaque(c,1112,-3*guildRise-159,172,guildTitle(4),h.color,15);
+      continue;
+    }
     c.save();c.translate(0,-i*guildRise);towerHall(c,h,i+1,r);c.restore();
   }
   for(const stair of guildStairs) {

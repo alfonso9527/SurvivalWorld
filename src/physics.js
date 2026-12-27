@@ -1,3 +1,4 @@
+import { atPort, portPads } from './plaza-data.js';
 import { riftHere, riftLimit } from './rift.js';
 import { diving } from './world-rooms.js';
 import { guildHall } from './guild-data.js';
@@ -55,7 +56,8 @@ export function integrate(s, actor, dt, walls, player=false, through=false) {
       const top=BASE-i*DECK;
       if(actor.y<=top && y>=top && x>=deckLeft(s.elevator,i)+22 && x<=GATE-12) floor=Math.min(floor,top);
     }
-    for(const b of [...area(s.floor).ledges,...furniture(s)]) {
+    const platforms=atPort(actor)?portPads:[...area(s.floor).ledges,...furniture(s)];
+    for(const b of platforms) {
       const d=GOODS[b.type] || b;
       const top=bottom(b)-d.h;
       if(actor.y<=top && y>=top && near(actor,b,d.w/2+5)) floor=Math.min(floor,top);
