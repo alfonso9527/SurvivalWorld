@@ -1,4 +1,5 @@
-import { masks, godById, godPrice, godDuration, godRest, godDrain, mortalKeys, hasMask, MEDIUM } from './divine-data.js';
+import { masks, godById, godPrice, godDuration, godDrain, mortalKeys, hasMask, MEDIUM } from './divine-data.js';
+import { validGodRest, beginGodRest, advanceGodRest } from './divine-rest.js';
 import { moveBatch } from './expiry.js';
 
 // 每張面具各有一場行為試煉。正常擊殺及供奉才推進，試打不給正式獎勵。
@@ -19,7 +20,7 @@ export function validDivine(p) {
   const unique=(v,ok)=>Array.isArray(v)&&new Set(v).size===v.length&&v.every(ok);
   return !!a && p.rank===1 && unique(a.owned,k=>typeof k==='string'&&Object.hasOwn(godById,k)) &&
     a.owned.includes(a.god) && a.owned.includes(a.weapon) && nat(a.incense) && nat(a.form) && a.form<godDrain.length &&
-    [a.left,a.rest,a.will,a.force].every(n=>Number.isFinite(n)&&n>=0) && a.left<=godDuration && a.rest<=godRest &&
+    [a.left,a.rest,a.will,a.force].every(n=>Number.isFinite(n)&&n>=0) && a.left<=godDuration && validGodRest(a) &&
     a.force<=100 && !!a.left===!!a.form && unique(a.lotus,nat) && !!a.trials &&
     ['kill','boss','elite','swift'].every(k=>nat(a.trials[k]));
 }
@@ -52,16 +53,17 @@ export function giveOffering(p,key) {
   p.divine.incense+=godOfferings[key][1];
   return true;
 }
-// 凡人鍵位留在 career，降神只覆蓋讀取結果。變換境界不改冷卻、不補時間。
+// 凡人鍵位留在 career，降神只覆蓋讀取結果。切換境界不刷新招式，不補降神時間。
 export function godSwitch(p,id,form,lab=false) {
   const a=p.divine;
   if(!a || !a.owned.includes(id) || !Number.isInteger(form) || form<0 || form>=godDrain.length) return '尚未取得面具或境界無效';
   if(!lab && a.form && id!==a.god) return '請先送神';
   if(!lab && form && !a.form) {
-    if(a.rest>0) return '請神冷卻中 · 剩 '+Math.ceil(a.rest)+' 秒';
+    if(a.rest>0) return '請神冷卻中 · 剩 '+Math.ceil(a.rest)+' 秒，可按 V 用香火抵扣';
     if(a.incense<godPrice) return '香火不足，擊殺或到萬神錄供奉';
-    a.incense-=godPrice;a.rest=godRest;
+    a.incense-=godPrice;
   }
+  if(!lab) beginGodRest(a,form);
   if(!form || !a.form || a.god!==id) {
     a.left=form?godDuration:0;
     a.force=a.will=0;
@@ -71,8 +73,7 @@ export function godSwitch(p,id,form,lab=false) {
 }
 export function divineClock(p,dt,emit) {
   const a=p.divine;
-  a.rest=Math.max(0,a.rest-dt);
-  if(a.rest<1e-8) a.rest=0;
+  advanceGodRest(a,dt);
   if(!a.form) return;
   a.left-=dt*godDrain[a.form];
   if(a.left<=1e-8) {godSwitch(p,a.god,0);emit('note','送神 · 已恢復凡人配置');}

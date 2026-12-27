@@ -4,7 +4,7 @@ import { fieldTrial } from './disaster-trial.js';
 import { raidTrial } from './promotion-trial.js';
 import { openFloor, interact, portal } from './expedition.js';
 import { bloodCap } from './blood-data.js';
-import { MEDIUM } from './divine-data.js';
+import { MEDIUM, masks } from './divine-data.js';
 
 // 試演以同階星門的角色出發，保留職業技能快捷與數值，只移除公會位置。
 const riftJobs={blade:'刀客',summoner:'召喚師',archer:'弓箭手',assassin:'刺客',blood:'噬血者',reaper:'死靈君王',medium:'請神使'};
@@ -20,6 +20,11 @@ export function riftTrial(params) {
     s.hero=raidTrial(tier,null,job,true).hero;
     delete s.hero.guild;
     if(s.hero.blood) s.hero.blood.pool=bloodCap(s.hero);
+  }
+  // 隔離試演提供足夠香火，沿用正式請神的消耗與倒數。
+  if(role==='medium' && params.get('start')==='incense') {
+    s.hero.divine.owned=masks.map(g=>g.id);
+    s.hero.divine.incense=3000;
   }
   const f=s.floor;
   f.n=12;f.open=true;f.aperture=1;

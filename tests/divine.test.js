@@ -1,9 +1,10 @@
 import { godFront, godBack } from '../assets/divine-art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { riftTrial } from '../src/rift-trial.js';
 import { masks, mortalKeys, godWeapon, divineArts } from '../src/divine-data.js';
 import { divineClock, divineWin, godSwitch, lotusSave, validDivine } from '../src/divine-state.js';
-import { maskCommand, labMask } from '../src/divine-ui.js';
+import { maskCommand, labMask, maskBook, maskSelector } from '../src/divine-ui.js';
 import { storage } from '../src/save.js';
 import { trialStore } from '../src/contract-trial.js';
 import { courseTrial } from '../src/course-trial.js';
@@ -66,18 +67,19 @@ test('正式請神扣一次香火，共用冷卻跨面具、跨存檔，送神�
   assert.equal(a.left,60);
   divineClock(p,10,quiet);
   assert.equal(a.form,0);
-  assert.equal(a.rest,1700);
+  assert.equal(a.rest,80);
   assert.equal(a.incense,100);
   assert.deepEqual(p.career,before);
   assert.equal(equippedArt(p,5),'gdHorse');
   assert.equal(maskCommand(s,'pick-guan',false,db.write),'');
   const q=db.read().hero;
   assert.match(godSwitch(q,'guan',2),/冷卻/);
-  divineClock(q,1700,quiet);
+  divineClock(q,80,quiet);
   assert.equal(godSwitch(q,'guan',2),'');
   assert.equal(q.divine.incense,0);
   assert.equal(godSwitch(q,'guan',0),'');
-  divineClock(q,1800,quiet);
+  assert.equal(q.divine.rest,60);
+  divineClock(q,60,quiet);
   assert.match(godSwitch(q,'wukong',1),/香火不足/);
 });
 test('擊殺試煉自動收錄，蓮花化身同層限一次，供奉失敗不消耗物資',()=>{
@@ -127,9 +129,9 @@ test('正式星門與角色共用請神時間；試打副本可自由換神，�
   const paid=beginRaid(s,{tier:9},db.write);
   assert.equal(maskCommand(s,'form-1',false,db.write,paid.battle),'');
   assert.equal(p.divine.incense,0);
-  assert.equal(db.read().hero.divine.rest,1800);
+  assert.equal(db.read().hero.divine.rest,30);
   advanceRaid(paid,{},quiet,seed);
-  assert.ok(p.divine.rest<1800 && p.divine.rest>1799);
+  assert.ok(p.divine.rest<30 && p.divine.rest>29);
   assert.ok(p.divine.left<180);
 });
 for(const g of masks) test(g.name+' · 三境界在九階星門實際使用神兵與五招，降神擋下首領致命攻擊',()=>{
@@ -210,4 +212,120 @@ test('持續練招保留實扣傷害和境界倒數，換回一般試打或其�
   selectLabBuild(lab,'sun');
   beginLabRun(lab);
   assert.equal(lab.run.refill,false);
+});
+
+for(const [form,rest] of [[1,30],[2,60],[3,180]]) test('境界 '+form+' 從發動起共用 '+rest+' 秒，送神、換面具和讀檔不重置',()=>{
+  const s=startMedium(),p=s.hero,a=p.divine,db=memory();
+  a.owned.push('guan');a.incense=300;
+  assert.equal(maskCommand(s,'form-'+form,false,db.write),'');
+  assert.equal(a.rest,rest);assert.equal(a.incense,200);assert.equal(a.left,180);
+  divineClock(p,4.25,quiet);
+  assert.equal(maskCommand(s,'form-0',false,db.write),'');
+  assert.equal(maskCommand(s,'pick-guan',false,db.write),'');
+  const t=db.read(),b=t.hero.divine;
+  assert.equal(b.rest,rest-4.25);
+  assert.match(godSwitch(t.hero,'guan',1),/冷卻/);
+  divineClock(t.hero,rest-4.26,quiet);
+  assert.match(godSwitch(t.hero,'guan',1),/冷卻/);
+  divineClock(t.hero,.01,quiet);
+  assert.equal(b.rest,0);assert.equal(godSwitch(t.hero,'guan',1),'');
+  assert.equal(b.incense,100);assert.equal(b.rest,30);
+});
+test('一場只取最高境界，切換不退計時，抵扣和超過低階冷卻的遊玩時間都能折抵',()=>{
+  const s=startMedium(),p=s.hero,a=p.divine,db=memory();
+  a.incense=1000;
+  const run=cmd=>assert.equal(maskCommand(s,cmd,false,db.write),'');
+  run('form-1');run('cut-10');divineClock(p,40,quiet);
+  assert.equal(a.rest,0);assert.equal(a.left,140);
+  run('form-2');assert.equal(a.rest,10);
+  run('form-1');run('form-2');assert.equal(a.rest,10);
+  run('cut-max');assert.equal(a.rest,0);
+  run('form-3');assert.equal(a.rest,120);
+  run('form-1');run('form-3');run('form-1');assert.equal(a.rest,120);
+  assert.equal(a.left,140);assert.equal(a.incense,700);
+  assert.deepEqual(db.read().hero.divine,a);
+  run('form-0');assert.equal(a.rest,120);
+});
+test('成神倒數可分次抵扣，保留技能冷卻與降神時間，清除後不會連扣或自動請神',()=>{
+  const s=startMedium(),p=s.hero,a=p.divine,db=memory();
+  a.incense=2100;
+  const run=cmd=>assert.equal(maskCommand(s,cmd,false,db.write),'');
+  run('form-3');
+  p.career.timers.gdGiant=5;
+  assert.match(maskBook(p),/1800 香火/);
+  run('cut-1');assert.equal(a.rest,179);assert.equal(a.incense,1990);
+  run('cut-10');assert.equal(a.rest,169);assert.equal(a.incense,1890);
+  run('cut-max');assert.equal(a.rest,0);assert.equal(a.incense,200);
+  assert.equal(a.left,180);assert.equal(a.form,3);assert.equal(p.career.timers.gdGiant,5);
+  assert.match(maskCommand(s,'cut-max',false,assert.fail),/已結束/);
+  assert.equal(a.incense,200);assert.deepEqual(db.read().hero.divine,a);
+  run('form-0');assert.equal(a.rest,0);run('form-2');assert.equal(a.incense,100);
+});
+test('香火不足可抵部分，拒絕多扣、無效操作、存檔失敗與免費試打',()=>{
+  const s=startMedium(),a=s.hero.divine,db=memory();
+  a.incense=135;
+  assert.equal(maskCommand(s,'form-1',false,db.write),'');
+  const initial=structuredClone(a);
+  for(const cmd of ['cut-10','cut-0','cut--5','cut-1e1','cut-1-extra','cut-','cut-999']) assert.ok(maskCommand(s,cmd,false,assert.fail));
+  assert.ok(maskCommand(s,'cut-max',true,assert.fail));
+  assert.match(maskCommand(s,'cut-1',false,()=>false),/儲存失敗/);
+  assert.deepEqual(a,initial);assert.deepEqual(db.read().hero.divine,a);
+  assert.match(maskBook(s.hero),/減 3 秒/);assert.doesNotMatch(maskSelector(s.hero,true),/god-cut-/);
+  assert.equal(maskCommand(s,'cut-max',false,db.write),'');
+  assert.equal(a.incense,5);assert.equal(a.rest,27);
+  assert.match(maskCommand(s,'cut-max',false,assert.fail),/香火不足/);
+  assert.equal(a.incense,5);
+});
+test('倒數最後一小段按一秒收費，固定步進沒有額外一秒的誤差',()=>{
+  const s=startMedium(),p=s.hero,db=memory();p.divine.incense=500;
+  assert.equal(maskCommand(s,'form-1',false,db.write),'');
+  for(let i=0;i<60;i++) divineClock(p,1/60,quiet);
+  assert.equal(p.divine.rest,29);
+  divineClock(p,28.8,quiet);
+  assert.ok(p.divine.rest<1 && p.divine.rest>0);
+  assert.equal(maskCommand(s,'cut-max',false,db.write),'');
+  assert.equal(p.divine.incense,390);assert.equal(p.divine.rest,0);
+});
+test('正式副本抵扣與本尊、存檔共用，未寫入與戰鬥結束不扣香火',()=>{
+  const s=mediumLab(),db=memory(),a=s.hero.divine;
+  godSwitch(s.hero,a.god,0);a.incense=2100;
+  const m=beginRaid(s,{tier:9},db.write);
+  const run=(cmd,write=db.write)=>maskCommand(s,cmd,false,write,m.battle);
+  assert.equal(run('form-3'),'');assert.equal(run('form-0'),'');
+  assert.ok(run('cut-max',()=>false));assert.equal(a.rest,180);assert.equal(a.incense,2000);
+  assert.equal(run('cut-10'),'');
+  assert.equal(m.battle.hero.divine,a);assert.equal(a.rest,170);assert.equal(a.incense,1900);
+  assert.deepEqual(db.read().hero.divine,a);
+  m.battle.duel.result='leave';
+  assert.ok(run('cut-max',assert.fail));assert.equal(a.rest,170);
+});
+test('既有三十分鐘存檔依境界抵回已過時間，無境界使用最低檔，重讀不重算',()=>{
+  for(const [form,rest,expect] of [[1,1780,10],[2,1750,10],[3,1780,160],[0,1792,22],[0,1000,0],[0,121,0]]) {
+    const s=startMedium(),mem=trialStore(),db=storage(()=>mem,assert.fail);
+    Object.assign(s.hero.divine,{form,rest,left:form?45:0,incense:335});
+    mem.setItem('survivalworld:prototype:v1',JSON.stringify({version:25,state:s}));
+    const t=db.read();assert.ok(t);
+    assert.equal(t.hero.divine.rest,expect);
+    assert.equal(t.hero.divine.incense,335);assert.equal(t.hero.divine.left,s.hero.divine.left);
+    assert.ok(db.write(t));assert.deepEqual(db.read(),t);
+  }
+});
+test('請神使香火試演開放五神，原獵場與一般角色維持原有資源',()=>{
+  const trial=riftTrial(new URLSearchParams('job=medium&start=incense'));
+  assert.equal(trial.hero.divine.incense,3000);
+  assert.equal(trial.hero.divine.owned.length,5);
+  assert.equal(maskCommand(trial,'form-3',false,memory().write),'');
+  assert.equal(trial.hero.divine.rest,180);
+  assert.equal(trial.hero.divine.incense,2900);
+  for(const s of [startMedium(),riftTrial(new URLSearchParams('job=medium'))]) {
+    assert.equal(s.hero.divine.incense,100);
+    assert.equal(s.hero.divine.owned.length,1);
+  }
+  assert.equal(riftTrial(new URLSearchParams('job=blade&start=incense')).hero.divine,undefined);
+});
+test('不接受超額倒數、矛盾的境界記錄或負的抵扣時間',()=>{
+  const p=startMedium().hero;
+  godSwitch(p,p.divine.god,3);
+  for(const bad of [{rest:181},{rest:179},{recast:null},{recast:{passed:-5,peak:3}},{recast:{passed:20,peak:2}},{recast:{passed:Infinity,peak:3}}])
+    assert.equal(validDivine({...p,divine:{...p.divine,...bad}}),false);
 });

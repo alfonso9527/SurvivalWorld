@@ -1,7 +1,22 @@
-import { masks, godById, godOf, godForms, godPrice, godDrain, divineArts } from './divine-data.js';
+import { masks, godById, godOf, godForms, godPrice, godDrain, godRest, incenseRate, restHint, divineArts } from './divine-data.js';
+import { restQuote, spendIncense } from './divine-rest.js';
 import { maskTrials, godOfferings, changeWeapon, giveOffering, godSwitch } from './divine-state.js';
 
 const godButton=(cmd,text,on=false,off=false)=>'<button type="button" data-act="god-'+cmd+'" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+text+'</button>';
+export function incensePanel(p) {
+  const a=p.divine;
+  if(!a?.rest || !a.recast) return '';
+  const {due,limit}=restQuote(a);
+  const choice=(arg,n,label)=>'<button type="button" data-act="god-cut-'+arg+'"'+(limit<n?' disabled':'')+'>'+
+    label+'<small>'+n*incenseRate+' 香火</small></button>';
+  const all=limit===due;
+  const caution=limit && a.incense-limit*incenseRate<godPrice?'若抵 '+limit+' 秒，剩餘香火將不足以再次請神。':'';
+  return '<section class="incensePanel" aria-label="香火抵扣"><div><b>'+godForms[a.recast.peak]+'冷卻　'+due+' 秒</b><span>持有 '+a.incense+' 香火</span></div>'+
+    '<progress max="'+godRest[a.recast.peak]+'" value="'+a.rest+'" aria-label="剩餘冷卻"></progress>'+
+    '<div class="incenseChoices">'+(due>1?choice(1,1,'減 1 秒'):'')+(due>10 && limit!==10?choice(10,10,'減 10 秒'):'')+
+    (all?choice('max',due,'清除冷卻'):limit>1?choice('max',limit,'減 '+limit+' 秒'):'')+'</div>'+
+    '<p>'+(limit?'每秒 '+incenseRate+' 香火，未滿 1 秒以 1 秒計。'+caution:'香火不足，擊殺敵人或在萬神錄供奉祭品。')+'</p></section>';
+}
 export function maskSelector(p,lab=false) {
   const a=p.divine,g=godOf(p);
   const cards=masks.map(d=>{
@@ -9,11 +24,12 @@ export function maskSelector(p,lab=false) {
     return '<button type="button" data-act="god-pick-'+d.id+'" style="--gem:'+d.color+'" aria-pressed="'+(d===g)+'"'+
       (owned && (lab || !a.form)?'':' disabled')+'><canvas aria-hidden="true" data-mask="'+d.id+'" width="56" height="50"></canvas><span>'+d.name+'</span></button>';
   }).join('');
-  const costs=lab?'試打專用 · 自由換神':'香火 '+a.incense+'　'+(a.rest?'共用冷卻 '+Math.ceil(a.rest)+' 秒':'請神 '+godPrice+' 香火');
-  const tabs=godForms.map((name,n)=>godButton('form-'+n,(n===0 && a.form && !lab?'送神':name)+(n?'<small>×'+godDrain[n]+'</small>':''),n===a.form)).join('');
+  const costs=lab?'試打專用 · 自由換神':(a.rest?'':'香火 '+a.incense+'　')+'每次請神 '+godPrice+' 香火';
+  const tabs=godForms.map((name,n)=>godButton('form-'+n,(n===0 && a.form && !lab?'送神':name)+(n?'<small>'+(lab?'×'+godDrain[n]:'冷卻'+godRest[n]+'秒')+'</small>':''),n===a.form)).join('');
   return '<section class="godPanel" style="--gem:'+g.color+'"><div class="godName"><b>萬神錄　'+g.title+'</b><span>'+costs+'</span></div>'+
     '<div class="godMasks">'+cards+'</div><div class="godForms">'+tabs+'</div>'+
     '<p><b>'+godForms[a.form]+'</b>　'+(a.form?g.forms[a.form-1]+' · 可維持 '+Math.ceil(a.left/godDrain[a.form])+' 秒':'神兵 · '+godById[a.weapon].basic.name+'，可自由混搭借招')+'</p>'+
+    (lab?'':incensePanel(p))+
     '<details data-skill-fold="god"><summary>'+g.name+' · 技能與權柄</summary><p>庇佑　'+g.blessing+'</p><p>神降　'+g.passive+'</p><p>權柄　'+g.law+'</p>'+
     '<p>J　'+g.basic.name+' · '+g.basic.desc+'</p>'+g.arts.map((k,i)=>'<p><b>'+'KLUIO'[i]+'　'+divineArts[k].name+'</b>　'+divineArts[k].desc+'</p>').join('')+'</details></section>';
 }
@@ -28,7 +44,7 @@ export function maskBook(p) {
     '<div class="godForms">'+godButton('weapon-'+g.id,'借用'+g.basic.name,a.weapon===g.id)+godButton('kit-'+g.id,'套用前四招及神兵')+'</div>')+
     '<details data-skill-fold="incense"><summary>供奉背包祭品 · 每次一份</summary><div class="godForms">'+items+'</div>擊殺一般怪物、精英、首領各得 5、15、50 香火。</details>'+
     '<details data-skill-fold="tests"><summary>面具試煉與永久庇佑　'+a.owned.length+' / '+masks.length+'</summary>'+list+'</details>'+
-    '<p>首張隨機，完成試煉自動收錄。0 階 1 級固定。五神共用 30 分鐘冷卻，降神 180 秒。按 6、7、8 切境界，9 送神。倍率表示每秒消耗。費用、傷害與試煉為暫定試玩值。</p></div>';
+    '<p>首張隨機，完成試煉自動收錄。0 階 1 級固定。'+restHint+'降神時間池 180 秒，三境每秒消耗 1、2、6 秒。按 6、7、8 切境界，9 送神。</p></div>';
 }
 export function labMask(p,id,form) {
   if(!p.divine || !Object.hasOwn(godById,id)) return false;
@@ -42,11 +58,15 @@ export function maskCommand(s,cmd,lab,write,battle=null) {
   const p=battle?.hero??s.hero;
   if(!p.divine || p.career.stage!=='play' || s.dead || s.travel || battle?.duel?.result) return '目前無法請神';
   const [op,arg]=cmd.split('-'),a=p.divine;
-  if(!['form','pick','kit','weapon','gift'].includes(op)) return '無效操作';
+  if(op==='cut' && (lab || !/^cut-(1|10|max)$/.test(cmd) || (battle && a!==s.hero.divine))) return '目前無法抵扣';
+  if(!['form','pick','kit','weapon','gift','cut'].includes(op)) return '無效操作';
   const id=op==='pick'?arg:a.god,form=op==='form'?Number(arg):a.form;
   if(lab && ['form','pick'].includes(op)) return labMask(p,id,form)?'':'無法切換';
   const hero=structuredClone(s.hero);
-  if(op==='form' || op==='pick') {
+  if(op==='cut') {
+    const error=spendIncense(hero.divine,arg);
+    if(error) return error;
+  } else if(op==='form' || op==='pick') {
     const error=godSwitch(hero,id,form);
     if(error) return error;
   } else if(battle || (op==='gift'?!giveOffering(hero,arg):!changeWeapon(hero,arg,op==='kit'))) return '操作未完成';
@@ -85,7 +105,7 @@ export function setupGodBar(bar,active,blocked,lab,command) {
         '</select>'+[1,2,3,0].map(n=>'<button type="button" value="'+n+'" aria-pressed="'+(n===a.form)+'">'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
     }
     const extra=g.id==='xing'?' 戰意 '+Math.floor(a.will):g.id==='guan'?' 刀勢 '+Math.floor(a.force):'';
-    const line=godForms[a.form]+' · '+(a.form?Math.ceil(a.left/godDrain[a.form])+' 秒'+extra:lab?'試打 · 自由切換':'香火 '+a.incense+(a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''));
+    const line=godForms[a.form]+' · '+(a.form?Math.ceil(a.left/godDrain[a.form])+' 秒'+extra+(!lab && a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''):lab?'試打 · 自由切換':'香火 '+a.incense+(a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''));
     if(bar.firstChild.textContent!==line) bar.firstChild.textContent=line;
   };
 }

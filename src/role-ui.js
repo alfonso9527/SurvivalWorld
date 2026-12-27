@@ -1,4 +1,4 @@
-import { MEDIUM, godOf, divineArts } from './divine-data.js';
+import { MEDIUM, godOf, divineArts, godRest } from './divine-data.js';
 import { maskBook } from './divine-ui.js';
 import { reaperSummary, reaperInvite } from './reaper-ui.js';
 import { reaperArts } from './reaper-data.js';
@@ -48,7 +48,7 @@ function jobOptions() {
     const job=JOBS[i],art=ART[job.skill];
     if(i===MEDIUM) return '<label class="jobOption godJob" style="--glint:#ffce75"><input type="radio" name="job" value="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons.gdCloud+'"/></svg>'+
       '<span class="jobName">'+job.name+'</span><span class="jobSkill"><b>萬神錄</b> · 不升級</span><span class="jobBrief">'+job.style+'</span>'+
-      '<span class="jobEffect">確認後隨機取得一張神格面具，首張附 100 香火。</span><span class="jobPassive">'+job.passive+'</span><span class="jobKit">孫悟空、楊戩、哪吒、關羽、刑天　·　五神共用 30 分鐘冷卻</span></label>';
+      '<span class="jobEffect">確認後隨機取得一張神格面具，首張附 100 香火。</span><span class="jobPassive">'+job.passive+'</span><span class="jobKit">孫悟空、楊戩、哪吒、關羽、刑天　·　共用冷卻 '+godRest.slice(1).join('／')+' 秒，可用香火抵扣</span></label>';
     const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(jobIcons[job.skill]||'')+'"/></svg>';
     return '<label class="jobOption" style="--glint:'+(art?.color||'#ced7ed')+'">'+
       '<input type="radio" name="job" value="'+i+'">'+icon+

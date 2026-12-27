@@ -2039,6 +2039,18 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .godForms small{margin-left:.3em;font-size:.82em;color:#a7bfd1}
 .godPanel summary,.godInfo summary{cursor:pointer;font-weight:bold;padding:.35em 0}
 #content :is(.godPanel,.godInfo) p{font-size:.88em;line-height:1.43;margin:.2em 0}
+.incenseChoices small{display:block}
+.godPanel .godForms button small{display:block;margin:2px 0 0;font-size:.8em;white-space:nowrap}
+.incensePanel{padding:.6em;margin:.6em 0;border:1px solid #8a653b;border-radius:8px;background:linear-gradient(120deg,#332636,#1a1d2d);color:#f0ddba}
+.incensePanel>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:.3em;flex-wrap:wrap;font-size:.92em}
+.godPanel .incensePanel b,.incensePanel b{color:#ffda85}
+.incensePanel progress{display:block;width:100%;height:6px;accent-color:#ffc464;margin:.45em 0 .6em}
+.incenseChoices{display:flex;gap:.35em}
+.incenseChoices button{flex:1;min-width:0;border:1px solid #936d45;border-radius:6px;color:#ffe4ad;background:#3a2932;font-weight:bold;font-size:.9em;min-height:42px;padding:.4em .15em;touch-action:manipulation}
+.incenseChoices button:not(:disabled):is(:hover,:focus-visible){border-color:#ffda85;background:#644039}
+.incenseChoices button:disabled{opacity:.56}
+.incenseChoices small{color:#fff4e0;font-size:.85em;margin-top:.1em}
+#content .incensePanel p{color:#decdbf;font-size:.79em;margin:.55em 0 0;line-height:1.4}
 #godBar{pointer-events:auto;display:block;color:var(--gem);font-weight:800;font-size:clamp(10px,1vw,14px);text-align:center}
 .godKeys{margin:2px 0;gap:2px}
 .godKeys button,.godKeys select{font-size:inherit;padding:2px 0;min-height:28px;white-space:nowrap}

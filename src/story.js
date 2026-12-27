@@ -1,3 +1,4 @@
+import { restHint } from './divine-data.js';
 import { packHint } from './summon-ui.js';
 import { summonRoster } from './summon-data.js';
 import { storyScenes } from './story-data.js';
@@ -29,7 +30,7 @@ export function currentStory(s,guide) {
   const scene=storyScenes[id],index=p.story?.[id]??0;
   if(id==='freedom' && p.divine && index<scene.lines.length) return {id,index,...scene,lines:[
     '你拿到第一張面具了！開門找岑鋒，長按 J 揮動神兵，關羽放開 J 揮刀。K 可以借招，降神後 O 放大招。按 V 打開萬神錄，擊殺敵人或供奉祭品能累積香火。',
-    '按 6 演神、7 化神、8 成神，9 送神。也能點生命條上的按鈕。五位神明共用半小時冷卻，越高的境界消耗時間越快。'
+    '按 6 演神、7 化神、8 成神，9 送神。也能點生命條上的按鈕。'+restHint
   ]};
   if(id==='freedom' && p.legion && index<scene.lines.length) return {id,index,...scene,lines:[
     '開門找岑鋒接任務。長按 J 擊倒怪物，趁殘魂還在，按 1 或點「呼喊」說出「臣服吧，亡靈」。每個殘魂有三次機會。',

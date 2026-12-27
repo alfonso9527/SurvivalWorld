@@ -3,6 +3,7 @@ import { validSigils } from './sigil.js';
 import { validZero } from './zero.js';
 import { canWeave } from './voyage.js';
 import { validRadio } from './anomaly.js';
+import { migrateGodRest } from './divine-rest.js';
 import { validDivine } from './divine-state.js';
 import { divineArts, hasMask } from './divine-data.js';
 import { validOutpost } from './outpost.js';
@@ -226,7 +227,10 @@ export function storage(getStore,notify) {
       observed=true;
       if(old===null) return null;
       const data=JSON.parse(old);
-      if(data.version===25) migratePossession(data.state.hero);
+      if(data.version===25) {
+        migratePossession(data.state.hero);
+        migrateGodRest(data.state.hero);
+      }
       if(data.version<25 && !migrateSword(data.state.hero)) {
         stop('舊刀客資料異常，已保留原檔。');return null;
       }

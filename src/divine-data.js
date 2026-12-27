@@ -5,7 +5,10 @@ export const godForms=['凡人','演神','化神','成神'];
 export const godDrain=[0,1,2,6];
 export const godPrice=100;
 export const godDuration=180;
-export const godRest=1800;
+// 演神即扮演。五位神明共用同一個請神計時器，與個別招式冷卻分開。
+export const godRest=[0,30,60,180];
+export const incenseRate=10;
+export const restHint='五神共用冷卻，演神（扮演）'+godRest[1]+' 秒、化神 '+godRest[2]+' 秒、成神 '+godRest[3]/60+' 分鐘。從請神開始計時，同一次以用過的最高境界為準。按 V 開萬神錄，每 '+incenseRate+' 香火可抵 1 秒。';
 export const divineArts={};
 function godMask(id,name,title,color,weapon,range,basic,blessing,passive,law,forms,moves) {
   const arts=moves.map(([key,label,seconds,desc],slot)=>{
@@ -63,4 +66,4 @@ export const wearingGod=(p,id)=>!!p.divine?.form && (!id || p.divine.god===id);
 export const hasMask=(p,id)=>!!p.divine?.owned.includes(id);
 export const mortalKeys=g=>[...g.arts.slice(0,4),null];
 export const godKit={basic:masks[0].basic,arts:mortalKeys(masks[0])};
-export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。七職試打可自由換神及切換境界。O 為降神大招，直排題字顯示招式名。關羽按住 J 蓄力，放開揮刀。';
+export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。'+restHint+'七職試打可自由換神及切換境界。O 為降神大招，直排題字顯示招式名。關羽按住 J 蓄力，放開揮刀。';

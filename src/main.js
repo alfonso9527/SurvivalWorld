@@ -2,7 +2,7 @@ import { signalBadge } from './anomaly-ui.js';
 import { signalAction } from './anomaly.js';
 import { paintRadio } from '../assets/anomaly-art.js';
 import { MEDIUM } from './divine-data.js';
-import { setupGodBar, maskCommand, labMask } from './divine-ui.js';
+import { setupGodBar, maskCommand, labMask, incensePanel } from './divine-ui.js';
 import { paintMasks } from '../assets/divine-art.js';
 import { drawPost } from '../assets/outpost-art.js';
 import { campAction } from './outpost.js';
@@ -290,6 +290,7 @@ function refreshPanel(...args) {
   if(special) {
     const [heading,body,ok]=lab && inRaid?labPanel(lab,!!match):inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set'),match?.battle.duel??raidChoice):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
+    if(page==='duelPause' && inRaid && !lab && !match.battle.duel.result) root.insertAdjacentHTML('afterbegin',incensePanel(match.battle.hero));
     if(page==='raid' && el('raidPreview')) paintRaidPreview(el('raidPreview'),Number(el('raidPreview').dataset.tier??raidTier(state.hero)));
     el('confirm').textContent=ok;
     modal.dataset.page=page;
@@ -515,7 +516,7 @@ function toggleMenu(name) {
   if(timeStop(activeState().hero) && name!=='pause') return;
   if(save.retired || story.open || el('accountDialog').open) return;
   if(match) {
-    if(name==='pause') return page?display(''):display('duelPause');
+    if(name==='pause' || name==='arts' && !lab && match.battle.duel.raid && match.battle.hero.divine) return page?display(''):display('duelPause');
     if(!page && match.battle.duel.result!=='loot' && (name==='inventory'||name==='provisions')) return display('provisions');
     return;
   }
@@ -710,11 +711,14 @@ modal.addEventListener('click',event=>{
     const msg=page==='outpost'?campAction(state,cmd.slice(5),postSlot,save.write):echoAction(state,cmd.slice(5),save.write);
     return refreshPanel(page,msg || '操作未完成，請確認值班需求、物資或儲存狀態。');
   }
-  if(cmd.startsWith('god-') && !match && (page==='arts' || lab && page==='raid')) {
+  const raidCut=page==='duelPause' && match?.battle.duel.raid && !lab && cmd.startsWith('god-cut-');
+  if(raidCut || cmd.startsWith('god-') && !match && (page==='arts' || lab && page==='raid')) {
     if(event.detail>1 || checkDeadline()) return;
     const y=el('content').scrollTop;
-    const message=maskCommand(state,cmd.slice(4),!!lab,save.write);
-    refreshPanel(page,message || '萬神錄已更新');
+    const prev=state.hero.divine?.incense;
+    const message=maskCommand(state,cmd.slice(4),!!lab,save.write,match?.battle);
+    const a=state.hero.divine;
+    refreshPanel(page,message || (cmd.startsWith('god-cut-')?'已用 '+(prev-a.incense)+' 香火，'+(a.rest?'剩 '+Math.ceil(a.rest)+' 秒':'請神冷卻已結束'):'萬神錄已更新'));
     el('content').scrollTop=y;return;
   }
   if(lab && !match && page==='raid' && cmd.startsWith('lab-')) {
@@ -1325,7 +1329,10 @@ if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(returnDemo) display('stops');
-else if(riftDemo) display(params.get('go')==='1'?'':'pause');
+else if(riftDemo) {
+  if(state.hero.divine && params.get('start')==='incense') display('arts','獨立試演 · 五神與 3,000 香火，按境界請神，再試抵扣。關閉選單後開始倒數。');
+  else display(params.get('go')==='1'?'':'pause');
+}
 else if(zeroDemo) display('zero');
 else if(signalDemo) display('signal');
 else if(outpostDemo) display(params.get('start')==='echo'?'map':'outpost','獨立試演 · 按 E 開門，往右尋找光柱。回艙按 G 選擇結局。');

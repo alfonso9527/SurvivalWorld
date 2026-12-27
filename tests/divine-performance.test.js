@@ -136,6 +136,8 @@ test('第二層對話、筆記和回顧包含 O 大招與關羽蓄力說明',()=
   const line=noteAction(state,steps.find(o=>o.id==='keys')).line;
   for(const text of [errandStories[2].ask,steps.find(o=>o.id==='role').text,line]) {
     assert.ok(text.includes(godHint));
+    assert.match(text,/演神（扮演）30 秒、化神 60 秒、成神 3 分鐘/);
+    assert.match(text,/每 10 香火可抵 1 秒/);
     assert.match(text,/O 為降神大招/);
     assert.match(text,/關羽按住 J/);
   }
