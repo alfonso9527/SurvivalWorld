@@ -100,7 +100,7 @@ export function legionStrike(ctx,mode='',grade=-1) {
         if(['jump','quake','toad'].includes(move.shape)) o.vy=-180;
       }
       total+=deal(o,amount,mode || 'army',true);
-      spiritTrace(m,u.x,u.y-27,o,d.grade>=2?6:r.id%6,move.name+(count>1?' ×'+count:''));
+      spiritTrace(m,u.x,u.y-27-u.lift,o,d.grade>=2?6:r.id%6,move.name+(count>1?' ×'+count:''));
     }
   }
   return total;

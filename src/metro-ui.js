@@ -1,5 +1,5 @@
 import { metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
-import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, autoPact } from './adam-data.js';
+import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, autoPact, practicePact, trialLoan } from './adam-data.js';
 import { metroSelection, metroJobs, metroDemos } from './metro-trial.js';
 import { atPort } from './plaza-data.js';
 
@@ -8,7 +8,7 @@ const metroPut=(el,text)=>{if(el.textContent!==text) el.textContent=text;};
 const metroHours=n=>Math.ceil(n/3600000)+' 小時';
 export function setupMetro(s,params,demo,write,blocked,stop,note) {
   const bar=document.createElement('aside'),modal=document.createElement('dialog');
-  const {mode,job}=metroSelection(params);
+  const {mode,job,march}=metroSelection(params);
   let waiting=demo && ['boss','last','army'].includes(mode),nextNews='',refreshAt=0;
   bar.id='metroBar';bar.hidden=true;
   bar.innerHTML='<button id="metroSetup">試玩設定</button><button id="metroStatus"><span></span><b></b><i></i></button>'+
@@ -50,20 +50,24 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     const pick=choose('試玩項目',metroDemos,suggest),role=choose('職業',metroJobs,job);
     const phase=choose('起始生命',{'100':'100% · 人形獵殺','79':'79% · 肢體異變','59':'59% · 感染母巢','39':'39% · 巨體崩毀','19':'19% · 病毒原點','9':'9% · 極危狂暴'},params.get('phase')||'100');
     const rate=choose('呼喊機率',{sure:'練習 · 必定回應',normal:'一般 · 每次 0.1%'},params.get('chance')==='normal'?'normal':'sure');
-    const help=para('');
+    const army=choose('亡靈軍團',{full:'十王滿編 · 30,900 槽',small:'原有小隊 · 待命'},march);
+    const detail=para('','metroTip'),help=para('');
     function update() {
       role.disabled=['call','army'].includes(pick.value);
       if(role.disabled) role.value='reaper';
       phase.parentNode.hidden=!['boss','army'].includes(pick.value);
       phase.parentNode.firstChild.data=pick.value==='army'?'亡靈生命':'亞當生命';
       rate.parentNode.hidden=!['last','call'].includes(pick.value) || role.value!=='reaper';
+      army.parentNode.hidden=role.value!=='reaper';
+      detail.hidden=role.value!=='reaper' || army.value!=='full';
+      detail.textContent='0～9 階副本王全數出征。'+(pick.value==='army'?'亞當已在隊中，普通亡靈補滿剩餘槽位。':'亞當締約成功才由試玩戰豬讓位，保留十王。');
       help.textContent=({boss:'七職業自由挑戰。每次預警都能閃避。討伐中有三位人機參戰，注意誰拿到尾刀。',last:'亞當只剩 1 HP。開戰後按 J 或讓軍團完成尾刀。',call:'從親手擊殺後開始，按 1 呼喊、2 出征、H 查看亡靈。',army:'帶著已收服的亞當挑戰本體。可指定亡靈起始生命，試看每次異變與狂暴。',city:'從倖存者營地出發，走到右端按 E 往深處探索。',gate:'四樓外界之門已記錄座標。按 E 開啟地圖。'})[pick.value];
     }
-    role.onchange=pick.onchange=update;update();
+    army.onchange=role.onchange=pick.onchange=update;update();
     const go=button('套用並重新試玩',()=>{
       const url=new URL(location.href);
       url.search=new URLSearchParams({training:'adam',mode:pick.value,job:role.value,
-        phase:phase.value||'100',chance:rate.value,v:'0.78.0'});
+        phase:phase.value||'100',chance:rate.value,march:army.value,v:'0.78.1'});
       location.assign(url);
     });
     go.className='metroGo';modal.append(go);
@@ -86,6 +90,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
         const copy=structuredClone(s);
         if(!metroRoute(copy,i)) return;
         if(!write(copy)) {para('儲存失敗，仍在公會。');return;}
+        if(demo) practicePact(copy.elevator,autoPact(s.elevator),trialLoan(s.elevator));
         Object.assign(s,copy);close();note('末日都市 · '+name);
       });
       target.disabled=!open;grid.append(target);
@@ -99,6 +104,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     para((b.hp?'亞當　'+metroNum(b.hp)+' / '+metroNum(adamHP):'亞當已倒下 · 約 '+metroHours(Math.max(0,b.until-Date.now()))+' 後重生')+'　｜　第 '+b.cycle+' 次','metroTip');
     para('進入核心後與三位本機人機共用血量。脫戰一分鐘後每分鐘回復 0.1%，擊殺後 72 小時重生。');
     para('死靈君王須由本人或軍團尾刀。每次呼喊成功率 0.1%，同一個體三次機會，占用 20,000 槽，同種限一隻。');
+    if(demo && trialLoan(s.elevator)) para('十王滿編試玩 · 成功收服亞當才由試玩戰豬讓位，十王全部保留。','metroTip');
     if(b.first) para('首次擊殺 · '+b.first+(b.lastHit?'　最後一擊 · '+b.lastHit:''));
     const p=s.hero;
     if(p.metroMvp || p.godSlayer) para('稱號　'+(p.metroMvp?'首席獵手　':'')+(p.godSlayer?'弒神者':''),'metroTip');
@@ -151,7 +157,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       const stage=adamForms[adamPhase(b.hp)];
       metroPut(title,'亞當 · '+(adamFury(b.hp)?'狂暴':stage)+'　'+metroNum(b.hp));
       const move=m.cast && adamMoves[m.cast.index];
-      metroPut(line,waiting?(mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):'HP 3 億 · 原初感染者'):
+      metroPut(line,waiting?(mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):p.legion && march==='full'?'十王滿編 · 30,900 槽':'HP 3 億 · 原初感染者'):
         move?move.name+' · '+move.hint+' '+Math.max(0,m.cast.left).toFixed(1)+'s':z.active?'人機 '+b.bots.filter(Boolean).length+'/3 · 點此查看貢獻':'往右靠近或攻擊');
       status.classList.toggle('warning',!!move);return;
     }

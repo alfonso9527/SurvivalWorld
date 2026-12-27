@@ -146,7 +146,10 @@ export function makeView(canvas) {
     const inset=s.hero.divine && w<360 && canvas.clientHeight?Math.max(0,Math.min(56,(s.duel?274:249)*360/canvas.clientHeight-100)):0;
     const lift=cameraLift-(s.duel?0:inset);
     const streetZone=metroZone(f),arenaBoss=metroBoss(streetZone);
-    const span=streetZone?.sector===10?Math.max(445,Math.abs((arenaBoss?.x??x)-x)+260):w;
+    const core=streetZone?.sector===10;
+    const wings=core && s.hero.legion?.rows.filter(r=>r.out && r.d.grade===3).length>=5;
+    const gap=(arenaBoss?.x??x)-x;
+    const span=core?Math.max(445,Math.abs(gap)+(wings?494:260)):w;
     const factor=Math.min(1,w/span);
     const cam=stop && !s.duel?endCamera(stop,baseCam,w):streetZone?.sector===10?
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;

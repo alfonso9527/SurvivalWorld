@@ -1,3 +1,4 @@
+import { fullTrialLegion } from './legion-formation.js';
 import { godOf, godForms } from './divine-data.js';
 import { raidSets, raidPools } from './raid-gear.js';
 import { raidRooms } from './raid-rooms.js';
@@ -24,6 +25,11 @@ export function deployLab(lab,kind,count) {
   const p=lab.state.hero;
   if(!p.legion || lab.run || !Number.isSafeInteger(count) || count<0 || count>legionLimit(p)) return false;
   const a={...p.legion,rows:[],guard:0,seq:0,seen:[],souls:[]},test={...p,legion:a};
+  if(kind==='mix' && count===legionLimit(p)) {
+    if(!fullTrialLegion(test)) return false;
+    p.legion=test.legion;
+    return true;
+  }
   if(kind==='mix') {
     if(count) {
       if(count<116) return false;
@@ -55,7 +61,7 @@ export function labOptions(lab) {
     setupSelect('testSet','九階六件裝備',Object.entries(raidSets).map(([k,s])=>[k,s.name]),lab.set);
   let army='';
   if(a) {
-    const rows=[[0,'單人'],[122,'小隊'],[1000,'千槽'],[18000,'萬八槽'],[30900,'滿編']];
+    const rows=[[0,'單人'],[122,'小隊'],[1000,'千槽'],[18000,'萬八槽'],[30900,'十王滿編']];
     const kinds=soulBook().map(o=>[o.id,o.name+' · '+o.tier+' 階 · '+soulWeight(o)+' 槽']);
     const load=soulLoad(a,true);
     army='<div class="armySetup"><b>軍團　'+soulCount(a)+' 隻 · '+load+' / '+legionLimit(p)+' 槽</b>'+

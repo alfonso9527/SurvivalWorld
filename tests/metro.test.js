@@ -94,7 +94,7 @@ test('尾刀超殺只計剩餘生命，不重複領獎，收服保留減益前�
   legionOrder(p,'free',r.id);assert.ok(!p.legion.rows.includes(r));reload(s);
 });
 test('一般機率固定千分之一，三次失敗消散，試玩保證不隨存檔轉移',()=>{
-  const s=reload(demo('call')),p=s.hero,v=p.legion.souls[0],mp=p.legion.mp;
+  const s=reload(demo('call',{march:'small'})),p=s.hero,v=p.legion.souls[0],mp=p.legion.mp;
   assert.ok(!autoPact(s.elevator));
   for(let i=0;i<3;i++) {
     assert.equal(callChance(p,v,true),.001);
@@ -107,7 +107,7 @@ test('一般機率固定千分之一，三次失敗消散，試玩保證不隨�
   assert.match(commandSouls(normal,0,false,()=>.00099),/臣服 1/);
 });
 test('槽位不足不扣呼喊次數，未收服前回程會清除當地殘魂',()=>{
-  const s=demo('call'),a=s.hero.legion;
+  const s=demo('call',{march:'small'}),a=s.hero.legion;
   a.rows.find(r=>r.d.grade===0).n=18000;
   assert.ok(soulLoad(a)>18000);assert.match(commandSouls(s,0),/容量不足/);
   assert.equal(a.souls[0].tries,0);metroRecall(s);metroZone(s.floor).signal=.01;
@@ -177,7 +177,7 @@ test('第十層預告外界之門、回程信標與尾刀契約，查看筆記�
   const s=demo('gate');delete s.elevator.metropolis;
   for(const text of [errandStories[10].end,floorCourses[9].steps.find(o=>o.id==='guild').text,
     noteAction(s,floorCourses[9].steps.find(o=>o.id==='haven')).line]) {
-    assert.match(text,/末日都市/);assert.match(text,/回程信標/);assert.match(text,/尾刀/);
+    assert.match(text,/十王滿編/);assert.match(text,/末日都市/);assert.match(text,/回程信標/);assert.match(text,/尾刀/);
   }
   assert.ok(!s.elevator.metropolis);
 });

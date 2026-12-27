@@ -179,12 +179,15 @@ test('每階配置、技能樹、武器、冷卻與存檔，試演滿編不建�
   for(let tier=0;tier<=9;tier++) {
     const s=reaperTrial(tier,true,true),p=s.hero;
     assert.equal(reaperTier(p),tier);assert.ok(reaperSP(p)>=0);
-    assert.equal(soulLoad(p.legion),legionLimit(p));assert.ok(p.legion.rows.length<=4);
+    assert.equal(soulLoad(p.legion),legionLimit(p));
+    const groups=tier===9?14:4;
+    assert.ok(p.legion.rows.length<=groups);
+    if(tier===9) assert.equal(p.legion.rows.filter(r=>r.d.grade===3 && r.out).length,10);
     for(const k of Object.keys(reaperArts)) assert.equal(known(p,k),reaperArts[k].tier<=tier,k);
     assert.ok(p.career.slots.every(k=>known(p,k)));
     assert.match(artsPage(p),/亡靈殿堂/);
     assert.match(reaperTreePage(p),new RegExp(Object.values(reaperTree).find(d=>d.tier===tier).name));
-    fighterStep(s,{},STEP,quiet,poor);assert.ok(readReaper(p).units.size<=4);roundTrip(s);
+    fighterStep(s,{},STEP,quiet,poor);assert.ok(readReaper(p).units.size<=groups);roundTrip(s);
   }
 });
 test('學習驗證、角色隔離與損壞存檔防護',()=>{

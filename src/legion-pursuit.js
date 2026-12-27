@@ -14,7 +14,9 @@ export function legionFront(ctx,mode) {
   const foes=mode?ctx.targets(Infinity):m.field.enemies.filter(o=>o.hp>0 && !o.practice &&
     o.x>=left && o.x<=right && (!divided || inside(o)===inside(p)));
   const barriers=mode || s.duel?[]:barrierTargets(p,walls,encounterRange,true);
-  return {left,right,foes,barriers,assigned:new Map(),focus:foes.includes(m.focus)?m.focus:null};
+  const kings=p.legion.rows.filter(r=>r.out && r.d.grade===3);
+  const wings=kings.length>=5?new Map(kings.map((r,i)=>[r.id,i])):null;
+  return {left,right,foes,barriers,wings,assigned:new Map(),focus:foes.includes(m.focus)?m.focus:null};
 }
 // 沿用軍團索敵距離。既有獵物仍在隊伍身邊時，君王轉身、跳躍或離開都不會中斷追擊。
 export function legionInSight(u,p,o) {
@@ -35,6 +37,13 @@ function legionPrey(front,u,p,mode) {
     if(score<dist) {nearest=o;dist=score;}
   }
   return nearest;
+}
+// 兩翼交錯排列，最外側仍在可命中範圍內。
+export function legionWing(wing,center,left,right) {
+  const slot=Math.floor(wing/2)%5,offset=[96,150,204,120,176][slot];
+  const margin=Math.min(213,(right-left)/2);
+  const pivot=bound(center,Math.max(left+margin,center-118),Math.min(right-margin,center+118));
+  return {x:bound(pivot+(wing%2?offset:-offset),left+9,right-9),lift:slot<3?15:68};
 }
 export function advanceLegionUnit(ctx,front,r,mode,awake) {
   const {m,p}=ctx,{left,right,barriers}=front;
@@ -65,7 +74,14 @@ export function advanceLegionUnit(ctx,front,r,mode,awake) {
     }
   }
   u.foe=foe;
-  const goal=clamp(foe?foe.x+u.side*lane:wall?wall.x-wall.dir*lane:p.x-p.dir*(27+r.id%4*14));
+  let goal=clamp(foe?foe.x+u.side*lane:wall?wall.x-wall.dir*lane:p.x-p.dir*(27+r.id%4*14));
+  // 五隻以上副本王分為左右兩翼，靠牆時整隊內移，沿用原本的追擊速度和射程。
+  const wing=front.wings?.get(r.id);
+  u.lift=0;
+  if(wing!==undefined && !wall) {
+    const pos=legionWing(wing,foe?.x??p.x,left,right);
+    goal=pos.x;u.lift=pos.lift;
+  }
   const step=Math.min(.14,m.t-u.last)*r.d.speed*(m.b.nrRage?2:1)*(awake?1.45:1);
   u.fromX=u.x;u.fromY=u.y;u.last=m.t;
   u.x+=bound(goal-u.x,-step,step);

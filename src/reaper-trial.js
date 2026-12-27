@@ -1,3 +1,4 @@
+import { fullTrialLegion } from './legion-formation.js';
 import { REAPER, reaperArts, reaperTree, reaperKeys, learnReaper, legionLimit, reaperMana } from './reaper-data.js';
 import { keepSoul, leaveSoul, soulLoad } from './legion.js';
 import { soulSpec } from './soul-index.js';
@@ -31,6 +32,7 @@ export function reaperTrial(raw,full=true,army=false,showAura=false) {
     const o={...monster(500+i*55,i===2),hp:0,kind};
     leaveSoul(p,o,s.floor);
   }
+  if(army && tier===9 && fullTrialLegion(p)) return s;
   if(tier>0) {
     keepSoul(p,soulSpec({kind:'king',big:true,duel:true},0),1,true);
     keepSoul(p,soulSpec({},tier-1,true),1,true);

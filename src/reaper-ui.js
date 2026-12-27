@@ -1,7 +1,7 @@
-import { adamId, autoPact } from './adam-data.js';
+import { adamId, autoPact, trialLoan } from './adam-data.js';
 import { readReaper } from './legion-battle.js';
 import { reaperSchools, reaperTier, reaperWeapons, reaperTransferHint, reaperHint, royalHeart, reaperTree, reaperReason, reaperSP, reaperGain, reaperMana, legionLimit } from './reaper-data.js';
-import { graveEligible, soulUpkeep, soulLoad, soulCount, soulPrice, localSouls, callChance, lastPrice } from './legion.js';
+import { graveEligible, soulUpkeep, soulLoad, soulCount, soulPrice, localSouls, pactRows, callChance, lastPrice } from './legion.js';
 import { soulBook, soulGrade, soulSignature, soulWeight } from './soul-index.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
 import { summonLevel } from './summon-data.js';
@@ -58,14 +58,15 @@ export function graveHall(s,tab='call',offset=0) {
     rows=pending;
     info=(a.rows.some(r=>!r.out && r.hp)?ghostBtn('send','待命亡靈出征 · 自動追擊'):'')+
       '<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，一般殘魂最後一次可加注 MP。亞當固定 0.1%，試演可切換必定回應。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
+      (trialLoan(s.elevator) && pending.some(v=>v.d.id===adamId)?'<p>十王滿編試玩 · 契約成功才由未鎖定、未編隊、未指定置換的赤鐵戰豬讓位。十隻副本王全部保留。</p>':'')+
       (awake && pending.length?ghostBtn('call:0','全場呼喊',!!s.duel):'')+(pending.length?'':'<p>擊倒怪物後在原地圖呼喊。正式副本首領可在返回大廳後呼喊。</p>');
     render=v=>{
-      const world=v.d.id===adamId,rate=world && autoPact(s.elevator)?1:callChance(p,v),no=!!s.duel || load+soulWeight(v.d)>max;
+      const world=v.d.id===adamId,rate=world && autoPact(s.elevator)?1:callChance(p,v),no=!!s.duel || !pactRows(s,v.d);
       return '<section class="graveRow"><b>'+soulTitle(v.d)+'</b><span>剩餘 '+(3-v.tries)+' 次 · 成功率 '+(world?rate*100:Math.floor(rate*100))+'%</span><div>'+
         ghostBtn('call:'+v.id,'臣服吧，亡靈',no)+(!world && v.tries===2 && rate<1?ghostBtn('boost:'+v.id,'強化至 '+Math.floor(callChance(p,v,true)*100)+'% · '+lastPrice(v.d)+' MP',no):'')+'</div></section>';
     };
   } else if(tab==='army') {
-    rows=a.rows;
+    rows=a.rows.some(r=>r.d.id===adamId)?[...a.rows].sort((x,y)=>Number(y.d.id===adamId)-Number(x.d.id===adamId)):a.rows;
     info='<p>出征後自動追擊，目標倒下就換敵，無敵人時會拆除附近路障。保留生前屬性與招式，不會成長。出征消耗 MP，魔力耗盡優先撤回普通亡靈。回復和維持費相同時，再撤回一部分即可回魔。解約無法復原。</p>'+
       '<div class="graveTools"><select aria-label="指揮隊伍" id="graveTeam"><option value="0">全軍</option>'+
       [1,2,3,4,5].map(i=>'<option value="'+i+'">第 '+i+' 隊</option>').join('')+'</select>'+

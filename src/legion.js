@@ -1,4 +1,4 @@
-import { adamId, adamRate, autoPact } from './adam-data.js';
+import { adamId, adamRate, autoPact, trialLoan } from './adam-data.js';
 import { REAPER, initLegion, reaperKit, reaperTier, reaperTree, reaperMana, reaperGain, royalHeart, legionLimit, reaperSP } from './reaper-data.js';
 import { soulSpec, soulSignature, soulWeight, validSoulSpec } from './soul-index.js';
 import { rankLife } from './talents.js';
@@ -64,6 +64,22 @@ export function callChance(p,v,boost=false) {
   return Math.min(1,natural+(last && boost?.2:0));
 }
 export const lastPrice=d=>soulWeight(d)*2;
+// 只有末日都市滿編試演可讓赤鐵戰豬讓位。先試算，呼喊失敗或無法締約都不會失去援軍。
+export function pactRows(s,d) {
+  const p=s.hero,a=p.legion;
+  let need=soulLoad(a)+soulWeight(d)-legionLimit(p);
+  if(need<=0) return a.rows;
+  if(d.id!==adamId || !trialLoan(s.elevator)) return null;
+  const next=[];
+  for(const r of a.rows) {
+    if(need>0 && r.d.id==='boar' && r.d.grade===0 && r.d.tier===9 && !r.lock && !r.team && r.id!==a.guard) {
+      const n=Math.min(need,r.n);
+      need-=n;
+      if(n<r.n) next.push({...r,n:r.n-n});
+    } else next.push(r);
+  }
+  return need?null:next;
+}
 export function commandSouls(s,id,boost=false,random=Math.random) {
   const p=s.hero,a=p.legion;
   if(!a || s.duel || s.dead || s.travel || (!id && !royalHeart(p))) return '';
@@ -74,12 +90,15 @@ export function commandSouls(s,id,boost=false,random=Math.random) {
   for(const v of list) {
     const d=v.d;
     if(d.grade>=2 && a.rows.some(r=>soulSignature(r.d)===soulSignature(d))) {duplicate++;continue;}
-    if(soulLoad(a)+soulWeight(d)>legionLimit(p)) {skip++;continue;}
+    const rows=pactRows(s,d);
+    if(!rows) {skip++;continue;}
     const extra=d.id!==adamId && boost && v.tries===2 && callChance(p,v)<1?lastPrice(d):0;
     if(a.mp<extra) {low++;continue;}
     a.mp-=extra;
     if(d.id===adamId && autoPact(s.elevator) || random()<callChance(p,v,!!extra)) {
-      if(!keepSoul(p,d)) continue;
+      const current=a.rows;
+      a.rows=rows;
+      if(!keepSoul(p,d)) {a.rows=current;continue;}
       gone.add(v);won++;
     }
     else if(++v.tries===3) {gone.add(v);lost++;}

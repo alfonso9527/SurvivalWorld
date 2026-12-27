@@ -53,6 +53,7 @@ export const adamRecovery=hp=>adamFury(hp)?.45:1.05;
 export const adamHeal=(hp,seconds)=>Math.min(adamHP,hp+seconds*adamHP*.001/60);
 
 // 試演的必定回應只跟著該次記憶體實例，不進存檔，也不改正式亂數。
-const rehearsalPacts=new WeakSet();
-export const practicePact=(c,yes)=>yes?rehearsalPacts.add(c):rehearsalPacts.delete(c);
-export const autoPact=c=>rehearsalPacts.has(c);
+const rehearsalPacts=new WeakMap();
+export const practicePact=(c,sure,loan=false)=>rehearsalPacts.set(c,{sure,loan});
+export const autoPact=c=>!!rehearsalPacts.get(c)?.sure;
+export const trialLoan=c=>!!rehearsalPacts.get(c)?.loan;

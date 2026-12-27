@@ -161,7 +161,8 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
       iceBlade(c,i);c.restore();
     }
   }
-  let drawn=0;
+  let drawn=0,announced=false;
+  const badges=[];
   const rows=p.legion.rows.filter(r=>r.out).sort((a,b)=>b.d.grade-a.d.grade);
   for(const r of rows) {
     const u=m.units.get(r.id);
@@ -187,16 +188,22 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     for(let j=0;j<count;j++,drawn++) {
       const n=drawn%2?-1:1;
       const x=e?cam+w/2+n*Math.min(w*.45,(36+drawn*18)*Math.min(1,age)):pose.x-u.dir*j*23;
-      const y=(e?p.y:pose.y)+Math.cos(drawn*4)*3-(r.d.grade===3?12:0);
-      c.save();c.translate(x,y);c.scale(u.dir*(hit?1.06:1),1);
+      const wing=u.lift>0 && !e,scale=wing?.65:1;
+      const y=(e?p.y:pose.y)+Math.cos(drawn*4+t*2)*3-(wing?u.lift:r.d.grade===3?12:0);
+      c.save();c.translate(x,y);c.scale(u.dir*(hit?1.06:1)*scale,scale);
       glow(c,0,0,46,'#277affbb',.17);c.globalAlpha=j?.62:.87;
       c.drawImage(img,-90,-108);c.restore();
+      if(wing && !m.t) badges.push({x,y,tier:r.d.tier});
       if(!j && r.n>1) textAt(c,'×'+r.n,x,y-50,10,'#88f8ff');
-      if(!j && !e && hit && r.d.grade>=2) {
-        const h=r.d.grade===3?y-105:y-79;
+      if(!j && !e && hit && r.d.grade>=2 && !(wing && announced)) {
+        if(wing) announced=true;
+        const h=wing?pose.y-140:r.d.grade===3?y-105:y-79;
         rect(c,x-30,h-7,60,14,'#08162bdd');textAt(c,u.name,x,h,10,'#88eaff');
       }
     }
+  }
+  for(const {x,y,tier} of badges) {
+    rect(c,x-12,y-3,24,12,'#070d20e8');textAt(c,tier+'階',x,y+3,9,'#9ae9fa');
   }
 }
 export function graveAura(c,p,aura) {

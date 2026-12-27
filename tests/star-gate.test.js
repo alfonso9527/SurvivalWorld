@@ -38,7 +38,8 @@ test('軍團名單檢查單位槽重、單一首領、試打中禁止替換與�
     assert.ok(deployLab(l,'mix',n));assert.equal(soulLoad(l.state.hero.legion,true),n);
   }
   const p=l.state.hero,a=p.legion;
-  assert.equal(soulCount(a),30789);assert.equal(a.rows.length,4);
+  assert.equal(soulCount(a),30248);assert.equal(a.rows.length,14);
+  assert.deepEqual(a.rows.filter(r=>r.d.grade===3 && r.out).map(r=>r.d.tier),[0,1,2,3,4,5,6,7,8,9]);
   for(const [kind,n] of [['mix',30901],['lynx',1.1],['lynx',NaN],['clock',2],['unlisted',1],['toad',-2]]) {
     assert.equal(deployLab(l,kind,n),false);assert.equal(p.legion,a);
   }
