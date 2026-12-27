@@ -1,3 +1,4 @@
+import { zeroCabin } from '../assets/zero-art.js';
 import { drawRadio, radioTransit } from '../assets/anomaly-art.js';
 import { godBack, godDoll, godFront, godCaption } from '../assets/divine-art.js';
 import { drawEcho } from '../assets/outpost-art.js';
@@ -176,6 +177,7 @@ export function makeView(canvas) {
     for(const o of a.ledges) if(visible(o)) platform(c,o);
     for(const b of a.blocks) if(b.hp && visible(b)) wall(c,b);
     if(!s.duel) drawRadio(c,s,t);
+    if(!s.duel && s.elevator.zero) zeroCabin(c,s,t);
     function shadow(x,w) {
       c.fillStyle='#07101ebd';c.beginPath();c.ellipse(x,BASE+2,w,3,0,0,Math.PI*2);c.fill();
     }

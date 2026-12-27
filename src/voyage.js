@@ -42,11 +42,30 @@ export function voyageSpec(ticket,profile) {
   const hidden=[draw(),draw()];
   return {...ticket,districts,density,species,richness,stay,limit,rules,hidden};
 }
+// 只在目前世界覆寫規則。原始種子與抽中的清單維持不變，回訪仍沿用第一次選擇。
+export function canWeave(f,op) {
+  const v=f?.exploration;
+  if(!v || !Array.isArray(v.rules) || !Array.isArray(v.hidden) || f.tutorial || f.arena || f.n<11) return false;
+  if(typeof op!=='string' || !/^(erase|(?:add|swap)-[a-z]+)(?:-[a-z]+)?$/.test(op)) return false;
+  const [mode,k,old]=op.split('-');
+  if(mode==='erase') return v.rules.includes(k??v.rules[0]);
+  if(mode==='add'?old!==undefined:!v.rules.includes(old??v.rules[0])) return false;
+  return Object.hasOwn(voyageRules,k) && !['anchor','breeze'].includes(k) && !v.rules.includes(k) && !v.hidden.includes(k);
+}
+export function publicRules(f) {
+  const v=f.exploration,op=f.weave;
+  if(!op) return v.rules;
+  const [mode,k,old]=op.split('-');
+  if(mode==='add') return v.rules.concat(k);
+  if(mode==='erase') return v.rules.filter(id=>id!==(k??v.rules[0]));
+  return v.rules.map(id=>id===(old??v.rules[0])?k:id);
+}
 export function liveRules(f) {
   const v=f.exploration;
   if(!v || f.tutorial) return [];
-  if(f.elapsed<30 || f.elapsed>=120) return v.rules;
-  return v.rules.concat(v.hidden[Number(f.elapsed>=75)]);
+  const list=publicRules(f);
+  if(f.elapsed<30 || f.elapsed>=120) return list;
+  return list.concat(v.hidden[Number(f.elapsed>=75)]);
 }
 export function voyageSpeed(f,axis) {
   const active=liveRules(f);

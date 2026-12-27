@@ -72,7 +72,8 @@ import { toggleTrack, trackedLesson, journeyAdvice } from './navigation.js';
 import { setupFarmPreview } from './farm-ui.js';
 import { farmTrial, setupFarmBar } from './farm-trial.js';
 import { avatar } from '../assets/actors.js';
-import { fieldTrial, resetFieldTrial, outpostTrial, signalTrial } from './disaster-trial.js';
+import { setupZero } from './zero-control.js';
+import { zeroTrial, fieldTrial, resetFieldTrial, outpostTrial, signalTrial } from './disaster-trial.js';
 import { setupFieldBar } from './disaster-ui.js';
 import { hunterTrial, trialHunterKey, resetHunterTrial } from './hunter-trial.js';
 import { setupTrialBar, setupHunterBar } from './trial-ui.js';
@@ -150,7 +151,8 @@ const survivalDemo=training==='survival',kitchenDemo=training==='kitchen';
 const worldDemo=training==='worlds',farmDemo=training==='farm';
 const outpostDemo=training==='outpost';
 const signalDemo=training==='signals';
-const trial=signalDemo || outpostDemo || reaperDemo || bloodDemo || shadowDemo || bowDemo || swordDemo || courseDemo || raidDemo || promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
+const zeroDemo=training==='zero';
+const trial=zeroDemo || signalDemo || outpostDemo || reaperDemo || bloodDemo || shadowDemo || bowDemo || swordDemo || courseDemo || raidDemo || promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
 const save=storage(()=>trial??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
@@ -164,7 +166,7 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
   labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
-const state=signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -256,6 +258,7 @@ function refreshPanel(...args) {
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:args[2]);
+  if(page==='zero') return zeroUI.show();
   for(const id of folds) root.querySelector('[data-skill-fold="'+id+'"]')?.setAttribute('open','');
   if(courseDemo) el('editionText').textContent+=' · 教學試演，不存檔';
   if(emergencyDemo && ['aid','domestic'].includes(page)) {
@@ -452,6 +455,7 @@ function returnToParent(message='') {
   if(previous && (previous.page!=='arts' && previous.page!=='tree' || previous.skillTier===selectedSkillTier)) el('content').scrollTop=previous.scroll;
 }
 function dismissPage() {
+  if(page==='zero' && zeroUI.back()) return;
   if(state.dead || page==='arrival') return;
   if(page==='review') return display(reviewPlan.from);
   if(page==='recreate') return display('character');
@@ -470,6 +474,7 @@ function display(name,message='',review=null) {
   if(name && !(name==='course' && study.phase) && !guideMenu(openingGuide(state),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   if(!name) {bagSize='one';study.phase='';study.note=null;}
+  if(page==='zero' && name!=='zero') zeroUI.reset();
   walkingTo=null;page=name; controls.clear();farmPreview=null;
   el('confirm').hidden=false;
   if(page!=='contract') contractRequest='';
@@ -589,6 +594,7 @@ modal.addEventListener('change',event=>{
   el('confirm').disabled=false;
 });
 el('confirm').onclick=event=>{
+  if(page==='zero' && zeroUI.back()) return;
   if(lab && !match && page==='raid') {
     if(event.detail<=1) startBattle(true);
     return;
@@ -1174,7 +1180,8 @@ const syncGod=setupGodBar(el('godBar'),activeState,()=>!!(page || story.open || 
 });
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
   write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide(),note:text=>ui.note(text)});
-const trialBar=signalDemo || outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
+const zeroUI=setupZero(state,()=>page==='zero' && !save.retired,save.write,zeroDemo,el,sound);
+const trialBar=zeroDemo || signalDemo || outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
   raidChoice={};display('raid');
 },()=>!match && (!page || page==='inspect') && shopAtHero(state)?.id==='bazaar'):havenDemo?setupHavenBar(toggleMenu):(happinessDemo || furnitureDemo)?setupFurnitureBar(state,ui.note,happinessDemo):livingDemo?setupLivingBar(toggleMenu,studioDemo,domesticDemo):survivalDemo?setupSurvivalBar(state,toggleMenu):kitchenDemo?setupKitchenBar(toggleMenu):farmDemo?setupFarmBar(state,restartTrial,()=>toggleMenu('farm')):worldDemo?setupFieldBar(state,restartTrial):practiceKind?setupHunterBar(practiceKind,restartTrial):trial?setupTrialBar(state,restartTrial,ui.note):null;
 // 即使開著選單、劇情、神域或剛從休眠恢復，也先結算現實時限。
@@ -1203,6 +1210,7 @@ function frame(now) {
   if(save.retired) return;
   checkDeadline();
   const dt=Math.min((now-prev)/1000,.1);prev=now;
+  if(page==='zero') zeroUI.frame(dt);
   const talking=syncStory();
   if(!page && !talking) {
     if(!timeStop(activeState().hero)) time+=dt;
@@ -1305,6 +1313,7 @@ if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(returnDemo) display('stops');
+else if(zeroDemo) display('zero');
 else if(signalDemo) display('signal');
 else if(outpostDemo) display(params.get('start')==='echo'?'map':'outpost','獨立試演 · 按 E 開門，往右尋找光柱。回艙按 G 選擇結局。');
 else if(bazaarDemo) display('inspect');

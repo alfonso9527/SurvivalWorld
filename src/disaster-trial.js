@@ -1,3 +1,4 @@
+import { zeroCores } from './zero-data.js';
 import { signalFiles, signalJobs } from './anomaly-data.js';
 import { newRadio, newSignal } from './anomaly.js';
 import { ensurePost } from './outpost.js';
@@ -55,6 +56,16 @@ export function outpostTrial() {
   o.lots[1]='bed';o.lots[3]='stove';o.lots[5]='bench';
   o.crew.push({job:'food',id:1});
   o.stock.food=1;
+  return s;
+}
+
+export function zeroTrial(stage,kind) {
+  const s=fieldTrial('twilight',17,0,false,SWORDSMAN);
+  s.floor.n=32;s.home.research=12;
+  if(/^[1-6]$/.test(stage)) {
+    s.elevator.zero={kind:Object.hasOwn(zeroCores,kind)?kind:'forge',log:Array(Number(stage)-1).fill(0),
+      charge:0,docked:false,bent:false};
+  }
   return s;
 }
 

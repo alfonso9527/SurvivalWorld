@@ -1,3 +1,4 @@
+import { zeroArrival } from './zero.js';
 import { tuneRadio, radioTravel, radioArrival, radioStep } from './anomaly.js';
 import { godContext, godUpdate } from './divine-combat.js';
 import { wearingGod } from './divine-data.js';
@@ -258,7 +259,9 @@ function arrive(s, random, emit) {
   s.hero.swing=0;
   emit('arrive',(!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world))+
     (lost?' · 食物腐敗 '+lost+' 份':'')+(!gridPower(s.elevator)?' · 停電，請手搖復電':''));
-  radioArrival(s,!returning && !s.dead && !collapsed(f),emit);
+  const fresh=!returning && !s.dead && !collapsed(f);
+  radioArrival(s,fresh,emit);
+  zeroArrival(s,fresh,emit);
 }
 function die(s, emit, cause) {
   if(s.dead) return;

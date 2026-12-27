@@ -2100,3 +2100,61 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
   #signalArt{height:102px;object-fit:cover;object-position:50% 59%}
   .sigChoice{padding:.49em .72em}
 }
+
+/* 零號航線 */
+#modal[data-page=zero]{width:min(740px,96vw);background:linear-gradient(155deg,#12263b,#091421 78%);border-color:#487486}
+#modal[data-page=zero] #content{padding:0 .25em 0 0;line-height:1.55}
+#modal[data-page=zero] #content p{margin:.62em 0;color:#d4e4ed}
+#modal[data-page=zero] #content button{height:auto;white-space:normal;line-height:1.4;padding:.62em .78em;min-height:42px}
+.zeroView{position:relative;isolation:isolate;border-radius:9px;border:1px solid #486085;overflow:hidden}
+.zeroView canvas,#zeroField{display:block;image-rendering:pixelated;width:100%}
+.zeroView>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 4%;background:linear-gradient(90deg,#071321ed,transparent 62%);color:#ffe0a1;text-shadow:0 2px 3px #07101b}
+.zeroView strong{font-size:clamp(16px,3vw,29px);letter-spacing:.03em}
+.zeroView small{letter-spacing:.16em;color:#dbf6ff}
+.zeroStops,.zeroOptions,.zeroPads{display:grid;gap:.45em}
+.zeroStops{grid-template-columns:repeat(6,1fr);margin:.52em 0 .78em;gap:4px}
+.zeroStops span{text-align:center;color:#93aabe;border-bottom:3px solid #345069;font-size:.9em;padding:.15em}
+.zeroStops .lit{color:#ffdc98;border-color:#ffba63;background:#583c2938}
+.zeroStops .past{color:#82efcd;border-color:#54b697}
+.zeroOptions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.55em}
+.zeroOptions button,.zeroReply{display:block;width:100%;text-align:left;background:#122a3e;border:1px solid #32516c;border-left:3px solid var(--ink,#68bacd);color:var(--ink,#a9f1df)}
+.zeroOptions button:last-child{grid-column:1/-1}
+.zeroOptions button span,.zeroReply span{display:block;color:#c6d5e4;font-size:.89em;font-weight:500;margin-top:.18em}
+.zeroOptions button:hover,.zeroReply:hover{background:#1c4053}
+.zeroCard{border-radius:7px;background:#142a3c;padding:.72em .86em;color:#d4e6ef;margin:.55em 0}
+.zeroCard b{color:#ffd089}
+.zeroReply{margin:.4em 0;background:#0c1e31}
+.zeroTrial,.zeroRead{display:flex;justify-content:space-between;gap:.5em;align-items:center;font-size:.9em;margin:0 0 .48em;color:#a4ccde}
+#modal[data-page=zero] details label{display:block;margin:.4em 0}
+.zeroTrial select,#zeroRule,#zeroOld{max-width:100%;border:1px solid #48667c;background:#102434;color:#d9f5ff;padding:.54em;border-radius:.4em;font:inherit}
+.zeroTrial select{max-width:48%}
+.zeroRow{display:flex;flex-wrap:wrap;gap:.42em;margin:.6em 0 .22em}
+.zeroRow button{flex:auto}
+.zeroCard .zeroGo,.zeroPlay .zeroGo{color:#132032;background:#ffd289;font-weight:800;border-color:#fff2bc}
+#modal[data-page=zero] details{font-size:.91em;border-top:1px solid #27435c;padding:.58em 0}
+#modal[data-page=zero] summary{color:#a2d4ed;cursor:pointer}
+#modal[data-page=zero]:has(.zeroPlay) :is(.menuHeading,#edition,#featureTip){display:none}
+.zeroRead{font-size:.96em;color:#aadffd}
+.zeroRead b{color:#f8ca80}
+#zeroCue{color:#ffe2aa;text-align:center;min-height:1.6em;margin:.4em 0;font-weight:700}
+.zeroPads{grid-template-columns:repeat(5,minmax(0,1fr));touch-action:none}
+#modal[data-page=zero] #content .zeroPads button{font-size:1.05em;touch-action:none;user-select:none;padding:.48em 0;min-height:48px}
+.zeroPads button small{display:block;color:#aedaf3;font-size:.72em;pointer-events:none}
+.zeroPads [data-zkey=use]{background:#255c54}
+.zeroPads [data-zkey=hit]{background:#68412f}
+.zeroPads button.held{background:#337893;border-color:#affbe0;box-shadow:0 0 10px #7cc6ee38}
+@media(max-width:550px){
+ #modal[data-page=zero]{padding:.78em}
+ .zeroOptions{grid-template-columns:1fr}
+ .zeroTrial,.zeroRead{font-size:.84em}
+ .zeroView small,.zeroCard small{display:block}
+}
+@media(max-height:550px){
+ #modal[data-page=zero]:has(.zeroPlay){max-height:98dvh;padding:.4em .72em}
+ #modal[data-page=zero]:has(.zeroPlay) #content{padding:0}
+ .zeroPlay p,.zeroPads button small{display:none}
+ #zeroField{height:min(40dvh,228px);width:auto;max-width:100%;margin:auto}
+ .zeroRead,#zeroCue{margin:0;font-size:.93em}
+ #modal[data-page=zero]:has(.zeroPlay) footer{margin-top:.3em;padding-top:0}
+ #modal[data-page=zero]:has(.zeroPlay) footer button{min-height:32px;padding:.3em}
+}

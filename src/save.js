@@ -1,3 +1,5 @@
+import { validZero } from './zero.js';
+import { canWeave } from './voyage.js';
 import { validRadio } from './anomaly.js';
 import { validDivine } from './divine-state.js';
 import { divineArts, hasMask } from './divine-data.js';
@@ -169,6 +171,7 @@ function valid(s,version=SAVE_VERSION) {
     if(!validItinerary(s,floor=>valid({...archived,floor}))) return false;
   }
   if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
+  if(!validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
   if(typeof s.home.manualStorage!=='boolean' || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
