@@ -1,3 +1,6 @@
+import { sageArmy, sageAura, sageStaff } from './wukong-art.js';
+import { sageWeak } from '../src/wukong.js';
+import { sageFocus } from '../src/wukong-data.js';
 import { divineStrikes, divineInscription } from './divine-strikes.js';
 import { shrinePose } from './divine-motion.js';
 import { heavenEye, jadeDragon } from './divine-finish.js';
@@ -102,6 +105,7 @@ export function godBack(c,s,p,field,t) {
       divineRing(c,x,y-49-grow*34,12+59*grow,colors[1],age*3);
       c.restore();
     }
+    sageAura(c,p,m,t);
     if(f>=2 || m.b.giant) {
       const pose=shrinePose(m,g.id,t,.065),pulse=Math.sin(pose.progress*Math.PI);
       const scale=(asc || m.b.giant?2.65:1.97)*(.74+.26*born);
@@ -125,6 +129,8 @@ export function godBack(c,s,p,field,t) {
       c.restore();
     }
   }
+  sageArmy(c,p,m,field,t);
+  sageStaff(c,m);
   const foe=field.enemies.find(o=>o.hp>0);
   if((f && g.id==='yang') || m.b.hound) {
     const leap=m.fx.findLast(v=>v.key==='dog'),q=leap?Math.sin(Math.PI*(m.t-leap.at)/leap.life):0;
@@ -141,12 +147,6 @@ export function godBack(c,s,p,field,t) {
 export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
   const m=shrineStage(s,p),g=godWeapon(p);
   if(p.carry || !m) return regular();
-  if(m.b.copy) {
-    const o={...m.copy,x:p.x,y:p.y,dir:p.dir,hurt:0};
-    if(s.duel?.raid) {c.save();c.translate(p.x,p.y);c.scale(.54,.54);c.translate(-p.x,-p.y);drawRaidActor(c,o,s.duel,t);c.restore();}
-    else drawAbyss(c,o,t);
-    return;
-  }
   const {pose}=shrinePose(m,g.id,t);
   if(!p.divine.form) {
     c.save();c.translate(p.x+pose[0]*p.dir*.53,p.y+pose[1]*.52);c.rotate(pose[2]*p.dir*.52);
@@ -160,6 +160,15 @@ export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
       inkBeam(c,9+Math.cos(a)*d,-23+Math.sin(a)*d,9,-23,2,godFire.guan);
     }
   }
+  if(m.sage===3 && sageFocus(p.divine)>=100) {
+    const {pose:v}=shrinePose(m,g.id,t);
+    c.save();c.translate(v[3],v[4]);c.rotate(v[5]);
+    for(let i=0;i<9;i++) {
+      const y=(i-5)*7;
+      inkBeam(c,0,y,Math.sin(i+t*9)*5,y-9-(i*7+t*35)%14,3,godFire.wukong);
+    }
+    c.restore();
+  }
   if(p.divine.form) deityDoll(c,g.id,t,m,walk,g.id==='nezha' && p.divine.form===3 || m.b.arms);
   else godArm(c,g.id,pose[5],pose[3]*.88,pose[4],pose[7]*.88,!!p.swing);
   c.restore();
@@ -169,7 +178,11 @@ export function godFront(c,p,field,t) {
   for(const o of field.enemies) if(o.hp>0) {
     const y=o.y-(o.big?91:53),tag=m?.marks.get(o);
     if(hasMask(p,'yang')) textAt(c,Math.ceil(o.hp)+' / '+o.max,o.x,y,8,'#bff7ff');
-    if(hasMask(p,'wukong') && !o.alert && !o.big) textAt(c,'◇',o.x,y-9,9,'#ffdf80');
+    if(hasMask(p,'wukong')) {
+      if(sageWeak(o,m?.duel) || tag?.stopped>m?.t) textAt(c,'◆ 弱點',o.x,y-12,9,'#ffdd70');
+      else if(!o.alert && !o.big) textAt(c,'◇',o.x,y-9,9,'#ffdf80');
+    }
+    if(tag?.pinned>m?.t) textAt(c,(tag.crack>m.t?'鎮壓 ':'定身 ')+(tag.pinned-m.t).toFixed(1),o.x,y-24,9,'#a1fff3');
     if(tag?.eye>m?.t || p.divine.form===3 && g.id==='yang') heavenEye(c,o.x,y-14,16,t);
   }
   if(!m) return;
@@ -186,6 +199,6 @@ export function godFront(c,p,field,t) {
   divineStrikes(c,m,g.id);
 }
 export function godCaption(c,p,w,zoom,inset) {
-  const m=godScene(p),v=m?.actions.findLast(o=>o.ultimate);
+  const m=godScene(p),v=m?.actions.findLast(o=>o.ultimate || o.staff);
   if(v) divineInscription(c,v,m.t-v.at,w,zoom,inset);
 }

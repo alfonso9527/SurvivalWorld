@@ -37,14 +37,14 @@ const shrinePaths={
   bash:[[0,'guard'],[.26,'bash'],[.51,'wind'],[.72,'sweep'],[1,'rest']],
   chant:[[0,'guard'],[.24,'offer'],[.42,'offer'],[.55,'seal'],[.79,'seal'],[1,'rest']],
   smash:[[0,'guard'],[.17,'leap'],[.34,'high'],[.45,'hammer'],[.64,'hammer'],[1,'rest']],
-  rod:[[0,'wind'],[.14,'sweep'],[.24,'up'],[.33,'high'],[.4,'hammer'],[.64,'hammer'],[1,'rest']],
+  rod:[[0,'wind'],[.14,'sweep'],[.24,'up'],[.55,'high'],[.68,'high'],[.76,'hammer'],[.87,'hammer'],[1,'rest']],
   beam:[[0,'guard'],[.14,'offer'],[.2,'offer'],[.27,'thrust'],[.63,'seal'],[1,'rest']],
   bloom:[[0,'guard'],[.14,'leap'],[.34,'thrust'],[.47,'up'],[.63,'high'],[.71,'hammer'],[.85,'low'],[1,'rest']],
   draw:[[0,'sweep'],[.18,'back'],[.47,'back'],[.54,'up'],[.75,'offer'],[1,'rest']]
 };
-const shrineJobs={wukong:['down','rise','spin'],yang:['poke','lift','double'],nezha:['lift','poke','spin'],guan:['cut','rise'],xing:['crush','bash']};
+const shrineJobs={wukong:['cut','rise','spin','down'],yang:['poke','lift','double'],nezha:['lift','poke','spin'],guan:['cut','rise'],xing:['crush','bash']};
 const shrineArts={
-  gdCloud:'spin',gdArmy:'rise',gdStop:'chant',gdChange:'spin',gdGiant:'rod',
+  gdCloud:'spin',gdArmy:'rise',gdStop:'chant',gdChange:'chant',gdGiant:'rod',
   gdEye:'chant',gdFlash:'double',gdHound:'rush',gdBody:'lift',gdRay:'beam',
   gdRing:'lift',gdSilk:'spin',gdWheel:'rush',gdArms:'chant',gdLotus:'bloom',
   gdHorse:'rush',gdReturn:'draw',gdFear:'chant',gdDragon:'rise',gdDuel:'draw',

@@ -1,3 +1,4 @@
+import { sagePinned } from './divine-combat.js';
 import { asHunter } from './enemy-types.js';
 import { grantSigil } from './sigil.js';
 
@@ -116,7 +117,7 @@ export function riftTick(s,dt,hit,emit) {
   const f=s.floor,r=riftHere(f),p=s.hero;
   if(!r || !r.open || r.won || f.tutorial || p.x<riftLimit) return;
   const m=f.rooms[r.room].enemies.find(o=>o.elite===3 && o.hp>0);
-  if(!m) return;
+  if(!m || m.ice>0 && sagePinned(p,m)) return;
   if(r.clock>1 && r.clock-dt<=1) {
     r.aim=p.x;
     emit('gate',['移開！避開鎖定區','跳起躲地浪！','站在雙月之間！'][r.beat]);

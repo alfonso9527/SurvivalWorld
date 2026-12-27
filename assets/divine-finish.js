@@ -1,3 +1,4 @@
+import { sageFinisher } from '../src/wukong-data.js';
 import { glow, poly, rect } from './paint.js';
 import { godFire, godClamp, godOut, inkStroke, inkSweep, inkStar, inkBeam, inkBurst, inkCrater, inkRibbon } from './divine-ink.js';
 
@@ -61,7 +62,19 @@ export function jadeDragon(c,x,y,k,scale=1) {
   c.restore();
 }
 function heavenlyPillar(c,s,palette) {
-  // 前兩記橫掃，第三記自雲端直落。
+  // 大鬧天宮先收攏群棍，再由雲端落下，對齊最後一擊。
+  if(s<.8) {
+    const u=godOut((s-.38)/.42);
+    for(let j=0;j<32;j++) {
+      const angle=j*2.4+s*2,dx=Math.cos(angle)*(140+(j%7)*21)*(1-u);
+      const h=-110+Math.sin(angle)*94*(1-u)-42*u;
+      inkBeam(c,dx,h,dx*.82,h-34,2,palette);
+      inkStar(c,dx,h,2+j%4,palette[2],angle);
+    }
+    glow(c,0,-138,130,'#ef6c00a8');
+  }
+  s-=sageFinisher-.44;
+  if(s<0) return;
   for(const [i,t] of [0,.22].entries()) {
     const u=(s-t)/.36;
     if(u<0 || u>=1) continue;
@@ -174,7 +187,7 @@ function sunderingAxe(c,s,palette) {
 const shrineFinals={gdGiant:heavenlyPillar,gdRay:heavenJudgement,gdLotus:lotusDescent,gdDuel:emperorCut,gdEnd:sunderingAxe};
 export function shrineFinal(c,v,age) {
   c.save();c.translate(v.x,v.y);c.scale(v.dir,1);
-  c.globalAlpha*=1-godClamp((age-.82)/.36);
+  c.globalAlpha*=1-godClamp((age-(v.key==='gdGiant'?1.06:.82))/.36);
   shrineFinals[v.key](c,age,godFire[v.weapon]);
   c.restore();
 }

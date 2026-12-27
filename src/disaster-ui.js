@@ -63,7 +63,7 @@ function cityRoute(s,{row,sectionTitle,intro}) {
 
 export function surveyPanel(s,{row,sectionTitle,intro,action}) {
   const {floor:f,elevator:c,hero:p}=s,d=f.disaster,w=worldById(f.world.id);
-  const radar=c.radar??0,read=radar || hasMask(s.hero,'yang') || d?.linked || f.elapsed>=30;
+  const radar=c.radar??0,read=radar || hasMask(p,'wukong') || hasMask(p,'yang') || d?.linked || f.elapsed>=30;
   const live=f.enemies.length+f.rooms.reduce((n,r)=>n+r.enemies.length,0);
   const stock=f.loot.length+f.rooms.reduce((n,r)=>n+r.loot.length,0);
   const site=streetSignals(f)[0];
@@ -81,7 +81,7 @@ export function surveyPanel(s,{row,sectionTitle,intro,action}) {
     intro('累積至 100% 會'+(w.id==='outbreak'?'招來活屍。':'損失 12 點生命。')+'回到電梯即可恢復安全。')+
     (read?row('30 秒',signals[d.signal].name+' · '+signals[d.signal].desc)+row('75 秒替換',second.name+' · '+second.desc)+row('120 秒','額外規則消失'):
       intro('啟動補給站或升級偵測器，可預先解析第 30 秒的變化。'))+
-    row('訪客訊號',d.met?'已互動':radar || d.linked?encounters[d.visitor].name:'身分不明')+
+    row('訪客訊號',d.met?'已互動':radar || d.linked || hasMask(p,'wukong')?encounters[d.visitor].name:'身分不明')+
     row('隨身收穫',p.salvage?w.material+' × '+p.salvage.samples+' · 研究 +'+p.salvage.research+(p.salvage.resident?' · 居民同行':''):'無')+
     intro('返艙自動入庫，途中死亡會失去隨身收穫。')+action('tab-shelter','家園與導航');
 }

@@ -1,6 +1,13 @@
 # 開發進度
 
-台灣時間 2026-12-28，v0.78.2 單機試玩版。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+台灣時間 2026-12-28，v0.79.0 單機試玩版。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+
+## v0.79.0 孫悟空重製
+
+- [成神挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=wukong&form=3&v=0.79.0) · [演神挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=wukong&form=1&v=0.79.0) · [持續練招](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=medium&god=wukong&form=3&loop=1&v=0.79.0)
+- 補上五個降神被動、火眼金睛、三境棍法、分身列陣、定海一棒與大鬧天宮。萬神錄列出各境界試玩值。同步第二層任務、生存筆記與回顧。
+- 末日都市滿血討伐可預選悟空境界，開戰前不扣神降時間。直接按 J、K、L、U、I、O 或點觸招式可先手。九階攻擊套、成神 72 隻、零層鬥戰且未觸發弱點時，I 中心計算傷害 2,642,016,000，對滿血亞當實扣 300,000,000。保留首領血量與傷害。
+- 建置、1,089 項測試、341 份 v0.78.2 舊檔、舊配招冷卻續用、七職六種都市試演、鍵盤、觸控及 14 種視窗通過。實體手機幀率與長時間遊玩待驗證。
 
 ## v0.78.2 生命百分比傷害
 

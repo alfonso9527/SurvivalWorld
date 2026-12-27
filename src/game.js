@@ -4,7 +4,7 @@ import { riftHere, riftTick } from './rift.js';
 import { handleKeys, steerHero } from './handling.js';
 import { zeroArrival } from './zero.js';
 import { tuneRadio, radioTravel, radioArrival, radioStep } from './anomaly.js';
-import { godContext, godUpdate } from './divine-combat.js';
+import { godContext, godUpdate, sageCounter } from './divine-combat.js';
 import { wearingGod } from './divine-data.js';
 import { divineWin, lotusSave } from './divine-state.js';
 import { stepEcho } from './echo.js';
@@ -487,7 +487,8 @@ export function monsterGuard(p) {
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
-  if(wearingGod(p) || shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(wearingGod(p)) {sageCounter(p,m);return;}
+  if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
   const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
   p.hp=Math.max(0,(p.blood?p.hp:hp)-net);breakFocus(p,net);

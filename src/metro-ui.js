@@ -52,10 +52,13 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     const phase=choose('起始生命',{'100':'100% · 人形獵殺','79':'79% · 肢體異變','59':'59% · 感染母巢','39':'39% · 巨體崩毀','19':'19% · 病毒原點','9':'9% · 極危狂暴'},params.get('phase')||'100');
     const rate=choose('呼喊機率',{sure:'練習 · 必定回應',normal:'一般 · 每次 0.1%'},params.get('chance')==='normal'?'normal':'sure');
     const army=choose('亡靈軍團',{full:'十王滿編 · 30,900 槽',small:'原有小隊 · 待命'},march);
+    const monkey=choose('起始神格',{normal:'原有配置',0:'孫悟空 · 凡人',1:'孫悟空 · 演神',2:'孫悟空 · 化神',3:'孫悟空 · 成神'},
+      params.get('god')==='wukong'?params.get('form')??'3':'normal');
     const detail=para('','metroTip'),help=para('');
     function update() {
       role.disabled=['call','army'].includes(pick.value);
       if(role.disabled) role.value='reaper';
+      monkey.parentNode.hidden=role.value!=='medium' || pick.value!=='boss';
       phase.parentNode.hidden=!['boss','army'].includes(pick.value);
       phase.parentNode.firstChild.data=pick.value==='army'?'亡靈生命':'亞當生命';
       rate.parentNode.hidden=!['last','call'].includes(pick.value) || role.value!=='reaper';
@@ -69,6 +72,9 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       const url=new URL(location.href);
       url.search=new URLSearchParams({training:'adam',mode:pick.value,job:role.value,
         phase:phase.value||'100',chance:rate.value,march:army.value,v:VERSION});
+      if(!monkey.parentNode.hidden && monkey.value!=='normal') {
+        url.searchParams.set('god','wukong');url.searchParams.set('form',monkey.value);
+      }
       location.assign(url);
     });
     go.className='metroGo';modal.append(go);
@@ -121,6 +127,17 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
   modal.addEventListener('cancel',stop);
   setup.onclick=()=>options();
   status.onclick=()=>atPort(s.hero)?gate():report();
+  // 滿編大聖在開戰後會自行出擊。先手鍵交給原本的鍵盤或觸控處理，只解除試演等待。
+  const staffStart=()=>waiting && mode==='boss' && s.hero.divine?.god==='wukong' && !modal.open && !blocked();
+  if(demo && job==='medium') {
+    window.addEventListener('keydown',e=>{
+      if(staffStart() && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && /^Key[JKLUIO]$/.test(e.code)) start.onclick();
+    },true);
+    window.addEventListener('pointerdown',e=>{
+      if(staffStart() && e.target.closest?.('[data-key]:enabled') &&
+        ['attack','skill','second','third','fourth','fifth'].includes(e.target.closest('[data-key]').dataset.key)) start.onclick();
+    },true);
+  }
   start.onclick=()=>{
     stop();waiting=false;
     const z=metroZone(s.floor);
@@ -158,7 +175,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       const stage=adamForms[adamPhase(b.hp)];
       metroPut(title,'亞當 · '+(adamFury(b.hp)?'狂暴':stage)+'　'+metroNum(b.hp));
       const move=m.cast && adamMoves[m.cast.index];
-      metroPut(line,waiting?(mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):p.legion && march==='full'?'十王滿編 · 30,900 槽':'HP 3 億 · 原初感染者'):
+      metroPut(line,waiting?(staffStart()?'可直接按 I 或 O 開戰':mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):p.legion && march==='full'?'十王滿編 · 30,900 槽':'HP 3 億 · 原初感染者'):
         move?move.name+' · '+move.hint+' '+Math.max(0,m.cast.left).toFixed(1)+'s':z.active?'人機 '+b.bots.filter(Boolean).length+'/3 · 點此查看貢獻':'往右靠近或攻擊');
       status.classList.toggle('warning',!!move);return;
     }

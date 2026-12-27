@@ -214,7 +214,7 @@ export function advanceArts(p,dt) {
   for(const k of Object.keys(a.timers)) {
     const left=a.timers[k]-dt;
     // 連續扣除 1/60 秒後的浮點尾差不能讓準時接招多等一幀。
-    a.timers[k]=left<1e-9 && (k==='possession' || p.legion || p.blood || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
+    a.timers[k]=left<1e-9 && (p.divine || k==='possession' || p.legion || p.blood || p.assassin || p.bow || p.swordplay && Object.hasOwn(swordArts,k))?0:Math.max(0,left);
   }
   if(p.pack?.possession && !a.timers.possession) endPossession(p);
   for(const k of ['ward','sprint','flash']) a[k]=Math.max(0,a[k]-dt);

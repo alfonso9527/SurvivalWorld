@@ -1,3 +1,6 @@
+import { sageBasic, sageTick, sageRecord, sageWeak, changeSage } from './wukong.js';
+import { sageForce } from './wukong-data.js';
+import { criticalFactor } from './luck.js';
 import { area } from './regions.js';
 import { edges, bound, obstacles, sealed, inside } from './physics.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
@@ -11,6 +14,14 @@ import { invokeMove } from './divine-moves.js';
 // 只保存當場的追擊、分身與特效。換房、送神或換面具時不帶出上一場的目標。
 const godScenes=new WeakMap();
 export const godScene=p=>godScenes.get(p.divine);
+export function sagePinned(p,o) {
+  const scene=godScene(p);
+  return !!scene && scene.marks.get(o)?.pinned>scene.t;
+}
+export function sageCounter(p,o) {
+  const scene=godScene(p);
+  if(p.divine?.wu && scene?.tag==='wukong') (scene.counters??=[]).push(o);
+}
 function godField(p,field) {
   const a=p.divine,tag=a.form?a.god:'mortal';
   let m=godScene(p);
@@ -21,11 +32,21 @@ function godField(p,field) {
   }
   return m;
 }
+// 試打待機只準備畫面，開戰前不扣時間或觸發追擊。
+export function previewSage(p,field) {
+  if(!p.divine?.wu) return;
+  const m=godField(p,field);
+  m.sage=p.divine.form;m.change=-1;
+}
 export function godContext(s,dt,emit,random,hit) {
   const p=s.hero,a=p.divine,field=area(s.floor);
   divineClock(p,dt,emit);
   const m=godField(p,field),b=m.b,weapon=godWeapon(p),form=a.form;
   const god=id=>wearingGod(p,id);
+  if(god('wukong') && !a.wu) changeSage(a,'wukong',form);
+  m.duel=s.duel;
+  m.sage=form && god('wukong')?form:0;
+  if(m.sage && m.lastForm!==form) m.spirit=m.t+.48;
   m.t+=dt;
   for(const k in b) if((b[k]-=dt)<=0) delete b[k];
   if(m.lastForm!==form) {m.change=m.t;m.lastForm=form;}
@@ -80,17 +101,22 @@ export function godContext(s,dt,emit,random,hit) {
   // 降神的攻擊力照常套倍率。生命保底留到每段命中的最後，連追擊也不拿保底乘倍率。
   const base=form?Math.max(3200,...foes.map(o=>(o.attack||0)+1))*martialAttack(p):heroAttackPower(p);
   const floor=form?foes.reduce((max,o)=>Math.max(max,o.max),0)*godFloorPercent/100:0;
-  function strike(o,scale,source='hero') {
+  function strike(o,scale,source='hero',origin='main',count=1) {
     if(!o || o.hp<=0) return;
     const d=mark(o),eye=d.eye>m.t || god('yang') && form===3;
+    const weak=hasMask(p,'wukong') && (sageWeak(o,s.duel) || d.stopped>m.t);
+    const force=a.wu?sageForce(a):1;
     const armor=1+d.armor*.055+(d.weak>m.t?.4:0);
-    const power=base*scale*raidPower(p)*[1,1,1.65,2.6][form]*(1+injured*.9)*
+    const power=base*scale*force*(weak?criticalFactor:1)*raidPower(p)*[1,1,1.65,2.6][form]*(1+injured*.9)*
       (hasMask(p,'guan') && o.hp>p.hp?1.25:1)*(eye?1.65:1)*armor*
       (god('xing')?1+.024*will():1)*(god('guan')?1+a.force*.012:1);
     const slice=(n,who,execute=false)=>{
       if(o.hp<=0) return;
       const before=o.hp;
-      hit(o,n,null,who,eye,execute?'execute':god('yang')?'pierce':form?'god':'',execute?0:floor);
+      const auth=execute?'execute':god('yang')?'pierce':form?'god':'';
+      // 一次送出同批等值命中。分身繼承一般攻擊，保底不參與繼承或技能倍率。
+      const lower=execute || origin==='copy'?0:floor;
+      hit(o,n*count,null,who,eye||weak,auth,lower*count,d.crack>m.t?d.shred:0,!!m.sage);
       if(o.hp>=before) return;
       // 只在實扣生命時畫命中火花。同幀同一敵人的多段傷害合併顯示。
       const last=m.impacts.at(-1);
@@ -102,12 +128,15 @@ export function godContext(s,dt,emit,random,hit) {
       if(god('xing')) a.will++;
       if(god('guan')) a.force=Math.min(100,a.force+4);
       if(injured) p.hp=Math.min(p.max,p.hp+Math.min(p.max*.08,(before-Math.max(0,o.hp))*.06*injured));
-      if(god('wukong') && random()<.14 && m.copies.length<8) m.copies.push(m.t+6);
+      if(a.wu) {
+        const paid=o.hp>0?count:Math.min(count,Math.ceil(before/Math.max(n,lower)));
+        sageRecord(ctx,paid,origin);
+        if(d.stopped>m.t && origin!=='rain' && origin!=='seal') d.marks+=paid;
+      }
     };
     slice(power,source);
     if(source==='hero') {
       if(b.body || b.dragon || god('guan') && form>=2) slice(power*.65,'spirit');
-      if(form>=2 && god('wukong') && m.copies.length) slice(power*.3*m.copies.length,'spirit');
       if(form===3 && god('yang')) {slice(power*.85,'spirit');trace('gdRay',o,.24);}
     }
     if(god('guan') && a.force>=100 && o.hp>0 && o.hp<=o.max*.2) {
@@ -121,7 +150,7 @@ export function godContext(s,dt,emit,random,hit) {
     if(!delay) {fn(0);n--;delay=gap;}
     if(n>0) m.waves.push({next:m.t+delay,n,gap,fn,i:delay===gap?1:0});
   }
-  const ctx={s,p,a,m,b,form,first,targets,god,mark,strike,moveTo,pull,trace,smash,wave,emit,weapon,injured,will,dt,hit};
+  const ctx={s,p,a,m,b,form,random,first,targets,god,mark,strike,moveTo,pull,trace,smash,wave,emit,weapon,injured,will,dt,hit};
   ctx.castDivine=k=>invokeMove(ctx,k);
   return ctx;
 }
@@ -129,9 +158,10 @@ export function godUpdate(ctx,attack) {
   const {p,m,a,b,form,god,targets,weapon,strike,mark,trace,smash,will,injured,dt,emit}=ctx;
   for(const v of m.waves) while(v.n && v.next<=m.t+1e-8) {v.fn(v.i++);v.next+=v.gap;v.n--;}
   m.waves=m.waves.filter(v=>v.n);
+  if(m.orders?.length || a.wu) sageTick(ctx);
   if(p.carry || p.guild) {m.charge=0;return;}
   const list=targets(),first=list[0],giant=b.giant || god('wukong') && form===3;
-  if(m.t>=m.spirit && first) {
+  if(!a.wu && m.t>=m.spirit && first) {
     m.spirit=m.t+.48;
     if(m.copies.length) m.copies.forEach((_,i)=>strike(list[i%list.length],giant?1.2:.65,'spirit'));
     if(god('yang')) {
@@ -150,22 +180,19 @@ export function godUpdate(ctx,attack) {
   }
   if(!attack && !m.charge) return;
   const charge=m.charge;m.charge=0;
-  // 七十二變依原型的招式順序、前搖、傷害和攻擊形狀派生普攻。
-  const move=b.copy && m.borrow.moves[m.borrowIndex++%m.borrow.moves.length];
-  const far=move && /wave|aim|rail|side|sweep|refuge|bubble|gaps|jump|mask|echo|beam/.test(move.shape);
-  const reach=giant?Infinity:move?(far?390:m.borrow.grade?218:146):weapon.basic.range+
-    (id==='wukong'?Math.min(280,m.combo*18):id==='xing'?will():id==='guan'?charge*220:0);
   const speed=raidTempo(p)*martialTempo(p)*(b.body?2:1)*(1+injured*.8);
-  const tempo=move?.wind?Math.min(.55,.17+move.wind*.1):id==='nezha'?Math.max(.08,.21-m.combo*.012):id==='xing'?.33/(1+will()*.012):id==='guan'?.35:.26;
+  if(a.wu) return sageBasic(ctx,speed);
+  const reach=giant?Infinity:weapon.basic.range+
+    (id==='wukong'?Math.min(280,m.combo*18):id==='xing'?will():id==='guan'?charge*220:0);
+  const tempo=id==='nezha'?Math.max(.08,.21-m.combo*.012):id==='xing'?.33/(1+will()*.012):id==='guan'?.35:.26;
   p.swing=Math.max(.05,tempo/speed);p.combo=1-p.combo;
   emit('swing');smash(reach);
   const near=targets(reach);
-  trace(far?'borrow':'swing',near[0],Math.max(.19,p.swing+.08),p.x,{basic:true,combo:m.combo,charge,period:p.swing});
+  trace('swing',near[0],Math.max(.19,p.swing+.08),p.x,{basic:true,combo:m.combo,charge,period:p.swing});
   for(const o of near) {
     if(id==='yang') mark(o).armor=Math.min(10,mark(o).armor+1);
-    const n=move?(far?3:1):id==='yang'?3:id==='xing'?2:1;
-    const power=move?Math.min(8,1+move.hit*.18+move.wind*.45)*(far?.55:1):0;
-    for(let i=0;i<n;i++) strike(o,move?power:id==='guan'?1.5+charge*9:giant?3:id==='yang'?.52:1);
+    const n=id==='yang'?3:id==='xing'?2:1;
+    for(let i=0;i<n;i++) strike(o,id==='guan'?1.5+charge*9:giant?3:id==='yang'?.52:1);
   }
   if(near.length) {m.combo++;m.last=m.t;}
 }

@@ -1,13 +1,14 @@
+import { sageFlash } from './wukong-art.js';
 import { divineArts } from '../src/divine-data.js';
 import { rect, glow, poly, textAt } from './paint.js';
 import { godClamp, godOut, godFire, inkStar, inkBeam, inkSweep, inkStroke, inkRibbon, inkBurst, inkCrater } from './divine-ink.js';
 import { jadeDragon, heavenEye, shrineFinal } from './divine-finish.js';
 
 function shrineSwing(c,v,s,colors) {
-  const r=s/v.life,u=godOut(s/v.period),j=v.combo%3,id=v.weapon;
+  const r=s/v.life,u=godOut(s/v.period),j=v.staffStep??v.combo%3,id=v.weapon;
   const range=Math.max(54,Math.min(130,Math.abs(v.x-v.from)+18));
   c.save();c.translate(v.from,v.fy-18);c.scale(v.dir,1);c.globalAlpha*=1-r*r;
-  if(id==='yang' || id==='nezha' || v.key==='borrow') {
+  if(id==='yang' || id==='nezha') {
     for(let i=0;i<3;i++) {
       const f=godOut((r-i*.105)*2);
       if(f<=0) continue;
@@ -17,7 +18,10 @@ function shrineSwing(c,v,s,colors) {
     }
     if(id==='nezha' && j===2) inkSweep(c,6,0,range,-2.6+u*2.1,3.5,5,colors,-.11,.31);
   } else if(id==='wukong') {
-    if(j===2) {
+    if(j===3) {
+      inkSweep(c,4,9,range,-2.5+u*1.9,2.27,8,colors,0,1.1);
+      inkCrater(c,range,15,(r-.28)/.65,colors,.74);
+    } else if(j===2) {
       for(let sign of [-1,1]) inkSweep(c,0,-6,range+15,(1+sign)*1.57+u*3,2.7,7,colors,.1,.28);
     } else {
       inkSweep(c,2,-3,range,-2.36+u,2.36,6,colors,-.03,j===1?-.74:.74);
@@ -67,7 +71,7 @@ function shrineSkill(c,v,s,colors) {
       for(const sign of [-1,0,1]) inkBeam(c,x+sign*76,y-63+Math.abs(sign)*44,x,y,6,colors);
       inkBurst(c,x,y,r,colors,1.1);break;
     case 'gdStop': shrineSeal(c,x,y-12,'定',r,colors);break;
-    case 'gdChange': shrineSeal(c,v.from,v.fy-32,'變',r,colors);break;
+    case 'gdChange': shrineSeal(c,v.from,v.fy-42,'鎮',r,colors);break;
     case 'gdEye': heavenEye(c,x,y-62,38*u+1,s);break;
     case 'gdFlash':
       for(let i=0;i<4;i++) if(s>=i*.065) inkBeam(c,x-87,y-29+i*15,x+96,y+24-i*15,3,colors);
@@ -118,6 +122,7 @@ export function divineStrikes(c,m,id) {
   for(const v of m.fx.slice(-8)) {
     const r=(m.t-v.at)/v.life;
     c.save();c.globalAlpha*=.82*(1-r);c.translate(v.x,v.y-31);
+    sageFlash(c,v,r);
     if(v.key==='gdRay') inkBeam(c,11,-110,0,27,4, godFire.yang);
     if(v.key==='gdDuel') inkBeam(c,-87,30,89,-68,8,godFire.guan);
     if(v.key==='dog') inkSweep(c,-30,-9,42,-1.4+r*.7,1.5,4,godFire.yang,.45);
@@ -141,7 +146,7 @@ export function divineStrikes(c,m,id) {
 }
 export function divineInscription(c,v,age,w,zoom,inset) {
   if(age>=1.04) return;
-  const colors=godFire[v.weapon],name=divineArts[v.key].name;
+  const colors=godFire[v.weapon],name=v.key==='gdGiant'?'大鬧天宮':divineArts[v.key].name;
   // 題字留在視野外側，避開中央的傷害數字和星門光柱。
   const k=Math.max(.74,zoom);
   c.save();c.translate(w/2+Math.min(w*.39,174)*v.dir,257-151*zoom-inset+8*godOut(age*3));c.scale(k,k);

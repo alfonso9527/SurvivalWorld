@@ -1,3 +1,4 @@
+import { sageCounter } from './divine-combat.js';
 import { divineWin, lotusSave } from './divine-state.js';
 import { wearingGod } from './divine-data.js';
 import { ensurePost, sighting } from './outpost.js';
@@ -80,7 +81,8 @@ export function clockHit(p,m,key,emit) {
   return raidHit(p,m,raidMoves[key].hit,key==='wave',emit,key==='sweep');
 }
 export function raidHit(p,m,amount,wave,emit,push=false) {
-  if(wearingGod(p) || shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
+  if(wearingGod(p)) {sageCounter(p,m);return;}
+  if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
   const raw=Math.min(amount,Math.floor((p.max-1)/10));
   const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave);
@@ -133,17 +135,19 @@ function clockStep(d,m,p,emit) {
 }
 // 每一段直接使用職業交付的傷害。共用機關與反擊時機，終焉在收刀時才結算扣血。
 export function raidDamage(d,emit) {
-  const mitigate=(m,amount,authority='')=>{
+  const mitigate=(m,amount,authority='',shred=0,sage=false)=>{
     if(m.hp<=0 || amount<=0) return 0;
     // 鏡像遮住本體時仍無法命中。其餘開窗、護甲與冰凍倍率不影響比例段。
     if(authority==='percent') return roomPower(d)===0?0:amount;
     if(authority==='execute' || authority==='pierce') return amount;
-    const value=amount*roomPower(d)*(d.open?1.5:1)*(m.ice && authority!=='god'?1.06:1);
+    const defense=roomPower(d);
+    const rate=!defense?(sage?1:0):defense+(1-defense)*shred;
+    const value=amount*rate*(d.open?1.5:1)*(m.ice && authority!=='god'?1.06:1);
     // 絕對暗殺只穿透被護盾擋下的部分，鏡像期間仍須先找到本體。
     return authority==='shadow' && value>0 && value<amount?value+(amount-value)*.25:value;
   };
-  const hit=(m,amount,cue,source='hero',critical=false,authority='',minimum=0)=>{
-    const loss=starDamage(d,m,mitigate(m,amount,authority),source,authority,minimum);
+  const hit=(m,amount,cue,source='hero',critical=false,authority='',minimum=0,shred=0,sage=false)=>{
+    const loss=starDamage(d,m,mitigate(m,amount,authority,shred,sage),source,authority,minimum);
     if(!loss) return;
     if(loss<=minimum) critical=false;
     m.hp-=loss;

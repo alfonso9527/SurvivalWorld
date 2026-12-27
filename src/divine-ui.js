@@ -1,3 +1,4 @@
+import { sageBook, sageFocus } from './wukong-data.js';
 import { masks, godById, godOf, godForms, godPrice, godDrain, godRest, incenseRate, restHint, divineArts } from './divine-data.js';
 import { restQuote, spendIncense } from './divine-rest.js';
 import { maskTrials, godOfferings, changeWeapon, giveOffering, godSwitch } from './divine-state.js';
@@ -31,6 +32,7 @@ export function maskSelector(p,lab=false) {
     '<p><b>'+godForms[a.form]+'</b>　'+(a.form?g.forms[a.form-1]+' · 可維持 '+Math.ceil(a.left/godDrain[a.form])+' 秒':'神兵 · '+godById[a.weapon].basic.name+'，可自由混搭借招')+'</p>'+
     (lab?'':incensePanel(p))+
     '<details data-skill-fold="god"><summary>'+g.name+' · 技能與權柄</summary><p>庇佑　'+g.blessing+'</p><p>神降　'+g.passive+'</p><p>權柄　'+g.law+'</p>'+
+    (g.id==='wukong'?sageBook(a):'')+
     '<p>J　'+g.basic.name+' · '+g.basic.desc+'</p>'+g.arts.map((k,i)=>'<p><b>'+'KLUIO'[i]+'　'+divineArts[k].name+'</b>　'+divineArts[k].desc+'</p>').join('')+'</details></section>';
 }
 export function maskBook(p) {
@@ -105,7 +107,8 @@ export function setupGodBar(bar,active,blocked,lab,command) {
         '</select>'+[1,2,3,0].map(n=>'<button type="button" value="'+n+'" aria-pressed="'+(n===a.form)+'">'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
     }
     const extra=g.id==='xing'?' 戰意 '+Math.floor(a.will):g.id==='guan'?' 刀勢 '+Math.floor(a.force):'';
-    const line=godForms[a.form]+' · '+(a.form?Math.ceil(a.left/godDrain[a.form])+' 秒'+extra+(!lab && a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''):lab?'試打 · 自由切換':'香火 '+a.incense+(a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''));
+    const line=a.wu?godForms[a.form]+' '+Math.ceil(a.left/godDrain[a.form])+'秒 分身'+a.wu.count+' 鬥戰'+sageFocus(a)+
+      (!lab && a.rest?' 冷卻'+Math.ceil(a.rest)+'秒':''):godForms[a.form]+' · '+(a.form?Math.ceil(a.left/godDrain[a.form])+' 秒'+extra+(!lab && a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''):lab?'試打 · 自由切換':'香火 '+a.incense+(a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''));
     if(bar.firstChild.textContent!==line) bar.firstChild.textContent=line;
   };
 }

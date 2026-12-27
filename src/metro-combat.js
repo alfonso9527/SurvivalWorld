@@ -1,3 +1,4 @@
+import { sagePinned } from './divine-combat.js';
 import { adamHP, adamId, adamName, adamCast, adamDamage, adamHits, adamSpeed, adamFury, adamPhase, adamRecovery, adamMoves, adamWait, adamForms } from './adam-data.js';
 import { metroZone, metroBoss, metroClock, metroNews, metroSquad, metroRanking, metroUnit, metroMob, metroLeave } from './metro.js';
 import { leaveSoul } from './legion.js';
@@ -76,7 +77,8 @@ function metroAdam(s,z,m,dt,hit,emit,now) {
   if(!z.active && p.x<820) {
     metroClock(b,now);m.hp=b.hp;m.max=Math.max(m.max,m.hp);return;
   }
-  if(now>b.last+60000) {
+  const sealed=sagePinned(p,m);
+  if(!sealed && now>b.last+60000) {
     metroClock(b,now);
     m.hp=b.hp;m.max=Math.max(m.max,m.hp);
   }
@@ -98,6 +100,7 @@ function metroAdam(s,z,m,dt,hit,emit,now) {
       if(!m.hp) return;
     }
   }
+  if(sealed) return;
   if(m.cast) {
     if((m.cast.left-=dt)<=0) metroStrike(s,z,m,hit,emit);
     return;

@@ -1,3 +1,4 @@
+import { changeSage, validSage } from './wukong.js';
 import { masks, godById, godPrice, godDuration, godDrain, mortalKeys, hasMask, MEDIUM } from './divine-data.js';
 import { validGodRest, beginGodRest, advanceGodRest } from './divine-rest.js';
 import { moveBatch } from './expiry.js';
@@ -21,7 +22,7 @@ export function validDivine(p) {
   return !!a && p.rank===1 && unique(a.owned,k=>typeof k==='string'&&Object.hasOwn(godById,k)) &&
     a.owned.includes(a.god) && a.owned.includes(a.weapon) && nat(a.incense) && nat(a.form) && a.form<godDrain.length &&
     [a.left,a.rest,a.will,a.force].every(n=>Number.isFinite(n)&&n>=0) && a.left<=godDuration && validGodRest(a) &&
-    a.force<=100 && !!a.left===!!a.form && unique(a.lotus,nat) && !!a.trials &&
+    validSage(a) && a.force<=100 && !!a.left===!!a.form && unique(a.lotus,nat) && !!a.trials &&
     ['kill','boss','elite','swift'].every(k=>nat(a.trials[k]));
 }
 export function divineWin(p,m,emit) {
@@ -68,6 +69,7 @@ export function godSwitch(p,id,form,lab=false) {
     a.left=form?godDuration:0;
     a.force=a.will=0;
   }
+  changeSage(a,id,form);
   a.god=id;a.form=form;
   return '';
 }

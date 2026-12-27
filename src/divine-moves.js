@@ -1,4 +1,4 @@
-import { soulSpec } from './soul-index.js';
+import { sageMove } from './wukong.js';
 
 // 施放時鎖定目標，延遲命中只追蹤原場景仍存活的個體，避免換房重複結算。
 export function invokeMove(ctx,k) {
@@ -15,19 +15,8 @@ export function invokeMove(ctx,k) {
   const ultimate=['gdLotus','gdDuel','gdGiant','gdEnd','gdRay'].includes(k);
   const action=trace(k,first,ultimate?1.18:k==='gdSpin'?1.7:.72,start,{ultimate});
   switch(k) {
-    case 'gdCloud': each(dash(220),3.5);p.vy=-120;p.grounded=false;break;
-    case 'gdArmy':
-      for(let i=0;i<3 && m.copies.length<8;i++) m.copies.push(m.t+8);
-      each(near,2);break;
-    case 'gdStop': still(all,3);break;
-    case 'gdChange': {
-      const d=ctx.s.duel,spec=soulSpec(first,d?.tier??0,!!d?.raid);
-      b.copy=7;m.copy={...first};m.borrow=spec;m.borrowIndex=0;
-      ctx.emit('note','七十二變 · '+spec.name+' · '+spec.moves[0].name);
-      each(near,4);break;
-    }
-    case 'gdGiant':
-      b.giant=8;wave(3,.22,i=>{each(all,(i===2?12:4)*(1+(form===3?m.copies.length*.35:0)));smash(Infinity);});break;
+    case 'gdCloud':case 'gdArmy':case 'gdStop':case 'gdChange':case 'gdGiant':
+      return sageMove(ctx,k,action,all,near,dash);
     case 'gdEye': for(const o of all) mark(o).eye=m.t+8;each(all,1.5);break;
     case 'gdFlash':
       moveTo(first.x+Math.sign(first.x-p.x||p.dir)*30);p.dir=Math.sign(first.x-p.x)||-p.dir;

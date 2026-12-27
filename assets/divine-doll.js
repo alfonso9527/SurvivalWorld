@@ -184,6 +184,18 @@ export function deityDoll(c,id,t,m,walk=0,arms=false,lag=0) {
     }
   }
   // 後兩對手與主手錯開出擊，六臂各有護腕和握點。
+  if(wu && m.sage>=2) {
+    for(const dir of m.sage===3?[-1,1]:[-1]) {
+      const swing=dir*(1.05+Math.sin(t*5+dir)*.15+pulse*.85);
+      const gx=x+dir*(17+pulse*6),gy=hip-11+dir*2-pulse*7;
+      for(const q of [0,10]) divineLimb(c,x+dir*6,hip-7,gx-Math.sin(swing)*q,gy+Math.cos(swing)*q,paint,true);
+      godArm(c,id,swing,gx,gy,.84,!!pulse);
+      if(m.sage===3) {
+        c.save();c.translate(x+dir*12,hip-24+Math.sin(t*6+dir));c.scale(dir*.73,.76);
+        c.rotate(.24);godHelm(c,id,t+dir*.13,pulse);c.restore();
+      }
+    }
+  }
   if(arms && na) for(const dir of [-1,1]) for(const j of [0,1]) {
     const k=t*6+dir*1.4+j*2,turn=dir*(.55+j*.83)+Math.sin(k)*(.16+pulse*.32);
     const xx=x+dir*(13+j*6)+Math.cos(k)*2,yy=hip-16+j*11+Math.sin(k)*3;
