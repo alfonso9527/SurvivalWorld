@@ -1,6 +1,7 @@
+import { huntRelease, mirrorTempo } from './bow-resonance.js';
 import { bowArts, arrowScale } from './bow-data.js';
 import { bowScene, bowTarget, bowPerfect, bowCost, bowUpkeep } from './bow-state.js';
-import { bowEnemies, bowLock, bowTrace, shootBow, bowBasicStep } from './bow-shot.js';
+import { bowEnemies, bowLock, bowTrace, shootBow, bowBasicStep, mirrorHunt } from './bow-shot.js';
 import { markSuns, advanceSuns, advanceBurns } from './bow-sun.js';
 import { heroAttackPower } from './attack-power.js';
 import { raidPower } from './raid-gear.js';
@@ -26,7 +27,9 @@ function retrieve(ctx,list,focus) {
   for(const o of list) {
     const t=bowTarget(m,o),n=t.stuck;
     if(!n) continue;
+    if(focus) huntRelease(ctx,o);
     pool+=n;t.stuck=p.bow.sp.starRenew?Math.floor(n*.2):0;
+    if(t.charged) t.charged=Math.min(t.stuck,t.charged);
     bowTrace(m,o.x,o.y-20,p.x,p.y-20,'back',n);
     for(const target of list) if((target.x-o.x)*(target.x-p.x)<=0)
       totals.set(target,(totals.get(target)||0)+n);
@@ -80,7 +83,9 @@ function castBow(ctx,key) {
     case 'bowClones':case 'twelveBows':
       m.twelve=key==='twelveBows';
       m.clones=m.twelve?12:sp.voidClones?8:sp.starClones?5:sp.moreClones?3:2;
-      m.buff.clones=m.twelve?30:15;break;
+      m.buff.clones=m.twelve?30:15;
+      if(m.twelve) m.huntAt=m.seconds+mirrorTempo;
+      break;
     case 'mirrorSwap':{
       // 選擇移動方向最遠的幻影，換位後讓該幻影短暫留在原地。
       m.swapX=p.x;m.swapIndex=0;
@@ -117,11 +122,11 @@ export function bowContext(s,i,dt,emit,random,hit) {
   const hostiles=()=>bowEnemies(s,field);
   // 可拆障礙物也可被射日標記，門、家具、戰利品及友方角色均不參與。
   const all=()=>p.guild || s.duel?hostiles():[...hostiles(),...hostileBlocks()];
-  const damage=(o,n,critical,source='hero')=>{
+  const damage=(o,n,critical,source='hero',authority='')=>{
     if(o.hp<=0 || n<=0) return;
     if(field.blocks.includes(o)) {
       damageBarrier(s,{block:o,x:o.x,y:BASE-o.h/2},emit,null,n);
-    } else hit(o,n,null,source,critical);
+    } else return hit(o,n,null,source,critical,authority);
   };
   const ctx={s,p,m,i,emit,random,hostiles,damage};
   const sunCtx={...ctx,hostiles:all};
@@ -137,12 +142,14 @@ export function bowContext(s,i,dt,emit,random,hit) {
     else {t.armor-=dt;t.seal-=dt;}
   }
   m.arrows=m.arrows.filter(v=>(v.life-=dt)>0);
+  if(m.huntFlashes) m.huntFlashes=m.huntFlashes.filter(f=>m.seconds-f.at<.48);
   advanceSuns(sunCtx,dt);advanceBurns(sunCtx);
   return ctx;
 }
 export function bowUpdate(ctx,held,dt,keys) {
   const {p,m}=ctx;
   bowUpkeep(p,dt,keys);
+  mirrorHunt(ctx);
   if(m.buff.orbit && m.orbitAt<=m.seconds && bowLock(ctx,250,true).length) {
     shootBow(ctx,2,1.4,{kind:'star'});m.orbitAt=m.seconds+.35;
   }

@@ -4,6 +4,7 @@ import { bloodCost, readBlood } from './blood-state.js';
 import { nextFloorNumber } from './floor-log.js';
 import { shadowCost } from './assassin-state.js';
 import { readBow, bowCost } from './bow-state.js';
+import { huntCue } from './bow-resonance.js';
 import { finalBlade } from './blade-routes.js';
 import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
 import { bladeCost, focusCost, nextDraw, readMotion, bladeCue } from './sword-focus.js';
@@ -395,7 +396,8 @@ export function hud(avatar) {
         const cue=k && a && (nextDraw(a,k) || motion?.hold?.key===k);
         const primary=i===primarySlot;
         const missing=exchange?'':p.legion && k && !cd && ART[k]?.mp>p.legion.mp?'MP 不足':p.blood && (k || normal) && !cd?bloodCost(p,k||'basic'):p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
-        const prompt=exchange?Math.ceil(motion.dimension.left)+'秒換位':motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'';
+        const burst=!cd && !missing && p.bow && huntCue(p,readBow(p.bow),k);
+        const prompt=burst || (exchange?Math.ceil(motion.dimension.left)+'秒換位':motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'');
         const cooldown=prompt || missing || (cd?cooldownLabel(p,k,cd)+'秒':'');
         if(el.dataset.bladeCue!==prompt) el.dataset.bladeCue=prompt;
         const active=readReaper(p)?.b[k] || readBlood(p.blood)?.buff[k] || (k==='bowRush' && readBow(p.bow)?.rush || k==='bowLimit' && readBow(p.bow)?.limit) || k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';

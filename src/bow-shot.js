@@ -1,3 +1,4 @@
+import { chargeHunt, mirrorTempo, mirrorBurst } from './bow-resonance.js';
 import { martialTempo } from './combat-attributes.js';
 import { bowBasic, bowCapacity, arrowLimit, arrowScale, twelveInheritance } from './bow-data.js';
 import { bowTarget, earnArrows } from './bow-state.js';
@@ -47,12 +48,14 @@ function projected(ctx,o,n,mult,opt) {
     +(sp.airBow && !p.grounded?.25:0)+(sp.farBow?Math.min(.5,Math.abs(o.x-p.x)/700):0)
     +(sp.bowHunt?.4*(1-o.hp/o.max):0)+(sp.bowFocus && o===m.lock?m.streak*.01:0);
   const bonus=o.big?(activeSuit(p)?.elite||0)+(p.career.branch===0?2:0):0;
-  const total=(heroAttackPower(p)*mult+bonus)*boost*crit*raidPower(p);
+  const total=(heroAttackPower(p)*mult+bonus*(opt.shadow?twelveInheritance:1))*boost*crit*raidPower(p);
   if(opt.armor) t.armor=6;
   if(opt.pierce && sp.voidReturn) bowTrace(m,o.x,o.y-20,p.x,p.y-20,'back',1);
-  t.stuck=Math.min(arrowLimit(p),t.stuck+n);
+  const limit=arrowLimit(p),before=o.hp;
+  t.stuck=Math.min(limit,t.stuck+n);
   if(o===m.lock) m.streak=Math.min(50,m.streak+1);
   damage(o,total*(opt.pierce && sp.voidReturn?1.5:1),critical);
+  if(o.hp<before) chargeHunt(p,t,n,limit);
   if(sp.starChord && !opt.star) m.chain+=n;
 }
 // 將同一個來源、同一目標的齊射合併結算。倍率與箭支分開，畫面只取代表箭。
@@ -104,10 +107,28 @@ export function shootBow(ctx,count,scale,opt={}) {
     if(m.buff.gate) bowTrace(m,o.x+85,BASE-86,o.x,o.y-23,'star',1);
     projected(ctx,o,amount,weight*amount/n,opt);
   }
-  if(m.chain>=7 && !opt.star) {
+  if(!opt.star) starFollow(ctx);
+}
+function starFollow(ctx) {
+  const {m}=ctx;
+  if(m.chain>=7) {
     const added=Math.floor(m.chain/7);m.chain%=7;
     shootBow(ctx,added,1,{star:true});
   }
+}
+// 神影自主追射只發神影本身的箭。鎖定、實射計數與追加星矢和手動弓術相同。
+export function mirrorHunt(ctx) {
+  const {p,m,s}=ctx;
+  if(!m.twelve || !m.clones || p.carry || p.guild || s.travel || s.dead || p.hp<=0 || s.duel?.result) return;
+  if(m.seconds+1e-8<m.huntAt) return;
+  m.huntAt=m.seconds+mirrorTempo;
+  const target=bowLock(ctx)[0];
+  if(!target) return;
+  const count=m.clones*mirrorBurst;
+  earnArrows(p,m,count);
+  m.huntShot={at:m.seconds,x:target.x,y:target.y-(target.big?45:23)};
+  projected(ctx,target,count,count*arrowScale*twelveInheritance,{shadow:true});
+  starFollow(ctx);
 }
 export function bowBasicStep(ctx,held,dt) {
   const {p,m}=ctx,b=p.bow,sp=b.sp;

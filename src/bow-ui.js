@@ -1,10 +1,11 @@
+import { huntHint } from './bow-resonance.js';
 import { bowArts, bowSchools, bowTree, bowReason, bowCapacity, bowSP, bowKit } from './bow-data.js';
 import { summonLevel } from './summon-data.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
 
 export function bowSummary(p) {
   return '<div class="bladeRoutes"><div><b>每射一箭 +1　·　箭意 '+p.bow.intent+' / '+bowCapacity(p)+'</b>'+
-    '<span>長按 J 自動鎖敵，點敵人指定。幻影與空射都算。九階 U 神影、I 箭域、O 射日為試招預設。</span></div>'+
+    '<span>長按 J 自動鎖敵，點敵人指定。幻影與空射都算。九階試招按 U 召影、I 開箭域，持續連射後用 K 或 O 引爆。</span></div>'+
     '<a class="do" target="_blank" rel="noopener" href="?training=archer&amp;tier=9">九階試招</a></div>';
 }
 export function bowTreePage(p,selected) {
@@ -12,7 +13,7 @@ export function bowTreePage(p,selected) {
   const rows=t?Object.values(bowTree).filter(d=>d.tier===t):[
     {name:'心眼 · 箭意 · 留矢',kind:'天生',desc:'走射、跳射維持鎖定，滿箭意回魔。留矢按命中保存在敵人身上，回天箭拔出後沿途貫穿。'},
     {...bowKit.basic,kind:'普攻'},...bowKit.arts.map(k=>bowArts[k])];
-  return tierFrame(p,t,bowSummary(p)+'<div class="pactTree bladeTree">'+rows.map(d=>{
+  return tierFrame(p,t,bowSummary(p)+(t===9?'<p class="bladeRoute">'+huntHint+'</p>':'')+'<div class="pactTree bladeTree">'+rows.map(d=>{
     const spec=bowArts[d.key],why=t?bowReason(p,d.key):'';
     const innate=d.key==='godMirrors';
     const action=innate?'<small>'+(p.bow.sp.twelveBows?'已生效':'隨十二神影解鎖')+'</small>':t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.bow.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';

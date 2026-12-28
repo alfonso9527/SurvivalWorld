@@ -1,3 +1,4 @@
+import { huntRelease } from './bow-resonance.js';
 import { BASE } from './data.js';
 import { earnArrows } from './bow-state.js';
 import { heroAttackPower } from './attack-power.js';
@@ -25,10 +26,15 @@ export function advanceSuns(ctx,dt) {
     s.impact++;
     const targets=hostiles();
     for(const o of targets) {
-      let n=0;
-      for(const point of s.points) if((o.x-point.x)**2+((o.y??BASE)-point.y)**2<=radius**2) n++;
+      let n=0,marked=false;
+      for(const point of s.points) {
+        if((o.x-point.x)**2+((o.y??BASE)-point.y)**2<=radius**2) n++;
+        if(point.target===o) marked=true;
+      }
       if(!n) continue;
       damage(o,n*s.damage,false);
+      // 多顆太陽的直傷仍可重疊。每輪只在原標記本人結算一次留矢。
+      if(o.hp>0 && marked) huntRelease(ctx,o,true);
       if(o.hp>0) m.burns.push({target:o,damage:n*s.damage*rate,next:m.seconds+1,left:burn});
     }
     if(s.impact===1 || s.impact===count) emit('swing');

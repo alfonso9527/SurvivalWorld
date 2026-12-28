@@ -1,3 +1,4 @@
+import { mirrorTrail, huntReticle, huntImpact } from './bow-hunt.js';
 import { BASE } from '../src/data.js';
 import { rect, line, poly, glow } from './paint.js';
 import { readBow, bowPerfect } from '../src/bow-state.js';
@@ -110,10 +111,13 @@ export function archeryBack(c,p,t,hero,visible) {
     c.save();c.translate(x,y);c.scale(.74,.74);
     glow(c,0,-20,46,'#5a92ffad');
     c.globalAlpha=m.sun?.24:.56;
-    hero(c,{...p,x:0,y:0,grounded:false,hurt:0},t,false);
+    const firing=m.twelve && m.huntShot && m.seconds-m.huntShot.at<.16;
+    const dir=firing?Math.sign(m.huntShot.x-x)||p.dir:p.dir;
+    hero(c,{...p,x:0,y:0,dir,swing:firing?.16-(m.seconds-m.huntShot.at):p.swing,grounded:false,hurt:0},t,false);
     c.globalCompositeOperation='lighter';
     glow(c,0,-21,28,'#51a6eeab');c.restore();
-    if(m.lock?.hp && p.swing>.06 && !m.sun) {
+    if(m.twelve) mirrorTrail(c,m,j,x,y-16,featherArrow);
+    else if(m.lock?.hp && p.swing>.06 && !m.sun) {
       c.beginPath();c.moveTo(x,y-16);c.lineTo(m.lock.x,m.lock.y-25);
       c.strokeStyle='#7bcbff6e';c.lineWidth=.8;c.stroke();
     }
@@ -138,7 +142,7 @@ export function archeryFront(c,p,t,visible) {
       c.rotate(Math.PI/2);
       rect(c,6,10,6,2,color);rect(c,10,6,2,5,color);
     }
-    if(n) {
+    if(n && !huntReticle(c,m,o,t)) {
       c.fillStyle='#09172bde';c.fillRect(-26,-26,52,13);
       c.fillStyle=color;c.font='bold 10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('留矢 '+n,0,-19);
     }
@@ -175,6 +179,7 @@ export function archeryFront(c,p,t,visible) {
       c.scale(2.5,1.85);glow(c,-12,0,33,'#ffa018c2',.28);featherArrow(c,34,'#ffbc28');c.restore();
     }
   }
+  huntImpact(c,m,visible,featherArrow);
   const burns=new Set(m.burns.map(b=>b.target));
   for(const b of burns) if(b.hp>0 && visible(b)) {
     const y=b.y??BASE;glow(c,b.x,y-18,34,'#ff622296');
