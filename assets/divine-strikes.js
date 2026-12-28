@@ -1,3 +1,4 @@
+import { traitFlash } from './divine-chain-art.js';
 import { sageFlash } from './wukong-art.js';
 import { divineArts } from '../src/divine-data.js';
 import { rect, glow, poly, textAt } from './paint.js';
@@ -123,6 +124,7 @@ export function divineStrikes(c,m,id) {
     const r=(m.t-v.at)/v.life;
     c.save();c.globalAlpha*=.82*(1-r);c.translate(v.x,v.y-31);
     sageFlash(c,v,r);
+    traitFlash(c,v,r);
     if(v.key==='gdRay') inkBeam(c,11,-110,0,27,4, godFire.yang);
     if(v.key==='gdDuel') inkBeam(c,-87,30,89,-68,8,godFire.guan);
     if(v.key==='dog') inkSweep(c,-30,-9,42,-1.4+r*.7,1.5,4,godFire.yang,.45);

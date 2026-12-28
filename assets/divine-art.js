@@ -1,3 +1,4 @@
+import { traitAura } from './divine-chain-art.js';
 import { sageArmy, sageAura, sageStaff } from './wukong-art.js';
 import { sageWeak } from '../src/wukong.js';
 import { sageFocus } from '../src/wukong-data.js';
@@ -106,6 +107,7 @@ export function godBack(c,s,p,field,t) {
       c.restore();
     }
     sageAura(c,p,m,t);
+    traitAura(c,p,m,t);
     if(f>=2 || m.b.giant) {
       const pose=shrinePose(m,g.id,t,.065),pulse=Math.sin(pose.progress*Math.PI);
       const scale=(asc || m.b.giant?2.65:1.97)*(.74+.26*born);

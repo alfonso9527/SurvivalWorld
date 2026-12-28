@@ -8,7 +8,7 @@ import { metroGate, metroRoute, metroAwake, metroZone, metroBoss } from './metro
 import { metroFinish } from './metro-combat.js';
 import { keepSoul, legionOrder } from './legion.js';
 import { reaperMana } from './reaper-data.js';
-import { previewSage } from './divine-combat.js';
+import { previewGod } from './divine-combat.js';
 import { godSwitch, changeWeapon } from './divine-state.js';
 import { masks } from './divine-data.js';
 import { raidPools } from './raid-gear.js';
@@ -41,9 +41,10 @@ export function metroTrial(params) {
   const p=s.hero,c=s.elevator;
   if(p.divine) {
     p.divine.owned=masks.map(o=>o.id);p.divine.incense=3000;
-    if(params.get('god')==='wukong') {
-      changeWeapon(p,'wukong',true);
-      godSwitch(p,'wukong',Number(params.get('form')??3),true);
+    const god=params.get('god'),form=Number(params.get('form')??3);
+    if(mode==='boss' && p.divine.owned.includes(god) && Number.isInteger(form) && form>=0 && form<=3) {
+      changeWeapon(p,god,true);
+      godSwitch(p,god,form,true);
     }
     p.raidGear={owned:[],wear:{}};
     for(const item of raidPools[9].filter(o=>o.set==='fang')) receiveRaidItem(p,item);
@@ -71,7 +72,7 @@ export function metroTrial(params) {
   if(mode==='city') return s;
   const z=metroZone(s.floor),m=metroBoss(z);
   p.x=mode==='last'?m.x-60:mode==='call'?m.x-114:785;
-  previewSage(p,z);
+  previewGod(p,z);
   if(p.legion && march==='full') showTrialLegion(p,z);
   if(mode==='call') {m.hp=0;metroFinish(s,m,()=>{});}
   if(mode==='army') {

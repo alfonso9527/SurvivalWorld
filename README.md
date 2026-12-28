@@ -1,10 +1,25 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.79.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.80.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.80.0 四位神明的連招
+
+[楊戩](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=yang&form=3&v=0.80.0) · [哪吒](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=nezha&form=3&v=0.80.0) · [關羽](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=guan&form=3&v=0.80.0) · [刑天](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=xing&form=3&v=0.80.0) · [持續練招](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=medium&god=yang&form=3&loop=1&v=0.80.0)
+
+上方連結直接以成神境界挑戰滿血亞當。第一招就能開戰，手機點同名技能。按「試玩設定」可另選神明與境界。按 V 展開「技能與權柄」查看當前境界的五個被動。
+
+| 神明 | 建議順序 | 何時收尾 |
+|---|---|---|
+| 楊戩 | K → I → L → U → O | 天眼開後讓分身、哮天犬追擊，等天印滿 24 層再放天罰神光。 |
+| 哪吒 | L → K → I → U → O | 先用混天綾綁住敵人，九瓣全亮後穿雲並引爆火蓮。 |
+| 關羽 | K → L → U → I → O | 騎赤兔時接拖刀計。等回斬命中、三顆龍魂亮起再收刀。 |
+| 刑天 | U → L → I → K → O | 戰吼後用衝撞與旋斧快速疊戰意，巨斧落下後可繼續累積。 |
+
+持續練招可用 1～5 換神、6～8 換境界、9 送神。新被動的數值供試玩，正式遊戲沿用原本的面具收錄條件、香火消耗與冷卻。
 
 ### v0.79.0 齊天大聖
 
@@ -692,7 +707,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.79.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.80.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

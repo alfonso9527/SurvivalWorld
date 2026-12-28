@@ -1,3 +1,4 @@
+import { traitHit, warGuard, warTempo } from './divine-chain.js';
 import { sageBasic, sageTick, sageRecord, sageWeak, changeSage } from './wukong.js';
 import { sageForce } from './wukong-data.js';
 import { criticalFactor } from './luck.js';
@@ -22,6 +23,10 @@ export function sageCounter(p,o) {
   const scene=godScene(p);
   if(p.divine?.wu && scene?.tag==='wukong') (scene.counters??=[]).push(o);
 }
+export function divineGuard(p,o) {
+  if(p.divine?.god==='xing') warGuard(p,godScene(p));
+  else sageCounter(p,o);
+}
 function godField(p,field) {
   const a=p.divine,tag=a.form?a.god:'mortal';
   let m=godScene(p);
@@ -33,10 +38,18 @@ function godField(p,field) {
   return m;
 }
 // 試打待機只準備畫面，開戰前不扣時間或觸發追擊。
-export function previewSage(p,field) {
-  if(!p.divine?.wu) return;
+export function previewGod(p,field) {
+  if(!p.divine?.form) return;
   const m=godField(p,field);
-  m.sage=p.divine.form;m.change=-1;
+  m.sage=p.divine.wu?p.divine.form:0;m.change=-1;
+}
+// 面板暫停時也能連續切換。立即更換場景資料，避免切回原面具後舊追擊復活。
+export function refreshGod(p) {
+  const prev=godScene(p);
+  if(!prev) return;
+  const m=godField(p,prev.field);
+  m.sage=p.divine.wu?p.divine.form:0;
+  if(!prev.t) m.change=-1;
 }
 export function godContext(s,dt,emit,random,hit) {
   const p=s.hero,a=p.divine,field=area(s.floor);
@@ -143,6 +156,12 @@ export function godContext(s,dt,emit,random,hit) {
       slice(o.hp,'finish',true);trace('gdDuel',o,.6);emit('place','一刀定生死');
     }
   }
+  // 原始攻擊才驅動專屬被動。空揮、鏡像擋下及被動追擊均不計連段。
+  function connect(key,o,scale,source='hero',last=false,gesture=null) {
+    const before=o?.hp;
+    strike(o,scale,source);
+    if(o?.hp<before) traitHit(ctx,o,key,last,gesture);
+  }
   function smash(range) {
     for(const w of barrierTargets(p,walls,range,true)) damageBarrier(s,w,emit);
   }
@@ -150,12 +169,12 @@ export function godContext(s,dt,emit,random,hit) {
     if(!delay) {fn(0);n--;delay=gap;}
     if(n>0) m.waves.push({next:m.t+delay,n,gap,fn,i:delay===gap?1:0});
   }
-  const ctx={s,p,a,m,b,form,random,first,targets,god,mark,strike,moveTo,pull,trace,smash,wave,emit,weapon,injured,will,dt,hit};
+  const ctx={s,p,a,m,b,form,random,first,targets,god,mark,strike,connect,moveTo,pull,trace,smash,wave,emit,weapon,injured,will,dt,hit};
   ctx.castDivine=k=>invokeMove(ctx,k);
   return ctx;
 }
 export function godUpdate(ctx,attack) {
-  const {p,m,a,b,form,god,targets,weapon,strike,mark,trace,smash,will,injured,dt,emit}=ctx;
+  const {p,m,a,b,form,god,targets,weapon,strike,connect,mark,trace,smash,will,injured,dt,emit}=ctx;
   for(const v of m.waves) while(v.n && v.next<=m.t+1e-8) {v.fn(v.i++);v.next+=v.gap;v.n--;}
   m.waves=m.waves.filter(v=>v.n);
   if(m.orders?.length || a.wu) sageTick(ctx);
@@ -166,12 +185,12 @@ export function godUpdate(ctx,attack) {
     if(m.copies.length) m.copies.forEach((_,i)=>strike(list[i%list.length],giant?1.2:.65,'spirit'));
     if(god('yang')) {
       const target=list.find(o=>mark(o).eye>m.t)??first;
-      strike(target,form>=2?2.2:1,'spirit');trace('dog',target,.34);
+      connect('dog',target,form>=2?2.2:1,'spirit');trace('dog',target,.34);
     }
     if(b.arms || god('nezha') && form>=2) for(let i=0;i<(b.arms || form===3?6:3);i++) {
-      const o=list[i%list.length];strike(o,.48,'spirit');trace('gdRing',o,.32,p.x+(i-2)*14);
+      const o=list[i%list.length];connect('arms',o,.48,'spirit');trace('gdRing',o,.32,p.x+(i-2)*14);
     }
-    if(god('nezha') && Math.abs(p.vx)>20) for(const o of targets(80)) strike(o,.8,'status');
+    if(god('nezha') && Math.abs(p.vx)>20) for(const o of targets(80)) connect('fire',o,.8,'status');
   }
   if(p.swing) return;
   const id=weapon.id;
@@ -180,7 +199,7 @@ export function godUpdate(ctx,attack) {
   }
   if(!attack && !m.charge) return;
   const charge=m.charge;m.charge=0;
-  const speed=raidTempo(p)*martialTempo(p)*(b.body?2:1)*(1+injured*.8);
+  const speed=raidTempo(p)*martialTempo(p)*warTempo(a)*(b.body?2:1)*(1+injured*.8);
   if(a.wu) return sageBasic(ctx,speed);
   const reach=giant?Infinity:weapon.basic.range+
     (id==='wukong'?Math.min(280,m.combo*18):id==='xing'?will():id==='guan'?charge*220:0);
@@ -188,11 +207,11 @@ export function godUpdate(ctx,attack) {
   p.swing=Math.max(.05,tempo/speed);p.combo=1-p.combo;
   emit('swing');smash(reach);
   const near=targets(reach);
-  trace('swing',near[0],Math.max(.19,p.swing+.08),p.x,{basic:true,combo:m.combo,charge,period:p.swing});
+  const gesture=trace('swing',near[0],Math.max(.19,p.swing+.08),p.x,{basic:true,combo:m.combo,charge,period:p.swing});
   for(const o of near) {
     if(id==='yang') mark(o).armor=Math.min(10,mark(o).armor+1);
     const n=id==='yang'?3:id==='xing'?2:1;
-    for(let i=0;i<n;i++) strike(o,id==='guan'?1.5+charge*9:giant?3:id==='yang'?.52:1);
+    for(let i=0;i<n;i++) connect('J',o,id==='guan'?1.5+charge*9:giant?3:id==='yang'?.52:1,'hero',false,gesture);
   }
   if(near.length) {m.combo++;m.last=m.t;}
 }

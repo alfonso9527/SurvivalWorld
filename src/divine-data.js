@@ -1,3 +1,4 @@
+import { chainHint } from './divine-traits.js';
 import { sageHint } from './wukong-data.js';
 // 神明編號與技能代號寫入存檔。新增面具只追加資料，不用位階調高傷害。
 // 招式秒數、倍率、香火成本、試煉條件及境界耗時為暫定試玩值。
@@ -68,4 +69,4 @@ export const hasMask=(p,id)=>!!p.divine?.owned.includes(id);
 export const mortalKeys=g=>[...g.arts.slice(0,4),null];
 export const godKit={basic:masks[0].basic,arts:mortalKeys(masks[0])};
 export const godFloorPercent=.2;
-export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。降神後每段命中至少造成場上最高生命上限的 '+godFloorPercent+'% 傷害，保底不吃倍率。'+restHint+'七職試打可自由換神及切換境界。O 為降神大招，直排題字顯示招式名。關羽按住 J 蓄力，放開揮刀。'+sageHint;
+export const godHint='請神使固定 0 階 1 級。凡人可借用已收錄的神兵及前四招，請神時換成整套神技。演神、化神、成神每秒消耗 1、2、6 秒，切換不刷新技能。降神後每段命中至少造成場上最高生命上限的 '+godFloorPercent+'% 傷害，保底不吃倍率。'+restHint+'七職試打可自由換神及切換境界。O 為降神大招，直排題字顯示招式名。關羽按住 J 蓄力，放開揮刀。'+sageHint+chainHint;

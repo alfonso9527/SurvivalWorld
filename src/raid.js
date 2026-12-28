@@ -1,4 +1,4 @@
-import { sageCounter } from './divine-combat.js';
+import { divineGuard } from './divine-combat.js';
 import { divineWin, lotusSave } from './divine-state.js';
 import { wearingGod } from './divine-data.js';
 import { ensurePost, sighting } from './outpost.js';
@@ -81,7 +81,7 @@ export function clockHit(p,m,key,emit) {
   return raidHit(p,m,raidMoves[key].hit,key==='wave',emit,key==='sweep');
 }
 export function raidHit(p,m,amount,wave,emit,push=false) {
-  if(wearingGod(p)) {sageCounter(p,m);return;}
+  if(wearingGod(p)) {divineGuard(p,m);return;}
   if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
   const raw=Math.min(amount,Math.floor((p.max-1)/10));

@@ -1,6 +1,13 @@
 # 開發進度
 
-台灣時間 2026-12-28，v0.79.0 單機試玩版。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+台灣時間 2026-12-28，v0.80.0 單機試玩版。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+
+## v0.80.0 請神使四神連招
+
+- [楊戩](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=yang&form=3&v=0.80.0) · [哪吒](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=nezha&form=3&v=0.80.0) · [關羽](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=guan&form=3&v=0.80.0) · [刑天](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=medium&god=xing&form=3&v=0.80.0) · [持續練招](https://alfonso9527.github.io/SurvivalWorld/?training=compare&job=medium&god=yang&form=3&loop=1&v=0.80.0)
+- 楊戩、哪吒、關羽、刑天各新增五個被動，涵蓋演神、化神與成神。戰鬥中可讀取天印、蓮瓣、龍魂及戰鼓。萬神錄顯示數值與出招順序，第二層任務、筆記及回顧同步說明。
+- 末日都市滿血討伐可預選五神與起始境界，鍵盤與觸控可直接出招開戰。僅影響獨立試玩。以九階攻擊套、五面具全開、成神、每 27 幀一招、不穿插普攻、固定亂數 0.99 試打，四位依序約 2.50、2.63、2.45、2.32 秒擊敗亞當。此為固定輸入測試，實戰時間受站位、輸入和首領蓄力影響。
+- 建置和 1,100 項測試通過，另驗證 341 份 v0.79.0 舊檔、七職六種都市模式、四神瀏覽器實戰、14 種視窗與模擬觸控。實體手機未測。
 
 ## v0.79.0 孫悟空重製
 
