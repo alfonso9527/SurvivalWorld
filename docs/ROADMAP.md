@@ -2,6 +2,11 @@
 
 以下為建議開發順序，並非所有細節均已核准。每步可獨立測試，正式規則依 RULES.md。
 
+## v0.82.1 弓箭手補滿與引爆分開
+
+- 萬箭歸宗負責補滿箭意，射日負責引爆留矢。可在[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.1) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.1)比較直接施放及先連射再接招的差異。
+- 後續觀察射日冷卻期間使用萬箭歸宗接貫星的手感。
+
 ## v0.82.0 弓箭手實戰驗收
 
 - 已完成十二神影自主追射、萬箭歸宗和射日共用留矢引爆，以及亞當試打。沿用 0～8 階打法。

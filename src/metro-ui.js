@@ -140,7 +140,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
   status.onclick=()=>atPort(s.hero)?gate():report();
   // 神格試打可直接按招式開戰。先手鍵交給原本的鍵盤或觸控處理，只解除試演等待。
   // 試打從零箭意與零留矢起跑，開戰前按缺資源的招式不讓首領先動。
-  const opener=slot=>slot>=0 && (!s.hero.bow || !['allArrows','recallArrows','sunShot','heartVolley','bowLimit'].includes(equippedArt(s.hero,slot)));
+  const opener=slot=>slot>=0 && (!s.hero.bow || !['recallArrows','sunShot','heartVolley','bowLimit'].includes(equippedArt(s.hero,slot)));
   const quickStart=()=>waiting && mode==='boss' && (s.hero.swordplay || s.hero.bow || s.hero.divine && (s.hero.divine.form>0 || params.get('god')===s.hero.divine.god)) && !modal.open && !blocked();
   if(demo && (job==='medium' || job==='blade' || job==='archer')) {
     window.addEventListener('keydown',e=>{
@@ -189,7 +189,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       const stage=adamForms[adamPhase(b.hp)];
       metroPut(title,'亞當 · '+(adamFury(b.hp)?'狂暴':stage)+'　'+metroNum(b.hp));
       const move=m.cast && adamMoves[m.cast.index];
-      metroPut(line,waiting?(quickStart()?(s.hero.bow?'按 U 召影，再按住 J 連射':s.hero.swordplay?'按 K 召影或 O 終焉開戰':s.hero.divine.god==='wukong' && s.hero.divine.form?'可直接按 I 或 O 開戰':'按 J 或招式開戰'):mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):p.legion && march==='full'?'十王滿編 · 30,900 槽':'HP 3 億 · 原初感染者'):
+      metroPut(line,waiting?(quickStart()?(s.hero.bow?'K 補滿箭意 · O 射日':s.hero.swordplay?'按 K 召影或 O 終焉開戰':s.hero.divine.god==='wukong' && s.hero.divine.form?'可直接按 I 或 O 開戰':'按 J 或招式開戰'):mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):p.legion && march==='full'?'十王滿編 · 30,900 槽':'HP 3 億 · 原初感染者'):
         move?move.name+' · '+move.hint+' '+Math.max(0,m.cast.left).toFixed(1)+'s':z.active?'人機 '+b.bots.filter(Boolean).length+'/3 · 點此查看貢獻':'往右靠近或攻擊');
       status.classList.toggle('warning',!!move);return;
     }

@@ -1,5 +1,5 @@
-import { huntRelease, mirrorTempo } from './bow-resonance.js';
-import { bowArts, arrowScale } from './bow-data.js';
+import { mirrorTempo } from './bow-resonance.js';
+import { bowArts, arrowScale, bowCapacity } from './bow-data.js';
 import { bowScene, bowTarget, bowPerfect, bowCost, bowUpkeep } from './bow-state.js';
 import { bowEnemies, bowLock, bowTrace, shootBow, bowBasicStep, mirrorHunt } from './bow-shot.js';
 import { markSuns, advanceSuns, advanceBurns } from './bow-sun.js';
@@ -19,24 +19,18 @@ function bowMove(ctx,x) {
   }
   p.x=bound(x,lo+22,hi-9);
 }
-function retrieve(ctx,list,focus) {
+function retrieve(ctx,list) {
   const {m,p,damage}=ctx;
   const power=heroAttackPower(p)*arrowScale*raidPower(p);
-  let pool=0;
   const totals=new Map();
   for(const o of list) {
     const t=bowTarget(m,o),n=t.stuck;
     if(!n) continue;
-    if(focus) huntRelease(ctx,o);
-    pool+=n;t.stuck=p.bow.sp.starRenew?Math.floor(n*.2):0;
+    t.stuck=p.bow.sp.starRenew?Math.floor(n*.2):0;
     if(t.charged) t.charged=Math.min(t.stuck,t.charged);
     bowTrace(m,o.x,o.y-20,p.x,p.y-20,'back',n);
     for(const target of list) if((target.x-o.x)*(target.x-p.x)<=0)
       totals.set(target,(totals.get(target)||0)+n);
-  }
-  if(focus) {
-    totals.set(focus,(totals.get(focus)||0)+pool*3);
-    bowTrace(m,p.x,p.y-20,focus.x,focus.y-20,'pierce',pool);
   }
   for(const [target,n] of totals) damage(target,n*power,false);
 }
@@ -50,7 +44,7 @@ function castBow(ctx,key) {
   if(key==='hunterMark' && !bowLock(ctx)[0]) return '射程內沒有可鎖定的敵人';
   if(key==='skyStep' && (p.grounded || m.jumped || s.duel?.room?.root>0)) return '在空中使用踏空';
   if(key==='mirrorSwap' && !m.clones) return '先召出幻影';
-  if(['allArrows','recallArrows'].includes(key) && !list.some(o=>m.targets.get(o)?.stuck)) return '先射箭累積留矢';
+  if(key==='recallArrows' && !list.some(o=>m.targets.get(o)?.stuck)) return '先射箭累積留矢';
   if(['skyStep','bowStep','vaultShot','voidHop','mirrorSwap','skyRain'].includes(key) && (s.duel?.room?.root>0 || p.ice>0)) return '無法移動';
   b.mp-=spec.mp;
   const fire=(n,scale,opt)=>shootBow(ctx,n,scale,opt);
@@ -69,8 +63,10 @@ function castBow(ctx,key) {
       p.vy=-250;p.grounded=false;p.vx=-p.dir*330;m.dodge=.32;
       fire(3,1.4);m.vaults=(m.vaults||0)+1;break;
     case 'shaftRain':salvo(3,.19,3,.8,{rain:true,area:true});break;
-    case 'recallArrows':case 'allArrows':
-      retrieve(ctx,list,key==='allArrows'?bowLock(ctx,Infinity,true)[0]||list[0]:null);break;
+    case 'recallArrows':retrieve(ctx,list);break;
+    case 'allArrows':
+      // 直接補滿，不算實射，不產生留矢、護盾或溢出回魔。
+      b.intent=bowCapacity(p);m.gatherAt=m.seconds;break;
     case 'bowStep':bowMove(ctx,p.x+direction*102);m.dodge=.2;fire(4,1);break;
     case 'bowRush':m.rush=!m.rush;break;
     case 'pierceBow':fire(1,5,{pierce:true,armor:true});break;

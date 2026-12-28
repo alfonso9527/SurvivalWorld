@@ -61,7 +61,11 @@ export function labPanel(lab,pause) {
     const key=keyOf('possession');
     tip=key?'按 '+key+' 附生，夥伴留場同步攻擊力 30 秒。'+(equippedArt(p,primarySlot)?'卸下 J 的招式可恢復靈彈。':'長按 J 發射強化靈彈。'):'已換下萬靈附生，可按「還原預設」。';
   }
-  if(p.bow) tip='按 '+(keyOf('twelveBows')||'幻影鍵')+' 召出十二神影，長按 J 蓄箭意。'+(keyOf('sunShot')?'按 '+keyOf('sunShot')+' 射日。':'按 V 配置射日。');
+  if(p.bow) {
+    const shadows=keyOf('twelveBows'),gather=keyOf('allArrows'),sun=keyOf('sunShot');
+    tip=(shadows?'按 '+shadows+' 召出十二神影。':'')+(equippedArt(p,primarySlot)?'':'長按 J 疊留矢。')+
+      (gather?'按 '+gather+' 補滿箭意。':'')+(sun?'按 '+sun+' 射日。':'按 V 配置射日。');
+  }
   if(p.assassin) {
     const combo=lab.id==='swarm'?['shade12','deathPact','nightRealm','basic','shadowSwarm','deathList']:
       ['deathPact','calamity','basic','mergeShades','deathList'];

@@ -5,7 +5,7 @@ import { skillTier, tierFrame } from './skill-tiers.js';
 
 export function bowSummary(p) {
   return '<div class="bladeRoutes"><div><b>每射一箭 +1　·　箭意 '+p.bow.intent+' / '+bowCapacity(p)+'</b>'+
-    '<span>長按 J 自動鎖敵，點敵人指定。幻影與空射都算。九階試招按 U 召影、I 開箭域，持續連射後用 K 或 O 引爆。</span></div>'+
+    '<span>長按 J 自動鎖敵，點敵人指定。幻影與空射都算。九階試招按 U 召影、I 開箭域，長按 J 疊留矢，K 補滿箭意後用 O 射日。</span></div>'+
     '<a class="do" target="_blank" rel="noopener" href="?training=archer&amp;tier=9">九階試招</a></div>';
 }
 export function bowTreePage(p,selected) {

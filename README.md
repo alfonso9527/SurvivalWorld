@@ -1,18 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.82.0 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.82.1 單機試玩版**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
-### v0.82.0 弓箭手逐日追獵
+### v0.82.1 弓箭手萬箭歸宗
 
-[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.0) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.0)
+[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.1) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.1)
 
-- 試打從零箭意開始。按 U 召出十二神影，I 展開無限箭域，長按 J 鎖敵連射。神影會自行追射，移動或蓄力途中仍能命中。
-- 盯著 K 顯示的「引爆」百分比。滿 100% 時用萬箭歸宗一次引爆。也可在約 6,000 箭意時按 O 射日，持續按住 J 補箭，讓九輪太陽接力引爆。
-- 箭意按射出的箭數累積。留矢要命中才算，多目標會分開計算，箭意滿時未必有單一敵人達到 100%。
+- 試打從零箭意開始。按 K「萬箭歸宗」直接補滿 10,000 箭意，無須先命中，接著按 O「射日」即可打出滿箭意的九輪直傷。
+- 要追加留矢引爆，先按 U 召影、I 開箭域，再長按 J。等鎖定框顯示約 50%～60% 留矢時按 K 補滿箭意，接 O 並繼續連射。敵人身上的留矢會留給射日。
+- 箭意和留矢分開計算。K 不會替敵人插箭。每次命中累積該敵的留矢，射日才會引爆。
 
 ### v0.81.0 刀客七影與終焉
 
@@ -723,7 +723,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.82.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.82.1.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

@@ -179,7 +179,7 @@ export function archeryFront(c,p,t,visible) {
       c.scale(2.5,1.85);glow(c,-12,0,33,'#ffa018c2',.28);featherArrow(c,34,'#ffbc28');c.restore();
     }
   }
-  huntImpact(c,m,visible,featherArrow);
+  huntImpact(c,p,m,visible,featherArrow);
   const burns=new Set(m.burns.map(b=>b.target));
   for(const b of burns) if(b.hp>0 && visible(b)) {
     const y=b.y??BASE;glow(c,b.x,y-18,34,'#ff622296');

@@ -52,31 +52,34 @@ export function huntReticle(c,m,o,t) {
   c.restore();
   return true;
 }
-export function huntImpact(c,m,visible,drawArrow) {
-  if(!m.huntFlashes) return;
-  for(const f of m.huntFlashes) {
+// 萬箭歸宗的光箭收向本體。純演出，不會拔出敵人身上的箭或觸發命中。
+export function huntImpact(c,p,m,visible,drawArrow) {
+  const v=(m.seconds-m.gatherAt)/.62;
+  if(v>=0 && v<1) {
+    const color=huntGold,rise=Math.min(1,v*1.65),fade=Math.min(1,(1-v)*3);
+    c.save();c.translate(p.x,p.y-20);c.globalAlpha*=fade;
+    glow(c,0,0,38+rise*26,'#ffc24968');
+    for(let i=0;i<12;i++) {
+      const r=(78+19*(i%2))*(1-rise**2);
+      if(r<4) break;
+      c.save();c.rotate(Math.PI*i/6+.5*rise);
+      inkBeam(c,r,0,r+35,0,1.5,i%2?mirrorIce:color);
+      c.translate(r,0);c.rotate(Math.PI);drawArrow(c,23,i%2?mirrorIce[1]:color[1]);
+      c.restore();
+    }
+    for(let j=0;j<3;j++) inkSweep(c,0,0,81-53*rise,j*2.094+v*4,1.82,2,color,-.2,.65);
+    if(rise===1) inkStar(c,0,0,32*fade,color[2],v);
+    textAt(c,'箭意全滿',0,-49-v*23,11,color[2]);
+    c.restore();
+  }
+  for(const f of m.huntFlashes||[]) {
     if(!visible(f)) continue;
     const k=(m.seconds-f.at)/.48;
     if(k<0 || k>=1) continue;
-    const color=f.solar?huntGold:mirrorIce;
     c.save();c.translate(f.x,f.y);
-    c.globalAlpha=Math.min(1,(1-k)*2)*(f.solar?.6:1);
-    glow(c,0,0,(f.solar?47:97)*(1-k),color[1]+'aa');
-    if(!f.solar) {
-      for(let i=0;i<12;i++) {
-        c.save();c.rotate(Math.PI*i/6+.4*k);
-        const r=(66+23*(i%2))*Math.max(0,1-k*3.5);
-        if(r>0) {
-          inkBeam(c,r,0,r+40,0,2,i%2?color:huntGold);
-          c.translate(r,0);c.rotate(Math.PI);drawArrow(c,27,i%2?color[1]:huntGold[1]);
-        }
-        c.restore();
-      }
-      for(let j=0;j<3;j++) inkSweep(c,0,0,24+106*k,j*2.094+k*4,1.82,3,color,-.2,.65);
-      inkStar(c,0,0,54*Math.sin(k*Math.PI),huntGold[2],k);
-    }
-    inkBurst(c,0,0,k,color,f.solar?.54:1.15,12);
-    if(!f.solar) textAt(c,'萬箭歸宗  '+f.groups+'%',0,-50-k*35,12,huntGold[2]);
+    c.globalAlpha*=Math.min(1,(1-k)*2)*.6;
+    glow(c,0,0,47*(1-k),huntGold[1]+'aa');
+    inkBurst(c,0,0,k,huntGold,.54,12);
     c.restore();
   }
 }

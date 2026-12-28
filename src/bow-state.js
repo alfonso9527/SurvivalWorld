@@ -96,6 +96,7 @@ export function bowUpkeep(p,dt,keys) {
 }
 export function bowCost(p,key) {
   const m=readBow(p.bow);
+  if(key==='allArrows' && p.bow.intent>=bowCapacity(p)) return '箭意已滿';
   if(key==='sunShot' && !p.bow.intent) return '需要箭意';
   if(key==='heartVolley' && p.bow.intent<60) return '箭意 60';
   if(key==='bowLimit' && !m?.limit && !p.bow.intent) return '需要箭意';

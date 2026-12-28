@@ -34,7 +34,7 @@ export function advanceSuns(ctx,dt) {
       if(!n) continue;
       damage(o,n*s.damage,false);
       // 多顆太陽的直傷仍可重疊。每輪只在原標記本人結算一次留矢。
-      if(o.hp>0 && marked) huntRelease(ctx,o,true);
+      if(o.hp>0 && marked) huntRelease(ctx,o);
       if(o.hp>0) m.burns.push({target:o,damage:n*s.damage*rate,next:m.seconds+1,left:burn});
     }
     if(s.impact===1 || s.impact===count) emit('swing');

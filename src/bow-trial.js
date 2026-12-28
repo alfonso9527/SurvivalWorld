@@ -29,7 +29,7 @@ export function bowTrial(raw,full=true,selection=false) {
 export function setupBowTrial(tier,full) {
   const bar=document.createElement('section');
   bar.id='trialBar';bar.className='hunterBar swordBar archerBar';
-  const hint=tier===9 && full?'U 召影 · I 箭域 · 長按 J · K 或 O 引爆':'長按 J 走射 · 點敵人指定目標 · V 換招';
+  const hint=tier===9 && full?'U 召影 · 長按 J · K 補滿箭意 · O 射日':'長按 J 走射 · 點敵人指定目標 · V 換招';
   bar.innerHTML='<strong>射場<small>不存檔</small></strong><select aria-label="弓箭手階級">'+
     Array.from({length:10},(_,i)=>'<option value="'+i+'">'+i+' 階</option>').join('')+
     '</select><button data-build>'+(full?'配點':'試招')+'</button><button data-trial>轉階</button><button data-raid>試打</button><button data-retry>重試</button><span>'+hint+'</span>';
