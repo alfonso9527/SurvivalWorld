@@ -1,6 +1,6 @@
 import { mirrorTempo } from './bow-resonance.js';
-import { bowArts, arrowScale, bowCapacity } from './bow-data.js';
-import { bowScene, bowTarget, bowPerfect, bowCost, bowUpkeep } from './bow-state.js';
+import { bowArts, arrowScale } from './bow-data.js';
+import { bowScene, bowTarget, bowPerfect, bowCost, bowUpkeep, gatherArrows } from './bow-state.js';
 import { bowEnemies, bowLock, bowTrace, shootBow, bowBasicStep, mirrorHunt } from './bow-shot.js';
 import { markSuns, advanceSuns, advanceBurns } from './bow-sun.js';
 import { heroAttackPower } from './attack-power.js';
@@ -36,10 +36,10 @@ function retrieve(ctx,list) {
 }
 function castBow(ctx,key) {
   const {p,m,s,i,hostiles}=ctx,b=p.bow,sp=b.sp;
-  const spec=bowArts[key],why=bowCost(p,key);
-  if(why) return why;
   if(p.guild) return '請離開公會再使用弓術';
   const list=hostiles(),direction=i.axis||p.dir;
+  const spec=bowArts[key],why=bowCost(p,key,list);
+  if(why) return why;
   if(key==='sunShot' && (!list.length || m.sun)) return '需要可標記的敵人';
   if(key==='hunterMark' && !bowLock(ctx)[0]) return '射程內沒有可鎖定的敵人';
   if(key==='skyStep' && (p.grounded || m.jumped || s.duel?.room?.root>0)) return '在空中使用踏空';
@@ -64,9 +64,7 @@ function castBow(ctx,key) {
       fire(3,1.4);m.vaults=(m.vaults||0)+1;break;
     case 'shaftRain':salvo(3,.19,3,.8,{rain:true,area:true});break;
     case 'recallArrows':retrieve(ctx,list);break;
-    case 'allArrows':
-      // 直接補滿，不算實射，不產生留矢、護盾或溢出回魔。
-      b.intent=bowCapacity(p);m.gatherAt=m.seconds;break;
+    case 'allArrows':gatherArrows(p,m,list);break;
     case 'bowStep':bowMove(ctx,p.x+direction*102);m.dodge=.2;fire(4,1);break;
     case 'bowRush':m.rush=!m.rush;break;
     case 'pierceBow':fire(1,5,{pierce:true,armor:true});break;

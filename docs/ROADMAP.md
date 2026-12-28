@@ -2,6 +2,11 @@
 
 以下為建議開發順序，並非所有細節均已核准。每步可獨立測試，正式規則依 RULES.md。
 
+## v0.82.2 萬箭歸宗全場掛箭
+
+- 已完成九階 K 同時補滿自身箭意與各敵留矢，O 分九輪引爆。可在以下兩處分別試打首領與多目標。[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.2) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.2)。
+- 後續觀察實體手機上的多目標留矢提示，以及射日冷卻期間的接招手感。
+
 ## v0.82.1 弓箭手補滿與引爆分開
 
 - 萬箭歸宗負責補滿箭意，射日負責引爆留矢。可在[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.1) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.1)比較直接施放及先連射再接招的差異。

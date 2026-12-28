@@ -52,8 +52,33 @@ export function huntReticle(c,m,o,t) {
   c.restore();
   return true;
 }
-// 萬箭歸宗的光箭收向本體。純演出，不會拔出敵人身上的箭或觸發命中。
+// 敵人身上的箭簇使用同一份戰鬥記錄，沒有逐箭物件。未鎖定敵人也能看見掛箭結果。
+function drawHuntMarks(c,m,visible,drawArrow) {
+  const v=(m.seconds-m.gatherAt)/.92;
+  if(!(v>=0 && v<1)) return;
+  for(const [o,t] of m.targets) {
+    if(t.markedAt!==m.gatherAt || !(o.hp>0) || !visible(o)) continue;
+    const x=o.x,y=o.y-(o.big?43:23),r=o.big?35:19;
+    c.save();c.translate(x,y);c.globalAlpha*=Math.min(1,(1-v)*3);
+    const fall=Math.min(1,v*3.6),reach=r+54*(1-fall)**2;
+    for(let i=-2;i<=2;i++) {
+      c.save();c.rotate(i*.54);
+      const color=i%2?mirrorIce:huntGold;
+      inkBeam(c,0,-reach-27,0,-reach,1.35,color);
+      c.translate(0,-reach);c.rotate(Math.PI/2);c.scale(.65,.65);
+      drawArrow(c,22,color[1]);c.restore();
+    }
+    if(fall===1) inkSweep(c,0,0,r+13*v,6*v,Math.PI*1.85,1.7,huntGold,0,.6);
+    if(o!==m.lock) {
+      const label='留矢 '+huntGroups(t)+'%';
+      rect(c,-26,r+2,52,13,'#091426e8');textAt(c,label,0,r+8,9,huntGold[2]);
+    }
+    c.restore();
+  }
+}
+// 光箭收向本體只作演出，不會拔出敵人身上的箭或觸發命中。
 export function huntImpact(c,p,m,visible,drawArrow) {
+  drawHuntMarks(c,m,visible,drawArrow);
   const v=(m.seconds-m.gatherAt)/.62;
   if(v>=0 && v<1) {
     const color=huntGold,rise=Math.min(1,v*1.65),fade=Math.min(1,(1-v)*3);

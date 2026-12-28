@@ -1,5 +1,5 @@
 import { martialMana, martialRegen } from './combat-attributes.js';
-import { bowCapacity, bowArts } from './bow-data.js';
+import { arrowLimit, bowCapacity, bowArts } from './bow-data.js';
 
 // 目標引用、動作與傷害排程只屬於本場，不得經過存檔複製或換房重播。
 const bowScenes=new WeakMap();
@@ -94,9 +94,27 @@ export function bowUpkeep(p,dt,keys) {
     }
   }
 }
-export function bowCost(p,key) {
+// 萬箭歸宗直接掛滿可引爆留矢，不走實射、溢出回魔或護盾判定。
+export function gatherArrows(p,m,enemies) {
+  p.bow.intent=bowCapacity(p);
+  m.gatherAt=m.seconds;
+  const limit=arrowLimit(p);
+  for(const o of enemies) {
+    const t=bowTarget(m,o);
+    t.stuck=t.charged=limit;
+    t.markedAt=m.seconds;
+  }
+  // 開場未射過箭也要顯示留矢。保留玩家已指定的有效目標。
+  const target=enemies.includes(m.pinned)?m.pinned:enemies.includes(m.lock)?m.lock:
+    enemies.find(o=>o.big)??enemies[0];
+  if(target!==m.lock) {m.lock=target;m.streak=0;}
+}
+export function bowCost(p,key,enemies=[]) {
   const m=readBow(p.bow);
-  if(key==='allArrows' && p.bow.intent>=bowCapacity(p)) return '箭意已滿';
+  if(key==='allArrows' && p.bow.intent>=bowCapacity(p)) {
+    const limit=arrowLimit(p);
+    if(!enemies.some(o=>(m?.targets.get(o)?.charged||0)<limit)) return '箭意已滿';
+  }
   if(key==='sunShot' && !p.bow.intent) return '需要箭意';
   if(key==='heartVolley' && p.bow.intent<60) return '箭意 60';
   if(key==='bowLimit' && !m?.limit && !p.bow.intent) return '需要箭意';

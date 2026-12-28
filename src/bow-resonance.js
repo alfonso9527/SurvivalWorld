@@ -1,8 +1,8 @@
 import { bowTier } from './bow-data.js';
 
-// 暫定試玩值。各敵的留矢分開計，只有命中才可引爆。射日每輪最多引爆十二組。
+// 暫定試玩值。各敵的留矢分開計，由命中或萬箭歸宗累積。射日每輪最多引爆十二組。
 export const huntGroup=100,sunGroups=12,mirrorTempo=.2,mirrorBurst=6;
-export const huntHint='九階萬箭歸宗立即補滿箭意，不消耗留矢。射日觸發逐日追獵，每 '+huntGroup+' 支未引爆留矢可另扣該敵 1% 生命上限。每輪最多 '+sunGroups+' 組，同一支箭只計一次。';
+export const huntHint='九階萬箭歸宗補滿自身箭意，同時給每個敵人掛滿留矢。學會神之留矢後每敵可掛一萬支。射日觸發逐日追獵，每 '+huntGroup+' 支未引爆留矢可另扣該敵 1% 生命上限。每輪最多 '+sunGroups+' 組，同一支箭只計一次。';
 export const huntGroups=t=>Math.floor((t?.charged||0)/huntGroup);
 export function chargeHunt(p,t,n,limit) {
   if(bowTier(p)===9) t.charged=Math.min(limit,(t.charged||0)+n);

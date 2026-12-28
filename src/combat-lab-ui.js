@@ -64,7 +64,7 @@ export function labPanel(lab,pause) {
   if(p.bow) {
     const shadows=keyOf('twelveBows'),gather=keyOf('allArrows'),sun=keyOf('sunShot');
     tip=(shadows?'按 '+shadows+' 召出十二神影。':'')+(equippedArt(p,primarySlot)?'':'長按 J 疊留矢。')+
-      (gather?'按 '+gather+' 補滿箭意。':'')+(sun?'按 '+sun+' 射日。':'按 V 配置射日。');
+      (gather?'按 '+gather+' 補滿箭意與全場敵人的留矢。':'')+(sun?'按 '+sun+' 射日。':'按 V 配置射日。');
   }
   if(p.assassin) {
     const combo=lab.id==='swarm'?['shade12','deathPact','nightRealm','basic','shadowSwarm','deathList']:

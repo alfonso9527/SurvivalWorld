@@ -1,19 +1,19 @@
 # 角色、天賦與能力
 
-## v0.82.1 九階弓箭手
+## v0.82.2 九階弓箭手
 
 「逐日追獵」隨九階弓術生效，無須額外 SP 或重配快捷鍵。試打預設配置如下。
 
 | 按鍵 | 弓術 | 用法 |
 |---|---|---|
 | J | 無盡神射 | 長按走射。點擊敵人集中火力，避免分散留矢。 |
-| K | 萬箭歸宗 | 立即補滿 10,000 箭意，保留留矢。無須目標，12 MP，基礎冷卻 6 秒。 |
+| K | 萬箭歸宗 | 同時補滿自身 10,000 箭意與全場各敵的留矢。12 MP，基礎冷卻 6 秒。 |
 | L | 貫星 | 亮弓時放開蓄力射擊。神影在本體蓄力期間繼續追射。 |
 | U | 十二神影 | 神影跟隨出招，也能各自射出追蹤箭。每道繼承 50% 攻擊。 |
 | I | 無限箭域 | 持續補箭，適合多目標或接射日。 |
 | O | 射日 | 耗盡箭意，九輪分次引爆。按鍵顯示鎖定目標的留矢比例，連射可在九輪期間繼續補箭。 |
 
-[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.1) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.1)。按 K 只補充本人的箭意。若兩名敵人各有 5,000 支未引爆留矢，射日可對兩者各追加生命上限 50% 的傷害。
+[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.2) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.2)。試打角色已學會神之留矢。兩名敵人同時在場時按 K，兩者各掛 10,000 支，接 O 可對兩者各追加最多生命上限 100% 的留矢傷害。
 
 ## v0.81.0 九階刀客
 

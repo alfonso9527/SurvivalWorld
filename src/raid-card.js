@@ -27,7 +27,7 @@ export function raidCardKit(p) {
   const arts=p.bow?bowArts:assassinArts;
   const keys=Object.keys(arts).filter(k=>arts[k].tier===9);
   return {tree:p.bow?bowTree:assassinTree,arts,keys:[...keys,null],
-    tip:p.bow?'召出十二神影，長按 J 疊留矢。萬箭歸宗補滿箭意，射日引爆留矢。':'先用死神契約和暗影天災，長按 J 疊印記再放死亡名單。'};
+    tip:p.bow?'萬箭歸宗補滿箭意並給全場敵人掛滿留矢，再用射日引爆。':'先用死神契約和暗影天災，長按 J 疊印記再放死亡名單。'};
 }
 export const raidSkillLevels=kit=>Object.fromEntries(Object.values(kit.tree).filter(d=>d.tier).map(d=>[d.key,d.max]));
 // 在星門預覽時換鍵，重複選到同一招就對調，絕不碰正式快捷列。

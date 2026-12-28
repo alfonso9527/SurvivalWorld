@@ -4,6 +4,7 @@ import { bloodCost, readBlood } from './blood-state.js';
 import { nextFloorNumber } from './floor-log.js';
 import { shadowCost } from './assassin-state.js';
 import { readBow, bowCost } from './bow-state.js';
+import { bowEnemies } from './bow-shot.js';
 import { huntCue } from './bow-resonance.js';
 import { finalBlade } from './blade-routes.js';
 import { bladeDescription, cooldownLabel } from './sword-tree-ui.js';
@@ -384,6 +385,7 @@ export function hud(avatar) {
       if(i!==primarySlot && !skilled && !starter) continue;
       const k=equippedArt(p,i),cd=k && remaining(p,k);
       const normal=i===primarySlot && !k;
+      const bowNeed=p.bow && k && !cd?bowCost(p,k,k==='allArrows'?bowEnemies(s,area(f)):undefined):'';
       const exchange=k==='secondScroll' && readMotion(p.swordplay)?.dimension?.left>0;
       const name=exchange?'移形換影':normal?basic.name:artTitle(p,k);
       put(i===primarySlot?'basicAttackName':id,name || '空');label(id,name || bindingKeys[i]+'＋');
@@ -395,7 +397,7 @@ export function hud(avatar) {
         const lack=need && a.focus<need;
         const cue=k && a && (nextDraw(a,k) || motion?.hold?.key===k);
         const primary=i===primarySlot;
-        const missing=exchange?'':p.legion && k && !cd && ART[k]?.mp>p.legion.mp?'MP 不足':p.blood && (k || normal) && !cd?bloodCost(p,k||'basic'):p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
+        const missing=exchange?'':p.legion && k && !cd && ART[k]?.mp>p.legion.mp?'MP 不足':p.blood && (k || normal) && !cd?bloodCost(p,k||'basic'):p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowNeed:lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
         const burst=!cd && !missing && p.bow && huntCue(p,readBow(p.bow),k);
         const prompt=burst || (exchange?Math.ceil(motion.dimension.left)+'秒換位':motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'');
         const cooldown=prompt || missing || (cd?cooldownLabel(p,k,cd)+'秒':'');
