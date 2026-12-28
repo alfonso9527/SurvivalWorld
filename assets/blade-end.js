@@ -1,3 +1,4 @@
+import { timeEchoes } from './blade-dimension.js';
 import { endMultipliers } from '../src/blade-routes.js';
 import { rect, poly, glow, line, textAt } from './paint.js';
 import { endTiming } from '../src/blade-end.js';
@@ -17,7 +18,11 @@ function scar(c,x,y,angle,len,u,color) {
   for(let i=0;i<6;i++) rect(c,(i*.27-.7)*r,(i%2?1:-1)*(3+(1+i%3)*u*6),i%3+1,1,color);
   c.restore();
 }
-export function endCamera(q,cam,w) {
+export function endCamera(q,cam,w,solo=false) {
+  if(solo && q.targets.length===1) {
+    const shift=q.targets[0].x-cam-w/2;
+    return cam+shift*clamp(q.age/endTiming.start)*clamp((endTiming.sheathe-q.age)*3);
+  }
   if(q.book<0 || q.age>=endTiming.sheathe) return cam;
   // 每一卷取一處遠近不同的落點，亂斬階段回到出招位置。
   const mark=q.targets[Math.floor(Math.min(4,q.book)*q.targets.length/5)];
@@ -32,6 +37,7 @@ export function endScene(c,p,q,cam,w,t,hero) {
   c.globalAlpha=.58*clamp(age*6)*clamp((endTiming.done-age)*3);
   rect(c,cam-w,-550,w*3,1500,'#030926');
   c.globalAlpha=1;
+  timeEchoes(c,p,q,cam,w,t,hero);
   if(q.book<0 || returning>=0) {
     // 原創收刀動作沿用玩家的紙娃娃，先壓低重心再合鞘。
     const settle=clamp(returning/.6);
@@ -83,12 +89,12 @@ export function endScene(c,p,q,cam,w,t,hero) {
   c.restore();
 }
 export function endCaption(c,q,w) {
-  const x=w/2,y=137,width=Math.min(w-12,200),tone=tint[q.book]||'#ddfbff';
+  const x=w/2,y=w<440?132:122,width=Math.min(w-12,200),tone=tint[q.book]||'#ddfbff';
   c.save();
   rect(c,x-width/2,y-16,width,34,'#050e24e0');
   const title=q.paid?'終焉　× '+endMultipliers.finish:q.book<0?'終 焉　·　時 停':q.age>=endTiming.sheathe?'合 鞘':q.book===5?'萬 刃':('壹貳參肆伍'[q.book]+'　'+q.label+' × '+endMultipliers.book);
   textAt(c,title,x,y-6,12,tone);
-  textAt(c,q.paid?'每敵終結 '+Math.round(q.burst):q.targets.length+' 體鎖定　累計 '+Math.round(q.total),x,y+7,9,'#fff3cc');
+  textAt(c,q.paid?'收刀 '+Math.round(q.burst)+' ＋ 各敵 '+q.focus+'%':'七影 · 劍心 '+q.focus+'　累計 '+Math.round(q.total),x,y+7,9,'#fff3cc');
   for(let i=0;i<5;i++) rect(c,x-width/2+i*width/5,y+18,width/5-2,2,i<=q.book?tint[i]:'#43607a');
   c.restore();
 }

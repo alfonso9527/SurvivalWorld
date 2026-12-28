@@ -35,7 +35,7 @@ test('零階五點劍心起手，兩輪挑月拔刀之間能穿插踏風，準�
     if(key) cast.push([i,key,p.swordplay.focus]);
   }
   assert.deepEqual(cast,[[0,'moonCut',16],[12,'drawCut',21],[24,'windCut',26],[90,'moonCut',37],[132,'drawCut',42]]);
-  assert.equal(1000-m.hp,16.25*attackPower(p));
+  assert.ok(Math.abs(1000-m.hp-16.25*attackPower(p))<1e-8);
 });
 
 test('打空扣劍心，魔力或劍心不足均不出招，千鋒斬命中補回十點',()=>{
@@ -49,7 +49,7 @@ test('打空扣劍心，魔力或劍心不足均不出招，千鋒斬命中補�
   assert.equal(1000-m.hp,0);assert.equal(remaining(p,'thousandCuts'),0);
   assert.ok(p.swordplay.mp>=18);
   p.swordplay.focus=10;frame('fifth');
-  assert.equal(1000-m.hp,10*attackPower(p));
+  assert.ok(Math.abs(1000-m.hp-10*attackPower(p))<1e-8);
   assert.equal(remaining(p,'thousandCuts'),6);
   assert.equal(p.swordplay.focus,10);
 });
@@ -58,7 +58,7 @@ test('九階終式先解放、斷嶽與回身再掠過敵人，收刀期間不�
   const {p,m,frame}=target(9);
   const keys=['worldCut','heavenGate','moonCut','myriadSwords'];
   assert.deepEqual(keys.map(k=>swordArts[k].scale),[20,6,2,13]);
-  assert.deepEqual(keys.map(k=>recharge(p,k)),[8,4,1.5,7].map(n=>n*.85));
+  assert.deepEqual(keys.map(k=>recharge(p,k)),[8,3,1.5,6].map(n=>n*.85));
   assert.equal(frame('fourth'),'worldCut');assert.equal(p.swordplay.mp,100-24);
   for(let i=0;i<33;i++) frame('second');
   assert.ok(p.x>m.x);assert.equal(p.dir,-1);

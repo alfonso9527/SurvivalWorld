@@ -1,5 +1,5 @@
 import { skillTier, tierFrame } from './skill-tiers.js';
-import { bladeRoutes, routeKeys, bookFor, finalBlade } from './blade-routes.js';
+import { scarHint, bladeRoutes, routeKeys, bookFor, finalBlade } from './blade-routes.js';
 import { canBindRoute } from './blade-combo.js';
 import { swordSchools, swordTree, swordLearnReason } from './sword-tree.js';
 import { swordKit, swordArts, focusManaHint } from './sword-data.js';
@@ -57,7 +57,7 @@ export function swordTreePage(p,selected) {
   const progress=t?rows.filter(d=>p.swordplay.sp?.[d.key]).length+' / '+rows.length+' 已習得':'天生與初始六招';
   return tierFrame(p,t,'<div class="pactTree bladeTree">'+
     '<div class="skillProgress"><b>'+(t===9?'六招配置':'推薦 '+routeKeys(t))+'</b><span>'+progress+'</span></div>'+
-    '<p class="bladeRoute">'+routeText(p,t)+'</p>'+(t?rows.map(d=>swordNode(p,d)).join(''):start)+'</div>'+
+    '<p class="bladeRoute">'+routeText(p,t)+(t===9?'<br>'+scarHint:'')+'</p>'+(t?rows.map(d=>swordNode(p,d)).join(''):start)+'</div>'+
     (awaitingTrial(p)?'<p>本階滿級，累積 '+p.xp+' 經驗。前往公會二樓挑戰問刀試煉。</p>':'')+
     '<details class="skillHelp" data-skill-fold="cost"><summary>配點與冷卻規則</summary><p>升 1 級得 1 SP。每級費用為技能階級 × 5 SP，投入後固定。主動技每升一級冷卻縮短 1 秒，攻擊劍技最低 1 秒，其餘最低 2 秒。終焉固定 30 秒。其餘秒數已計入配裝、劍心與當前增益。進化保留原按鍵與冷卻。數值暫定。</p></details>',true);
 }

@@ -69,6 +69,7 @@ test('五套合招只按一次、逐段用原命中邏輯，僅扣一套消耗�
   for(const [i,b] of bladeBooks.entries()) {
     const s=scene(),p=s.hero,a=p.swordplay,target=s.floor.enemies[0];
     const history=[],slot=routeSlots(9)[i];
+    a.focus=20; // 避免七影與追加刀光在首幀觸發滿心回魔。
     const emit=k=>{if(k==='swing') history.push(readMotion(a).auto?.current);};
     const cd=recharge(p,b.key);
     assert.equal(fighterStep(s,input(slot),STEP,emit,rng),b.key);
@@ -99,6 +100,7 @@ test('第二層委託、技能筆記、回顧和終焉技能說明顯示百倍�
 test('終焉五套合招每段在減傷後各乘十，後續二十四擊亂斬維持原傷害，收刀按總和乘一百',()=>{
   const s=scene(),p=s.hero;
   s.floor.enemies.length=1;
+  p.swordplay.focus=1;
   advance(s,{fifth:true});
   const q=timeStop(p),counts=Array(6).fill(0),captions=[];
   const brush={save:quiet,restore:quiet,fillRect:quiet,fillText:text=>captions.push(text)};
@@ -110,7 +112,7 @@ test('終焉五套合招每段在減傷後各乘十，後續二十四擊亂斬�
     if(q.index===index) continue;
     const book=q.book;
     counts[book]++;
-    assert.equal(q.total-before,book<5?20:2);
+    assert.equal(q.total-before,book<5?160:16);
     captions.length=0;
     endCaption(brush,q,320);
     if(book<5) assert.ok(captions[0].endsWith(swordArts[bladeBooks[book].key].name+' × 10'));
@@ -118,9 +120,10 @@ test('終焉五套合招每段在減傷後各乘十，後續二十四擊亂斬�
   }
   assert.deepEqual(counts,[...bladeBooks.map(b=>b.steps.length),24]);
   assert.equal(calls,q.index);
-  assert.equal(q.total,bladeBooks.flatMap(b=>b.steps).length*20+24*2);
+  assert.equal(q.echoes,7);assert.equal(q.focus,1);
+  assert.equal(q.total,(bladeBooks.flatMap(b=>b.steps).length*20+24*2)*8);
   assert.equal(q.burst,q.total*100);
-  assert.equal(s.floor.enemies[0].hp,1e6-q.total*101);
+  assert.equal(s.floor.enemies[0].hp,1e6-q.total*101-10000);
   captions.length=0;
   endCaption(brush,q,320);
   assert.equal(captions[0],'終焉　× 100');
@@ -129,6 +132,7 @@ test('終焉凍結角色、敵人、樓層與其他冷卻，五套齊發接亂�
   const s=scene(),p=s.hero,a=p.swordplay,f=s.floor;
   p.career.timers.worldCut=4;p.look=makeLook('moon');
   a.mp=33;a.focus=41;
+  for(const [i,o] of f.enemies.entries()) o.hp=o.max=(1+i)*1e10;
   const log=[],emit=(kind,msg,x,y,cue,hit)=>{if(hit) log.push(hit);};
   advance(s,{fifth:true},emit);
   const q=timeStop(p),before=structuredClone(f),origin=p.x,seen=new Set();
@@ -148,8 +152,9 @@ test('終焉凍結角色、敵人、樓層與其他冷卻，五套齊發接亂�
   advance(s,{},emit);
   assert.equal(log.length,2);assert.equal(q.burst,q.total*100);
   for(const [n,o] of q.targets.entries()) {
-    assert.equal(log[n].amount,q.burst);
-    assert.equal(o.target.hp,1e6-o.loss-q.total*100);
+    assert.equal(o.fixed,o.target.max*.41);
+    assert.equal(log[n].amount,q.burst+o.fixed);
+    assert.ok(Math.abs(o.target.hp-(o.target.max-o.loss-q.total*100-o.fixed))<.001);
   }
   for(let i=0;i<21;i++) advance(s,{},emit);
   assert.equal(log.length,2);assert.ok(!timeStop(p));
@@ -190,6 +195,7 @@ test('終焉在冷卻套與滿心下仍固定 30 秒，副本機關、首領前�
   m.hp=m.max=1e8;
   p.swordplay.focus=100;
   assert.equal(recharge(p,finalBlade),30);
+  p.swordplay.focus=1;
   const run=(i={})=>advanceRaid(r,i,quiet,rng);
   run({fifth:true});
   const q=timeStop(p),room=structuredClone(d.room),ticks=d.ticks,rest=d.rest,before=m.hp;
@@ -197,7 +203,7 @@ test('終焉在冷卻套與滿心下仍固定 30 秒，副本機關、首領前�
   for(let i=0;i<357;i++) run();
   assert.ok(!timeStop(p));assert.deepEqual(d.room,room);
   assert.equal(d.ticks,ticks);assert.equal(d.rest,rest);assert.ok(q.total>0);
-  assert.ok(Math.abs(m.hp-(before-q.total*101))<1e-7);
+  assert.ok(Math.abs(m.hp-(before-q.total*101-before*.01))<1e-7);
   run();assert.equal(d.ticks,ticks+1);
 });
 test('首領倒下後只進一次拾取流程，舊檔可保留三個原九階鍵位',()=>{

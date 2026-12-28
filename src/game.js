@@ -21,6 +21,8 @@ import { bowContext, bowUpdate } from './bow-combat.js';
 import { endPossession } from './possession.js';
 import { linkBlade, beginBook, playBook } from './blade-combo.js';
 import { bookFor, finalBlade } from './blade-routes.js';
+import { dimensionState, dimensionSlow, dimensionHidden, openDimension, exchangeEcho, scarBoost } from './blade-dimension.js';
+import { advanceDimension, dimensionMove, echoContact } from './blade-echo.js';
 import { startEnd, advanceEnd, endTargets, timeStop } from './blade-end.js';
 import { bladeTempo, breakFocus, chargeSlot, readMotion, manaOnHit, gainFocus, holdBasic } from './sword-focus.js';
 import { bladeTravel, resolveBlades, stageBlade, isDojoTarget } from './sword-action.js';
@@ -369,7 +371,8 @@ function strike(s,emit,art,random,ctx,focus) {
   const base=art?newJobArts[art]:basicAttack(p);
   const blade=p.swordplay && (!art || Object.hasOwn(swordArts,art));
   const spec=blade?swordStrike(p,art,base,focus):base;
-  const cast=blade?{field:f,key:art,gain:bladeGain(p.swordplay,art)}:null,marked=[];
+  const book=blade && readMotion(p.swordplay)?.auto;
+  const cast=blade?{field:f,key:art,book:book?.key,gain:bladeGain(p.swordplay,art)}:null,marked=[];
   let connected=false;
   const pulse=art==='echo' || art==='frost';
   const radial=pulse || spec?.radial;
@@ -405,6 +408,7 @@ function strike(s,emit,art,random,ctx,focus) {
     damageBarrier(s,target,emit);
     if(target.block===blocker) shot.impact=true;
   }
+  if(blade && dimensionMove(ctx?.dimension,book,art,spec)) return;
   const targets=spec?.limit?[...f.enemies].sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x)):f.enemies;
   for(const m of targets) {
     if(spec?.limit && hits>=spec.limit) break;
@@ -421,6 +425,8 @@ function strike(s,emit,art,random,ctx,focus) {
       dealt=stageBlade(p.swordplay,spec,m,dealt,critical,cast);
       if(!dealt) continue;
     }
+    const raw=dealt;
+    if(blade && ctx?.dimension) dealt*=scarBoost(ctx.dimension.d,m);
     if(spirit) {
       shot.x=m.x;shot.y=m.y-19;shot.impact=true;
       boltHit(ctx,m,dealt,shot,critical);
@@ -432,6 +438,7 @@ function strike(s,emit,art,random,ctx,focus) {
       ctx.hit(m,dealt,null,'hero',critical);
       if(m.hp<before) {
         connected=true;
+        if(blade) echoContact(ctx.dimension,cast,m,raw,critical,cast.book);
         if(bloodShot) bloodHeal(p,bloodShot);
         manaOnHit(p);
       }
@@ -456,6 +463,7 @@ function strike(s,emit,art,random,ctx,focus) {
     m.knock=(radial?(Math.sign(m.x-p.x)||p.dir):p.dir)*(spec?.push?(m.big?spec.push*.4:spec.push):m.big?53:130);
     emit(critical?'critical':'hit','',m.x,m.y-19,null,enemyNumber(m,dealt,'hero',critical));
     if(m.hp<=0) finishEnemy(s,f,m,emit,random);
+    if(blade) echoContact(ctx?.dimension,cast,m,raw,critical,cast.book);
   }
   if(blade) {
     if(!spec.finish && (s.duel?connected:hits)) {
@@ -487,6 +495,7 @@ export function monsterGuard(p) {
 }
 function enemyHit(s,m,damage,emit,wave=false) {
   const p=s.hero;
+  if(dimensionHidden(p)) return;
   if(wearingGod(p)) {divineGuard(p,m);return;}
   if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
@@ -620,16 +629,31 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     !still && !p.carry && !p.pack?.riding && !wearingGod(p) && !diving(f));
   i=handling.i;
   advanceArts(p,dt);
+  const direct=(p.divine || p.legion || p.blood || p.assassin || p.bow || p.swordplay) && (receive || ((target,amount,cue,source,critical,_authority,minimum=0)=>{
+    if(amount<minimum) {amount=minimum;critical=false;}
+    const loss=Math.min(amount,target.hp);
+    target.hp-=amount;target.hurt=.16;target.alert=true;
+    emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
+    if(target.hp<=0) finishEnemy(s,a,target,emit,random);
+    return loss;
+  }));
+  const dim=!s.duel?.result && dimensionState(p,a);
+  const dimension=dim?{s,p,d:dim,hit:direct,emit,random}:null;
   const motion=readMotion(p.swordplay);
   if(motion && !s.duel?.result) {
     resolveBlades(s,dt,receive,(target,amount,critical)=>{
       target.hp-=amount;target.hurt=.16;target.alert=true;
       emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,'hero',critical));
       if(target.hp<=0) finishEnemy(s,a,target,emit,random);
-    },emit);
+    },emit,dimension);
+    if(dimension) advanceDimension(dimension,dt);
     if(motion.finale>.18) i={};
     if(motion.auto && (still || p.carry || s.travel || a!==motion.auto.field)) motion.auto=null;
-    if(motion.auto) i={axis:i.axis,jump:i.jump,down:i.down};
+    if(motion.auto) {
+      const held=i.attackStart?primarySlot:artInputs.findIndex(key=>i[key]);
+      if(!still && dim?.left && held>=0 && equippedArt(p,held)==='secondScroll') exchangeEcho(s,dim,emit);
+      i={axis:i.axis,jump:i.jump,down:i.down};
+    }
     if(still) motion.hold=null;
   }
   p.pulse=Math.max(0,p.pulse-dt);
@@ -640,14 +664,6 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   else p.grace=Math.max(0,p.grace-dt);
   p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
-  const direct=(p.divine || p.legion || p.blood || p.assassin || p.bow) && (receive || ((target,amount,cue,source,critical,_authority,minimum=0)=>{
-    if(amount<minimum) {amount=minimum;critical=false;}
-    const loss=Math.min(amount,target.hp);
-    target.hp-=amount;target.hurt=.16;target.alert=true;
-    emit(critical?'critical':'hit','',target.x,target.y-19,null,enemyNumber(target,amount,source,critical));
-    if(target.hp<=0) finishEnemy(s,a,target,emit,random);
-    return loss;
-  }));
   const divine=p.divine && !s.duel?.result && godContext(s,dt,emit,random,direct);
   const reaper=p.legion && reaperContext(s,dt,emit,random,direct);
   if(reaper?.m.end) i={};
@@ -721,9 +737,13 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     m.hp-=damage;m.hurt=.16;m.alert=true;
     emit('hit','',m.x,m.y-19,cue,enemyNumber(m,damage,source,critical));
     if(m.hp<=0) finishEnemy(s,a,m,emit,random);
-  },(target,cue)=>damageBarrier(s,target,emit,cue)):receive?{hit:receive}:null);
+  },(target,cue)=>damageBarrier(s,target,emit,cue)):(receive || dimension)?{hit:receive}:null);
   if(bow) bow.hit=receive;
   if(p.pack) ctx.destination=p.x+p.dir*Math.max(0,Math.min(100+15*(p.pack.sp.blink||0),(p.dir>0?ctx.right:-ctx.left)-14));
+  if(dimension) ctx.dimension=dimension;
+  if(dim?.left && slot>=0 && equippedArt(p,slot)==='secondScroll') {
+    exchangeEcho(s,dim,emit);slot=-1;
+  }
   const end=slot>=0 && equippedArt(p,slot)===finalBlade;
   const marks=end?endTargets(s):null;
   const focus=p.swordplay?.focus;
@@ -731,8 +751,11 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(divine && wearingGod(p,'nezha')) {
     for(let j=0;j<artInputs.length;j++) if(j!==slot && i[artInputs[j]]) beginArt(p,j,emit,ctx);
   }
-  if(art===finalBlade) {startEnd(s,marks);return art;}
-  if(art && bookFor(art)) beginBook(p,a,art);
+  if(art===finalBlade) {startEnd(s,marks,focus);return art;}
+  if(art && bookFor(art)) {
+    beginBook(p,a,art);
+    openDimension(s,dim,art);
+  }
   if(readMotion(p.swordplay)?.auto) {
     playBook(s,art?0:dt,key=>strike(s,emit,key,random,ctx,focus));
     return art;
@@ -910,7 +933,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     advanceCondition(s,dt,emit);
     if(fieldTick(s,dt,emit) && !lotusSave(p,f.n,emit)) return die(s,emit,'未能避開環境危害');
   }
-  riftTick(s,dt,enemyHit,emit);
+  const enemyDt=dimensionSlow(p)?dt*.25:dt;
+  riftTick(s,enemyDt,enemyHit,emit);
   if(s.dead) return;
   const walls=obstacles(s);
   for(const m of a.enemies) {
@@ -919,7 +943,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
       continue;
     }
     if(!m.patrol && !m.alert && !inside(m) && !near(p,m,430)) continue;
-    hunt(s,m,dt,walls,emit,random);
+    hunt(s,m,enemyDt,walls,emit,random);
     if(s.dead) break;
   }
 }

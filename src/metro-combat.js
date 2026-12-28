@@ -1,3 +1,4 @@
+import { dimensionSlow } from './blade-dimension.js';
 import { sagePinned } from './divine-combat.js';
 import { adamHP, adamId, adamName, adamCast, adamDamage, adamHits, adamSpeed, adamFury, adamPhase, adamRecovery, adamMoves, adamWait, adamForms } from './adam-data.js';
 import { metroZone, metroBoss, metroClock, metroNews, metroSquad, metroRanking, metroUnit, metroMob, metroLeave } from './metro.js';
@@ -101,6 +102,8 @@ function metroAdam(s,z,m,dt,hit,emit,now) {
     }
   }
   if(sealed) return;
+  // 破曉只放慢敵人，不影響討伐隊、重生或回程信標。
+  if(dimensionSlow(p)) dt*=.25;
   if(m.cast) {
     if((m.cast.left-=dt)<=0) metroStrike(s,z,m,hit,emit);
     return;
@@ -155,7 +158,7 @@ export function metroTick(s,dt,hit,emit,now=Date.now()) {
   for(const m of z.enemies) {
     if(m.hp<=0) continue;
     if(m.adam) metroAdam(s,z,m,dt,hit,emit,now);
-    else metroHunt(s,z,m,dt,hit,emit);
+    else metroHunt(s,z,m,dimensionSlow(p)?dt*.25:dt,hit,emit);
     if(s.dead) return;
   }
   if(z.signal>0 && (z.signal-=dt)<=0) {

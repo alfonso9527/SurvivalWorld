@@ -383,7 +383,8 @@ export function hud(avatar) {
       if(i!==primarySlot && !skilled && !starter) continue;
       const k=equippedArt(p,i),cd=k && remaining(p,k);
       const normal=i===primarySlot && !k;
-      const name=normal?basic.name:artTitle(p,k);
+      const exchange=k==='secondScroll' && readMotion(p.swordplay)?.dimension?.left>0;
+      const name=exchange?'移形換影':normal?basic.name:artTitle(p,k);
       put(i===primarySlot?'basicAttackName':id,name || '空');label(id,name || bindingKeys[i]+'＋');
       for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
         const pack=k==='summon'?p.pack:null;
@@ -393,8 +394,8 @@ export function hud(avatar) {
         const lack=need && a.focus<need;
         const cue=k && a && (nextDraw(a,k) || motion?.hold?.key===k);
         const primary=i===primarySlot;
-        const missing=p.legion && k && !cd && ART[k]?.mp>p.legion.mp?'MP 不足':p.blood && (k || normal) && !cd?bloodCost(p,k||'basic'):p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
-        const prompt=motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'';
+        const missing=exchange?'':p.legion && k && !cd && ART[k]?.mp>p.legion.mp?'MP 不足':p.blood && (k || normal) && !cd?bloodCost(p,k||'basic'):p.assassin && k && !cd?shadowCost(p,k):p.bow && k && !cd?bowCost(p,k):lack && primary?'長按普攻':cd && !cue?'':lack?need+'心':a && a.mp<mp?mp+'MP':'';
+        const prompt=exchange?Math.ceil(motion.dimension.left)+'秒換位':motion?.basicHold && primary?'普攻':missing?'':cue?bladeCue(a):k && !cd && motion?.link?.next===k?'接招':'';
         const cooldown=prompt || missing || (cd?cooldownLabel(p,k,cd)+'秒':'');
         if(el.dataset.bladeCue!==prompt) el.dataset.bladeCue=prompt;
         const active=readReaper(p)?.b[k] || readBlood(p.blood)?.buff[k] || (k==='bowRush' && readBow(p.bow)?.rush || k==='bowLimit' && readBow(p.bow)?.limit) || k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';

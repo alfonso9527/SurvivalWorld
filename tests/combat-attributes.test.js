@@ -59,7 +59,7 @@ for(const bow of [false,true]) {
       return {first,swing,count:p.bow?.intent};
     }
     const base=hit(),power=hit('str'),speed=hit('agi');
-    close(base.first,bow?.25:1);close(power.first,base.first*(bow?1.05:1.15));
+    close(base.first,bow?.25:1+98/5500);close(power.first,base.first*(bow?1.05:1.15));
     close(speed.first,base.first*(bow?1.1:1));
     if(bow) assert.ok(speed.count>base.count);
     else close(speed.swing,base.swing/1.075);

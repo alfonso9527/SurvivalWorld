@@ -1,4 +1,5 @@
-import { bladeBooks, finalBlade, endMultipliers } from './blade-routes.js';
+import { scarBoost, dimensionOf, etchBlade } from './blade-dimension.js';
+import { bladeBooks, finalBlade, endMultipliers, echoCount } from './blade-routes.js';
 import { bladeMotion, readMotion, gainFocus } from './sword-focus.js';
 import { swordStrike, bladeGain } from './sword-combat.js';
 import { swordArts } from './sword-data.js';
@@ -21,12 +22,14 @@ export function endTargets(s) {
   if(s.hero.guild || s.duel?.room?.mirrors || s.duel?.result || s.travel) return [];
   return area(s.floor).enemies.filter(m=>m.hp>0 && (s.duel || s.floor.room>=0 || !sealed(s) || inside(m)===inside(s.hero)));
 }
-export function startEnd(s,targets) {
+export function startEnd(s,targets,focus) {
   const p=s.hero,m=bladeMotion(p.swordplay);
   m.hold=m.link=m.draw=m.refund=null;
   m.trace=m.finale=m.dodge=0;
-  m.stop={field:area(s.floor),age:0,index:0,book:-1,label:'時停',total:0,
-    targets:targets.map(target=>({target,x:target.x,y:target.y,loss:0})).sort((a,b)=>a.x-b.x),paid:false};
+  // 取扣款前的劍心。七影只重現刀擊，不複製最後的百分比或觸發下一層分身。
+  const d=dimensionOf(p);
+  m.stop={field:area(s.floor),focus,echoes:echoCount,age:0,index:0,book:-1,label:'時停',total:0,
+    targets:targets.map(target=>({target,x:target.x,y:target.y,loss:0,boost:scarBoost(d,target),fixed:target.max*(focus/100)})).sort((a,b)=>a.x-b.x),paid:false};
   p.swing=0;
 }
 // 時停中先記錄傷害再一次扣血。使用副本同一條減傷曲線，收刀不再次遞減。
@@ -48,7 +51,8 @@ function stopStrike(p,q,beat,random,mitigate) {
     if(target.hp<=0 || !q.field.enemies.includes(target)) continue;
     const execute=spec.execute && target.hp-mark.loss<target.max*.4?2:1;
     const amount=(base*execute+(target.big?extra:0))*power*(luckyRoll(p,'critical',random)?criticalFactor:1);
-    const loss=(mitigate?mitigate(target,amount):amount)*multiplier;
+    const regular=amount*mark.boost;
+    const loss=(mitigate?mitigate(target,regular):regular)*multiplier*(1+q.echoes);
     mark.loss+=loss;q.total+=loss;
   }
   if(q.total>before) gainFocus(a,bladeGain(a,beat.key||'storm'));
@@ -73,18 +77,19 @@ export function advanceEnd(s,dt,emit,random,defeat,mitigate) {
     q.paid=true;
     q.burst=q.total*endMultipliers.finish;
     let landed=false;
-    for(const {target,loss,x,y} of q.targets) {
+    for(const {target,loss,x,y,fixed} of q.targets) {
       if(!q.field.enemies.includes(target) || target.hp<=0 || !loss || s.duel?.room?.mirrors) continue;
       landed=true;
-      const paid=mitigate?.final?mitigate.final(target,loss+q.burst):loss+q.burst;
+      const paid=mitigate?.final?mitigate.final(target,loss+q.burst,fixed):loss+q.burst+fixed;
       target.hp=Math.max(0,target.hp-paid);
       target.alert=true;target.hurt=.16;
-      emit('critical','',x,y-(target.big?48:20),null,{amount:s.duel?.deep?paid:q.burst,source:'hero',critical:true,target,big:target.big,kind:target.kind});
+      etchBlade(dimensionOf(p),target,q.index*(1+q.echoes));
+      emit('critical','',x,y-(target.big?48:20),null,{amount:s.duel?paid:q.burst+fixed,source:'hero',critical:true,target,big:target.big,kind:target.kind});
       if(!target.hp && !s.duel) defeat(target);
     }
     if(landed) gainFocus(p.swordplay,bladeGain(p.swordplay,finalBlade));
     if(!s.duel) q.field.enemies=q.field.enemies.filter(o=>o.hp>0);
-    emit('bank','終焉 · 時停合計 '+Math.round(q.total)+'　每敵終結 '+Math.round(q.burst));
+    emit('bank','終焉 · 時停合計 '+Math.round(q.total)+'　收刀 '+Math.round(q.burst)+' ＋ 各敵 '+q.focus+'%');
   }
   if(q.paid) q.label='終焉';
   if(q.age+1e-8>=endTiming.done) {

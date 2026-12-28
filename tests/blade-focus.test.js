@@ -45,7 +45,7 @@ test('劍心每 25 點強化一次，冷卻以出手當時為準，極意追擊�
     const cd=focus>=50?1.275:1.5;
     assert.equal(recharge(p,'moonCut'),cd);
     press({skill:true});wait(25);
-    assert.equal(900-m.hp,2*attackPower(p)*(1+(focus>=75?.25:0)+(focus===100?.5:0)));
+    assert.ok(Math.abs(900-m.hp-2*attackPower(p)*(1+(focus>=75?.25:0)+(focus===100?.5:0)))<1e-8);
     assert.equal(a.focus,Math.min(100,focus-5+16*(1+Number(focus>=75)+Number(focus===100))));
     assert.ok(Math.abs(p.career.timers.moonCut-(cd-25*STEP))<1e-8);
   }
@@ -56,7 +56,7 @@ test('完美拔刀限定原技能、按時追擊仍付魔力，零階不能無�
   assert.equal(press({second:true}),undefined);wait(6);
   assert.equal(bladeCue(a),'追斬');
   assert.equal(press({second:true}),'drawCut');
-  assert.equal(900-m.hp,12.5*attackPower(p));assert.equal(a.focus,35);
+  assert.ok(Math.abs(900-m.hp-12.5*attackPower(p))<1e-8);assert.equal(a.focus,35);
   assert.ok(a.mp>83 && a.mp<85);
   wait(18);assert.equal(press({second:true}),undefined);
   const q=duel();q.press({second:true});q.wait(36);

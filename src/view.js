@@ -20,6 +20,8 @@ import { archeryBack, archeryFront } from '../assets/archery.js';
 import { readBow } from './bow-state.js';
 import { timeStop } from './blade-end.js';
 import { endCamera, endCaption, endScene } from '../assets/blade-end.js';
+import { bladeDimensionArt } from '../assets/blade-dimension.js';
+import { dimensionHidden, dimensionOf, exchangeTarget } from './blade-dimension.js';
 import { bladeAfterimages } from '../assets/sword-arts.js';
 import { swordWarning } from '../assets/sword.js';
 import { inWorldRoom } from './world-rooms.js';
@@ -149,9 +151,12 @@ export function makeView(canvas) {
     const core=streetZone?.sector===10;
     const wings=core && s.hero.legion?.rows.filter(r=>r.out && r.d.grade===3).length>=5;
     const gap=(arenaBoss?.x??x)-x;
-    const span=core?Math.max(445,Math.abs(gap)+(wings?494:260)):w;
+    const echoField=dimensionOf(s.hero),formation=core && !stop && echoField?.left;
+    // 視野須同時容納最外側的七影、可交換的位置及玩家，避免直向螢幕裁掉右翼。
+    const span=core?Math.max(445,Math.abs(gap)+(wings?494:formation?396:260)):w;
     const factor=Math.min(1,w/span);
-    const cam=stop && !s.duel?endCamera(stop,baseCam,w):streetZone?.sector===10?
+    const cam=stop && core && stop.targets.length===1?endCamera(stop,(stop.targets[0].x+x-w)*.5,w,true):
+      stop && !s.duel?endCamera(stop,baseCam,w):streetZone?.sector===10?
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y};
@@ -301,8 +306,12 @@ export function makeView(canvas) {
       }
       c.restore();
     }
-    if(!stop && p.swordplay && !s.dead && !s.travel) bladeAfterimages(c,p,t,hero);
-    if(!stop && !list) shadow(p.x,19);
+    const vanished=!s.dead && !s.travel && dimensionHidden(p);
+    if(!stop && p.swordplay && !s.dead && !s.travel) {
+      bladeDimensionArt(c,p,cam-(w/factor-w)/2,w/factor,t,hero,exchangeTarget(s,echoField));
+      if(!vanished) bladeAfterimages(c,p,t,hero);
+    }
+    if(!stop && !list && !vanished) shadow(p.x,19);
     const layout=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
     const bloodFx=blood && readBlood(p.blood);
     const crownSpace=frameBlood?.pose?frameBlood.pose.rise+
@@ -340,10 +349,10 @@ export function makeView(canvas) {
       godDoll(c,s,p,t,walk,()=>hero(c,p,t,false,walk,stride,shot),drawAbyss,drawRaidActor);
       if(!s.duel?.result) godFront(c,p,a,t);
     }
-    else if(!stop) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
+    else if(!stop && !vanished) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
     if(p.legion && !s.dead) metroOath(c,p,t);
-    if(!stop) artEffect(c,p,t);
+    if(!stop && !vanished) artEffect(c,p,t);
     if(archer) {
       archeryFront(c,p,t,visible);
       if(s.duel && !s.duel.raid) archeryFront(c,a.enemies[0],t,visible);
@@ -400,7 +409,7 @@ export function makeView(canvas) {
     if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
-    if(stop) endScene(c,p,stop,cam,w,t,hero);
+    if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero);
     if(feedback.numbers.length) {
       const stage=frameBlood?.pose?.moon || frameBlood?.pose?.realm?frameBlood:null;
       drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage);

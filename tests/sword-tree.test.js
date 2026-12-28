@@ -105,6 +105,7 @@ for(const [key,art] of Object.entries(advancedSwordArts)) {
   test('高階刀術實戰、左右特效與讀檔 · '+art.name,()=>{
     const s=swordTrial(9,false,true),p=s.hero,a=p.swordplay;
     defaultJobArts(p);assert.ok(equipArt(p,1,key));
+    if(key==='firstScroll' || key==='secondScroll') a.focus=20;
     p.x=600;p.dir=1;p.hp=50;
     const m={...monster(636),hp:500,max:500};
     Object.assign(s.floor,{blocks:[],enemies:[m],ledges:[],open:true,started:true,aperture:1});

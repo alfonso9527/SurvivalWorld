@@ -8,6 +8,7 @@ import { leaveSoul, graveVictory } from './legion.js';
 import { readBlood } from './blood-state.js';
 import { shadowEvade, readShadows } from './assassin-state.js';
 import { bowEvade } from './bow-state.js';
+import { dimensionSlow, dimensionHidden } from './blade-dimension.js';
 import { timeStop } from './blade-end.js';
 import { breakFocus } from './sword-focus.js';
 import { parrySword } from './sword.js';
@@ -81,6 +82,7 @@ export function clockHit(p,m,key,emit) {
   return raidHit(p,m,raidMoves[key].hit,key==='wave',emit,key==='sweep');
 }
 export function raidHit(p,m,amount,wave,emit,push=false) {
+  if(dimensionHidden(p)) return;
   if(wearingGod(p)) {divineGuard(p,m);return;}
   if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
@@ -154,7 +156,7 @@ export function raidDamage(d,emit) {
     m.hurt=.12;
     emit(critical?'critical':'hit','',m.x,m.y-48,cue,{amount:loss,source,critical,target:m,big:true});
   };
-  mitigate.final=(target,total)=>starDamage(d,target,total,'finish');
+  mitigate.final=(target,total,fixed=0)=>starDamage(d,target,total,'finish','',0,fixed);
   hit.mitigate=mitigate;
   return hit;
 }
@@ -185,7 +187,7 @@ export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   if(d.tier===3) inspectMask(d,m,p,keys,emit);
   fighterStep(s,keys,STEP,emit,random,raidDamage(d,emit));
   if(timeStop(p)) return '';
-  if(m.hp>0) {
+  if(m.hp>0 && (!dimensionSlow(p) || d.ticks%4===0)) {
     const dodges=d.dodges;
     if(p.divine && m.ice>0) {m.ice=Math.max(0,m.ice-STEP);m.hurt=Math.max(0,m.hurt-STEP);}
     else if(d.room) stepRoom(d,m,p,emit,(amount,wave)=>raidHit(p,m,amount,wave,emit));

@@ -1,3 +1,5 @@
+import { scarBoost } from './blade-dimension.js';
+import { echoContact } from './blade-echo.js';
 import { bladeMotion, readMotion, manaOnHit, gainFocus } from './sword-focus.js';
 import { swordContact } from './sword-combat.js';
 import { edges, inside, sealed, bound } from './physics.js';
@@ -35,7 +37,7 @@ export function stageBlade(a,spec,target,amount,critical,cast) {
   if(spec.doubleEdge) add(.29,amount*.5);
   return amount/count;
 }
-export function resolveBlades(s,dt,receive,impact,emit) {
+export function resolveBlades(s,dt,receive,impact,emit,dimension) {
   const p=s.hero,m=readMotion(p.swordplay);
   if(!m?.cuts.length) return;
   const f=area(s.floor);
@@ -48,11 +50,13 @@ export function resolveBlades(s,dt,receive,impact,emit) {
     for(const {target,damage,critical} of targets) {
       if(target.hp<=0 || !f.enemies.includes(target)) continue;
       if(!s.duel && sealed(s) && inside(p)!==inside(target)) continue;
+      const powered=damage*scarBoost(dimension?.d,target);
       if(receive) {
         const hp=target.hp;
-        receive(target,damage,null,'hero',critical);
+        receive(target,powered,null,'hero',critical);
         if(target.hp>=hp) continue;
-      } else impact(target,damage,critical);
+      } else impact(target,powered,critical);
+      echoContact(dimension,cut,target,damage,critical,cast.book);
       manaOnHit(p);
       landed=true;
     }

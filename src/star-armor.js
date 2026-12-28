@@ -1,8 +1,9 @@
 // 星門先算破綻，再比較降神保底。未命中不補傷害，來源統計只計實扣生命。
-export function starDamage(d,target,amount,source,authority='',minimum=0) {
+export function starDamage(d,target,amount,source,authority='',minimum=0,fixed=0) {
   if(amount<=0 || target.hp<=0) return 0;
   const net=authority!=='percent' && d.deep && d.breach>d.ticks?amount*1.65:amount;
-  const loss=Math.min(target.hp,Math.max(net,minimum));
+  // 終焉的劍心比例只加一次，與一般收刀合計後才套用剩餘生命上限。
+  const loss=Math.min(target.hp,Math.max(net,minimum)+fixed);
   const kind=['spirit','status','finish'].includes(source)?source:'hero';
   d.sources[kind]+=loss;
   return loss;

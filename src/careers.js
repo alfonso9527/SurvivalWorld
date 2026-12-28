@@ -202,7 +202,7 @@ export function recharge(p,k) {
   if(k==='vaultShot' && p.bow?.sp.swallowShot && (readBow(p.bow)?.vaults||0)<3) return .32;
   const blade=!!p.swordplay && Object.hasOwn(swordArts,k);
   const level=blade?p.swordplay.sp?.[k]||1:p.pack && contractArts[k]?learned(p,k):1;
-  const minimum=blade && swordArts[k].hit?1:2;
+  const minimum=blade && (swordArts[k].hit || k==='firstScroll')?1:2;
   const seconds=Math.max(minimum,ART[k].seconds-(level-1)-(k==='echo'?talentStat(p,'haste'):0));
   // 星律的減秒仍以 2 秒為限，較快的劍技保留原速。最後再計入副本冷卻套。
   const styled=seconds<=2?seconds:Math.max(2,seconds-(activeSuit(p)?.haste||0));

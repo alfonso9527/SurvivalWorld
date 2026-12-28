@@ -65,5 +65,6 @@ export function playBook(s,dt,cut) {
   cut(key);
   m.perfect=false;
   if(book.index===book.steps.length) m.auto=null;
-  else book.wait+=key==='sunPierce'?.25:art.strikes>=5?.28:.18;
+  else book.wait+=book.key==='firstScroll'?.062:book.key==='secondScroll'?.11:
+    key==='sunPierce'?.25:art.strikes>=5?.28:.18;
 }

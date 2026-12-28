@@ -20,7 +20,7 @@ export function raidCardKit(p) {
     tip:'按住 1 獻血，長按 J 攻擊。血池不足時先累積，血月降臨有存量即可施放。'};
   if(p.swordplay) {
     const [first,...rest]=routeFor(9);
-    return {tree:swordTree,arts:swordArts,keys:[...rest,first],tip:'長按 J 普攻蓄劍心，再放終焉。'};
+    return {tree:swordTree,arts:swordArts,keys:[...rest,first],tip:'長按 J 普攻蓄劍心。K 召影再按換位，I 引爆刀痕，O 七影終焉。'};
   }
   if(p.pack) return {tree:contractTree,arts:{...summonCommands,...contractArts},
     keys:['summon','rallyPack',p.pack.souls?'soulBurst':'focusPack','revive','possession',null],tip:'全員出戰，先放萬靈附生，再用萬靈解放。'};
