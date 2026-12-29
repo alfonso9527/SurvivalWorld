@@ -10,13 +10,21 @@ const db=new PGlite();
 await db.exec(`
 create role authenticated; create role anon; create role service_role;
 create schema auth; create table auth.users(id uuid primary key,email text unique);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade);
+create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('sw.session'))$$;
+-- 記憶體測試只模擬 Vault 介面及副本生命週期。加密由雲端 Vault 負責。
+create schema vault;
+create table vault.secrets(id uuid primary key default gen_random_uuid(),secret text not null);
+create view vault.decrypted_secrets as select id,secret as decrypted_secret from vault.secrets;
+create function vault.create_secret(code text) returns uuid language sql as $$insert into vault.secrets(secret) values(code) returning id$$;
 create function auth.uid() returns uuid language sql as 'select current_setting(''sw.uid'')::uuid';
 begin;
 ${readFileSync('supabase/migrations/20261229015930_survivalworld_beta.sql','utf8')}
+${readFileSync('supabase/migrations/20261229024928_beta_invite_copy_and_player_removal.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
-  await db.exec(`reset role;set sw.uid='${uid}';set role ${role}`);
+  await db.exec(`reset role;set sw.uid='${uid}';set sw.session='${uid}';set role ${role}`);
 }
 const scalar=async(q,v=[])=>(await db.query(q,v)).rows[0]?.res;
 async function reserve(code){
@@ -26,6 +34,7 @@ async function reserve(code){
 async function create(id,account){
   await db.exec('reset role');
   await db.query('insert into auth.users values ($1,$2)',[id,account+'@sw-beta.invalid']);
+  await db.query('insert into auth.sessions values ($1,$1)',[id]);
 }
 async function call(action,args={}){
   return (await db.query('select public.sw_beta($1,$2) as res',[action,JSON.stringify(args)])).rows[0].res;
@@ -44,8 +53,12 @@ const {codes}=await call('mint',{count:4});
 assert.equal(new Set(codes).size,4);
 const {tickets}=await call('list');
 assert.ok(tickets.every(t=>!t.fingerprint && !t.code));
-const ticket=tickets.find(t=>t.suffix===codes[3].slice(-4));
+const copied=async args=>(await call('copy_invites',args)).codes;
+assert.deepEqual(new Set(await copied({all:true})),new Set(codes));
+await result('copy_invites',{},'invalid');
+const ticket=tickets[(await Promise.all(tickets.map(t=>copied({id:t.id})))).findIndex(c=>c[0]===codes[3])];
 await result('revoke',{id:ticket.id},'ok');
+assert.deepEqual(await copied({id:ticket.id}),[]);
 assert.equal(await reserve(codes[3]),null);
 assert.equal(await reserve(''),null);
 const uid=await reserve(codes[0]),other=await reserve(codes[1]);
@@ -58,7 +71,7 @@ await create(other,'player_b');
 await as(uid);
 assert.equal((await call('status')).account,'player_a');
 await assert.rejects(db.query('select * from sw_internal.players'),/permission denied/);
-for(const cmd of ['mint','list','enable','disable','revoke'])await assert.rejects(call(cmd),/manager_only/);
+for(const cmd of ['mint','list','enable','disable','revoke','copy_invites','delete_player'])await assert.rejects(call(cmd),/manager_only/);
 assert.equal((await call('load',{uid})).revision,0);
 let data;
 const store={getItem:()=>null,setItem:(k,v)=>{data=v}};
@@ -90,5 +103,43 @@ await as(admin);
 await result('enable',{id:account.id},'ok');
 await as(uid);
 assert.equal((await call('load',{uid})).data,data);
+await as(admin);
+assert.deepEqual(await copied({all:true}),[codes[2]]);
+assert.deepEqual(await copied({id:account.id}),[]);
+const removal={id:account.id,uid,account:'player_a'};
+for(const bad of [{account:''},{account:'player_b'},{uid:other},{id:ticket.id},{uid:admin}]){
+  await result('delete_player',{...removal,...bad},'unchanged');
+}
+await db.exec('reset role');
+const adminId=await scalar('select ticket as res from sw_internal.players where uid=$1',[admin]);
+assert.equal(await scalar('select count(*)::int as res from vault.secrets'),1);
+await as(admin);
+await result('delete_player',{id:adminId,uid:admin,account:'manager'},'unchanged');
+await db.exec(`set sw.session='${randomUUID()}'`);
+await assert.rejects(call('copy_invites',{all:true}),/manager_only/);
+await assert.rejects(call('delete_player',removal),/manager_only/);
+await as(admin);
+await result('delete_player',removal,'ok');
+await result('delete_player',removal,'unchanged');
+const former=(await call('list')).tickets.find(t=>t.id===account.id);
+assert.ok(former.used && !former.account && !former.uid);
+assert.deepEqual(await copied({all:true}),[codes[2]]);
+await as(uid);
+await result('load',{uid},'denied');
+await result('save',a,'denied');
+await as(other);
+await result('status',{},'ok');
+await db.exec('reset role');
+for(const [table,col] of [['auth.users','id'],['auth.sessions','user_id'],['sw_internal.players','uid']]){
+  assert.equal(await scalar('select count(*)::int as res from '+table+' where '+col+'=$1',[uid]),0);
+}
+assert.equal(await scalar('select count(*)::int as res from sw_internal.tickets where allocation=$1 and redeemed_at is not null',[uid]),1);
+const next=await scalar("select sw_internal.reserve($1,'different') as res",[codes[2]]);
+await create(next,'player_a');
+await as(admin);
+await result('delete_player',removal,'unchanged');
+assert.deepEqual(await copied({all:true}),[]);
+await as(next);
+assert.equal((await call('load',{uid:next})).data,null);
 await db.close();
-console.log('通過 PostgreSQL 實測：身分、權限、限次、單次兌換、撤銷、停復權、跨帳號隔離、存檔重送與版本衝突。');
+console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建及副本清除。');

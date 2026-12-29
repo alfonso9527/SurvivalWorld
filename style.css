@@ -2324,3 +2324,26 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
 #betaWarning{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);color:#ffdfa5;background:#342334;padding:.5em;z-index:100}
 @media(max-height:530px){.betaColumn>strong{font-size:25px}.betaLift,.betaColumn>small,.betaFooter{display:none}.betaColumn{padding:8px 0}.betaSheet{margin-top:6px;padding:14px;gap:9px}.betaSheet form{gap:8px}}
 #clearAccount.betaMenu,#storyAccount.betaMenu{color:#8aefdc;border-color:#366b75;background:#123345}
+
+/* 內測管理維持固定分類，長 UID 在手機換行，刪除與一般操作分色。 */
+.betaColumn:has(.betaAdminTitle){width:min(640px,95vw)}
+.betaAdminTitle,.betaRoster>div>div:last-child{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.betaSheet[aria-busy] button{opacity:.65;cursor:wait}
+.betaAdminTitle+nav button{letter-spacing:0;padding:9px 3px}
+.betaIssue .betaBatch{background:#183b44;color:#89ecdf}
+.betaRoster{font-weight:500;color:#c6d7e5}
+.betaRoster>div>div:first-child{min-width:0;display:grid;gap:4px}
+.betaRoster strong{color:#fff2d5;letter-spacing:.04em}
+.betaRoster>div>div:last-child{flex:none}
+.betaRoster>div>div:empty{display:none}
+.betaSheet .betaDanger{background:#492631;color:#ffb7af;border:1px solid #925059}
+.betaSheet .betaDanger:disabled{opacity:.42}
+.betaAction b{color:#ffd071;font-size:1.08em;overflow-wrap:anywhere}
+.betaAction textarea{font:600 15px/1.65 monospace;letter-spacing:0;padding:8px}
+@media(max-width:540px){
+  .betaRoster>div:has(.betaDanger){align-items:stretch;flex-direction:column;gap:10px}
+  .betaRoster>div:has(.betaDanger) button{flex:1}
+  .betaRoster button,.betaAdminTitle button{font-size:14px;padding:9px}
+  .betaAdminTitle+nav{gap:2px;font-size:14px}
+  .betaAction textarea{font-size:13px}
+}
