@@ -1,3 +1,4 @@
+import { editBetaContact, betaRecovery } from './beta-rescue.js';
 import { betaMonitorData, betaMonitorWarning, drawBetaMonitor } from './beta-monitor.js';
 import { showBetaCodes, confirmBetaRemoval } from './beta-admin-actions.js';
 
@@ -12,15 +13,15 @@ export function betaRosterGroups(tickets){
   }
   return {available,players,history};
 }
-export function betaAdmin(root,api,profile,back) {
-  root.innerHTML=`<div class="betaAdminTitle"><h1>內測管理</h1><button type="button">重新整理</button></div>
+export function betaAdmin(root,api,profile,back,changePassword) {
+  root.innerHTML=`<div class="betaAdminTitle"><h1>內測管理</h1><button class="betaChange" type="button">變更密碼</button><button class="betaRefresh" type="button">重新整理</button></div>
     <nav aria-label="管理分類"><button data-group="available"></button><button data-group="players"></button><button data-group="history"></button><button data-group="monitor"></button></nav>
     <p class="betaLimit" role="alert" hidden></p>
     <section class="betaIssue">
       <form class="betaRow"><label>建立數量（1～50）<input name="count" type="number" min="1" max="50" required value="1"></label>
       <button class="betaGo">建立邀請碼</button></form>
       <button class="betaBatch" type="button" hidden>查看全部未使用碼</button>
-      <small>未使用代表還沒註冊。每組碼只發給一位測試人員。</small>
+      <small>發放前先登記 Discord 使用者 ID，忘記密碼才能核對。每組碼只發給一人。</small>
     </section>
     <p role="status" aria-live="polite"></p><div class="betaRoster"></div><section class="betaMonitor" hidden></section><button class="betaBack">回到帳號</button>`;
   const pick=s=>root.querySelector(s),message=pick('[role=status]'),roster=pick('.betaRoster'),form=pick('form');
@@ -57,6 +58,7 @@ export function betaAdmin(root,api,profile,back) {
       title.textContent='末四碼　'+t.suffix;
       desc.textContent=selected==='history'?used:'未使用';
       if(selected==='available'){
+        addButton(buttons,t.discord?'編輯發放資料':'登記 DC ID',()=>editBetaContact(t,args=>update('bind_discord',args)));
         addButton(buttons,'查看與複製',()=>update('copy_invites',{id:t.id}));
         addButton(buttons,'撤銷',()=>{
           if(confirm('確認撤銷末四碼「'+t.suffix+'」的邀請碼？'))update('revoke',{id:t.id});
@@ -67,6 +69,7 @@ export function betaAdmin(root,api,profile,back) {
         const id=document.createElement('small');id.textContent='UID　'+t.uid;
         info.append(title,desc,id);
         if(t.uid!==profile.uid){
+          addButton(buttons,'密碼救援',()=>betaRecovery(t,api),'betaAssist');
           const label=t.enabled?'停用':'恢復';
           addButton(buttons,label,()=>{
             if(confirm('確認'+label+'「'+t.account+'」？'))update(t.enabled?'disable':'enable',{id:t.id});
@@ -75,6 +78,12 @@ export function betaAdmin(root,api,profile,back) {
         }
       }
       if(!info.childElementCount)info.append(title,desc);
+      if(t.discord || selected==='players' || selected==='available'){
+        const dc=document.createElement('small');
+        dc.className='betaDiscord';
+        dc.textContent=t.discord?'DC ID　'+t.discord+(t.note?'　·　'+t.note:''):'尚未登記 DC ID';
+        info.append(dc);
+      }
       row.append(info,buttons);roster.append(row);
     }
     if(!items[selected].length)roster.textContent=empty[selected];
@@ -123,7 +132,8 @@ export function betaAdmin(root,api,profile,back) {
     } finally {working=false;root.removeAttribute('aria-busy');}
   }
   pick('.betaBack').onclick=()=>{if(!working){clearTimeout(timer);back();}};
-  pick('.betaAdminTitle button').onclick=()=>selected==='monitor'?refresh():update();
+  pick('.betaChange').onclick=()=>{if(!working)changePassword();};
+  pick('.betaRefresh').onclick=()=>selected==='monitor'?refresh():update();
   batch.onclick=()=>update('copy_invites',{all:true});
   form.onsubmit=e=>{e.preventDefault();update('mint',{count:form.elements.count.valueAsNumber});};
   for(const tab of tabs)tab.onclick=()=>{

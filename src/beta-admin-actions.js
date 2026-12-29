@@ -8,7 +8,7 @@ export function betaRemovalArgs(ticket,profile,typed) {
       ticket.manager || ticket.revoked || typed!==ticket.account) return null;
   return {id:ticket.id,uid:ticket.uid,account:typed};
 }
-function adminBox(title) {
+export function adminBox(title) {
   const d=document.createElement('dialog');
   d.className='betaSheet betaDialog betaAction';
   d.setAttribute('aria-labelledby','betaActionTitle');

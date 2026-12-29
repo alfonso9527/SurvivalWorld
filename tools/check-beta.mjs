@@ -1,4 +1,5 @@
 // 獨立的 PostgreSQL 權限與兌換測試。只在記憶體建立測試身分，不連線到線上專案。
+import { checkPasswords } from './check-password.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +10,7 @@ import { courseTrial } from '../src/course-trial.js';
 const db=new PGlite();
 await db.exec(`
 create role authenticated; create role anon; create role service_role;
-create schema auth; create table auth.users(id uuid primary key,email text unique);
+create schema auth; create table auth.users(id uuid primary key,email text unique,encrypted_password text,raw_app_meta_data jsonb default '{}');
 create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz default clock_timestamp());
 create schema realtime;
 create table realtime.messages(extension text,topic text,event text,payload jsonb,private boolean);
@@ -31,6 +32,7 @@ ${readFileSync('supabase/migrations/20261229024928_beta_invite_copy_and_player_r
 ${readFileSync('supabase/migrations/20261229031153_beta_single_login.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229033021_beta_server_monitor.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229041245_beta_offline_handoff.sql','utf8')}
+${readFileSync('supabase/migrations/20261229060626_beta_password_recovery.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -327,5 +329,6 @@ await result('copy_invites',{all:true},'replaced');
 await result('delete_player',removal,'replaced');
 await db.exec('reset role');
 assert.ok(await scalar("select bool_and(private and event='check' and payload='{}' and topic like 'sw-login:%') as res from realtime.messages"));
+await checkPasswords({db,admin,adminB,next,seventh,call,session,reserve,create,login,as,scalar,result});
 await db.close();
 console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、分頁離開、斷線重連、離線接管、舊裝置阻擋、監控權限、上線判斷、存檔去重與跨月統計。');

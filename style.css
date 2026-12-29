@@ -2296,7 +2296,7 @@ body.metroActive #game{top:var(--outer-height);height:auto}
 .betaLift{display:flex;align-items:center;justify-content:center;gap:9px}
 .betaLift b{font:bold 14px monospace;color:#8dffdc;background:#0c1924;box-shadow:0 0 0 2px #476174,0 0 0 4px #081320;padding:3px 12px;letter-spacing:.12em}
 .betaLift i{width:36px;height:6px;background:repeating-linear-gradient(-55deg,#ffd071 0 5px,#0b1226 5px 10px)}
-.betaSheet,dialog.betaSheet[open]{font-size:15px;width:100%;text-align:left;display:flex;flex-direction:column;gap:14px;padding:clamp(17px,3.6vw,26px);background:#0b1727f7;border:1px solid #6092a8;border-top:3px solid #76ebce;border-radius:10px;box-shadow:0 0 0 4px #07101fbd,0 18px 60px #020616b3;color:#f4f4eb}
+.betaSheet:not(dialog),dialog.betaSheet[open]{font-size:15px;width:100%;text-align:left;display:flex;flex-direction:column;gap:14px;padding:clamp(17px,3.6vw,26px);background:#0b1727f7;border:1px solid #6092a8;border-top:3px solid #76ebce;border-radius:10px;box-shadow:0 0 0 4px #07101fbd,0 18px 60px #020616b3;color:#f4f4eb}
 dialog.betaSheet[open]{width:min(410px,93vw)}
 .betaSheet h1{margin:0;color:#ffdb94;font-size:24px;overflow-wrap:anywhere}
 .betaSheet nav,.betaSheet .betaRow,.betaRoster>div{display:flex;gap:8px}
@@ -2396,3 +2396,34 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
 .betaCountdown i{display:block;height:7px;background:var(--mint);transition:width .22s}
 .betaSheet .betaLastSave{color:#d0e4f4;background:#11263b;padding:11px;border-radius:6px}
 .betaSheet .betaLastSave.empty{background:#34261c;color:#ffdaa0;border-left:3px solid #ffb05d}
+
+/* 密碼與救援。長數字允許選取，重設碼和聯絡資料只留在管理介面。 */
+.betaSheet .betaForgot,.betaSheet .betaAssist,.betaSheet .betaChange{color:#99f1dd;background:#143342}
+.betaSheet .betaForgot{background:transparent;padding:4px;min-height:34px;text-decoration:underline;text-underline-offset:4px}
+.betaPassword form,.betaRescue form,.betaSecret{grid-template-columns:minmax(0,1fr)}
+.betaPassword input[readonly]{background:#132636;color:#bed1df}
+.betaPassword form,.betaRescue form,.betaRescue section{flex-shrink:0}
+.betaAdminTitle{flex-wrap:wrap}
+.betaAdminTitle h1{margin-right:auto}
+.betaRoster .betaDiscord{color:#9edbdc;user-select:text;-webkit-user-select:text}
+.betaRoster>div>div:last-child:not(:empty){display:flex;gap:6px;flex-wrap:wrap;max-width:51%;justify-content:flex-end}
+.betaRoster>div>div:last-child button{font-size:14px;padding:8px 10px}
+.betaRescue .betaSecret{background:#132e3d;border:1px solid #599992;border-radius:7px;padding:12px}
+.betaRescue .betaSecret textarea{color:#ffe1a0;resize:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.betaLog{font-size:14px;color:#a5c6db}
+.betaLog>div{display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid #345269;padding:8px 0}
+.betaLog small{white-space:pre-line;font-variant-numeric:tabular-nums}
+.betaLog button{flex:none}
+@media(max-width:600px){
+  .betaAdminTitle h1{flex-basis:100%}
+  .betaAdminTitle button{flex:1}
+  .betaSecret textarea{min-height:6em}
+  .betaRoster>div{align-items:stretch;flex-direction:column;gap:9px}
+  .betaRoster>div>div:last-child:not(:empty){max-width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .betaRoster>div>div:last-child button{padding:8px 3px}
+  .betaRoster>div>div:last-child .betaDanger,.betaRoster>div>div:last-child button:nth-child(3){grid-column:1/-1}
+}
+@media(max-height:530px){
+  dialog.betaSheet[open]{padding:14px;gap:10px;max-height:94dvh}
+  .betaPassword form,.betaRescue form{gap:9px}
+}

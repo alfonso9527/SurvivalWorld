@@ -27,14 +27,14 @@ export const connectBeta=async()=>{
     autoRefreshToken:true,persistSession:true
   }});
   const pageId=crypto.randomUUID();
-  let replaced=()=>{},access='';
+  let replaced=()=>{},access='',changing=false;
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
     if(action==='claim' || action==='takeover') args={...args,pageId};
     const {data,error}=await client.rpc('sw_beta',{action,args}).abortSignal(AbortSignal.timeout(16000));
     if(error || !data) throw Error('連線中斷，請重試。');
-    if(data.result==='replaced') replaced();
+    if(data.result==='replaced' && !changing) replaced();
     return data;
   };
   return {
@@ -65,6 +65,21 @@ export const connectBeta=async()=>{
       const {error}=await client.auth.signInWithPassword({email:cleanAccount(account)+'@sw-beta.invalid',password});
       if(error) return error.status===429?'登入次數過多，請稍後再試。':'登入失敗，請確認帳號及密碼。';
       return '';
+    },
+    async password(body){
+      const headers={apikey:betaKey,'Content-Type':'application/json'};
+      changing=body.mode==='change';
+      try{
+        if(changing){
+          const {data,error}=await client.auth.getSession();
+          if(error || !data.session)return 'session';
+          headers.Authorization='Bearer '+data.session.access_token;
+        }
+        const response=await fetch(betaUrl+'/functions/v1/sw-password',{method:'POST',redirect:'error',
+          signal:AbortSignal.timeout(35000),headers,body:JSON.stringify(body)});
+        const r=await response.json();
+        return response.ok && r.result==='ok'?'ok':r.result==='ok'?'offline':r.result;
+      }finally{changing=false;}
     },
     async register(account,password,code){
       const response=await fetch(betaUrl+'/functions/v1/sw-register',{method:'POST',redirect:'error',

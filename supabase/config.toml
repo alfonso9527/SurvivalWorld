@@ -3,3 +3,7 @@ project_id = "survivalworld"
 # 建帳前還沒有登入憑證，由函式驗證一次性邀請碼與伺服器預留的 UID。
 [functions.sw-register]
 verify_jwt = false
+
+# 忘記密碼時沒有登入憑證。函式區分一次性重設碼與有效登入加原密碼兩條驗證流程。
+[functions.sw-password]
+verify_jwt = false
