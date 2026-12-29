@@ -103,7 +103,7 @@ export function launchBeta(startGame) {
     if(!p) return welcome(false,'',notice);
     if(p.result==='replaced'){
       try{await api.logout();}catch{api.forget();}
-      return welcome(false,'',betaMessages.replaced);
+      return welcome(false,'',p.reason==='restore'?'管理員已還原雲端存檔，請重新登入。':betaMessages.replaced);
     }
     box.innerHTML='<h1></h1><small></small><p role="status"></p><button class="betaGo"></button><button class="betaBack">登出</button>';
     const go=pick('.betaGo'),out=pick('.betaBack');

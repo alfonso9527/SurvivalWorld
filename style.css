@@ -2421,9 +2421,27 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
   .betaRoster>div{align-items:stretch;flex-direction:column;gap:9px}
   .betaRoster>div>div:last-child:not(:empty){max-width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .betaRoster>div>div:last-child button{padding:8px 3px}
-  .betaRoster>div>div:last-child .betaDanger,.betaRoster>div>div:last-child button:nth-child(3){grid-column:1/-1}
+  .betaRoster>div>div:last-child button:nth-child(3):last-child{grid-column:1/-1}
 }
 @media(max-height:530px){
   dialog.betaSheet[open]{padding:14px;gap:10px;max-height:94dvh}
   .betaPassword form,.betaRescue form{gap:9px}
+}
+
+dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
+.betaBackups>section{flex:none;gap:8px}
+.betaBackupRow{display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:7px;background:#12273a;border-left:3px solid #405e78}
+.betaBackupRow>div{display:grid;gap:4px;flex:1;min-width:0}
+.betaBackupRow small{letter-spacing:0;font-variant-numeric:tabular-nums}
+.betaBackupRow small span{display:inline-block;margin-left:12px;color:#e4eef4}
+@media(max-width:530px){
+  .betaBackupRow small span{display:block;margin-left:0}
+}
+.betaBackupRow button{flex:none;font-size:14px;padding:8px 11px}
+.betaBackupRow.betaCurrent{color:#87f3d9;border-color:#6cedce;background:#123036}
+.betaBackupRow.betaSafety{color:#ffdb94;border-color:#f9b964;background:#322b25}
+@media(max-width:410px){
+  .betaAdminTitle button{padding:9px 3px;letter-spacing:0}
+  .betaBackupRow{padding:9px;gap:6px}
+  .betaBackupRow button{padding:8px}
 }

@@ -32,7 +32,7 @@ export function watchBetaLogin(api,uid,getGame){
     try{await api.logout();}catch{api.forget();}
     location.replace('?beta=1');
   }
-  const replaced=()=>exit('此帳號已在其他裝置登入，本裝置已登出。');
+  const replaced=reason=>exit(reason==='restore'?'管理員已還原雲端存檔，請重新登入。':'此帳號已在其他裝置登入，本裝置已登出。');
   async function handoff(){
     const game=getGame();
     game?.freeze(true);

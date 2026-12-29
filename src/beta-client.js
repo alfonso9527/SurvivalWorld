@@ -42,7 +42,7 @@ export const connectBeta=async()=>{
     if(action==='claim' || action==='takeover') args={...args,pageId};
     const {data,error}=await client.rpc('sw_beta',{action,args}).abortSignal(AbortSignal.timeout(16000));
     if(error || !data) throw Error('連線中斷，請重試。');
-    if(data.result==='replaced' && !changing) replaced();
+    if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;
   };
   return {
