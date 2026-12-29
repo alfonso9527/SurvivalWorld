@@ -1,3 +1,4 @@
+import { betaMonitorData, betaMonitorWarning, drawBetaMonitor } from './beta-monitor.js';
 import { showBetaCodes, confirmBetaRemoval } from './beta-admin-actions.js';
 
 // 已兌換但帳號已刪除的碼只留在歷史紀錄，不列入玩家或可用碼。
@@ -13,16 +14,19 @@ export function betaRosterGroups(tickets){
 }
 export function betaAdmin(root,api,profile,back) {
   root.innerHTML=`<div class="betaAdminTitle"><h1>內測管理</h1><button type="button">重新整理</button></div>
-    <nav aria-label="管理分類"><button data-group="available"></button><button data-group="players"></button><button data-group="history"></button></nav>
+    <nav aria-label="管理分類"><button data-group="available"></button><button data-group="players"></button><button data-group="history"></button><button data-group="monitor"></button></nav>
+    <p class="betaLimit" role="alert" hidden></p>
     <section class="betaIssue">
       <form class="betaRow"><label>建立數量（1～50）<input name="count" type="number" min="1" max="50" required value="1"></label>
       <button class="betaGo">建立邀請碼</button></form>
       <button class="betaBatch" type="button" hidden>查看全部未使用碼</button>
       <small>未使用代表還沒註冊。每組碼只發給一位測試人員。</small>
     </section>
-    <p role="status" aria-live="polite"></p><div class="betaRoster"></div><button class="betaBack">回到帳號</button>`;
+    <p role="status" aria-live="polite"></p><div class="betaRoster"></div><section class="betaMonitor" hidden></section><button class="betaBack">回到帳號</button>`;
   const pick=s=>root.querySelector(s),message=pick('[role=status]'),roster=pick('.betaRoster'),form=pick('form');
   const tabs=root.querySelectorAll('[data-group]'),batch=pick('.betaBatch');
+  const panel=pick('.betaMonitor'),limit=pick('.betaLimit');
+  let snapshot=null,timer;
   const groups={available:'未使用',players:'玩家',history:'紀錄'};
   const empty={available:'目前沒有可發放的邀請碼。',players:'目前沒有一般玩家。',history:'尚無已使用或已撤銷的邀請碼。'};
   let working=false,selected='available',items=betaRosterGroups([]);
@@ -32,14 +36,20 @@ export function betaAdmin(root,api,profile,back) {
     b.onclick=()=>{if(!working)fn();};parent.append(b);
   };
   function draw(){
+    const monitoring=selected==='monitor';
+    panel.hidden=!monitoring;roster.hidden=monitoring;
+    const warning=betaMonitorWarning(snapshot);
+    limit.textContent=warning?warning+'。請核對官方用量。':'';
+    limit.hidden=!warning;
     pick('.betaIssue').hidden=selected!=='available';
     batch.hidden=!items.available.length;
     for(const tab of tabs){
       const key=tab.dataset.group;
-      tab.textContent=groups[key]+' '+items[key].length;
+      tab.textContent=key==='monitor'?'監控':groups[key]+' '+items[key].length;
       if(key===selected)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
     }
     roster.replaceChildren();
+    if(monitoring){drawBetaMonitor(panel,snapshot);return;}
     for(const t of items[selected]){
       const row=document.createElement('div'),info=document.createElement('div'),buttons=document.createElement('div');
       const title=document.createElement('strong'),desc=document.createElement('small');
@@ -69,6 +79,25 @@ export function betaAdmin(root,api,profile,back) {
     }
     if(!items[selected].length)roster.textContent=empty[selected];
   }
+  // 只在監控頁仍開啟且可見時更新，不定時下載整份名冊。
+  function schedule(){
+    clearTimeout(timer);
+    if(selected!=='monitor' || !root.contains(panel) || !root.isConnected) return;
+    timer=setTimeout(()=>{if(document.hidden) schedule();else refresh();},60000);
+  }
+  async function refresh(){
+    if(working || !root.contains(panel) || selected!=='monitor') return;
+    working=true;root.setAttribute('aria-busy','true');
+    message.textContent='更新監控資料…';
+    try{
+      const r=await api.rpc('monitor');
+      snapshot=r.result==='ok'?betaMonitorData(r.monitor):null;
+      message.textContent='';draw();
+    }catch{
+      message.textContent=snapshot?'更新失敗，仍顯示上次結果。':'';
+      if(!snapshot) draw();
+    }finally{working=false;root.removeAttribute('aria-busy');schedule();}
+  }
   async function update(action,args){
     if(working) return;
     working=true;message.textContent='處理中…';root.setAttribute('aria-busy','true');
@@ -87,19 +116,21 @@ export function betaAdmin(root,api,profile,back) {
       }
       const r=await api.rpc('list');
       if(r.result!=='ok') throw Error();
-      items=betaRosterGroups(r.tickets);draw();message.textContent=note;
+      snapshot=betaMonitorData(r.monitor);items=betaRosterGroups(r.tickets);draw();message.textContent=note;
     } catch {
       message.textContent=(changed?note:'')+'無法確認最新名單，請重新整理後再操作。';
-      items=betaRosterGroups([]);draw();
+      snapshot=null;items=betaRosterGroups([]);draw();
     } finally {working=false;root.removeAttribute('aria-busy');}
   }
-  pick('.betaBack').onclick=()=>{if(!working)back();};
-  pick('.betaAdminTitle button').onclick=()=>update();
+  pick('.betaBack').onclick=()=>{if(!working){clearTimeout(timer);back();}};
+  pick('.betaAdminTitle button').onclick=()=>selected==='monitor'?refresh():update();
   batch.onclick=()=>update('copy_invites',{all:true});
   form.onsubmit=e=>{e.preventDefault();update('mint',{count:form.elements.count.valueAsNumber});};
   for(const tab of tabs)tab.onclick=()=>{
     if(working) return;
+    clearTimeout(timer);
     selected=tab.dataset.group;message.textContent='';draw();
+    if(selected==='monitor') void refresh();
   };
   draw();update();
 }

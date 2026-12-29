@@ -2329,7 +2329,7 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
 .betaColumn:has(.betaAdminTitle){width:min(640px,95vw)}
 .betaAdminTitle,.betaRoster>div>div:last-child{display:flex;gap:8px;align-items:center;justify-content:space-between}
 .betaSheet[aria-busy] button{opacity:.65;cursor:wait}
-.betaAdminTitle+nav button{letter-spacing:0;padding:9px 3px}
+.betaAdminTitle+nav button{width:auto;height:auto;min-height:42px;letter-spacing:0;padding:9px 3px;overflow-wrap:anywhere}
 .betaIssue .betaBatch{background:#183b44;color:#89ecdf}
 .betaRoster{font-weight:500;color:#c6d7e5}
 .betaRoster>div>div:first-child{min-width:0;display:grid;gap:4px}
@@ -2346,4 +2346,46 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
   .betaRoster button,.betaAdminTitle button{font-size:14px;padding:9px}
   .betaAdminTitle+nav{gap:2px;font-size:14px}
   .betaAction textarea{font-size:13px}
+}
+
+/* 內測監控沿用電梯面板配色，警示同時顯示文字和顏色。 */
+.betaColumn:has(.betaMonitor:not([hidden])){width:min(760px,95vw)}
+.betaSheet .betaLimit{padding:10px 12px;color:#ffe2ac;background:#412a1e;border-left:3px solid #ffb05d}
+.betaWatchTitle,.betaMeter>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.betaWatchTitle h2{font-size:18px;color:#fff1d7;margin:0}
+.betaMonitor{font-variant-numeric:tabular-nums}
+.betaNumbers,.betaMeters{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.betaMeters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.betaNumbers>div,.betaMeter,.betaWeek{background:#101f32;border:1px solid #263d55;border-radius:7px;padding:12px;min-width:0}
+.betaNumbers span,.betaMeters b,.betaWeek b{font-size:14px}
+.betaNumbers strong{display:block;color:#fff1d7;font-size:clamp(17px,2.8vw,23px);margin:4px 0;overflow-wrap:anywhere}
+.betaNumbers>div:first-child strong,.betaUsageLink{color:var(--mint)}
+.betaMeter{--level:var(--mint)}
+.betaMeter.warn{--level:var(--gold)}
+.betaMeter.over{--level:#ff9387}
+.betaMeter strong,.betaMeter.warn small,.betaMeter.over small{color:var(--level)}
+.betaTrack{height:8px;background:#030e1c;border-radius:3px;overflow:hidden;margin:9px 0 4px}
+.betaTrack i,.betaWeek i{display:block;background:var(--level);height:100%}
+.betaWeek ol{list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;margin:9px 0 0}
+.betaWeek li{display:grid;align-content:end;gap:3px;text-align:center;overflow-wrap:anywhere}
+.betaWeek li div{display:flex;align-items:end;justify-content:center;height:40px;border-bottom:1px solid #426079}
+.betaWeek i{width:min(55%,34px);background:#52bcba;border-radius:2px 2px 0 0}
+.betaWeek li:last-child i{background:var(--gold)}
+.betaWeek li:last-child b,.betaWeek li:last-child small{color:var(--gold)}
+.betaUsageLink{font-size:14px;text-underline-offset:3px;justify-self:start;padding:6px 0}
+@media(max-width:640px){
+  .betaNumbers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .betaMeters{grid-template-columns:1fr}
+  .betaWeek,.betaNumbers>div,.betaMeter{padding:9px}
+  .betaWeek li small,.betaWeek li b{font-size:12px}
+}
+@media(max-height:890px){
+  .betaColumn:has(.betaMonitor:not([hidden])){padding-block:12px}
+  .betaColumn:has(.betaMonitor:not([hidden]))>:is(.betaLift,strong,small,.betaFooter){display:none}
+  .betaSheet:has(.betaMonitor:not([hidden])){gap:10px;padding-block:14px}
+}
+@media(max-width:400px){
+  .betaAdminTitle+nav{display:grid;grid-template-columns:1fr 1fr;font-size:14px}
+  .betaWeek{padding-inline:5px}
+  .betaWeek li small,.betaWeek li b{font-size:11px}
 }
