@@ -2284,3 +2284,43 @@ body.metroActive #game{top:var(--outer-height);height:auto}
  #metroBar #metroSetup:after{content:"試玩";font-size:12px}
  #portChat.remote[data-mode=mini]{top:26%}
 }
+
+/* 內測入口沿用第一站的街景。登入表單獨立捲動，不受遊戲觸控限制。 */
+#betaGate,#betaGate *, .betaSheet *{touch-action:manipulation}
+#betaGate{position:fixed;inset:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;background:#071020;color:#f3eddf;isolation:isolate;font-size:16px}
+#betaGate canvas{position:fixed;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+#betaGate:before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,#060c2170,#08112732 48%,#030915b8),linear-gradient(90deg,#0408150d,#040b207d,#0408150d);z-index:-1}
+.betaColumn{width:min(424px,94vw);margin:auto;padding:clamp(14px,3vh,36px) 0;text-align:center}
+.betaColumn>strong{font-size:clamp(32px,6vh,50px);letter-spacing:.14em;padding-left:.14em;color:#fff2d5;text-shadow:0 4px #442e32,0 6px 12px #020712}
+.betaColumn>small{display:block;letter-spacing:.19em;font-size:11px;color:#ffcf85;margin:2px 0 20px;text-shadow:0 2px 3px #080e20}
+.betaLift{display:flex;align-items:center;justify-content:center;gap:9px}
+.betaLift b{font:bold 14px monospace;color:#8dffdc;background:#0c1924;box-shadow:0 0 0 2px #476174,0 0 0 4px #081320;padding:3px 12px;letter-spacing:.12em}
+.betaLift i{width:36px;height:6px;background:repeating-linear-gradient(-55deg,#ffd071 0 5px,#0b1226 5px 10px)}
+.betaSheet,dialog.betaSheet[open]{font-size:15px;width:100%;text-align:left;display:flex;flex-direction:column;gap:14px;padding:clamp(17px,3.6vw,26px);background:#0b1727f7;border:1px solid #6092a8;border-top:3px solid #76ebce;border-radius:10px;box-shadow:0 0 0 4px #07101fbd,0 18px 60px #020616b3;color:#f4f4eb}
+dialog.betaSheet[open]{width:min(410px,93vw)}
+.betaSheet h1{margin:0;color:#ffdb94;font-size:24px;overflow-wrap:anywhere}
+.betaSheet nav,.betaSheet .betaRow,.betaRoster>div{display:flex;gap:8px}
+.betaSheet nav{padding:4px;background:#06101e;border-radius:7px}
+.betaSheet form,.betaSheet section{display:grid;gap:12px}
+.betaSheet small,.betaSheet p,.betaFooter{margin:0;color:#bdcfdd;font-size:13px;font-weight:500;line-height:1.55;overflow-wrap:anywhere}
+.betaSheet p{color:#ffd894}
+.betaSheet p:empty{display:none}
+.betaFooter{margin-top:18px;color:#e1ebf3;text-shadow:0 1px 4px #000}
+.betaSheet label{font-size:14px;color:#d1dfeb;display:grid;gap:5px}
+.betaSheet input,.betaSheet textarea{user-select:text;-webkit-user-select:text;touch-action:auto;box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;background:#07111f;color:#f0f6ff;outline-offset:1px;border:1px solid #435c71;border-radius:6px;font:500 16px/1.3 system-ui}
+.betaSheet input::placeholder{font-size:14px;color:#8ea4b8}
+.betaSheet input:focus,.betaSheet textarea:focus{outline:2px solid #6ff6db}
+.betaSheet button,.betaEntry{border-radius:6px;padding:10px 14px;color:#b6cce0;background:#213749;min-height:42px}
+.betaSheet nav button{flex:1;background:none;letter-spacing:.08em}
+.betaSheet button[aria-current]{color:#81f5de;background:#1c3746}
+.betaSheet .betaGo{background:linear-gradient(#ffde92,#eeb558);color:#302315;box-shadow:inset 0 -3px #bb8040;letter-spacing:.05em;font-size:16px;min-height:46px}
+.betaSheet button:hover{filter:brightness(1.12)}
+.betaSheet button:disabled{opacity:.6}
+.betaSheet .betaBack{background:transparent;min-height:32px;padding:4px;color:#a5c4d9}
+.betaSheet .betaRow{align-items:flex-end}.betaRow label{flex:1;min-width:0}
+.betaRoster>div{border-top:1px solid #395163;align-items:center;justify-content:space-between;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
+.betaRoster button{flex:none}
+.betaEntry{padding:3px 6px;font-size:1em;white-space:nowrap;color:#86ebdc;text-decoration:none}
+#betaWarning{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);color:#ffdfa5;background:#342334;padding:.5em;z-index:100}
+@media(max-height:530px){.betaColumn>strong{font-size:25px}.betaLift,.betaColumn>small,.betaFooter{display:none}.betaColumn{padding:8px 0}.betaSheet{margin-top:6px;padding:14px;gap:9px}.betaSheet form{gap:8px}}
+#clearAccount.betaMenu,#storyAccount.betaMenu{color:#8aefdc;border-color:#366b75;background:#123345}

@@ -1,0 +1,5 @@
+project_id = "survivalworld"
+
+# 建帳前還沒有登入憑證，由函式驗證一次性邀請碼與伺服器預留的 UID。
+[functions.sw-register]
+verify_jwt = false

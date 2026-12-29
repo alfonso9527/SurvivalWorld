@@ -119,7 +119,14 @@ import { input, audio } from './controls.js';
 import { panel, menuCommand, titles } from './menus.js';
 import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
 import { hud, el, refreshCalendar } from './hud.js';
+import { launchBeta } from './beta-ui.js';
 
+// 內測只有在伺服器完成資格與存檔檢查後才會啟動遊戲。既有單機與試演不發出登入請求。
+const entryQuery=new URLSearchParams(location.search);
+if(entryQuery.get('beta')==='1' && !entryQuery.has('training') && location.protocol!=='file:') launchBeta(startAdventure);
+else startAdventure();
+
+function startAdventure(cloud=null) {
 const ui=hud(avatar);
 const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
@@ -160,7 +167,7 @@ const zeroDemo=training==='zero';
 const riftDemo=training==='rift';
 const adamDemo=training==='adam';
 const trial=adamDemo || riftDemo || zeroDemo || signalDemo || outpostDemo || reaperDemo || bloodDemo || shadowDemo || bowDemo || swordDemo || courseDemo || raidDemo || promotionDemo || havenDemo || livingDemo || survivalDemo || kitchenDemo || farmDemo || worldDemo || practiceKind || training==='summoner'?trialStore():null;
-const save=storage(()=>trial??localStorage,msg=>{
+const save=storage(()=>trial??cloud?.store??localStorage,msg=>{
   el('storage').hidden=false;
   el('storage').textContent=msg;
 });
@@ -182,7 +189,7 @@ if(trial) {
   el('normalGame').href=location.href.split(/[?#]/)[0];
   el('normalGame').hidden=false;
 }
-else setupAccount(state,save);
+else if(!cloud) setupAccount(state,save);
 let match=null,verdict='',raidReport=null,raidChoice={deep:raidDemo && params.get('deep')==='1'};
 if(lab) {
   lab.deep=raidChoice.deep;
@@ -265,6 +272,12 @@ function refreshPanel(...args) {
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:args[2]);
+  if(cloud) el('editionText').textContent+=' · 雲端內測';
+  else if(!trial && location.protocol!=='file:' && (page==='arrival' || page==='pause')){
+    const entry=document.createElement('a');
+    entry.className='betaEntry';entry.href='?beta=1';entry.textContent='內測登入';
+    el('editionText').append(' ',entry);
+  }
   if(page==='zero') return zeroUI.show();
   if(riftDemo && page==='pause') {
     riftControls(root,params);
@@ -1155,12 +1168,12 @@ el('fieldInstruction').onclick=()=>{
 };
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 function suspend() {
-  if(save.retired) return;
+  if(save.retired || cloud?.locked) return;
   walkingTo=null;controls.clear();persist();
   if(!page && !story.open && state.floor.started) display('pause');
 }
 window.addEventListener('blur',suspend);
-window.addEventListener('pagehide',persist);
+window.addEventListener('pagehide',()=>{if(!cloud?.locked) persist();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
 let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
@@ -1236,6 +1249,7 @@ el('aidAlarm').onclick=()=>{
 let lastSave=0;
 function frame(now) {
   if(save.retired) return;
+  if(cloud?.locked) {prev=now;controls.clear();requestAnimationFrame(frame);return;}
   checkDeadline();
   const dt=Math.min((now-prev)/1000,.1);prev=now;
   if(page==='zero') zeroUI.frame(dt);
@@ -1337,6 +1351,7 @@ function frame(now) {
 }
 view.sync(state);
 persist();
+cloud?.attach(persist);
 if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
@@ -1364,3 +1379,4 @@ else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(!havenDemo && !reaperDemo && !bloodDemo && !shadowDemo && !bowDemo && !swordDemo && state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
 requestAnimationFrame(frame);
+}

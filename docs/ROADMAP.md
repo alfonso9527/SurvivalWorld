@@ -2,6 +2,11 @@
 
 以下為建議開發順序，並非所有細節均已核准。每步可獨立測試，正式規則依 RULES.md。
 
+## v0.83.0 邀請制內測
+
+- 已提供一次性邀請註冊、帳號密碼登入、雲端存檔、進度衝突保護、管理員發碼與停復權。副本與交易維持單機。
+- 觀察註冊成功率、存檔大小及換機結果。待驗證實體手機、斷網與正式多人結算。未定密碼找回、內測存檔保留及遷移政策。
+
 ## v0.82.2 萬箭歸宗全場掛箭
 
 - 已完成九階 K 同時補滿自身箭意與各敵留矢，O 分九輪引爆。可在以下兩處分別試打首領與多目標。[弓箭手挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=archer&v=0.82.2) · [九階射場](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&build=full&v=0.82.2)。

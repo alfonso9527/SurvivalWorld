@@ -1,0 +1,67 @@
+import { gameSaveKey, storage } from './save.js';
+
+// 本分頁只緩存尚未確認的進度。帳號、單機版、教學試演的儲存空間互不共用。
+export const betaDraftKey=uid=>'sw-beta:pending:'+uid;
+export function betaStore(uid,remote,cache,send,notice) {
+  const key=betaDraftKey(uid);
+  if(remote.result!=='ok' || !Number.isSafeInteger(remote.revision) || remote.revision<0 ||
+     !(remote.revision===0?remote.data===null:typeof remote.data==='string' && remote.data.length>0))
+    throw Error('invalid');
+  let current=remote.data,rev=remote.revision,last=remote.savedAt;
+  let unsent=null,busy=null,halt='',dirty=false;
+  const draft=JSON.parse(cache.getItem(key)||'null');
+  if(draft) {
+    // 上次關閉前最後一筆可能已寫入，但來不及收到回覆。
+    const accepted=draft.operation && draft.operation===remote.operation && draft.revision+1===rev;
+    if(!accepted && draft.revision!==rev) throw Error('conflict');
+    if(typeof draft.data!=='string' || !draft.data) throw Error('invalid');
+    current=draft.data;
+    dirty=current!==remote.data;
+    if(!dirty) cache.removeItem(key);
+  }
+  // 無法驗證的遠端快照絕不當成新帳號，也不以新角色覆蓋它。
+  const valid=value=>value===null || storage(()=>({getItem:()=>value}),()=>{}).read();
+  if(!valid(current) || (current!==remote.data && !valid(remote.data))) throw Error('invalid');
+  const report=msg=>notice(msg,last);
+  const journal=()=>{
+    if(dirty) cache.setItem(key,JSON.stringify({data:current,revision:rev,operation:unsent?.operation??null}));
+    else cache.removeItem(key);
+  };
+  const store={
+    getItem:k=>k===gameSaveKey?current:null,
+    setItem(k,value){
+      if(k!==gameSaveKey || current===value) return;
+      if(halt) throw Error(halt);
+      const old=current;
+      current=value;dirty=true;
+      try {journal();} catch(e){current=old;halt='storage';report(halt);throw e;}
+      if(!busy) report('pending');
+    }
+  };
+  async function saveOne(){
+    unsent??={uid,revision:rev,operation:crypto.randomUUID(),data:current};
+    journal();
+    report('saving');
+    const r=await send('save',unsent);
+    if(r.result!=='ok' || r.revision!==rev+1){
+      halt=['denied','conflict'].includes(r.result)?r.result:'invalid';
+      report(halt);return false;
+    }
+    dirty=current!==unsent.data;
+    unsent=null;rev=r.revision;last=r.savedAt;
+    journal();report('saved');
+    if(dirty) report('pending');
+    return true;
+  }
+  async function flush(drain=false){
+    if(halt) return false;
+    while(dirty){
+      // 超時不換批次編號，重試同一請求也只會升一次版。
+      busy??=saveOne().catch(()=>{report('offline');return false;}).finally(()=>{busy=null;});
+      if(!await busy) return false;
+      if(!drain) break;
+    }
+    return !dirty;
+  }
+  return {store,flush,get halted(){return halt;},get pending(){return dirty;},get revision(){return rev;}};
+}
