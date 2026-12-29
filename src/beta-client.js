@@ -1,11 +1,19 @@
+import { betaAccountAllowed, betaNewPasswordAllowed, betaExistingPasswordAllowed } from '../supabase/functions/shared/credentials.js';
+
 // 網頁只持有公開金鑰。管理權限、邀請碼驗證與帳號建立都在伺服器。
 const betaUrl='https://vhydrzmocwljtzqhxkwe.supabase.co';
 const betaKey='sb_publishable_5F7_n9drgfUcSQBYkm3ZDA_6QTg4dpa';
 export const cleanAccount=name=>name.trim().toLowerCase();
 export const cleanInvitation=value=>value.trim().toUpperCase().replace(/[- ]/g,'');
+const betaAccountProblem='帳號限 3～20 字，以英文字母開頭，可加數字與底線。';
+export const betaPasswordHint='密碼限 6～72 字，可用半形英文字母、數字和符號，不含空格。';
+export function betaLoginProblem(name,password){
+  if(!betaAccountAllowed(cleanAccount(name))) return betaAccountProblem;
+  return betaExistingPasswordAllowed(password)?'':'請輸入原密碼，至少 6 個字元。';
+}
 export function betaCredentials(name,password,invite=null) {
-  if(!/^[a-z][a-z0-9_]{3,19}$/.test(cleanAccount(name))) return '帳號限 4～20 位，以英文字母開頭，可加數字與底線。';
-  if(!password.trim() || password.length<10 || new TextEncoder().encode(password).length>72) return '密碼至少 10 個字元，最多 72 位元組。';
+  if(!betaAccountAllowed(cleanAccount(name))) return betaAccountProblem;
+  if(!betaNewPasswordAllowed(password)) return betaPasswordHint;
   if(invite!==null && !/^SW[0-9A-F]{20}$/.test(cleanInvitation(invite))) return '請輸入完整的 SW 邀請碼。';
   return '';
 }

@@ -1,4 +1,4 @@
-import { betaCredentials, cleanAccount } from './beta-client.js';
+import { betaCredentials, betaPasswordHint, cleanAccount } from './beta-client.js';
 import { betaDraftKey, betaStore } from './beta-save.js';
 
 export function betaPasswordProblem(b,again){
@@ -43,7 +43,8 @@ export function openBetaPassword(api,{profile=null,account='',prepare,finish}){
       <label>遊戲帳號<input name="account" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       ${changing?'<label>目前密碼<input name="current" type="password" autocomplete="current-password" required></label>':
         '<label>一次性重設碼<input name="code" placeholder="RP-…" maxlength="48" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required></label>'}
-      <label>新密碼<input name="password" type="password" autocomplete="new-password" placeholder="至少 10 個字元" required></label>
+      <label>新密碼<input name="password" type="password" autocomplete="new-password" placeholder="至少 6 個字元" aria-describedby="betaNewHint" required></label>
+      <small id="betaNewHint">${betaPasswordHint}</small>
       <label>確認新密碼<input name="again" type="password" autocomplete="new-password" required></label>
       ${changing?'':'<small>重設成功後所有裝置將登出，其他裝置尚未同步的進度無法帶入。</small>'}
       <p role="status" aria-live="polite"></p>

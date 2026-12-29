@@ -1,11 +1,11 @@
+import { betaAccountAllowed, betaNewPasswordAllowed, betaExistingPasswordAllowed } from '../shared/credentials.js';
+
 const site='https://alfonso9527.github.io';
 const cors={'Access-Control-Allow-Origin':site,'Access-Control-Allow-Headers':'apikey,content-type,authorization',
   'Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store','Vary':'Origin'};
 const reply=(result,status=200)=>Response.json({result},{headers:cors,status});
 const invalid=()=>reply('invalid',400);
 const offline=()=>reply('offline',503);
-const size=s=>new TextEncoder().encode(s).length;
-const valid=s=>typeof s==='string' && s.length>=10 && size(s)<=72 && !!s.trim();
 
 // 變更以本人有效的遊戲工作階段及原密碼驗證。忘記密碼以獨立的一次性重設碼驗證。
 export async function passwordRequest(req,env,send){
@@ -15,13 +15,13 @@ export async function passwordRequest(req,env,send){
   if(!req.headers.get('content-type')?.startsWith('application/json') ||
      Number(req.headers.get('content-length'))>2048) return invalid();
   const b=await req.json().catch(()=>null);
-  if(!b || typeof b.account!=='string' || !valid(b.password)) return invalid();
+  if(!b || typeof b.account!=='string' || !betaNewPasswordAllowed(b.password)) return invalid();
   const account=b.account.trim().toLowerCase(),mode=b.mode;
-  if(!/^[a-z][a-z0-9_]{3,19}$/.test(account) || !['change','reset'].includes(mode)) return invalid();
+  if(!betaAccountAllowed(account) || !['change','reset'].includes(mode)) return invalid();
   const bearer=req.headers.get('authorization');
   const code=typeof b.code==='string'?b.code.toUpperCase().replace(/[- ]/g,''):'';
   if(mode==='reset' && !/^RP[0-9A-F]{32}$/.test(code)) return invalid();
-  if(mode==='change' && (!bearer?.startsWith('Bearer ') || !valid(b.current) || b.current===b.password)) return invalid();
+  if(mode==='change' && (!bearer?.startsWith('Bearer ') || !betaExistingPasswordAllowed(b.current) || b.current===b.password)) return invalid();
   try{
     const url=env('SUPABASE_URL');
     const secret=JSON.parse(env('SUPABASE_SECRET_KEYS')||'{}').default || env('SUPABASE_SERVICE_ROLE_KEY');

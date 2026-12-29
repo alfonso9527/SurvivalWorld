@@ -9,7 +9,7 @@ import { courseTrial } from '../src/course-trial.js';
 import { noteAction } from '../src/quest-notes.js';
 import { passwordRequest } from '../supabase/functions/sw-password/password.js';
 
-const b={mode:'change',account:'tester',current:'模擬舊密碼abcdefgh',password:'模擬新密碼abcdefgh'};
+const b={mode:'change',account:'tester',current:'模擬舊密碼abcdefgh',password:'Ab3!xy'};
 const sample='RP'+'A1B2'.repeat(8);
 test('變更密碼檢查原密碼、確認、新舊差異及長度',()=>{
   assert.equal(betaPasswordProblem(b,b.password),'');

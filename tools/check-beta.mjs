@@ -33,6 +33,7 @@ ${readFileSync('supabase/migrations/20261229031153_beta_single_login.sql','utf8'
 ${readFileSync('supabase/migrations/20261229033021_beta_server_monitor.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229041245_beta_offline_handoff.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229060626_beta_password_recovery.sql','utf8')}
+${readFileSync('supabase/migrations/20261229073538_beta_credential_limits.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -330,5 +331,19 @@ await result('delete_player',removal,'replaced');
 await db.exec('reset role');
 assert.ok(await scalar("select bool_and(private and event='check' and payload='{}' and topic like 'sw-login:%') as res from realtime.messages"));
 await checkPasswords({db,admin,adminB,next,seventh,call,session,reserve,create,login,as,scalar,result});
+// 帳號下限在註冊觸發器同樣生效。格式拒絕不可消耗邀請碼。
+await db.exec('reset role');
+const trialCode=await scalar('select sw_internal.issue(null,false) as res');
+const shortId=await scalar("select sw_internal.reserve($1,'short_account') as res",[trialCode]);
+for(const invalid of ['ab','1ab','a-b','a'.repeat(21)]){
+  await assert.rejects(create(shortId,invalid),/invitation_required/);
+  assert.equal(await scalar("select sw_internal.reserve($1,'short_account') as res",[trialCode]),shortId);
+}
+await create(shortId,'a_1');
+await as(shortId);
+assert.equal((await call('claim')).account,'a_1');
+assert.equal((await call('password_context')).account,'a_1');
+await db.exec('reset role');
+assert.equal(await scalar("select sw_internal.reserve($1,'short_account') as res",[trialCode]),null);
 await db.close();
 console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、分頁離開、斷線重連、離線接管、舊裝置阻擋、監控權限、上線判斷、存檔去重與跨月統計。');

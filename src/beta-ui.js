@@ -1,4 +1,4 @@
-import { betaCredentials, cleanAccount, connectBeta } from './beta-client.js';
+import { betaCredentials, betaLoginProblem, betaPasswordHint, cleanAccount, connectBeta } from './beta-client.js';
 import { betaStore, betaDraftKey } from './beta-save.js';
 import { awaitBetaLogin } from './beta-handoff.js';
 import { watchBetaLogin } from './beta-login.js';
@@ -53,11 +53,11 @@ export function launchBeta(startGame) {
   function welcome(register=false,account='',message=''){
     box.innerHTML=`<nav aria-label="帳號"><button id="betaLogin">登入</button><button id="betaJoin">邀請註冊</button></nav>
       <form autocomplete="on">
-        <label>帳號<input name="account" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="英文字母開頭，4～20 位" required></label>
-        <label>密碼<input name="password" type="password" autocomplete="${register?'new-password':'current-password'}" placeholder="至少 10 個字元" required></label>
+        <label>帳號<input name="account" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="英文字母開頭，3～20 字" required></label>
+        <label>密碼<input name="password" type="password" autocomplete="${register?'new-password':'current-password'}" placeholder="至少 6 個字元" required></label>
         ${register?`<label>確認密碼<input type="password" name="again" autocomplete="new-password" required></label>
           <label>一次性邀請碼<input name="invite" placeholder="SW-…" maxlength="48" autocomplete="off" spellcheck="false" required></label>
-          <small>帳號不分大小寫，可用英文、數字和底線。忘記密碼時，請用原 Discord 帳號私訊管理員。</small>`:''}
+          <small>帳號不分大小寫，可加數字和底線。${betaPasswordHint}忘記密碼請用原 Discord 帳號私訊管理員。</small>`:''}
         <p role="status" aria-live="polite"></p>
         <button class="betaGo" type="submit">${register?'建立內測帳號':'登入電梯'}</button>
       </form>
@@ -76,7 +76,7 @@ export function launchBeta(startGame) {
       e.preventDefault();
       const name=cleanAccount(inputs.account.value),password=inputs.password.value;
       const code=register?inputs.invite.value:null;
-      const why=betaCredentials(name,password,code);
+      const why=register?betaCredentials(name,password,code):betaLoginProblem(name,password);
       if(why) return say(why);
       if(register && password!==inputs.again.value) return say('兩次輸入的密碼不同。');
       const buttons=box.querySelectorAll('button');

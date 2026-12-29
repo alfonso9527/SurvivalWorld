@@ -21,7 +21,7 @@ function sample(cache=cacheStore(),send=good,remote=fresh,uid='a'){
   return {q,saves,state,updates};
 }
 test('內測帳號不分大小寫，註冊另須完整邀請碼，登入不需再次輸入',()=>{
-  const code='sw-0123-4567-89ab-cdef-1234',password='密碼test123456';
+  const code='sw-0123-4567-89ab-cdef-1234',password='Test123!';
   assert.equal(cleanAccount(' My_Hero '),'my_hero');
   assert.equal(cleanInvitation(code),'SW0123456789ABCDEF1234');
   assert.equal(betaCredentials(' My_Hero ',password,code),'');
@@ -91,6 +91,8 @@ test('首層引導與日誌交代邀請帳號和單機的保存方式',()=>{
   const step=floorCourses[0].steps[0];
   assert.match(errandStories[1].ask,/雲端帳號/);
   assert.match(step.text,/一次性邀請碼/);
+  assert.match(step.text,/帳號至少 3 字.*密碼至少 6 字/);
+  assert.match(noteAction(courseTrial(1),step).line,/半形英文、數字和符號/);
   assert.match(noteAction(courseTrial(1),step).line,/同步並登出/);
 });
 
