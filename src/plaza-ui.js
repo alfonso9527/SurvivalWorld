@@ -1,3 +1,4 @@
+import { starChat } from './starport-ui.js';
 import { inside } from './physics.js';
 import { metroZone } from './metro.js';
 import { atPort, portBots, portDistricts } from './plaza-data.js';
@@ -5,7 +6,7 @@ import { portReady, portName } from './plaza-trade.js';
 import { portConversation } from './plaza-chat.js';
 import { setupDeal } from './plaza-deal.js';
 
-export function setupPlaza(s,write,stop,blocked,note) {
+export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
   const box=document.createElement('aside');
   box.id='portChat';box.hidden=true;
   box.setAttribute('aria-label','星港聊天大廳');
@@ -18,6 +19,7 @@ export function setupPlaza(s,write,stop,blocked,note) {
   const [,log,list,form]=box.children,input=form.firstChild;
   const deal=setupDeal(s,write,message=>{view();post({text:message});note(message);},stop);
   let conversation,clock=0,wait=0,answer,mode='chat',place='',bulletin='';
+  const social=cloud?starChat(box,cloud,view,note):null;
   function view(next='chat') {
     const mini=next==='mini',roster=next==='list',large=next==='large';
     box.dataset.mode=mode=next;
@@ -27,6 +29,7 @@ export function setupPlaza(s,write,stop,blocked,note) {
     expand.setAttribute('aria-label',large?'縮小聊天紀錄':'展開聊天紀錄');
     fold.textContent=mini?'＋':'−';fold.setAttribute('aria-label',mini?'開啟聊天':'收起聊天');
     list.hidden=!roster;log.hidden=mini || roster;form.hidden=mini || roster;
+    social?.show(mode);
     if(!log.hidden) log.scrollTop=log.scrollHeight;
   }
   people.onclick=()=>view(mode==='list'?'chat':'list');
@@ -61,6 +64,7 @@ export function setupPlaza(s,write,stop,blocked,note) {
     e.preventDefault();
     const text=input.value.trim().slice(0,80);
     if(!text || !conversation || blocked() || deal.busy()) return;
+    if(social?.submit(text))return;
     if(answer) post(answer);
     post({text,self:true});input.value='';
     answer=conversation.reply(text);wait=.38;clock=0;
@@ -83,10 +87,12 @@ export function setupPlaza(s,write,stop,blocked,note) {
     const p=s.hero,f=s.floor,hub=atPort(p) && portReady(s);
     const remote=s.elevator.guildChat && !s.dead && !s.travel && !p.guild && p.career.stage==='play' &&
       (metroZone(f) || f.room===-1 && inside(p));
+    social?.tick(hub && s.elevator.guildChat?'port':remote?'radio':'',p);
     if(!hub && !remote) {
       if(conversation) {
         deal.close();input.value='';answer=null;box.hidden=true;
-        if(s.dead) {log.replaceChildren();conversation=null;place='';}
+        place='';
+        if(s.dead) {social?.reset();log.replaceChildren();conversation=null;place='';}
       }
       return;
     }
@@ -108,5 +114,5 @@ export function setupPlaza(s,write,stop,blocked,note) {
     if(answer && (wait-=dt)<=0) {post(answer);answer=null;}
     if((clock+=dt)>=7) {post(conversation.ambient());clock=0;}
   }
-  return {sync,trade,busy:deal.busy};
+  return {sync,trade,busy:deal.busy,get travelers(){return social?.tracks;}};
 }

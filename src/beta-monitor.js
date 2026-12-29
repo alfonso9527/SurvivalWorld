@@ -73,7 +73,7 @@ export function drawBetaMonitor(panel,r){
       <ol aria-label="每日成功寫入次數">${week}</ol>
     </div>
     <small>在線人數依最近 150 秒有回應的有效登入估算。此頁每分鐘更新，存檔統計含管理員。</small>
-    <small>流量自 ${start} 起按遊戲回傳資料估算，未含登入驗證、即時通知、連線檢查及監控查詢。每月 1 日歸零，與官方帳期及用量可能不同。</small>
+    <small>流量自 ${start} 起按遊戲回傳資料估算，含星港名單、位置及聊天，未含登入驗證、即時通知、連線檢查及監控查詢。每月 1 日歸零，與官方帳期及用量可能不同。</small>
     <a class="betaUsageLink" target="_blank" rel="noopener noreferrer">查看 Supabase 官方用量 ↗</a>`;
   // 僅在線上的內測後台提供官方帳務連結。
   panel.querySelector('.betaUsageLink').href='https://supabase.com/dashboard/org/_/usage';

@@ -1212,7 +1212,7 @@ const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
 const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
-  ()=>!!(page || match || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message));
+  ()=>!!(page || match || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),cloud?.starport);
 const syncGod=setupGodBar(el('godBar'),activeState,()=>!!(page || story.open || state.dead || state.travel ||
   state.hero.career.stage!=='play' || match?.battle.duel.result || el('accountDialog').open),!!lab,cmd=>{
   const message=maskCommand(state,cmd,!!lab,save.write,match?.battle);
@@ -1315,7 +1315,7 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host);
+  const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host,plaza.travelers);
   story.render(now);
   trialBar?.sync?.();
   legionUI.sync();syncGod();cityUI.sync();plaza.sync(dt);

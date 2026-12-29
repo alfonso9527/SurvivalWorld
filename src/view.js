@@ -71,6 +71,7 @@ import { furniture } from './physics.js';
 import { makeMotion } from './motion.js';
 import { edge, placement } from './game.js';
 import { skyline, district } from '../assets/city.js';
+import { drawTravelers } from '../assets/starport.js';
 import { hero } from '../assets/actors.js';
 import { gate, platform, wall, prop, prize } from '../assets/props.js';
 import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
@@ -124,7 +125,7 @@ export function makeView(canvas) {
   }
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
-  function draw(s,t,dt,alpha=1,guide=null,host=null) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     if(streetWorld!==f.world || streetLit!==lit) {
@@ -177,7 +178,7 @@ export function makeView(canvas) {
     c.translate(-cam,lift);
     if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
-    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);}
+    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);drawTravelers(c,p,t,cam,w,travelers);}
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);

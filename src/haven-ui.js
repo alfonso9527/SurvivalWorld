@@ -56,7 +56,7 @@ export function havenMap(s,{sectionTitle,row,intro}) {
   if(s.hero.guild) {
     const g=s.hero.guild;
     if(atPort(s.hero)) return sectionTitle('公會四樓 · 星港市集')+
-      intro('每區有一位攤主和兩位人機。靠近按 E 交易，星軌站可前往下一區。天橋上的人機也能在聊天室交易。')+
+      intro('每區有一位攤主和兩位人機。靠近按 E 交易，星軌站可前往下一區。天橋上的人機也能在聊天室交易。內測點在線人數查看真人所在地，切到人機頻道才會詢價。')+
       row('下樓 · 副本大廳',distance(guildLanding(4)[0].x))+
       portDistricts.map((d,i)=>sectionTitle(d.name)+portPeople.filter(o=>o.district===i).map(o=>row((o.ai?'人機':'攤主')+' · '+o.name+(o.h?'（天橋）':''),distance(portPosition(o,s.floor.elapsed).x))).join('')+
         row('星軌 → '+portDistricts[portGates[i].to].name,distance(portGates[i].x))).join('');

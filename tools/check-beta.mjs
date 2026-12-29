@@ -1,4 +1,5 @@
 // 獨立的 PostgreSQL 權限與兌換測試。只在記憶體建立測試身分，不連線到線上專案。
+import { checkStarport } from './check-starport.mjs';
 import { checkBackups } from './check-backups.mjs';
 import { checkPasswords } from './check-password.mjs';
 import assert from 'node:assert/strict';
@@ -36,6 +37,7 @@ ${readFileSync('supabase/migrations/20261229041245_beta_offline_handoff.sql','ut
 ${readFileSync('supabase/migrations/20261229060626_beta_password_recovery.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229073538_beta_credential_limits.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229085213_beta_save_backups.sql','utf8')}
+${readFileSync('supabase/migrations/20261229100818_beta_starport.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -348,5 +350,6 @@ assert.equal((await call('password_context')).account,'a_1');
 await db.exec('reset role');
 assert.equal(await scalar("select sw_internal.reserve($1,'short_account') as res",[trialCode]),null);
 await checkBackups({db,call,session,create,login,as,scalar,result});
+await checkStarport({db,call,session,create,login,as,scalar,result});
 await db.close();
 console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、分頁離開、斷線重連、離線接管、舊裝置阻擋、監控權限、上線判斷、存檔去重與跨月統計。');

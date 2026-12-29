@@ -35,6 +35,7 @@ test('三樓副本入口不變，往返四樓和中途存檔都能接續',()=>{
   s.hero.x=guildStairs[2].foot;
   tick(s,1,{door:true});tick(s,14);assert.equal(portReady(s),false);
   s=reload(s);tick(s,150);assert.ok(portReady(s));assert.equal(s.hero.x,portGate);
+  assert.equal(s.elevator.guildChat,true);
   tick(s,1,{door:true});assert.equal(atPort(s.hero),false);
   s=reload(s);tick(s,150);assert.equal(s.hero.guild.level,3);assert.equal(s.floor.n,11);
 });

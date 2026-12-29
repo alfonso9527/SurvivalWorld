@@ -210,7 +210,7 @@ function betaSession(api,p,remote,changePassword) {
   window.addEventListener('online',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)queueMicrotask(flush);});
   window.addEventListener('beforeunload',e=>{if(queue.pending && !closing && !frozen && !queue.halted){e.preventDefault();e.returnValue='';}});
-  return {store:queue.store,get locked(){return frozen || dialog.open || !!queue.halted;},
+  return {store:queue.store,starport:{...api.starport,save:drain},get locked(){return frozen || dialog.open || !!queue.halted;},
     freeze(value){frozen=value;},drain,
     attach(write,state){
       snapshot=write;

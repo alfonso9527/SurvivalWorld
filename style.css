@@ -2445,3 +2445,31 @@ dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
   .betaBackupRow{padding:9px;gap:6px}
   .betaBackupRow button{padding:8px}
 }
+
+/* 星港沿用既有聊天框，真人和人機的文字與草稿各自獨立。 */
+#portChat:has(.starLog) .portHead{gap:.3em;padding-left:.35em}
+#portChat:has(.starLog) .portHead strong{display:flex;gap:.22em;letter-spacing:0}
+#portChat:has(.starLog) .portHead strong:before{display:none}
+#portChat:has(.starLog) .portHead button{white-space:nowrap;padding:.2em .45em;letter-spacing:0}
+#portChat .portHead [aria-pressed=true]{background:#185755;color:#9effe6;border-color:#5ac9b6}
+#portChat .starList>div{display:grid;gap:.25em;border-bottom:1px solid #385165;padding:.45em .2em;font-size:.95em}
+#portChat .starList b{color:#83f5d6}
+#portChat .starLog span{min-width:0;white-space:pre-wrap;unicode-bidi:plaintext}
+#portChat .starLog b{margin-right:.36em}
+#portChat form button:disabled{opacity:.6}
+#portChat[data-mode=mini] [aria-pressed=false]{display:none}
+@media(max-width:920px) and (orientation:landscape){
+  #portChat:has(.starLog):not([data-mode=mini]){min-width:min(254px,94vw)}
+}
+@media(orientation:portrait){
+  #portChat:has(.starLog)[data-mode=chat] .portLog{height:clamp(37px,5.6vh,74px);padding:.14em .45em}
+  #portChat:has(.starLog)[data-mode=chat] .portLog>div{min-height:1.45em;padding:.08em 0}
+  #portChat:has(.starLog)[data-mode=chat] form{padding:.18em .3em}
+}
+@media(orientation:portrait) and (max-height:740px){
+  #portChat:has(.starLog)[data-mode=chat] .portLog{height:35px;font-size:12px}
+  #portChat:has(.starLog)[data-mode=chat] .portHead{padding-block:.1em}
+}
+@media(orientation:portrait) and (max-height:630px){
+  #portChat:has(.starLog)[data-mode=chat]{top:78px}
+}

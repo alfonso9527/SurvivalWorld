@@ -35,18 +35,19 @@ export const connectBeta=async()=>{
     autoRefreshToken:true,persistSession:true
   }});
   const pageId=crypto.randomUUID();
-  let replaced=()=>{},access='',changing=false;
+  let replaced=()=>{},access='',changing=false,portWake=()=>{},linked=false;
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover') args={...args,pageId};
-    const {data,error}=await client.rpc('sw_beta',{action,args}).abortSignal(AbortSignal.timeout(16000));
+    if(action==='claim' || action==='takeover' || action.startsWith('port_')) args={...args,pageId};
+    const {data,error}=await client.rpc('sw_beta',{action,args}).abortSignal(AbortSignal.timeout(action.startsWith('port_')?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;
   };
   return {
     rpc,
+    starport:{request:rpc,signal(fn){portWake=fn;},connected:()=>linked},
     onReplaced(fn){replaced=fn;},
     leavePage(){
       if(!access) return;
@@ -60,7 +61,10 @@ export const connectBeta=async()=>{
     listen(uid,check,ready){
       const channel=client.channel('sw-login:'+uid,{config:{private:true}});
       channel.on('broadcast',{event:'check'},check);
-      client.realtime.setAuth().then(()=>channel.subscribe(status=>ready(status==='SUBSCRIBED')))
+      channel.on('broadcast',{event:'port'},()=>portWake());
+      client.realtime.setAuth().then(()=>channel.subscribe(status=>{
+        linked=status==='SUBSCRIBED';ready(linked);if(linked)portWake();
+      }))
         .catch(()=>ready(false));
       return ()=>{void client.removeChannel(channel);};
     },

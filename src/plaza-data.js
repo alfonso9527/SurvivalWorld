@@ -8,7 +8,7 @@ export const portDistricts=[
   {name:'月潮碼頭',sign:'月潮商行',color:'#8ad7ff',shade:'#3657ac',vendor:'汐音',goods:'gem',ai:['白鯨','小燼'],job:['死靈君王','請神使']},
   {name:'觀星塔院',sign:'銀河貨棧',color:'#dfa7ff',shade:'#76499a',vendor:'夜衡',goods:'gem',ai:['半夏','南星'],job:['召喚師','請神使']}
 ];
-export const portHint='公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。確認後才會動用電梯箱物資和電梯幣。請神使可穿戴已取得的 0～9 階裝備。';
+export const portHint='公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓，真人用旅人編號同場聊天，名單可查看所在區，回到電梯也能聊。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。確認後才會動用電梯箱物資和電梯幣。請神使可穿戴已取得的 0～9 階裝備。';
 export const atPort=p=>p.guild?.level===4 && !p.guild.to;
 export const portStart=i=>portGate+portSpan*i;
 export const portRight=portStart(portDistricts.length)-42;
