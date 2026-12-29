@@ -1,6 +1,7 @@
 import { betaCredentials, cleanAccount, connectBeta } from './beta-client.js';
 import { betaStore, betaDraftKey } from './beta-save.js';
-import { awaitBetaLogin, watchBetaLogin } from './beta-login.js';
+import { awaitBetaLogin } from './beta-handoff.js';
+import { watchBetaLogin } from './beta-login.js';
 import { betaCheckpoints } from './beta-save.js';
 import { betaAdmin } from './beta-admin.js';
 import { skyline, district } from '../assets/city.js';
@@ -101,7 +102,7 @@ export function launchBeta(startGame) {
     }
     stopWatch??=watchBetaLogin(api,p.uid,()=>cloud);
     pick('h1').textContent=p.account;pick('small').textContent='UID　'+p.uid;
-    say(p.revision?'上次儲存　'+betaTime(p.savedAt):'首次進入將建立獨立角色。永久死亡後仍保有內測資格。');
+    say(p.revision?'上次儲存　'+betaTime(p.savedAt):'尚無雲端存檔。按「開始探索」建立角色，角色死亡後仍保有內測資格。');
     go.textContent=p.revision?'繼續探索':'開始探索';
     if(p.manager){
       const button=document.createElement('button');button.textContent='管理邀請碼與玩家';

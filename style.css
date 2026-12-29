@@ -2389,3 +2389,10 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
   .betaWeek{padding-inline:5px}
   .betaWeek li small,.betaWeek li b{font-size:11px}
 }
+
+/* 換機等待顯示伺服器回傳的剩餘時間。尚無存檔時特別標明風險。 */
+.betaCountdown{display:grid;gap:10px;color:var(--mint);font-size:17px;font-variant-numeric:tabular-nums}
+.betaCountdown span{display:block;background:#040e19;border-radius:4px;overflow:hidden}
+.betaCountdown i{display:block;height:7px;background:var(--mint);transition:width .22s}
+.betaSheet .betaLastSave{color:#d0e4f4;background:#11263b;padding:11px;border-radius:6px}
+.betaSheet .betaLastSave.empty{background:#34261c;color:#ffdaa0;border-left:3px solid #ffb05d}

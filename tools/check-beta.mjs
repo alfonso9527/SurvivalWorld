@@ -30,6 +30,7 @@ ${readFileSync('supabase/migrations/20261229015930_survivalworld_beta.sql','utf8
 ${readFileSync('supabase/migrations/20261229024928_beta_invite_copy_and_player_removal.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229031153_beta_single_login.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229033021_beta_server_monitor.sql','utf8')}
+${readFileSync('supabase/migrations/20261229041245_beta_offline_handoff.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -232,6 +233,8 @@ await db.exec("reset role;update sw_internal.logins set requested_at=now()-inter
 await session(next,fourth);
 const delayed=await call('claim');
 assert.equal(delayed.canTakeover,true);
+assert.equal(delayed.reason,'timeout');
+assert.equal(delayed.waitSeconds,0);
 await result('takeover',{revision:0},'waiting');
 await result('takeover',{revision:1},'ok');
 await session(next,second);
@@ -246,6 +249,62 @@ const fifth=await login(next);
 await session(next,fifth);
 await result('claim',{},'ok');
 assert.equal((await call('load',{uid:next})).revision,1);
+// 重整頁面後才到的離開通知、另一台裝置的通知，都不能讓目前的分頁被判為離線。
+const tabA=randomUUID(),tabB=randomUUID();
+await result('claim',{pageId:tabA},'ok');
+await result('claim',{pageId:tabB},'ok');
+await result('leave_page',{pageId:tabA},'noted');
+const sixth=await login(next);
+await session(next,sixth);
+await result('leave_page',{pageId:tabB},'noted');
+const online=await call('claim');
+assert.equal(online.canTakeover,false);
+assert.ok(online.waitSeconds>0 && online.waitSeconds<=20);
+assert.equal((await call('takeover',{revision:1,canTakeover:true})).canTakeover,false);
+
+// 突然斷線沒有離開通知時，等一次備援回應。若恢復連線，須重新檢查接管資格。
+await db.exec('reset role');
+await db.query("update sw_internal.logins set requested_at=now()-interval '11 seconds' where uid=$1",[next]);
+await db.query("update sw_internal.presence set seen_at=now()-interval '32 seconds' where uid=$1",[next]);
+await session(next,sixth);
+const silent=await call('claim');
+assert.equal(silent.reason,'unreachable');
+assert.equal(silent.waitSeconds,0);
+assert.equal(silent.canTakeover,true);
+await session(next,fifth);
+await result('probe',{},'handoff');
+await session(next,sixth);
+const recovered=await call('takeover',{revision:1});
+assert.equal(recovered.canTakeover,false);
+assert.ok(recovered.waitSeconds>0 && recovered.waitSeconds<=9);
+
+// 等待中收到正確分頁的離開通知就提前結束。確認時雲端版本必須相同。
+await session(next,fifth);
+await result('leave_page',{pageId:tabB},'noted');
+await result('probe',{},'handoff');
+await session(next,sixth);
+const departed=await call('claim');
+assert.equal(departed.reason,'offline');
+assert.equal(departed.waitSeconds,0);
+assert.equal(departed.canTakeover,true);
+await result('takeover',{revision:0},'waiting');
+await result('takeover',{revision:1,pageId:randomUUID()},'ok');
+await session(next,fifth);
+await result('probe',{},'replaced');
+await result('save',{...a,uid:next,revision:1,operation:randomUUID()},'replaced');
+
+// 長時間離線可在第一次登入回覆就顯示接管，但不能跳過確認或讀取資料。
+const seventh=await login(next);
+await db.query("update sw_internal.presence set seen_at=now()-interval '151 seconds' where uid=$1",[next]);
+await session(next,seventh);
+const expired=await call('takeover',{revision:1});
+assert.equal(expired.result,'waiting');
+assert.equal(expired.reason,'offline');
+assert.equal(expired.canTakeover,true);
+assert.equal(expired.waitSeconds,0);
+await result('load',{uid:next},'replaced');
+await result('takeover',{revision:1},'ok');
+assert.equal((await call('load',{uid:next})).data,data);
 const adminB=await login(admin);
 await session(admin,adminB);
 await result('claim',{},'waiting');
@@ -269,4 +328,4 @@ await result('delete_player',removal,'replaced');
 await db.exec('reset role');
 assert.ok(await scalar("select bool_and(private and event='check' and payload='{}' and topic like 'sw-login:%') as res from realtime.messages"));
 await db.close();
-console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、斷線、舊裝置阻擋、監控權限、上線判斷、存檔去重與跨月統計。');
+console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、分頁離開、斷線重連、離線接管、舊裝置阻擋、監控權限、上線判斷、存檔去重與跨月統計。');

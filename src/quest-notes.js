@@ -27,7 +27,7 @@ export function noteAction(s,t) {
   const act=key=>'[data-act="'+key+'"]';
   const cabin=(line,target)=>inCabin(s)?show(line,target):show('先回電梯，再從本頁接著做。',null,null);
   switch(t.id) {
-    case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。內測換樓自動儲存。新裝置登入時，舊裝置會同步並登出。關機前請到「雲端帳號」確認已同步。','.talents','talents');
+    case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。內測換樓自動儲存。新裝置登入時，舊裝置會同步並登出。舊裝置離線時請核對雲端儲存時間再接管。關機前請到「雲端帳號」確認已同步。','.talents','talents');
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));

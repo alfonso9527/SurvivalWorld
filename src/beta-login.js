@@ -1,40 +1,9 @@
 import { betaStore, betaDraftKey } from './beta-save.js';
 
-// 新裝置取得遊戲權限之前，不載入角色也不顯示管理介面。
-export const awaitBetaLogin=async(api,box,first,format)=>{
-  if(first?.result!=='waiting') return first;
-  box.innerHTML=`<h1>正在換裝置</h1><p role="status"></p><small></small>
-    <button class="betaGo" hidden>使用上次雲端進度</button>
-    <button class="betaBack">取消登入</button>`;
-  const message=box.querySelector('p'),when=box.querySelector('small');
-  const force=box.querySelector('.betaGo'),cancel=box.querySelector('.betaBack');
-  let r=first;
-  while(r.result==='waiting'){
-    when.textContent='上次雲端儲存　'+format(r.savedAt);
-    message.textContent=r.canTakeover?
-      '舊裝置尚未同步。可繼續等待，或使用上次雲端進度。強制換機會中止舊裝置，無法帶入未上傳的進度。':
-      '請保持舊裝置連線。完成同步後會自動登出，這裡將接續最新進度。';
-    force.hidden=!r.canTakeover;
-    const action=await new Promise(resolve=>{
-      const timer=setTimeout(()=>resolve('claim'),r.canTakeover?3000:1400);
-      force.onclick=()=>{
-        if(confirm('確定使用上次雲端進度？舊裝置未上傳的變動將無法帶入。')){
-          clearTimeout(timer);resolve('takeover');
-        }
-      };
-      cancel.onclick=()=>{clearTimeout(timer);resolve('cancel');};
-    });
-    force.disabled=cancel.disabled=true;
-    if(action==='cancel'){await api.logout();return null;}
-    r=await api.rpc(action,{revision:r.revision});
-    force.disabled=cancel.disabled=false;
-  }
-  return r;
-};
-
 // 即時通知只用來喚醒舊裝置，交接與權限均由伺服器判定。備援查詢不攜帶存檔。
 export function watchBetaLogin(api,uid,getGame){
   let stopped=false,busy=false,again=false,timer,connected=false,unsubscribe;
+  let needClaim=false;
   const prompt=document.createElement('dialog');
   prompt.className='betaSheet betaDialog';
   prompt.innerHTML='<h1>帳號換機</h1><p role="status"></p>';
@@ -48,6 +17,8 @@ export function watchBetaLogin(api,uid,getGame){
     stopped=true;
     clearTimeout(timer);
     window.removeEventListener('online',check);
+    window.removeEventListener('pagehide',depart);
+    window.removeEventListener('pageshow',restore);
     document.removeEventListener('visibilitychange',visible);
     unsubscribe?.();
     api.onReplaced(()=>{});
@@ -93,6 +64,13 @@ export function watchBetaLogin(api,uid,getGame){
     if(busy){again=true;return;}
     busy=true;
     try{
+      // 從上一頁返回時若仍離線，等恢復連線後再重新報到。
+      if(needClaim){
+        const resumed=await api.rpc('claim');
+        if(stopped) return;
+        if(resumed.result!=='ok') return await exit('登入狀態已變更，請重新登入。');
+        needClaim=false;
+      }
       const r=await api.rpc('probe');
       if(!stopped && r.result==='handoff') await handoff();
       if(r.result==='denied') await exit('帳號已停用，請聯絡管理員。');
@@ -105,6 +83,14 @@ export function watchBetaLogin(api,uid,getGame){
     }
   }
   function visible(){if(!document.hidden) void check();}
+  function depart(){if(!stopped) api.leavePage();}
+  function restore(e){
+    if(!e.persisted || stopped) return;
+    needClaim=true;
+    void check();
+  }
+  window.addEventListener('pagehide',depart);
+  window.addEventListener('pageshow',restore);
   window.addEventListener('online',check);
   document.addEventListener('visibilitychange',visible);
   api.onReplaced(replaced);
