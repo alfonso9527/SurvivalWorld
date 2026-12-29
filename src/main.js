@@ -203,7 +203,7 @@ const controls=input(toggleMenu,key=>{
   const guide=playerGuide();
   return !guide || key===guide.control;
 },sound);
-function persist() { save.write(state);dirty=false; }
+function persist() { const ok=save.write(state);dirty=false;return ok; }
 const courseEnabled=!trial || courseDemo;
 const study={unit:null,phase:''};
 if(courseEnabled) restoreErrand(state);
@@ -1312,6 +1312,7 @@ function frame(now) {
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
+  cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
   const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host);
@@ -1351,7 +1352,7 @@ function frame(now) {
 }
 view.sync(state);
 persist();
-cloud?.attach(persist);
+cloud?.attach(persist,state);
 if(state.dead) display('dead');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');

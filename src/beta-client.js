@@ -26,17 +26,27 @@ export const connectBeta=async()=>{
     storage:window.sessionStorage,storageKey:'sw-beta-auth-v1',detectSessionInUrl:false,
     autoRefreshToken:true,persistSession:true
   }});
+  let replaced=()=>{};
   const rpc=async(action,args={})=>{
     const {data,error}=await client.rpc('sw_beta',{action,args}).abortSignal(AbortSignal.timeout(16000));
     if(error || !data) throw Error('連線中斷，請重試。');
+    if(data.result==='replaced') replaced();
     return data;
   };
   return {
     rpc,
+    onReplaced(fn){replaced=fn;},
+    listen(uid,check,ready){
+      const channel=client.channel('sw-login:'+uid,{config:{private:true}});
+      channel.on('broadcast',{event:'check'},check);
+      client.realtime.setAuth().then(()=>channel.subscribe(status=>ready(status==='SUBSCRIBED')))
+        .catch(()=>ready(false));
+      return ()=>{void client.removeChannel(channel);};
+    },
     async current(){
       const {data,error}=await client.auth.getSession();
       if(error) throw Error('登入逾時');
-      return data.session?rpc('status'):null;
+      return data.session?rpc('claim'):null;
     },
     async login(account,password){
       const {error}=await client.auth.signInWithPassword({email:cleanAccount(account)+'@sw-beta.invalid',password});
@@ -55,6 +65,7 @@ export const connectBeta=async()=>{
       if(result==='unavailable') return '邀請碼無效、已用過或已撤銷。若多次輸入錯誤，請稍後再試。';
       return '註冊未完成，請檢查輸入並稍後重試。';
     },
+    forget(){sessionStorage.removeItem('sw-beta-auth-v1');},
     async logout(){
       const {error}=await client.auth.signOut({scope:'local'});
       if(error) throw Error('無法登出');

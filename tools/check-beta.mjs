@@ -10,7 +10,14 @@ const db=new PGlite();
 await db.exec(`
 create role authenticated; create role anon; create role service_role;
 create schema auth; create table auth.users(id uuid primary key,email text unique);
-create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz default clock_timestamp());
+create schema realtime;
+create table realtime.messages(extension text,topic text,event text,payload jsonb,private boolean);
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql as $$select current_setting('sw.topic',true)$$;
+create function realtime.send(jsonb,text,text,boolean) returns void language sql as $$
+  insert into realtime.messages values ('broadcast',$3,$2,$1,$4)
+$$;
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('session_id',current_setting('sw.session'))$$;
 -- 記憶體測試只模擬 Vault 介面及副本生命週期。加密由雲端 Vault 負責。
 create schema vault;
@@ -21,6 +28,7 @@ create function auth.uid() returns uuid language sql as 'select current_setting(
 begin;
 ${readFileSync('supabase/migrations/20261229015930_survivalworld_beta.sql','utf8')}
 ${readFileSync('supabase/migrations/20261229024928_beta_invite_copy_and_player_removal.sql','utf8')}
+${readFileSync('supabase/migrations/20261229031153_beta_single_login.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -116,8 +124,8 @@ assert.equal(await scalar('select count(*)::int as res from vault.secrets'),1);
 await as(admin);
 await result('delete_player',{id:adminId,uid:admin,account:'manager'},'unchanged');
 await db.exec(`set sw.session='${randomUUID()}'`);
-await assert.rejects(call('copy_invites',{all:true}),/manager_only/);
-await assert.rejects(call('delete_player',removal),/manager_only/);
+await result('copy_invites',{all:true},'replaced');
+await result('delete_player',removal,'replaced');
 await as(admin);
 await result('delete_player',removal,'ok');
 await result('delete_player',removal,'unchanged');
@@ -141,5 +149,74 @@ await result('delete_player',removal,'unchanged');
 assert.deepEqual(await copied({all:true}),[]);
 await as(next);
 assert.equal((await call('load',{uid:next})).data,null);
+// 同一帳號先同步、再移交。過期頁面不能靠重新整理或直接呼叫舊函式搶回來。
+const login=async(id)=>{
+  const sid=randomUUID();
+  await db.exec('reset role');
+  await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[sid,id]);
+  return sid;
+};
+const session=async(id,sid)=>{
+  await as(id);await db.exec(`set sw.session='${sid}'`);
+};
+const old=(await call('load',{uid:next})).generation;
+const second=await login(next);
+await session(next,second);
+await result('claim',{},'waiting');
+await result('load',{uid:next},'replaced');
+await result('takeover',{revision:0},'waiting');
+await result('save',{...a,uid:next},'replaced');
+await assert.rejects(db.query("select sw_internal.account('status','{}')"),/permission denied/);
+await as(next);
+await result('probe',{},'handoff');
+await result('save',{...a,uid:next},'ok');
+await result('release',{revision:0},'conflict');
+await result('release',{revision:1},'ok');
+await result('probe',{},'replaced');
+await result('claim',{},'replaced');
+await result('save',{...a,uid:next,revision:1,operation:randomUUID()},'replaced');
+await session(next,second);
+await result('claim',{},'ok');
+const fromA=await call('load',{uid:next});
+assert.equal(fromA.data,data);assert.equal(fromA.revision,1);
+assert.notEqual(fromA.generation,old);
+await result('release',{},'stay');
+const third=await login(next);
+await session(next,third);
+await result('claim',{},'waiting');
+const fourth=await login(next);
+await session(next,fourth);
+await result('claim',{},'waiting');
+await session(next,third);
+await result('claim',{},'replaced');
+await db.exec("reset role;update sw_internal.logins set requested_at=now()-interval '21 seconds' where waiting_id is not null");
+await session(next,fourth);
+const delayed=await call('claim');
+assert.equal(delayed.canTakeover,true);
+await result('takeover',{revision:0},'waiting');
+await result('takeover',{revision:1},'ok');
+await session(next,second);
+await result('save',{...a,uid:next},'replaced');
+await db.exec('reset role');
+await db.query('delete from auth.sessions where id=$1',[fourth]);
+await session(next,fourth);
+await result('claim',{},'replaced');
+await session(next,second);
+await result('claim',{},'replaced');
+const fifth=await login(next);
+await session(next,fifth);
+await result('claim',{},'ok');
+assert.equal((await call('load',{uid:next})).revision,1);
+const adminB=await login(admin);
+await session(admin,adminB);
+await result('claim',{},'waiting');
+await result('mint',{count:1},'replaced');
+await as(admin);
+await result('release',{},'ok');
+await result('list',{},'replaced');
+await result('copy_invites',{all:true},'replaced');
+await result('delete_player',removal,'replaced');
+await db.exec('reset role');
+assert.ok(await scalar("select bool_and(private and event='check' and payload='{}' and topic like 'sw-login:%') as res from realtime.messages"));
 await db.close();
-console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建及副本清除。');
+console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、斷線與舊裝置阻擋。');

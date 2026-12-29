@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { betaCredentials, cleanAccount, cleanInvitation } from '../src/beta-client.js';
-import { betaStore,betaDraftKey } from '../src/beta-save.js';
+import { betaStore,betaDraftKey,betaCheckpoints } from '../src/beta-save.js';
 import { storage,gameSaveKey } from '../src/save.js';
 import { courseTrial } from '../src/course-trial.js';
 import { errandStories } from '../src/errand-data.js';
@@ -68,7 +68,7 @@ test('上傳中出現新進度，並行同步只發出一筆相同請求',async(
   assert.deepEqual(JSON.parse(events[1].data).state,state);
 });
 test('已被停權或其他裝置更新時停止，絕不自動覆蓋',async()=>{
-  for(const result of ['denied','conflict']){
+  for(const result of ['denied','conflict','replaced']){
     const cache=cacheStore();
     const {q,saves,state}=sample(cache,async()=>({result}));
     saves.write(state);assert.equal(await q.flush(),false);
@@ -92,4 +92,43 @@ test('首層引導與日誌交代邀請帳號和單機的保存方式',()=>{
   assert.match(errandStories[1].ask,/雲端帳號/);
   assert.match(step.text,/一次性邀請碼/);
   assert.match(noteAction(courseTrial(1),step).line,/同步並登出/);
+});
+
+test('同樓更新不觸發雲端寫入，抵達、回訪、死亡與重建各同步一次',()=>{
+  const s=courseTrial(3),log=[];
+  const watch=betaCheckpoints(s,()=>log.push(s.floor.n));
+  for(let i=0;i<3600;i++){s.hero.x++;watch(s);}
+  assert.deepEqual(log,[]);
+  s.floor.n++;watch(s);watch(s);
+  s.floor.n--;watch(s);watch(s);
+  s.dead='倒下';watch(s);watch(s);
+  s.dead=false;s.hero.id++;watch(s);watch(s);
+  assert.deepEqual(log,[4,3,3,3]);
+});
+test('重新整理可接回草稿，換機後同版號的舊分頁草稿不得自動回寫',()=>{
+  const cache=cacheStore(),remote={...fresh,generation:'first'};
+  const {saves,state}=sample(cache,good,remote);
+  saves.write(state);
+  assert.deepEqual(sample(cache,good,remote).state,state);
+  assert.throws(()=>sample(cache,good,{...remote,generation:'second'}),/conflict/);
+  assert.ok(cache.getItem(betaDraftKey('a')));
+});
+test('首層教學說明換機、換樓與無法連線時的存檔範圍',()=>{
+  assert.match(floorCourses[0].steps[0].text,/換樓.*一台登入.*離線/);
+  assert.match(errandStories[1].ask,/換樓/);
+});
+
+test('前一筆仍在傳送時抵達下一樓，第二次要求須涵蓋最新樓層',async()=>{
+  const sent=[];let done;
+  const {q,saves,state}=sample(cacheStore(),async(k,v)=>{
+    sent.push(JSON.parse(v.data).state.floor.n);
+    if(!v.revision) await new Promise(resolve=>{done=resolve;});
+    return good(k,v);
+  });
+  saves.write(state);
+  const first=q.flush();
+  state.floor.n++;saves.write(state);
+  const next=q.flush();done();
+  await first;assert.equal(await next,true);
+  assert.deepEqual(sent,[3,4]);
 });

@@ -13,7 +13,7 @@ export function betaStore(uid,remote,cache,send,notice) {
   if(draft) {
     // 上次關閉前最後一筆可能已寫入，但來不及收到回覆。
     const accepted=draft.operation && draft.operation===remote.operation && draft.revision+1===rev;
-    if(!accepted && draft.revision!==rev) throw Error('conflict');
+    if(!accepted && (draft.revision!==rev || draft.generation!==remote.generation)) throw Error('conflict');
     if(typeof draft.data!=='string' || !draft.data) throw Error('invalid');
     current=draft.data;
     dirty=current!==remote.data;
@@ -24,7 +24,7 @@ export function betaStore(uid,remote,cache,send,notice) {
   if(!valid(current) || (current!==remote.data && !valid(remote.data))) throw Error('invalid');
   const report=msg=>notice(msg,last);
   const journal=()=>{
-    if(dirty) cache.setItem(key,JSON.stringify({data:current,revision:rev,operation:unsent?.operation??null}));
+    if(dirty) cache.setItem(key,JSON.stringify({data:current,revision:rev,generation:remote.generation,operation:unsent?.operation??null}));
     else cache.removeItem(key);
   };
   const store={
@@ -44,7 +44,7 @@ export function betaStore(uid,remote,cache,send,notice) {
     report('saving');
     const r=await send('save',unsent);
     if(r.result!=='ok' || r.revision!==rev+1){
-      halt=['denied','conflict'].includes(r.result)?r.result:'invalid';
+      halt=['denied','conflict','replaced'].includes(r.result)?r.result:'invalid';
       report(halt);return false;
     }
     dirty=current!==unsent.data;
@@ -55,13 +55,26 @@ export function betaStore(uid,remote,cache,send,notice) {
   }
   async function flush(drain=false){
     if(halt) return false;
+    // 若換樓時前一批仍在路上，至少等到涵蓋此次換樓的下一批，避免漏存。
+    const through=rev+(unsent && unsent.data!==current?2:1);
     while(dirty){
       // 超時不換批次編號，重試同一請求也只會升一次版。
       busy??=saveOne().catch(()=>{report('offline');return false;}).finally(()=>{busy=null;});
       if(!await busy) return false;
-      if(!drain) break;
+      if(!drain && rev>=through) break;
     }
     return !dirty;
   }
   return {store,flush,get halted(){return halt;},get pending(){return dirty;},get revision(){return rev;}};
+}
+
+// 完成抵達後才擷取進度。普通移動、同樓戰鬥和畫面重繪只更新分頁草稿。
+export function betaCheckpoints(state,save){
+  let floor=state.floor.n,hero=state.hero.id,dead=!!state.dead,talent=state.hero.career.stage==='talent';
+  return s=>{
+    const choosing=s.hero.career.stage==='talent';
+    if(s.floor.n===floor && s.hero.id===hero && !!s.dead===dead && choosing===talent) return;
+    floor=s.floor.n;hero=s.hero.id;dead=!!s.dead;talent=choosing;
+    save();
+  };
 }

@@ -1,5 +1,7 @@
 import { betaCredentials, cleanAccount, connectBeta } from './beta-client.js';
 import { betaStore, betaDraftKey } from './beta-save.js';
+import { awaitBetaLogin, watchBetaLogin } from './beta-login.js';
+import { betaCheckpoints } from './beta-save.js';
 import { betaAdmin } from './beta-admin.js';
 import { skyline, district } from '../assets/city.js';
 import { VERSION } from './data.js';
@@ -11,7 +13,7 @@ const betaStage=`<div class="betaColumn">
   <p class="betaFooter">v${VERSION}　·　雲端角色與單機進度分開保存</p>
 </div>`;
 const betaMessages={
-  pending:'待同步',saving:'同步中',saved:'已同步',offline:'連線中斷，請重試，暫勿關閉分頁。',
+  replaced:'帳號已在其他裝置登入。',pending:'已暫存，換樓時自動同步',saving:'同步中',saved:'已同步',offline:'連線中斷，請重試，暫勿關閉分頁。',
   invalid:'存檔驗證失敗。已停止同步，請聯絡管理員。',storage:'暫存空間不足，請保留本分頁。',
   conflict:'其他分頁或裝置已有新進度。已停止寫入，避免覆蓋。',denied:'此帳號已停用，雲端存檔已鎖定。'
 };
@@ -32,7 +34,7 @@ export function launchBeta(startGame) {
   host.prepend(art);
   document.body.append(host);
   const box=host.querySelector('.betaSheet'),pick=s=>box.querySelector(s);
-  let api;
+  let api,cloud,stopWatch;
   const say=msg=>{pick('[role=status]').textContent=msg;};
   const leave=async()=>{
     try {await api.logout();location.replace('?beta=1');}
@@ -76,14 +78,20 @@ export function launchBeta(startGame) {
         say('正在確認帳號…');
         const error=await api.login(name,password);
         if(error) return say(error);
-        await accountPage();
+        await accountPage().catch(failed);
       } catch {say('無法連線。若剛才註冊時中斷，請先嘗試登入。');}
       finally {buttons.forEach(b=>b.disabled=false);}
     };
   }
   async function accountPage(){
-    const p=await api.current();
-    if(!p) return welcome();
+    const p=await awaitBetaLogin(api,box,await api.current(),betaTime);
+    const notice=sessionStorage.getItem('sw-beta-notice') || '';
+    sessionStorage.removeItem('sw-beta-notice');
+    if(!p) return welcome(false,'',notice);
+    if(p.result==='replaced'){
+      try{await api.logout();}catch{api.forget();}
+      return welcome(false,'',betaMessages.replaced);
+    }
     box.innerHTML='<h1></h1><small></small><p role="status"></p><button class="betaGo"></button><button class="betaBack">登出</button>';
     const go=pick('.betaGo'),out=pick('.betaBack');
     out.onclick=leave;
@@ -91,6 +99,7 @@ export function launchBeta(startGame) {
       pick('h1').textContent='無法進入內測';go.hidden=true;
       return say('帳號未啟用或已停權，請聯絡管理員。');
     }
+    stopWatch??=watchBetaLogin(api,p.uid,()=>cloud);
     pick('h1').textContent=p.account;pick('small').textContent='UID　'+p.uid;
     say(p.revision?'上次儲存　'+betaTime(p.savedAt):'首次進入將建立獨立角色。永久死亡後仍保有內測資格。');
     go.textContent=p.revision?'繼續探索':'開始探索';
@@ -105,7 +114,7 @@ export function launchBeta(startGame) {
       try {
         const remote=await api.rpc('load',{uid:p.uid});
         if(remote.result!=='ok') return say(betaMessages.denied);
-        const cloud=betaSession(api,p,remote);
+        cloud=betaSession(api,p,remote);
         game.hidden=false;host.remove();
         startGame(cloud);
       }catch(e){
@@ -132,7 +141,7 @@ export function launchBeta(startGame) {
 
 function betaSession(api,p,remote) {
   const dialog=document.createElement('dialog');dialog.className='betaSheet betaDialog';
-  dialog.innerHTML='<h1></h1><small></small><p role="status"></p><button class="betaGo">立即同步</button><button class="betaExit">同步並登出</button><button class="betaBack">回到遊戲</button>';
+  dialog.innerHTML='<h1></h1><small></small><p role="status"></p><small>換樓時會自動同步。其他裝置登入時，本機會先同步再登出。</small><button class="betaGo">立即同步</button><button class="betaExit">同步並登出</button><button class="betaBack">回到遊戲</button>';
   const label=dialog.querySelector('[role=status]'),sync=dialog.querySelector('.betaGo'),leave=dialog.querySelector('.betaExit');
   const buttons=['clearAccount','storyAccount'].map(id=>document.getElementById(id));
   const warning=document.createElement('button');
@@ -152,25 +161,26 @@ function betaSession(api,p,remote) {
     }
   }
   const queue=betaStore(p.uid,remote,sessionStorage,api.rpc,report);
+  const sessionDraft=queue.pending;
   document.body.append(dialog,warning);
   dialog.querySelector('h1').textContent='內測帳號　'+p.account;
   dialog.querySelector('small').textContent='UID　'+p.uid;
   report(queue.pending?'pending':'saved',remote.savedAt);
-  let snapshot=()=>{},closing=false;
+  let snapshot=()=>false,closing=false,frozen=false,checkpoint;
   for(const b of buttons)b.classList.add('betaMenu');
   buttons[1].hidden=false;
   for(const b of [...buttons,warning]) b.onclick=()=>{if(!dialog.open)dialog.showModal();};
   dialog.onkeydown=e=>e.stopPropagation();
   dialog.oncancel=e=>{if(closing || queue.halted)e.preventDefault();};
   dialog.querySelector('.betaBack').onclick=()=>{if(!closing)dialog.close();};
-  sync.onclick=async()=>{snapshot();await queue.flush(true);};
+  const drain=async()=>snapshot() && await queue.flush(true)?queue.revision:false;
+  sync.onclick=async()=>{await drain();};
   leave.onclick=async()=>{
     if(closing) return;
     closing=true;leave.disabled=true;
     try {
       if(!queue.halted){
-        snapshot();
-        if(!await queue.flush(true)) return;
+        if(await drain()===false) return;
       } else if(queue.pending && !confirm('放棄本分頁未同步的進度並登出？伺服器資料會保留。'))return;
       await api.logout();
       sessionStorage.removeItem(betaDraftKey(p.uid));
@@ -178,11 +188,16 @@ function betaSession(api,p,remote) {
     } catch {label.textContent='無法完成登出，請稍後再試。';}
     finally {closing=false;leave.disabled=false;}
   };
-  const flush=()=>{if(!closing && !queue.halted)void queue.flush();};
-  setInterval(flush,12000);
+  const flush=()=>{if(!closing && !frozen && !queue.halted)void queue.flush();};
   window.addEventListener('online',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)queueMicrotask(flush);});
-  window.addEventListener('beforeunload',e=>{if(queue.pending && !closing && !queue.halted){e.preventDefault();e.returnValue='';}});
-  return {store:queue.store,get locked(){return dialog.open || !!queue.halted;},
-    attach(write){snapshot=write;flush();}};
+  window.addEventListener('beforeunload',e=>{if(queue.pending && !closing && !frozen && !queue.halted){e.preventDefault();e.returnValue='';}});
+  return {store:queue.store,get locked(){return frozen || dialog.open || !!queue.halted;},
+    freeze(value){frozen=value;},drain,
+    attach(write,state){
+      snapshot=write;
+      checkpoint=betaCheckpoints(state,()=>{if(snapshot())flush();});
+      if(!remote.revision || sessionDraft) flush();
+    },
+    checkpoint(state){checkpoint(state);}};
 }
