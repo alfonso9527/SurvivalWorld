@@ -62,7 +62,9 @@ test('1F 不取代原本的天賦與搬運鎖定，2F 就職前不插入課程',
     assert.equal(courseIndex(s),'');
     assert.equal(completeLesson(s,1,'haul','course',0,assert.fail),false);
   }
-  assert.equal(courseTrial(11).floor.n,1);
+  assert.equal(courseTrial(11).floor.n,11);
+  assert.equal(currentCourse(courseTrial(11)),null);
+  assert.equal(courseTrial(12).floor.n,1);
 });
 for(let n=2;n<=10;n++) test(n+'F 進場一次、全步驟驗證、存檔續課與重溫不重複結算',()=>{
   const s=example(n),unit=currentCourse(s),db=trialStore(),save=storage(()=>db,assert.fail);

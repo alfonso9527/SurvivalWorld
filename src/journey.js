@@ -7,7 +7,7 @@ import { isSupplyCase } from './supplies.js';
 import { metroZone, metroNames } from './metro.js';
 import { atPort, portDistricts, portIndex } from './plaza-data.js';
 import { guildTarget } from './guild.js';
-import { guildTitle, guildDesk } from './guild-data.js';
+import { guildTitle, guildDesk, guildStairs } from './guild-data.js';
 import { havenShops, nearbyShop, atHaven } from './haven-data.js';
 import { BASE, GATE } from './data.js';
 import { CABIN_RIGHT, inside } from './physics.js';
@@ -81,6 +81,18 @@ export function journeyPlan(s,prefs,touch=false) {
     if(cabin && !f.open) return f.started?tip('準備出發',manualDepartureTip(s,touch),'map',GATE):interact('抵達安全層','開門逛商街',GATE);
     if(p.carry) return tip('先放下家具','空手才能與店員交談','inventory',GATE);
     const o=guildTarget(s);
+    // 送信後就地導覽，不代替玩家報名試煉、進入副本或送出聊天。
+    const level=p.guild?.level;
+    if(level && !p.guild.to && f.n===11 && p.quests?.[10]?.marks.includes('registered')) {
+      const name=guildTitle(level);
+      if(level===4 && (!o || o.to===3)) return tip(name,'內測開啟聊天可和玩家交談，人機頻道可詢價。回程走左側樓梯。','map');
+      if(level<4 && (!o || o.to)) {
+        const clue=['星野已收信 · 右邊上二樓',p.divine?'你不需轉階 · 左邊上三樓':'滿級找中央水晶轉階 · 左邊上三樓','中央星門選副本 · 右邊上四樓聊天'];
+        const stair=guildStairs[level-1];
+        if(o?.to>level) return interact(name+' · '+o.label,'上樓',stair.foot);
+        return tip(name,clue[level-1],'map',stair.foot,p.x<stair.foot?'right':'left');
+      }
+    }
     if(o) return interact(o.label,o.button,o.x);
     if(p.guild) {
       const g=p.guild;

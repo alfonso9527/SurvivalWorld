@@ -1,3 +1,4 @@
+import { clinicEligible, clinicUsed } from './clinic-kit.js';
 import { applianceCost } from './grid.js';
 import { aidPanel, deviceTag } from './first-aid-ui.js';
 import { ailmentText } from './health.js';
@@ -43,6 +44,29 @@ function deviceCard(s,type,status,ops,action) {
     '<div><b>'+GOODS[type].name+'</b> <small>'+deviceTag(s.elevator,type)+'</small> <strong>'+(energy[type]??'')+'</strong><small>'+homeDevices[type]+'</small></div></div>'+
     (installed?controls:deviceTag(s.elevator,type)?'<small>故障 · 請至急救與維護修理</small>':'<small>未安置 · '+hint+'</small>')+'</article>';
 }
+// 這裡和下方家電卡使用同一批操作，清潔度與費用不另做一套判定。
+function clinicPanel(s,ops,action) {
+  const kit=s.home.clinicKit;
+  if(clinicEligible(s)) return '<section class="questLog clinic"><b>白露的清潔設備</b><p>你接過我的委託。洗衣機和淋浴間還留著，帶回家吧。</p>'+
+    action('clinic-claim','補領兩台設備',!!domesticLock(s))+'</section>';
+  if(!kit || !kit.body && !kit.clothes && s.hero.commission!==5) return '';
+  const available=kit.body || kit.clothes;
+  const buttons=[];
+  let needsSpace=false;
+  for(const [key,type] of [['clothes','washer'],['body','shower']]) {
+    if(!kit[key]) continue;
+    const o=ops.find(v=>v.cmd===key);
+    if(o) buttons.push(action('care-'+key,o.label+(o.reason?' · '+o.reason:''),!!o.reason));
+    else if(s.home.packed.some(item=>item.type===type)) needsSpace=true;
+    else buttons.push('<span>'+GOODS[type].name+'未安置或待維修</span>');
+  }
+  if(needsSpace) buttons.push(action('tab-build','從收納擺放設備'));
+  const tip=available?'衣物髒了用洗衣機，身體髒了用淋浴間。各送一次水電，已清潔可留到下次。':'兩次補給已用完。以後各用水 1，洗衣另需家電用電，缺電可用木材發電。';
+  const done=s.hero.commission===5 && s.hero.quests?.[5]?.marks.includes('mix');
+  return '<section class="questLog clinic"><b>白露的衛生課 · '+clinicUsed(kit)+' / 2</b>'+
+    '<p>'+tip+'</p><div class="quick">'+buttons.join('')+'</div>'+
+    (done?'<p>藥已封好，可隨時回街上交給白露。</p>'+action('clinic-return','回到任務'):'')+'</section>';
+}
 export function domesticPanel(s,action,onlyType) {
   const status=cabinStatus(s),ops=careOptions(s,status);
   const card=type=>deviceCard(s,type,status,ops,action);
@@ -50,7 +74,7 @@ export function domesticPanel(s,action,onlyType) {
   if(onlyType) return header+card(onlyType)+'<div class="quick">'+action('tab-domestic','電梯生活')+'</div>';
   const comfort=ops.find(o=>o.cmd==='comfort');
   const types=Object.keys(homeDevices);
-  return header+aidPanel(s,action)+'<div class="comfortLine"><span>'+(domesticLock(s)||'每層一次 · '+(comfort.reason||'身心舒適'))+'</span>'+
+  return header+clinicPanel(s,ops,action)+aidPanel(s,action)+'<div class="comfortLine"><span>'+(domesticLock(s)||'每層一次 · '+(comfort.reason||'身心舒適'))+'</span>'+
     action('care-comfort',comfort.label,!!comfort.reason)+'</div>'+
     '<details class="careHelp"><summary>生活指南 · 供水、供電與舒適條件</summary>'+
     '<p>出艙每 30 秒累積疲勞和壓力，降低清潔度。疲勞達 60 後壓力加快。任一清潔度降到 30 或以下會生病，先清洗再使用醫藥櫃。</p>'+

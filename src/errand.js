@@ -1,3 +1,5 @@
+import { combatLesson } from './lesson-combat.js';
+import { deliverClinicKit } from './clinic-kit.js';
 import { nearbyGear } from './ground-gear.js';
 import { pathWall } from './quest-route.js';
 import { relayX } from './quest-puzzles.js';
@@ -64,7 +66,7 @@ export function fieldErrand(s,opening=openingGuide(s)) {
      !p.commission && !p.guild?.to && (!p.guild || p.guild.level===1)) {
     const x=p.guild?guildDesk:f.open?guildEntrance.x:GATE;
     const message=p.guild?'向星野登記到站':f.open?'進入公會塔一樓':'開門前往公會塔';
-    return objective(s,10,'letter',x,'公會介紹信',message,{count:'送信',title:'星野在等你'});
+    return objective(s,10,'letter',x,p.guild?'星野':'公會介紹信',message,{count:'送信',title:'星野在等你'});
   }
   if(p.guild) return null;
   const talk=(n,phase)=>objective(s,n,phase,errandStories[n].x,errandStories[n].name,
@@ -109,10 +111,14 @@ export function fieldErrand(s,opening=openingGuide(s)) {
     if([2,9,10].includes(n) && !has('kill')) {
       if(home && !f.open) return gate();
       const target=f.enemies.find(m=>m.trail===n);
-      const start=p.blood?'按 K 獻血，靠近紅記獵物按 L 噬咬，再長按 J':p.assassin?'按 K 隱匿，再用 L 背刺紅記獵物':p.bow?'點紅記獵物，按 K 三連矢再長按 J':p.swordplay?'長按 J 普攻蓄心，再按 K 出招':'用 K、L 或召喚作戰，再擊倒牠';
-      return goal('hunt',target?.x??493,'紅記獵物',n===2 && !has('skill')?start:'用 J 或技能擊倒牠');
+      const tip=n===2?combatLesson(p,true):{text:'用 J 或技能擊倒牠',focus:'attack'};
+      return goal('hunt',target?.x??493,'紅記獵物',tip.text,{focus:home?null:tip.focus});
     }
-    if(n===2 && !has('skill')) return home && !f.open?gate():goal('skill',360,'主街',p.swordplay?'按 K 施放技能，缺劍心先普攻':'成功施放 K、L 或召喚夥伴');
+    if(n===2 && !has('skill')) {
+      if(home && !f.open) return gate();
+      const tip=combatLesson(p,true);
+      return goal('skill',360,'主街',tip.text,{focus:home?null:tip.focus});
+    }
     if(n===9 && !p.owned.blade) {
       if(home && !f.open) return gate();
       const x=f.loot.find(o=>o.type==='blade')?.x??490;
@@ -182,6 +188,7 @@ export function commitErrand(s,n,phase,write,id='',page='',value='') {
       delete p.commission;
     } else return false;
   }
+  if(n===5) deliverClinicKit(next);
   if(!write(next)) return false;
   Object.assign(s.hero,p);
   if(!p.commission) delete s.hero.commission;

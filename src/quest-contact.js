@@ -1,3 +1,4 @@
+import { clinicLocation } from './clinic-kit.js';
 import { BASE } from './data.js';
 import { courseFor, canStudy } from './course-progress.js';
 import { errandStories, errandPay } from './errand-data.js';
@@ -47,7 +48,9 @@ export function questReply(s,plan,cmd,write) {
   const failure={error:'未能儲存，請確認位置與儲存狀態後重試。'};
   if(op==='offer' || op==='letter' || op==='finish') {
     if(phase!==(op==='letter'?'offer':op)) return null;
+    const gift=n===5 && !s.home.clinicKit;
     if(!commitErrand(s,n,phase,write,op==='letter'?'letter':'')) return failure;
+    if(gift && phase==='offer') return {bank:true,note:'白露贈禮 · '+clinicLocation(s)};
     return {bank:true,note:phase==='offer'?'已接取 · '+errandStories[n].title:'任務完成 · 電梯幣 +'+errandPay(n,s.hero.quests[n])};
   }
   if((op==='join' || op==='leave') && n===3 && ['chat','clue','finish'].includes(phase)) {

@@ -13,6 +13,7 @@ import { inWorldRoom, diving } from './world-rooms.js';
 import { roomObjective } from './world-actions.js';
 import { nearbyGear } from './ground-gear.js';
 import { gearName } from './equipment.js';
+import { lessonFocus, lessonThreat } from './lesson-route.js';
 import { questInteraction } from './quest-route.js';
 import { calendarLabel } from './calendar.js';
 import { survivalAlert } from './survival-ui.js';
@@ -296,7 +297,8 @@ export function hud(avatar) {
     if(performance.now()>until) put('notice','');
     const direction=guide?.control==='left'?'A':guide?.control==='right'?'D':'';
     const primary=guide?null:questInteraction(s,mission,host);
-    const tip=mission?mission.close && !primary?'點圖標 · '+mission.label+'（E 留給附近設施）':mission.text:touch && guide?.step===6?manualDepartureTip(s,true):
+    const danger=lessonThreat(s,mission);
+    const tip=danger?(touch?'怪物靠近！長按攻擊，再繼續帶路':'怪物靠近！長按 J 反擊，再繼續帶路'):mission?mission.close && !primary?'點圖標 · '+mission.label+'（E 留給附近設施）':mission.text:touch && guide?.step===6?manualDepartureTip(s,true):
       direction && !touch?'按住 '+direction+'　'+guide.text:guide?.text;
     const index=coach?fieldSteps.findIndex(item=>item.id===coach.id):-1;
     const name=quest?quest.title??errandStories[quest.n].title:guide?openingTitles[guide.step]??'返回電梯':urgent?(collapsing(f)?'緊急撤離':'戰況提醒'):
@@ -324,8 +326,9 @@ export function hud(avatar) {
     menu.classList.toggle('fieldFocus',coach?.control==='home');
     menu.hidden=!!guide;
     el('mapMode').hidden=!!guide;
-    if(focusControl!==coach?.control || focusControl==='map' && mapChanged) {
-      focusControl=coach?.control;
+    const cueControl=danger?'attack':lessonFocus(s,mission,primary)??coach?.control;
+    if(focusControl!==cueControl || focusControl==='map' && mapChanged) {
+      focusControl=cueControl;
       for(const b of controls) b.classList.toggle('fieldFocus',!!focusControl && (focusControl!=='map' || b.id===(mode==='off'?'worldTitle':'route')) &&
         (b.dataset.key || b.dataset.menu)===focusControl);
     }

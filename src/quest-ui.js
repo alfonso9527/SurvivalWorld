@@ -1,3 +1,6 @@
+import { clinicUsed } from './clinic-kit.js';
+import { lessonRoute } from './lesson-route.js';
+import { combatLesson } from './lesson-combat.js';
 import { noteAction } from './quest-notes.js';
 import { witnessLine } from './quest-lines.js';
 import { specimenPair, signalMap } from './quest-puzzles.js';
@@ -23,6 +26,11 @@ function notebook(s,unit,focus) {
   }).join('');
   return '<section class="talkBook"><b>生存筆記 · '+unit.title+'</b>'+steps+'</section>';
 }
+function routePanel(s,n) {
+  const steps=lessonRoute(s,n),next=steps.find(t=>!t.done);
+  return '<ol class="lessonRoute" aria-label="實作步驟">'+steps.map((t,i)=>
+    '<li'+(t.done?' class="checked"':t===next?' aria-current="step"':'')+'><b>'+(t.done?'✓':i+1)+'</b>'+t.name+'</li>').join('')+'</ol>';
+}
 export function questPanel(s,plan) {
   const {unit,phase}=plan,n=unit.n,p=s.hero,r=p.quests?.[n],story=errandStories[n];
   const offer=phase==='offer',finish=phase==='finish',log=!offer && !finish;
@@ -34,9 +42,13 @@ export function questPanel(s,plan) {
   const talking=['chat','clue','after'].includes(phase);
   const q=fieldErrand(s),sideChoice=n===3 && r && !r.done && !r.marks.includes('legacy') && !r.marks.includes('note')?
     (r.marks.includes('letter')?questButton('leave-3','先不找家書了'):questButton('join-3','我也幫你找家書（＋2 幣）')):'';
-  const line=talking?witnessLine(s,n,phase,q):offer || log && !r?.done?story.ask:remembered+story.end;
+  const lesson=n===2?combatLesson(p):null;
+  const welcome=n===5 && s.home.clinicKit?'手一直在抖，沒辦法調藥。請從醫療箱帶回藥草和水，回艙調一劑給我。清潔設備之前已經送到你的電梯了。':story.brief??story.ask;
+  const line=talking?witnessLine(s,n,phase,q):offer || log && !r?.done?welcome:remembered+(story.goodbye??story.end);
   const intro='<div class="talkLine">'+face+'<div><b>'+story.name+' · '+story.role+'</b><p class="talkText">'+line+'</p></div></div>';
+  const route=routePanel(s,n);
   const pay='電梯幣 × '+errandPay(n,r)+(n===10?' ＋ 公會介紹信':'');
+  const supplies=n===5 && !s.home.clinicKit?'接單即送洗衣機、淋浴間和首次清洗用的水電。空間不足先收納。':'';
   if(talking) {
     const next=phase==='after'?'':q?.n===n?q.text:n===1?'跟著小叮的發光圖示繼續。':'';
     return intro+(next?'<p class="errandGoal">下一步　'+next+'</p>':'')+
@@ -44,9 +56,11 @@ export function questPanel(s,plan) {
       (phase==='clue' && q?.page?questButton('help-'+n,'帶我看這個功能',true):'')+
       sideChoice+(n!==1?questButton('book-'+n,'翻開生存筆記'):'')+questButton('close','我知道了')+'</div>';
   }
-  if(!log) return intro+'<p class="errandGoal">'+(offer?story.goal+'　報酬 · ': '交付後獲得 · ')+pay+'</p>'+
+  const advice=lesson?'<div class="lessonCall"><b>'+lesson.job+' · 起手</b><span>'+lesson.text+'</span></div>':'';
+  if(!log) return intro+(offer?advice+route+(supplies?'<p>'+supplies+'</p>':''):'')+'<p class="errandGoal">'+(offer?story.goal+'　報酬 · ': '交付後獲得 · ')+pay+'</p>'+
     '<div class="talkOptions">'+questButton(phase+'-'+n,offer?'接下任務':'交付任務',true)+
     (finish?sideChoice:'')+(offer && n===3?questButton('letter-3','也幫你找家書（另加 2 幣）'):'')+questButton('close','等我一下')+'</div>';
+  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
   const active=!!r && !r.done;
   const status=r?.done?'已交付':active?'進行中':!pendingLesson(p,unit)?'已完成舊教學':n>s.floor.n?'尚未抵達':'未接取';
   const record=r?.marks.map(k=>carriedNotes[k]).filter(Boolean).join('、');
@@ -57,9 +71,9 @@ export function questPanel(s,plan) {
   const track=canTrackChapter(s,n) && q?.n!==n?questButton('track-'+n,'在本層尋找'+story.name):'';
   return '<nav class="questTabs" aria-label="章節">'+nav+'</nav>'+intro+
     '<div class="questLog"><b>'+status+' · '+pay+'</b><p>'+story.goal+'</p>'+
-    (active && q?.n===n?'<strong>下一步　'+q.text+'</strong>':'')+
+    route+(n===5 && r?'<p>衛生課（選做） · '+(s.home.clinicKit?'在電梯生活練習洗衣與淋浴，補給已使用 '+clinicUsed(s.home.clinicKit)+' / 2 次。':'回艙到電梯生活補領設備。')+'</p>':'')+(active && q?.n===n?'<strong>下一步　'+q.text+'</strong>':'')+
     (record?'<p>行動紀錄 · '+record+'</p>':'')+side+extra+pass+track+'</div>'+
-    notebook(s,unit,plan.note?.id);
+    advice+details+notebook(s,unit,plan.note?.id);
 }
 export function paintQuestFace(root,n) {
   const el=root.querySelector('.questFace'),a=errandStories[n];
@@ -92,7 +106,7 @@ export function questTip(tip,q,page,s) {
     return;
   }
   const verbs={bench:'製作工作台',expand:'擴建艙房',mix:'替白露調藥',plot:'開墾土地',plant:'播種胡蘿蔔',stove:'解鎖壁爐',fire:'添柴生火',soup:'替阿穗煮湯',parcel:'打包交件',wear:'核對星紋',radar:'研發偵測器'};
-  const info=({parcel:'任務袋和自己的補給分開，不會用到原本的罐頭和水。',wear:'武器只能穿一件。原有裝備會留在背包。',mix:'任務包提供材料。成品封好交件，自己的藥劑會保留。',soup:'任務包提供食材。成品交給阿穗，會用一次爐火。'})[q.id]??'使用委託附的材料，建設和作物會留在電梯。';
+  const info=({parcel:'任務袋和自己的補給分開，不會用到原本的罐頭和水。',wear:'武器只能穿一件。原有裝備會留在背包。',mix:'任務包供料，保留自己的藥。調好可練習洗衣和淋浴，各送一次水電。',soup:'任務包提供食材。成品交給阿穗，會用一次爐火。'})[q.id]??'使用委託附的材料，建設和作物會留在電梯。';
   const paid=q.id==='fire' && !commissionPack(s,'fire');
   tip.innerHTML='<div><strong>'+errandStories[q.n].name+' · '+q.label+'</strong><p>'+(paid?'贈送的木材已用完。這次使用電梯箱的木材 × 1。':info)+'</p></div>'+
     questButton('work-'+q.n+'-'+q.id,verbs[q.id],true);

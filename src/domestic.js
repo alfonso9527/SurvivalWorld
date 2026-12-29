@@ -1,3 +1,4 @@
+import { deliverClinicKit, clinicLocation } from './clinic-kit.js';
 import { installedUnit, worn, applianceCost } from './grid.js';
 import { lifeRules } from './domestic-data.js';
 import { cabinStatus, bedPlan, sleepInBed } from './wellness.js';
@@ -82,8 +83,12 @@ export function careOptions(s,status=cabinStatus(s)) {
     });
   }
   for(const [type,key,label,electric] of [['washer','clothes','洗衣',true],['shower','body','淋浴',false]]) {
-    add(type,key,label+' · 水 1'+(electric?' 電 '+cost(type):''),n[key]===100?'已清潔':noWater || (electric && noPower(type)),()=>{
-      drawWater();if(electric) drawPower(type);n[key]=100;
+    const sponsored=h.clinicKit?.[key];
+    const price=sponsored?' · 白露供應'+(electric?'水電':'用水'):' · 水 1'+(electric?' 電 '+cost(type):'');
+    add(type,key,label+price,n[key]===100?'已清潔':sponsored?'':noWater || (electric && noPower(type)),()=>{
+      if(sponsored) h.clinicKit[key]=false;
+      else {drawWater();if(electric) drawPower(type);}
+      n[key]=100;
       return label+'完成 · '+(electric?'衣物':'身體')+'清潔度 100';
     });
   }
@@ -101,6 +106,15 @@ export function careOptions(s,status=cabinStatus(s)) {
     f.comfort=true;p.needs.mood+=bonus;return '舒適的家 · 心情 +'+bonus;
   });
   return list;
+}
+
+// 舊版已接單或交件者，可在艙內補領。同一座電梯不因角色更換重發。
+export function claimClinicKit(s,write) {
+  if(domesticLock(s)) return '';
+  const next=structuredClone(s);
+  if(!deliverClinicKit(next) || !write(next)) return '';
+  s.home=next.home;s.elevator.items=next.elevator.items;
+  return clinicLocation(s);
 }
 
 export function useDevice(s,cmd,write,onlyType) {

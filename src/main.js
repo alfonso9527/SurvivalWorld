@@ -65,7 +65,7 @@ import { firstAid } from './first-aid.js';
 import { refreshHealth } from './first-aid-ui.js';
 import { gridPower } from './grid.js';
 import { drawDevices, filterDevices } from './domestic-ui.js';
-import { useDevice } from './domestic.js';
+import { useDevice, claimClinicKit } from './domestic.js';
 import { bagTrial, advanceEmergencyTrial, emergencyTrial, domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
 import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
@@ -433,6 +433,8 @@ function questCommand(cmd) {
     }
     const next=missionCue();
     sound.play('bank');
+    if(id==='mix' && !state.hero.health.poison && !state.hero.health.infection)
+      return display('domestic','解毒劑已封裝 · 可以先練習清洗，也能直接回去交件。');
     if(id==='read' || next?.page===page) return refreshPanel(page,'已完成 · '+q.label);
     display('');ui.note(next?.text??'任務進度已更新');
     return;
@@ -808,6 +810,7 @@ modal.addEventListener('click',event=>{
   }
   if(['aid','domestic'].includes(page) && cmd.startsWith('aid-')) {
     if(event.detail>1) return;
+    if(cmd==='aid-mix' && work?.id==='mix' && page==='aid') return questCommand('quest-work-5-mix');
     const message=firstAid(state,cmd.slice(4),save.write);
     if(message) sound.play('bank');
     refreshPanel(page,message || '操作未完成，已保留原狀。');
@@ -986,6 +989,12 @@ modal.addEventListener('click',event=>{
     const message=havenAction(state,cmd.slice(6),save.write,quantity??0);
     if(message) sound.play('bank');
     return refreshPanel(page,message || '服務未完成，原有進度已保留。');
+  }
+  if(page==='domestic' && cmd==='clinic-return') return display('');
+  if(page==='domestic' && cmd==='clinic-claim' && event.detail<=1) {
+    const receipt=claimClinicKit(state,save.write);
+    if(receipt) sound.play('bank');
+    return refreshPanel(page,receipt || '補領尚未完成，請確認已回艙並可正常儲存。');
   }
   if(cmd.startsWith('care-')) {
     if(!['domestic','inspect'].includes(page) || event.detail>1) return;
@@ -1364,7 +1373,7 @@ else if(riftDemo) {
 else if(zeroDemo) display('zero');
 else if(signalDemo) display('signal');
 else if(outpostDemo) display(params.get('start')==='echo'?'map':'outpost','獨立試演 · 按 E 開門，往右尋找光柱。回艙按 G 選擇結局。');
-else if(adamDemo || portDemo) display('');
+else if(adamDemo || portDemo || courseDemo && state.floor.n===11) display('');
 else if(bazaarDemo) display('inspect');
 else if(raidDemo || state.hero.raidDrop && guildTarget(state)?.raid) display('raid');
 else if(promotionDemo) display('promotion');

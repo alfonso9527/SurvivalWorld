@@ -1,3 +1,4 @@
+import { validClinicKit } from './clinic-kit.js';
 import { validRift } from './rift.js';
 import { validSigils } from './sigil.js';
 import { validZero } from './zero.js';
@@ -178,7 +179,7 @@ function valid(s,version=SAVE_VERSION) {
   }
   if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
   if(!validSigils(s.hero.sigils) || !validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
-  if(typeof s.home.manualStorage!=='boolean' || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
+  if(typeof s.home.manualStorage!=='boolean' || !validClinicKit(s.home) || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||

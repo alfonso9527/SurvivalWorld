@@ -2473,3 +2473,19 @@ dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
 @media(orientation:portrait) and (max-height:630px){
   #portChat:has(.starLog)[data-mode=chat]{top:78px}
 }
+
+/* 前十層實作清單與職業起手，窄螢幕順著閱讀方向換行。 */
+.lessonRoute{display:flex;flex-wrap:wrap;gap:.42em .8em;list-style:none;padding:0;margin:.65em 0;font-size:.89em;line-height:1.55;color:#bfcedc}
+.lessonRoute li{display:flex;align-items:center;gap:.36em}
+.lessonRoute li b{display:grid;place-items:center;min-width:1.48em;height:1.48em;font-variant-numeric:tabular-nums;background:#172b40;border-radius:50%;color:inherit;font-size:.9em}
+.lessonRoute .checked{color:var(--mint)}
+.lessonRoute [aria-current]{color:var(--gold);font-weight:700}
+.lessonRoute [aria-current] b{background:var(--gold);color:#10202e}
+.lessonCall{display:flex;align-items:baseline;flex-wrap:wrap;gap:.22em .68em;background:#102e3e;color:#effffb;border-left:3px solid var(--mint);padding:.65em .85em;line-height:1.5;margin:.5em 0}
+.lessonCall b,.questLog.clinic b{color:var(--mint)}
+.questLog.clinic{border-left-color:var(--mint)}
+.questLog.clinic .quick{margin:.35em 0;flex-wrap:wrap}
+.clinic .quick button{min-height:44px;white-space:normal}
+@media(prefers-reduced-motion:no-preference){
+  #questAction:enabled,#featureTip .studyGo:enabled,.clinic .quick button:enabled:first-child{animation:fieldGlow 1.5s ease-in-out infinite}
+}

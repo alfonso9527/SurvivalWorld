@@ -1,12 +1,20 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.84.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.85.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
-### v0.84.0 邀請制內測
+### v0.85.0 白露的衛生課
+
+[第五層領設備](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=5&v=0.85.0) · [第二層選職練招](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=2&v=0.85.0) · [第十一層送信](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=11&v=0.85.0) 均為獨立試演，不影響帳號。
+
+- 第五層找白露接任務，每座電梯可得滾筒洗衣機、淋浴間各一台。若空間不足，回艙開「自由建造」從收納擺放。舊進度已接單或已完成，可在「電梯管理 → 使用生活設備」補領。
+- 先清掉附近的怪物再取醫療箱。回艙用任務材料調藥後，可直接練習清潔。兩台各附一次用水，洗衣另附首次用電。已乾淨可保留下次再用，不影響交件。
+- 前十層接單和日誌都有步驟清單，第二層依職業與現用按鍵提示。第十一層把介紹信交給星野，沿指引探索公會四層。
+
+### v0.85.0 邀請制內測
 
 [內測登入與註冊](https://alfonso9527.github.io/SurvivalWorld/?beta=1) · [單機試玩](https://alfonso9527.github.io/SurvivalWorld/)
 
@@ -383,7 +391,7 @@
 | [2F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=2) | 岑鋒 | 聽見劍鳴的人 | 在主街施放職業技能、擊倒紅記獵物。召喚出戰及夥伴擊殺也算。 |
 | [3F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=3) | 小禾 | 忘在箱裡的水 | 找罐頭和水，按 B 打包交件。撿到家書前能回訪加接或取消尋信。 |
 | [4F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=4) | 阿鉚 | 一張放得下地圖的桌子 | 取回維修箱，回艙製作工作台，按 F 放下後擴建。 |
-| [5F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=5) | 白露 | 白袍上的血跡 | 帶回藥草與水，急救頁選調製解毒劑，任務用藥與自用配方分開。 |
+| [5F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=5) | 白露 | 白袍上的血跡 | 接單拿洗衣機和淋浴間，帶回藥草與水，急救頁選任務配方調藥。可練習清潔再交件。 |
 | [6F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6) | 阿穗 | 還能吃到熱飯嗎 | 取回種苗，在艙內開墾播種，用田邊現成的胡蘿蔔煮湯。 |
 | [7F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=7) | 雁博士 | 兩道指紋 | 取回兩個樣本，取得一枚結晶，依序放入不同樣本或預覽自己的有效配方。 |
 | [8F](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=8) | 遠舟 | 診所沒有的房間 | 擊破路障進入地下診所取出接收器，研發偵測，在地圖依里程定位，到主街天線按 E 校準。診所有隱藏線索。 |
@@ -735,7 +743,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html`。建置會依檔案內容更新樣式、入口及模組對應表的資源網址，減少更新後沿用舊檔的情形。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.84.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.85.0.html` 即可離線試玩。原始碼的 `index.html` 使用模組，請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 
