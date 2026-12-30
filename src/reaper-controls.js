@@ -1,4 +1,4 @@
-import { metroNews } from './metro.js';
+import { adamSessions, metroZone, metroNews } from './metro.js';
 import { metroVow } from '../assets/metro.js';
 import { adamId } from './adam-data.js';
 import { soulLoad, graveEligible, becomeReaper, localSouls, commandSouls, legionOrder } from './legion.js';
@@ -32,6 +32,10 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
     if(cmd==='tab' || cmd==='page') {
       if(cmd==='tab') tab=arg;
       offset=cmd==='page'?id:0;refresh('');box.scrollTop=0;return;
+    }
+    const shared=adamSessions.get(s),core=metroZone(s.floor);
+    if(shared && core?.sector===10 && ['nearest','call','boost'].includes(cmd) && !shared.ready(core)){
+      note('同步全服戰況後才能呼喊');return;
     }
     if(s.duel && ['nearest','call','boost','free'].includes(cmd)) return note('返回公會後再處理契約');
     const row=button?.closest('.graveRow'),team=row?.querySelector('select')??document.getElementById('graveTeam');

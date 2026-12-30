@@ -6,6 +6,8 @@ import { regroupPack } from './contract.js';
 import { deposit } from './workshop.js';
 import { adamHP, adamMoves, adamName, adamHeal, adjustAdamWait } from './adam-data.js';
 
+// 連線、序號與待送傷害不進存檔，也不讓試演共用。
+export const adamSessions=new WeakMap();
 export const metroNames=['倖存者營地','廢棄住宅區','荒廢商業街','地下鐵路','感染醫院','軍事封鎖區','生化工業區','地下研究所','變異繁殖場','禁忌實驗中心','病毒原點'];
 export const metroGate=portGate+326;
 export const metroZone=f=>f?.room===0 && f.rooms?.[0]?.sector!==undefined?f.rooms[0]:null;
@@ -31,6 +33,7 @@ export function metroDiscovery(s,emit) {
 }
 // 脫戰只補上超過 60 秒的實際時間；同一區間不會在重新載入時重算。
 export function metroClock(b,now) {
+  if(b.online) return;
   if(b.until) {
     adjustAdamWait(b);
     if(now<b.until) return;
@@ -115,12 +118,15 @@ export function metroRecall(s) {
 }
 export function metroRanking(b) {
   return Object.entries(b.score).sort((a,c)=>c[1]-a[1]).map(([id,damage])=>({
-    id,damage,name:id[0]==='p'?'倖存者 '+id.slice(1):metroSquad[Number(id.slice(1))]
+    id,damage,name:id[0]==='p'?(b.online?'旅人 ':'倖存者 ')+id.slice(1):metroSquad[Number(id.slice(1))]
   }));
 }
 export function validMetro(s) {
   const c=s.elevator,p=s.hero,f=s.floor,b=c?.metropolis,z=metroZone(f);
   const nat=n=>Number.isSafeInteger(n) && n>=0;
+  if(c?.adamReceipt!==undefined && !nat(c.adamReceipt)) return false;
+  if(b?.legacySoul!==undefined && !nat(b.legacySoul)) return false;
+  if(b?.online!==undefined && b.online!==true) return false;
   if(c?.guildChat!==undefined && c.guildChat!==true) return false;
   if(p.metroChart!==undefined && (!b || !nat(p.metroChart) || p.metroChart>10)) return false;
   if([p.metroMvp,p.godSlayer].some(value=>value!==undefined && value!==true)) return false;

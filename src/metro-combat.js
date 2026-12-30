@@ -1,10 +1,20 @@
 import { dimensionSlow } from './blade-dimension.js';
 import { sagePinned } from './divine-combat.js';
 import { adamHP, adamId, adamName, adamCast, adamDamage, adamHits, adamSpeed, adamFury, adamPhase, adamRecovery, adamMoves, adamWait, adamForms } from './adam-data.js';
-import { metroZone, metroBoss, metroClock, metroNews, metroSquad, metroRanking, metroUnit, metroMob, metroLeave } from './metro.js';
+import { adamSessions, metroZone, metroBoss, metroClock, metroNews, metroSquad, metroRanking, metroUnit, metroMob, metroLeave } from './metro.js';
 import { leaveSoul } from './legion.js';
 import { award } from './workshop.js';
 
+export function metroReward(s,rank,won) {
+  const p=s.hero;
+  const amount=100+(rank<=10?50:0)+(rank<=3?50:0)+(won?100:0);
+  s.home.elevatorCoins=Math.min(Number.MAX_SAFE_INTEGER,(s.home.elevatorCoins??0)+amount);
+  if(rank<=3) p.gem=Math.min(Number.MAX_SAFE_INTEGER,p.gem+3);
+  if(rank===1) p.metroMvp=true;
+  if(won) p.godSlayer=true;
+  award(p,10000);
+  return amount;
+}
 function cityScore(s,m,id,emit,now) {
   const b=s.elevator.metropolis,z=metroZone(s.floor);
   if(!b.hp) return;
@@ -25,12 +35,7 @@ function cityScore(s,m,id,emit,now) {
   let result=killer+' 擊殺亞當';
   if(rank) {
     // 暫定討伐寶箱即領。按實際參與者給獎，死亡換人不能冒領。
-    const amount=100+(rank<=10?50:0)+(rank<=3?50:0)+(won?100:0);
-    s.home.elevatorCoins=Math.min(Number.MAX_SAFE_INTEGER,(s.home.elevatorCoins??0)+amount);
-    if(rank<=3) p.gem=Math.min(Number.MAX_SAFE_INTEGER,p.gem+3);
-    if(rank===1) p.metroMvp=true;
-    if(won) p.godSlayer=true;
-    award(p,10000);
+    const amount=metroReward(s,rank,won);
     result+=' · 第 '+rank+' 名，寶箱 +'+amount+' 電梯幣';
   }
   const a=p.legion;
@@ -45,11 +50,14 @@ function cityScore(s,m,id,emit,now) {
 export function metroFinish(s,m,emit,now=Date.now()) {
   const z=metroZone(s.floor);
   if(!z || !m.adam || !s.elevator.metropolis.hp) return;
+  const shared=adamSessions.get(s);
+  if(shared) return shared.hit(m);
   cityScore(s,m,'p'+s.hero.id,emit,now);
   s.hero.kills++;
 }
 export function metroCredit(s,emit,now=Date.now()) {
   const z=metroZone(s.floor),m=metroBoss(z);
+  if(m && adamSessions.has(s)) return adamSessions.get(s).hit(m);
   if(m) cityScore(s,m,'p'+s.hero.id,emit,now);
 }
 function metroStrike(s,z,m,hit,emit) {
@@ -75,6 +83,8 @@ function metroStrike(s,z,m,hit,emit) {
 function metroAdam(s,z,m,dt,hit,emit,now) {
   const b=s.elevator.metropolis,p=s.hero;
   m.hurt=Math.max(0,m.hurt-dt);m.ice=0;m.knock=0;
+  const shared=adamSessions.get(s);
+  if(shared) return shared.advance(z,m,dt,()=>metroStrike(s,z,m,hit,emit));
   if(!z.active && p.x<820) {
     metroClock(b,now);m.hp=b.hp;m.max=Math.max(m.max,m.hp);return;
   }
@@ -141,7 +151,7 @@ export function metroTick(s,dt,hit,emit,now=Date.now()) {
   const z=metroZone(s.floor),p=s.hero,b=s.elevator.metropolis;
   z.age+=dt;
   if(z.broken>0) z.broken=Math.max(0,z.broken-dt);
-  if(z.sector===10 && !metroBoss(z)) {
+  if(z.sector===10 && !metroBoss(z) && !adamSessions.has(s)) {
     metroClock(b,now);
     if(b.hp) {
       if(p.legion) p.legion.souls=p.legion.souls.filter(v=>v.d.id!==adamId);

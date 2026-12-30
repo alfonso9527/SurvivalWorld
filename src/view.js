@@ -295,6 +295,7 @@ export function makeView(canvas) {
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
+    if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers);
     if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);

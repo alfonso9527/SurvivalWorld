@@ -29,17 +29,18 @@ export function starSample(track,now){
     moving:k<1?Math.abs(from.x-to.x)>1:to.moving && now-start<duration+250};
 }
 // 只內插相鄰位置。搭星軌直接抵達，離開同場就不保留舊角色。
-export function starTracks(old,people,me,now){
+export function starTracks(old,people,me,now,core=false){
   const next=new Map();
-  for(const [num,job,rank,style,pose] of people){
+  for(const [num,job,rank,style,pose,attacking] of people){
     if(num===me || !Array.isArray(pose) || !Array.isArray(style) || !JOBS[job])continue;
     const [x,y,dir,grounded,moving]=pose;
-    if(!Number.isInteger(x)||!Number.isInteger(y)||x<portGate-74||x>portRight||y<60||y>264)continue;
+    if(!Number.isInteger(x)||!Number.isInteger(y)||(core?x<372||x>1510:x<portGate-74||x>portRight)||y<60||y>264)continue;
     const last=old.get(num),to={x,y,dir:dir<0?-1:1,grounded:!!grounded,moving:!!moving};
     const prev=last?starSample(last,now):to,from=Math.abs(prev.x-x)>210?to:prev;
     const duration=last?Math.max(90,Math.min(360,now-last.start)):130;
     const key=JSON.stringify([job,rank,style]);
     const doll=last?.key===key?last.doll:starDoll(job,rank,style);
+    if(core) doll.swing=attacking?.14:0;
     next.set(num,{num,doll,key,from,to,start:now,duration,role:starRole(job,rank)});
   }
   return next;

@@ -3,7 +3,7 @@ import { equippedArt } from './careers.js';
 import { godTraits } from './divine-traits.js';
 import { masks, godForms } from './divine-data.js';
 import { VERSION } from './data.js';
-import { metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
+import { adamSessions, metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
 import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, adamWaitMinutes, autoPact, practicePact, trialLoan } from './adam-data.js';
 import { metroSelection, metroJobs, metroDemos } from './metro-trial.js';
 import { atPort } from './plaza-data.js';
@@ -17,7 +17,9 @@ export function adamCountdown(until,now=Date.now()) {
 export function setupMetro(s,params,demo,write,blocked,stop,note) {
   const bar=document.createElement('aside'),modal=document.createElement('dialog');
   const {mode,job,march}=metroSelection(params);
-  let countdown=null;
+  const shared=adamSessions.get(s);
+  const leftUntil=b=>adamCountdown(b.until,shared?.now()??Date.now());
+  let countdown=null,updateBoard=null;
   let waiting=demo && ['boss','last','army'].includes(mode),nextNews='',refreshAt=0;
   bar.id='metroBar';bar.hidden=true;
   bar.innerHTML='<button id="metroSetup">試玩設定</button><button id="metroStatus"><span></span><b></b><i></i></button>'+
@@ -32,7 +34,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
   }
   function show(title) {
     if(blocked()) return false;
-    countdown=null;
+    countdown=null;updateBoard=null;
     stop();modal.replaceChildren();
     const header=document.createElement('div');
     header.className='metroTitle';
@@ -105,7 +107,12 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     }
     metroClock(b,Date.now());
     para('座標已記錄 · 角色永久死亡','metroTip');
-    if(b.until) showCountdown(b);
+    if(shared){
+      shared.refresh();
+      const banner=para('','metroTip');
+      updateBoard=()=>metroPut(banner,shared.status || (b.until?'全服亞當 · 距重生 '+leftUntil(b):'全服亞當 · '+metroNum(b.hp)+' HP'));
+      updateBoard();
+    }else if(b.until) showCountdown(b);
     para('選擇本角色去過的街區。往右深入，往左撤離。回程信標引導 3～8 秒，受傷中斷。');
     const grid=document.createElement('div');grid.className='metroGrid';
     metroNames.forEach((name,i)=>{
@@ -126,13 +133,29 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     updateCountdown(b);
   }
   function updateCountdown(b) {
-    const left=adamCountdown(b.until);
+    const left=leftUntil(b);
     metroPut(countdown,left==='0:00'?'亞當重生時間已到 · 關閉視窗繼續':'亞當已倒下 · 距重生 '+left+'　｜　第 '+b.cycle+' 次');
   }
   function report() {
     const b=s.elevator.metropolis;
     if(!b || !show('病毒原點 · 共同討伐')) return;
     if(metroZone(s.floor)?.sector!==10) metroClock(b,Date.now());
+    if(shared){
+      shared.refresh();
+      const head=para('','metroTip'),detail=para(''),board=para('');
+      board.style.whiteSpace='pre-line';
+      updateBoard=()=>{
+        metroPut(head,shared.status || '全服亞當 · 第 '+b.cycle+' 輪 · '+(b.until?'距重生 '+leftUntil(b):metroNum(b.hp)+' HP'));
+        metroPut(detail,(shared.me?'你是旅人 '+shared.me+'　':'')+(shared.tracks?'核心 '+(shared.tracks.size+1)+' 人':'')+
+          (b.first?'　首殺 '+b.first:'')+(b.lastHit?'　尾刀 '+b.lastHit:'')+(s.hero.metroMvp?'　首席獵手':'')+(s.hero.godSlayer?'　弒神者':''));
+        const rows=metroRanking(b).map((o,i)=>(i+1)+'　'+o.name+(o.id==='p'+shared.me?'（你）':'')+'　'+metroNum(o.damage));
+        metroPut(board,['傷害貢獻',...(rows.length?rows:['尚未交戰']),...b.news.slice(-3)].join('\n'));
+      };
+      updateBoard();
+      para('全服共用一隻。有效傷害可領討伐寶箱，最後一擊另有獎勵。脫戰一分鐘後每分鐘回復 0.1%，擊殺後 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
+      para('死靈君王須由本人或軍團尾刀，留在原地呼喊。每次 0.1%，最多三次，占 20,000 槽，同種限一隻。');
+      return;
+    }
     if(b.until) showCountdown(b);
     else para('亞當　'+metroNum(b.hp)+' / '+metroNum(adamHP)+'　｜　第 '+b.cycle+' 次','metroTip');
     para('進入核心後與三位本機人機共用血量。脫戰一分鐘後每分鐘回復 0.1%，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
@@ -199,18 +222,23 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     if(performance.now()<refreshAt && nextNews===b?.news.at(-1)) return;
     nextNews=b?.news.at(-1);refreshAt=performance.now()+90;
     if(modal.open && countdown) updateCountdown(b);
+    if(modal.open && updateBoard)updateBoard();
+    if(shared && core && (!shared.ready(z) || shared.status)){
+      meter.hidden=true;order.hidden=true;status.classList.remove('warning');
+      metroPut(title,shared.status || '同步全服戰況中');metroPut(line,'可用信標撤回');return;
+    }
     meter.hidden=!core || !m;
     if(core && m) {
       meter.style.width=100*b.hp/adamHP+'%';
       const stage=adamForms[adamPhase(b.hp)];
-      metroPut(title,'亞當 · '+(adamFury(b.hp)?'狂暴':stage)+'　'+metroNum(b.hp));
+      metroPut(title,(shared?'全服亞當 · ':'亞當 · ')+ (adamFury(b.hp)?'狂暴':stage)+'　'+metroNum(b.hp));
       const move=m.cast && adamMoves[m.cast.index];
       metroPut(line,waiting?(quickStart()?(s.hero.bow?'K 全場掛箭 · O 射日':s.hero.swordplay?'按 K 召影或 O 終焉開戰':s.hero.divine.god==='wukong' && s.hero.divine.form?'可直接按 I 或 O 開戰':'按 J 或招式開戰'):mode==='last'?'尾刀 · 開戰後按 J':mode==='army'?'我方亞當 · '+(adamFury(row?.hp)?'狂暴':adamForms[adamPhase(row?.hp)]):p.legion && march==='full'?'十王滿編 · 30,900 槽':'HP 3 億 · 原初感染者'):
-        move?move.name+' · '+move.hint+' '+Math.max(0,m.cast.left).toFixed(1)+'s':z.active?'人機 '+b.bots.filter(Boolean).length+'/3 · 點此查看貢獻':'往右靠近或攻擊');
+        move?move.name+' · '+move.hint+' '+Math.max(0,m.cast.left).toFixed(1)+'s':shared?'共鬥 '+(shared.tracks.size+1)+' 人 · 查看貢獻':z.active?'人機 '+b.bots.filter(Boolean).length+'/3 · 點此查看貢獻':'往右靠近或攻擊');
       status.classList.toggle('warning',!!move);return;
     }
     status.classList.remove('warning');
-    metroPut(title,b?.until && (core || port)?'亞當重生 '+adamCountdown(b.until):port?'星港 · 末日都市':core?'討伐結束':z?z.name:'外界通訊');
+    metroPut(title,b?.until && (core || port)?'亞當重生 '+leftUntil(b):port?'星港 · 末日都市':core?'討伐結束':z?z.name:'外界通訊');
     metroPut(line,port?b?'座標已記錄':'未解鎖 · 查看條件':soul?(autoPact(s.elevator)?'練習 · 必定回應':'每次 0.1% · 原地呼喊'):core?row?row.out?'契約成功 · 已出征':'契約成功 · 待命':b.lastHit?'尾刀 · '+b.lastHit+'　查看戰報':'查看戰報':z?'街道兩端按 E · 點此查看討伐':'已回到電梯 · 查看討伐');
   };
   return {sync,gate,busy:()=>modal.open||waiting,modal:()=>modal.open};

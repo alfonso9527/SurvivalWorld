@@ -1,4 +1,4 @@
-import { metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery, metroClock } from './metro.js';
+import { adamSessions, metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery, metroClock } from './metro.js';
 import { metroCredit, metroFinish, metroTick } from './metro-combat.js';
 import { riftHere, riftTick } from './rift.js';
 import { handleKeys, steerHero } from './handling.js';
@@ -812,6 +812,13 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const p=s.hero, f=s.floor;
   if(!exploring(p)) return;
+  const shared=adamSessions.get(s),core=shared && metroZone(f);
+  if(core?.sector===10 && !shared.ready(core)) {
+    // 尚未取得全服戰況時不得攻擊本機副本，仍允許用信標撤回。
+    if(i.next) metroRecall(s);
+    if(core.signal>0 && (core.signal-=dt)<=0) {metroLeave(s);emit('gate','回程完成 · 回到原樓層電梯');}
+    return;
+  }
   if(timeStop(p)) {
     advanceEnd(s,dt,emit,random,target=>finishEnemy(s,area(f),target,emit,random));
     if(metroZone(f)) metroCredit(s,emit);

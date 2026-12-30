@@ -55,6 +55,7 @@ import { promotionTrial, raidTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
 import { guildTarget } from './guild.js';
 import { drawForgeShelf, setupCardOrder } from './haven-ui.js';
+import { connectAdam } from './world-adam.js';
 import { setupMetro } from './metro-ui.js';
 import { metroTrial } from './metro-trial.js';
 import { setupPlaza } from './plaza-ui.js';
@@ -1217,6 +1218,7 @@ function restartTrial(choice) {
   ui.note(farmDemo?'重新播種與投餵':worldDemo?(state.floor.room>=0?'支線試玩 · 中央出口返回主街':'世界試玩 · 第一道路障前找支線'):practiceKind?'練習場已重置 · 開門迎戰':choice+' 轉已就緒 · 開門開始試演');
   persist();
 }
+const sharedAdam=!trial && cloud?.starport?connectAdam(state,cloud.starport,emit):null;
 const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
@@ -1259,6 +1261,7 @@ let lastSave=0;
 function frame(now) {
   if(save.retired) return;
   if(cloud?.locked) {prev=now;controls.clear();requestAnimationFrame(frame);return;}
+  sharedAdam?.tick();
   checkDeadline();
   const dt=Math.min((now-prev)/1000,.1);prev=now;
   if(page==='zero') zeroUI.frame(dt);
@@ -1324,7 +1327,7 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host,plaza.travelers);
+  const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers);
   story.render(now);
   trialBar?.sync?.();
   legionUI.sync();syncGod();cityUI.sync();plaza.sync(dt);
