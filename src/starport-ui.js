@@ -42,10 +42,10 @@ export function starChat(box,cloud,view,note){
     if(!log.hidden){log.scrollTop=log.scrollHeight;alert=false;}
     caption();
   }
-  function line(id,body,self){
+  function line(id,body,self,nickname){
     const near=log.scrollHeight-log.scrollTop-log.clientHeight<12;
     const row=document.createElement('div'),text=document.createElement('span'),name=document.createElement('b');
-    name.textContent=!id?'星港':self?'我':starName(id);
+    name.textContent=!id?'星港':starName(id,nickname)+(self?'（我）':'');
     name.style.color=!id?'#ffd68a':self?'#fbfaf0':'#7cf2d1';
     text.append(name,' '+body);row.append(text);log.append(row);
     if(log.childElementCount>60)log.firstChild.remove();
@@ -54,12 +54,14 @@ export function starChat(box,cloud,view,note){
   }
   function roster(status,rows,me){
     ready=!!me;count=ready?rows.length+' 在線':status;
-    if(me && me!==who){
-      who=me;line(0,'我是'+starName(me)+'。真人頻道共用，請勿透露帳密。交易請切到人機。');
+    if(me){
+      const mine=starName(me,rows.find(row=>row[0]===me)?.[6]);
+      if(mine!==who)line(0,(who?'你已改名為':'你是')+mine+'。'+(who?'':'真人頻道共用，請勿透露帳密。交易請切換到人機。'));
+      who=mine;
     }
-    const entries=rows.map(([id,job,rank,,pose,here])=>{
+    const entries=rows.map(([id,job,rank,,pose,here,nickname])=>{
       const place=pose?portDistricts[portIndex(pose[0])].name:here?'星港':'遠端聊天';
-      return [starName(id)+(id===me?'（我）':''),starRole(job,rank)+' · '+place];
+      return [starName(id,nickname)+(id===me?'（我）':''),starRole(job,rank)+' · '+place];
     });
     const key=JSON.stringify([status,entries]);
     if(key===stamp)return;

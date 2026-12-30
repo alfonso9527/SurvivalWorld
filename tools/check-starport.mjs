@@ -4,44 +4,62 @@ import { randomUUID } from 'node:crypto';
 import { plazaTrial } from '../src/haven-trial.js';
 
 export async function checkStarport({db,call,session,create,login,as,scalar,result}){
-  async function traveler(name,floor){
+  async function traveler(name,floor,nickname){
     await db.exec('reset role');
     const code=await scalar('select sw_internal.issue(null,false) as res');
     const uid=await scalar("select sw_internal.reserve($1,'port_trial') as res",[code]);
-    await create(uid,name);
+    if(nickname)await assert.rejects(create(uid,name,'<壞名字>'),/nickname_check/);
+    await create(uid,name,nickname);
     await as(uid);
     const state=plazaTrial();
     state.elevator.guildChat=true;state.floor.n=floor;
     state.hero.look.suit='moon';state.hero.wear.coat=true;
     const a={pageId:randomUUID(),visit:randomUUID(),pose:[1254,264,1,1,0]};
-    await result('claim',a,'ok');
+    const claim=await call('claim',a);
+    assert.equal(claim.result,'ok');assert.equal(claim.nickname,nickname??null);
     await result('port_join',a,'locked');
     const data=JSON.stringify({version:25,state});
     await result('save',{uid,revision:0,operation:randomUUID(),data},'ok');
     return {uid,a,data};
   }
-  const x=await traveler('port_alpha',11),y=await traveler('port_beta',21),z=await traveler('port_gamma',31);
+  const x=await traveler('port_alpha',11),y=await traveler('port_beta',21,'小夏'),z=await traveler('port_gamma',31);
   await as(x.uid,'anon');
   await assert.rejects(call('port_join',x.a),/permission denied/);
+  await assert.rejects(call('rename',{pageId:x.a.pageId,nickname:'小夏'}),/permission denied/);
   await as(x.uid);
   for(const table of ['port_members','port_lines'])await assert.rejects(scalar('select count(*) as res from sw_internal.'+table),/permission denied/);
   await result('port_join',{...x.a,pageId:y.a.pageId},'denied');
+  await result('rename',{pageId:y.a.pageId,nickname:'小夏'},'denied');
+  for(const nickname of ['','<b>','超過八個字就不行喔','錯 誤','中\n文',null,1,{},'a#12','隱\u200b形']){
+    await result('rename',{pageId:x.a.pageId,nickname},'invalid');
+  }
   await result('port_join',{...x.a,pose:[0,0,1,1,1]},'invalid');
   const first=await call('port_join',x.a);
   assert.equal(first.result,'ok');
   assert.equal(first.people.length,1);
+  assert.equal(first.people[0][6],null);
+  await result('rename',{pageId:x.a.pageId,nickname:'小夏',uid:y.uid},'ok');
+  const loaded=await call('load',{uid:x.uid});
+  assert.equal(loaded.nickname,'小夏');assert.equal(loaded.revision,1);assert.equal(loaded.data,x.data);
   assert.equal(first.people[0][3][3],'moon');
   assert.equal(first.people[0][3][1],4);
   await as(y.uid);
   const second=await call('port_join',y.a);
   assert.notEqual(first.me,second.me);
   assert.equal(second.people.length,2);
+  assert.ok(second.people.every(o=>o[6]==='小夏'));
   assert.ok(![x.uid,y.uid,x.a.pageId,'port_alpha','port_beta','elevator','wood'].some(k=>JSON.stringify(second).includes(k)));
   const pose=[1417,202,-1,0,1];
-  const talk={...y.a,pose,text:'大家好 <b>你好</b>',messageId:randomUUID(),me:first.me};
+  const talk={...y.a,pose,text:'大家好 <b>你好</b>',messageId:randomUUID(),me:first.me,nickname:'冒名'};
   const sent=await call('port_sync',talk);
   assert.equal(sent.lines[0][1],second.me);
   assert.equal(sent.lines[0][2],talk.text);
+  assert.equal(sent.lines[0][3],'小夏');
+  await result('rename',{pageId:y.a.pageId,nickname:'新名字_ABC1'},'ok');
+  const renamed=await call('port_sync',{...y.a,pose,frame:sent.frame});
+  assert.notEqual(renamed.frame,sent.frame);
+  assert.equal(renamed.people.find(v=>v[0]===second.me)[6],'新名字_ABC1');
+  assert.equal(renamed.people.find(v=>v[0]===first.me)[6],'小夏');
   assert.deepEqual((await call('port_sync',talk)).lines,sent.lines);
   await result('port_sync',{...talk,messageId:randomUUID()},'slow');
   for(const text of [' ','x'.repeat(81),'換\n行','\u202e變向','\u0001'])await result('port_sync',{...talk,text},'invalid');
@@ -70,6 +88,7 @@ export async function checkStarport({db,call,session,create,login,as,scalar,resu
   await as(y.uid);
   await result('leave_page',y.a,'noted');
   await result('port_sync',talk,'denied');
+  await result('rename',{pageId:y.a.pageId,nickname:'舊裝置'},'denied');
   await as(x.uid);
   assert.equal((await call('port_sync',x.a)).people.length,1);
   const sid=await login(y.uid);
@@ -80,8 +99,10 @@ export async function checkStarport({db,call,session,create,login,as,scalar,resu
   await db.exec("reset role;update sw_internal.port_members set joined=joined-interval '2 seconds'");
   await session(y.uid,sid);
   assert.equal((await call('port_join',fresh)).me,second.me);
+  assert.equal((await call('load',{uid:y.uid})).nickname,'新名字_ABC1');
   await as(y.uid);
   await result('port_sync',talk,'denied');
+  await result('rename',{pageId:y.a.pageId,nickname:'舊裝置'},'denied');
   await db.exec('reset role');
   await db.query("update sw_internal.port_members set seen=clock_timestamp()-interval '30 seconds' where uid=$1",[y.uid]);
   await session(y.uid,sid);

@@ -128,7 +128,7 @@ if(entryQuery.get('beta')==='1' && !entryQuery.has('training') && location.proto
 else startAdventure();
 
 function startAdventure(cloud=null) {
-const ui=hud(avatar);
+const ui=hud(avatar,cloud);
 const view=makeView(el('screen'));
 const sound=audio(el('sound'),el('waves'));
 const params=new URLSearchParams(location.search);

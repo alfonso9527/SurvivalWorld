@@ -1,10 +1,12 @@
+import { validNickname } from '../supabase/functions/shared/nickname.js';
 import { JOBS } from './careers.js';
 import { summonLevel } from './summon-data.js';
 import { outfits } from './fashion.js';
 import { MEDIUM } from './divine-data.js';
 import { portGate, portRight } from './plaza-data.js';
 
-export const starName=id=>'旅人 '+id;
+// 保留固定編號，讓同名或改名後的玩家仍能被辨認。
+export const starName=(id,nickname)=>validNickname(nickname)?nickname+' #'+id:'旅人 '+id;
 export function starRole(job,rank){
   const {tier,level}=summonLevel(rank);
   return (JOBS[job]?.name||'倖存者')+' · '+(job===MEDIUM?'0 階 1 級':tier+' 階 '+level+' 級');
@@ -29,9 +31,9 @@ export function starSample(track,now){
     moving:k<1?Math.abs(from.x-to.x)>1:to.moving && now-start<duration+250};
 }
 // 只內插相鄰位置。搭星軌直接抵達，離開同場就不保留舊角色。
-export function starTracks(old,people,me,now,core=false){
+export function starTracks(old,people,me,now,core=false,names={}){
   const next=new Map();
-  for(const [num,job,rank,style,pose,attacking] of people){
+  for(const [num,job,rank,style,pose,attacking,nickname] of people){
     if(num===me || !Array.isArray(pose) || !Array.isArray(style) || !JOBS[job])continue;
     const [x,y,dir,grounded,moving]=pose;
     if(!Number.isInteger(x)||!Number.isInteger(y)||(core?x<372||x>1510:x<portGate-74||x>portRight)||y<60||y>264)continue;
@@ -41,7 +43,8 @@ export function starTracks(old,people,me,now,core=false){
     const key=JSON.stringify([job,rank,style]);
     const doll=last?.key===key?last.doll:starDoll(job,rank,style);
     if(core) doll.swing=attacking?.14:0;
-    next.set(num,{num,doll,key,from,to,start:now,duration,role:starRole(job,rank)});
+    const label=core?names[num]:nickname;
+    next.set(num,{num,label:validNickname(label)?label:starName(num),doll,key,from,to,start:now,duration,role:starRole(job,rank)});
   }
   return next;
 }

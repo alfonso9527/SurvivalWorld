@@ -1,3 +1,5 @@
+import { nicknameControl } from './beta-nickname.js';
+import { validNickname, nicknameHint } from '../supabase/functions/shared/nickname.js';
 import { betaCredentials, betaLoginProblem, betaPasswordHint, cleanAccount, connectBeta } from './beta-client.js';
 import { betaStore, betaDraftKey } from './beta-save.js';
 import { awaitBetaLogin } from './beta-handoff.js';
@@ -54,6 +56,7 @@ export function launchBeta(startGame) {
     box.innerHTML=`<nav aria-label="帳號"><button id="betaLogin">登入</button><button id="betaJoin">邀請註冊</button></nav>
       <form autocomplete="on">
         <label>帳號<input name="account" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="英文字母開頭，3～20 字" required></label>
+        ${register?'<label>公開暱稱（選填）<input name="nickname" autocomplete="off" spellcheck="false" placeholder="中英文、數字或底線，1～8 字"></label><small>聊天室會顯示此名稱，請避開個資。留空會用旅人編號，進入遊戲後也能改名。</small>':''}
         <label>密碼<input name="password" type="password" autocomplete="${register?'new-password':'current-password'}" placeholder="至少 6 個字元" required></label>
         ${register?`<label>確認密碼<input type="password" name="again" autocomplete="new-password" required></label>
           <label>一次性邀請碼<input name="invite" placeholder="SW-…" maxlength="48" autocomplete="off" spellcheck="false" required></label>
@@ -75,6 +78,8 @@ export function launchBeta(startGame) {
     form.onsubmit=async e=>{
       e.preventDefault();
       const name=cleanAccount(inputs.account.value),password=inputs.password.value;
+      const nickname=register?inputs.nickname.value.trim():'';
+      if(nickname && !validNickname(nickname))return say('公開暱稱'+nicknameHint);
       const code=register?inputs.invite.value:null;
       const why=register?betaCredentials(name,password,code):betaLoginProblem(name,password);
       if(why) return say(why);
@@ -84,7 +89,7 @@ export function launchBeta(startGame) {
       try {
         if(register){
           say('正在驗證邀請碼…');
-          const error=await api.register(name,password,code);
+          const error=await api.register(name,password,code,nickname);
           if(error) return say(error);
           return welcome(false,name,'註冊成功！請用剛設定的密碼登入。');
         }
@@ -115,6 +120,7 @@ export function launchBeta(startGame) {
     stopWatch??=watchBetaLogin(api,p.uid,()=>cloud);
     pick('h1').textContent=p.account;pick('small').textContent='UID　'+p.uid;
     say(p.revision?'上次儲存　'+betaTime(p.savedAt):'尚無雲端存檔。按「開始探索」建立角色，角色死亡後仍保有內測資格。');
+    go.before(nicknameControl(api,p));
     go.textContent=p.revision?'繼續探索':'開始探索';
     const change=document.createElement('button');
     change.className='betaChange';change.textContent='變更密碼';
@@ -131,6 +137,7 @@ export function launchBeta(startGame) {
       try {
         const remote=await api.rpc('load',{uid:p.uid});
         if(remote.result!=='ok') return say(betaMessages.denied);
+        if(Object.hasOwn(remote,'nickname'))p.nickname=remote.nickname;
         cloud=betaSession(api,p,remote,()=>changePassword(p));
         game.hidden=false;host.remove();
         startGame(cloud);
@@ -173,7 +180,7 @@ function betaSession(api,p,remote,changePassword) {
     label.textContent=betaMessages[status]+'　·　上次儲存 '+betaTime(last);
     warning.hidden=!urgent;warning.textContent='雲端 · '+betaMessages[status];
     if(['denied','conflict','storage','invalid'].includes(status)){
-      sync.disabled=true;dialog.querySelector('.betaChange').disabled=true;leave.textContent='返回登入頁';dialog.querySelector('.betaBack').hidden=true;
+      sync.disabled=true;dialog.querySelectorAll('.betaChange').forEach(b=>b.disabled=true);leave.textContent='返回登入頁';dialog.querySelector('.betaBack').hidden=true;
       if(!dialog.open) dialog.showModal();
     }
   }
@@ -182,6 +189,7 @@ function betaSession(api,p,remote,changePassword) {
   document.body.append(dialog,warning);
   dialog.querySelector('h1').textContent='內測帳號　'+p.account;
   dialog.querySelector('small').textContent='UID　'+p.uid;
+  label.before(nicknameControl(api,p));
   report(queue.pending?'pending':'saved',remote.savedAt);
   let snapshot=()=>false,closing=false,frozen=false,checkpoint;
   for(const b of buttons)b.classList.add('betaMenu');
@@ -192,7 +200,7 @@ function betaSession(api,p,remote,changePassword) {
   dialog.querySelector('.betaBack').onclick=()=>{if(!closing)dialog.close();};
   const drain=async()=>snapshot() && await queue.flush(true)?queue.revision:false;
   sync.onclick=async()=>{await drain();};
-  dialog.querySelector('.betaChange').onclick=()=>{if(!closing && !queue.halted)changePassword();};
+  dialog.querySelector(':scope > .betaChange').onclick=()=>{if(!closing && !queue.halted)changePassword();};
   leave.onclick=async()=>{
     if(closing) return;
     closing=true;leave.disabled=true;
@@ -210,7 +218,7 @@ function betaSession(api,p,remote,changePassword) {
   window.addEventListener('online',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)queueMicrotask(flush);});
   window.addEventListener('beforeunload',e=>{if(queue.pending && !closing && !frozen && !queue.halted){e.preventDefault();e.returnValue='';}});
-  return {store:queue.store,starport:{...api.starport,save:drain},get locked(){return frozen || dialog.open || !!queue.halted;},
+  return {store:queue.store,get nickname(){return p.nickname;},starport:{...api.starport,save:drain},get locked(){return frozen || dialog.open || !!queue.halted;},
     freeze(value){frozen=value;},drain,
     attach(write,state){
       snapshot=write;

@@ -23,7 +23,12 @@ for(let i=0;i<14;i++){
       const file='./src/'+name+'.js';
       await verify(imports[file],file);
     }
-    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式及七個模組內容一致');
+    for(const file of ['./src/beta-ui.js','./src/beta-nickname.js','./src/starport-actors.js','./src/starport-link.js',
+      './src/starport-ui.js','./src/hud.js','./assets/starport.js','./supabase/functions/shared/nickname.js']){
+      await verify(imports[file],file);
+    }
+    await verify(index.match(/href="(style\.css\?v=[a-f0-9]+)"/)[1],'style.css');
+    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式與十五個模組內容一致');
     break;
   }catch(error){
     if(i===13)throw error;

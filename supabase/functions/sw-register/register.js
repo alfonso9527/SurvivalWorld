@@ -1,3 +1,4 @@
+import { validNickname } from '../shared/nickname.js';
 import { betaAccountAllowed, betaNewPasswordAllowed } from '../shared/credentials.js';
 
 // 只有持有效邀請碼者才能申請帳號。瀏覽器不接觸管理金鑰或預留的 UID。
@@ -14,6 +15,8 @@ export async function registerRequest(req,env,send){
   const body=await req.json().catch(()=>null);
   if(!body || typeof body.account!=='string' || typeof body.password!=='string' ||
     typeof body.code!=='string' || body.code.length>48) return reply('invalid',400);
+  const nickname=body.nickname??'';
+  if(nickname!=='' && !validNickname(nickname)) return reply('nickname',400);
   const account=body.account.trim().toLowerCase(),password=body.password,code=body.code.toUpperCase().replace(/[- ]/g,'');
   if(!betaAccountAllowed(account) || !betaNewPasswordAllowed(password) || !/^SW[0-9A-F]{20}$/.test(code))
     return reply('invalid',400);
@@ -32,7 +35,9 @@ export async function registerRequest(req,env,send){
     const id=await reservation.json();
     if(!id) return reply('unavailable',403);
     // .invalid 是保留網域，僅作 Auth 內部識別，不收集玩家信箱或寄信。
-    const created=await post('/auth/v1/admin/users',{id,email:account+'@sw-beta.invalid',password,email_confirm:true});
+    const user={id,email:account+'@sw-beta.invalid',password,email_confirm:true};
+    if(nickname) user.user_metadata={sw_nickname:nickname};
+    const created=await post('/auth/v1/admin/users',user);
     if(!created.ok) {
       const problem=await created.json().catch(()=>({}));
       const reason=problem.error_code??problem.code;

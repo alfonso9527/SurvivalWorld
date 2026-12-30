@@ -64,7 +64,7 @@ export function starLink(cloud,roster,line,problem){
         roster('連線',people,me);
         lastMove=now;
       }
-      for(const [,author,body] of r.lines)line(author,body,author===me);
+      for(const [,author,body,nickname] of r.lines)line(author,body,author===me,nickname);
       resting=now-lastMove>950;
       due=now+starDelay(tracks.size>0,cloud.connected(),people.length,!resting);
     }catch{

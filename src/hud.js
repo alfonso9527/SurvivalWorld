@@ -156,7 +156,7 @@ function goal(s,touch) {
   if(p.career.branch!==null && !f.mission.claimed && tracking(p).branch) return BRANCHES[p.career.branch].hint;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
-export function hud(avatar) {
+export function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
   let lastJoy=-Infinity;
@@ -215,7 +215,7 @@ export function hud(avatar) {
       const empty=visible && !equippedArt(p,bindingInputs.indexOf(key.dataset.key));
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
-    put('player','倖存者 '+p.id);
+    put('player',cloud?.nickname||'倖存者 '+p.id);
     const swordLevel=(p.divine || p.legion || p.blood || p.assassin || p.bow || p.swordplay) && summonLevel(p.rank);
     put('rank',swordLevel?swordLevel.tier+'階 Lv.'+swordLevel.level+' · '+job.name:'Lv.'+p.rank+(job?' · '+job.name:''));
     const xp=experienceMeter(p),strip=el('experience');

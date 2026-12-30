@@ -13,7 +13,7 @@ import { courseTrial } from '../src/course-trial.js';
 const db=new PGlite();
 await db.exec(`
 create role authenticated; create role anon; create role service_role;
-create schema auth; create table auth.users(id uuid primary key,email text unique,encrypted_password text,raw_app_meta_data jsonb default '{}');
+create schema auth; create table auth.users(id uuid primary key,email text unique,encrypted_password text,raw_app_meta_data jsonb default '{}',raw_user_meta_data jsonb default '{}');
 create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id) on delete cascade,created_at timestamptz default clock_timestamp());
 create schema realtime;
 create table realtime.messages(extension text,topic text,event text,payload jsonb,private boolean);
@@ -46,6 +46,7 @@ ${readFileSync('supabase/migrations/20261230124624_beta_adam_battle.sql','utf8')
 ${readFileSync('supabase/migrations/20261230124648_beta_adam_prize.sql','utf8')}
 ${readFileSync('supabase/migrations/20261230124720_beta_adam_request.sql','utf8')}
 ${readFileSync('supabase/migrations/20261230124844_beta_adam_live.sql','utf8')}
+${readFileSync('supabase/migrations/20261230161256_beta_nicknames.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -56,9 +57,10 @@ async function reserve(code){
   await as(randomUUID(),'service_role');
   return scalar("select public.sw_reserve($1,'local') as res",[code]);
 }
-async function create(id,account){
+async function create(id,account,nickname){
   await db.exec('reset role');
-  await db.query('insert into auth.users values ($1,$2)',[id,account+'@sw-beta.invalid']);
+  await db.query('insert into auth.users(id,email,raw_user_meta_data) values ($1,$2,$3)',
+    [id,account+'@sw-beta.invalid',JSON.stringify({sw_nickname:nickname})]);
   await db.query('insert into auth.sessions values ($1,$1)',[id]);
 }
 async function call(action,args={}){

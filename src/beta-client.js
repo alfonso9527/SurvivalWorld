@@ -39,7 +39,7 @@ export const connectBeta=async()=>{
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover' || /^(port|adam)_/.test(action)) args={...args,pageId};
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam)_/.test(action)) args={...args,pageId};
     const {data,error}=await client.rpc('sw_beta',{action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
@@ -47,6 +47,7 @@ export const connectBeta=async()=>{
   };
   return {
     rpc,
+    refreshRoster(){portWake();},
     starport:{request:rpc,signal(fn){portWake=fn;},connected:()=>linked},
     onReplaced(fn){replaced=fn;},
     leavePage(){
@@ -93,12 +94,13 @@ export const connectBeta=async()=>{
         return response.ok && r.result==='ok'?'ok':r.result==='ok'?'offline':r.result;
       }finally{changing=false;}
     },
-    async register(account,password,code){
+    async register(account,password,code,nickname=''){
       const response=await fetch(betaUrl+'/functions/v1/sw-register',{method:'POST',redirect:'error',
         headers:{'Content-Type':'application/json',apikey:betaKey},signal:AbortSignal.timeout(25000),
-        body:JSON.stringify({account:cleanAccount(account),password,code:cleanInvitation(code)})});
+        body:JSON.stringify({account:cleanAccount(account),password,code:cleanInvitation(code),nickname})});
       const {result}=await response.json();
       if(response.ok && result==='ok') return '';
+      if(result==='nickname') return '請檢查公開暱稱的格式。';
       if(result==='taken') return '這個帳號已被使用。請另取帳號，邀請碼仍然有效。';
       if(result==='weak') return '密碼強度不足，請更換密碼。';
       if(response.status===409) return '帳號可能已被使用，請換個帳號或重新確認邀請碼。';

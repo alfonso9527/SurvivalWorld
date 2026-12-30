@@ -1,6 +1,6 @@
 import { hero } from './actors.js';
 import { rect, textAt } from './paint.js';
-import { starSample, starName } from '../src/starport-actors.js';
+import { starSample } from '../src/starport-actors.js';
 
 // 同一入口多人重疊時只錯開畫面站位，不移動玩家本人或變更交易距離。
 export function drawTravelers(c,p,t,cam,w,tracks){
@@ -31,7 +31,7 @@ export function drawTravelers(c,p,t,cam,w,tracks){
   for(const {x,top,track} of badges){
     rect(c,x-54,top-13,108,28,'#061d2df2');
     rect(c,x-54,top+14,108,1,'#56e5c7');
-    textAt(c,'◆ '+starName(track.num),x,top-5,11,'#83ffdc');
+    textAt(c,'◆ '+track.label,x,top-5,track.label.length>=8?10:11,'#83ffdc');
     textAt(c,track.role,x,top+7,9,'#dbf3ff');
   }
 }

@@ -27,6 +27,7 @@ export async function checkAdam({db,call,create,as,scalar,result}){
   for(const name of ['world','players','prizes','scores'])await assert.rejects(scalar('select count(*) as res from sw_internal.adam_'+name),/permission denied/);
   await result('adam_sync',{...x.a,pageId:y.a.pageId},'denied');
   await result('adam_join',{...x.a,pose:[9999,264,1,1,0]},'invalid');
+  await result('rename',{pageId:x.a.pageId,nickname:'龍騎士'},'ok');
   const packet=(who,seq,damage,cycle=1)=>({...who.a,seq,damage,cycle});
   await result('adam_sync',packet(x,1,adamHP+1),'invalid');
   await result('adam_sync',{...packet(x,1,1),visit:y.a.visit},'expired');
@@ -41,6 +42,7 @@ export async function checkAdam({db,call,create,as,scalar,result}){
   let r=await tick(x,1,125);
   assert.deepEqual(r.people.map(o=>o[0]),[x.num,y.num]);
   assert.equal(r.hp,adamHP-125);
+  assert.deepEqual(r.names,{[x.num]:'龍騎士'});
   assert.equal((await tick(x,1,125)).hp,r.hp);
   assert.equal((await tick(y,1,100)).hp,adamHP-225);
   r=await tick(y,2,adamHP);
@@ -52,7 +54,8 @@ export async function checkAdam({db,call,create,as,scalar,result}){
   assert.deepEqual(late.prize,[1,x.state.hero.id,2,false]);
   await result('adam_leave',x.a,'ok');
   await result('adam_sync',packet(x,3,100),'expired');
-  assert.deepEqual((await call('adam_watch',x.a)).prize,late.prize);
+  const watch=await call('adam_watch',x.a);
+  assert.deepEqual(watch.prize,late.prize);assert.deepEqual(watch.names,{[x.num]:'龍騎士'});
   x.state.elevator.adamReceipt=1;
   await result('save',{uid:x.uid,revision:1,operation:randomUUID(),data:JSON.stringify({version:25,state:x.state})},'ok');
   assert.equal((await call('adam_watch',x.a)).prize,null);

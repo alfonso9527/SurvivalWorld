@@ -146,9 +146,9 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       board.style.whiteSpace='pre-line';
       updateBoard=()=>{
         metroPut(head,shared.status || '全服亞當 · 第 '+b.cycle+' 輪 · '+(b.until?'距重生 '+leftUntil(b):metroNum(b.hp)+' HP'));
-        metroPut(detail,(shared.me?'你是旅人 '+shared.me+'　':'')+(shared.tracks?'核心 '+(shared.tracks.size+1)+' 人':'')+
+        metroPut(detail,(shared.me?'你是'+shared.name(shared.me)+'　':'')+(shared.tracks?'核心 '+(shared.tracks.size+1)+' 人':'')+
           (b.first?'　首殺 '+b.first:'')+(b.lastHit?'　尾刀 '+b.lastHit:'')+(s.hero.metroMvp?'　首席獵手':'')+(s.hero.godSlayer?'　弒神者':''));
-        const rows=metroRanking(b).map((o,i)=>(i+1)+'　'+o.name+(o.id==='p'+shared.me?'（你）':'')+'　'+metroNum(o.damage));
+        const rows=metroRanking(b).map((o,i)=>(i+1)+'　'+shared.name(o.id.slice(1))+(o.id==='p'+shared.me?'（你）':'')+'　'+metroNum(o.damage));
         metroPut(board,['傷害貢獻',...(rows.length?rows:['尚未交戰']),...b.news.slice(-3)].join('\n'));
       };
       updateBoard();

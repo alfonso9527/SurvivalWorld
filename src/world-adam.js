@@ -28,8 +28,8 @@ function applyAdamWorld(s,z,r,emit){
   }
   Object.assign(b,{online:true,hp:r.hp,last:r.last,until:r.until,cycle:r.cycle,bots:[0,0,0],
     score:Object.fromEntries((r.board??[]).map(([id,dmg])=>['p'+id,dmg]))});
-  if(r.first)b.first=starName(r.first);else delete b.first;
-  if(r.killer)b.lastHit=starName(r.killer);else delete b.lastHit;
+  if(r.first)b.first=starName(r.first,r.names?.[r.first]);else delete b.first;
+  if(r.killer)b.lastHit=starName(r.killer,r.names?.[r.killer]);else delete b.lastHit;
   if(z){
     if(next || !r.hp){
       z.enemies=z.enemies.filter(o=>!o.adam && !o.horde);
@@ -138,7 +138,7 @@ export function connectAdam(s,cloud,emit){
       if(r.me)me=r.me;
       if(z){
         joined=true;seq=r.seq;
-        tracks=starTracks(tracks,r.people??[],me,stamp,true);
+        tracks=starTracks(tracks,r.people??[],me,stamp,true,r.names);
         if(enter && r.move && r.combat>=r.move[5])struck=r.move[0];
       }
       const reward=applyAdamWorld(s,z,r,emit);
@@ -166,6 +166,7 @@ export function connectAdam(s,cloud,emit){
     if(performance.now()>=due)void collect(z,b,visit);
   }
   const link={ready,hit,advance,tick,now,refresh(){due=0;},
+    name(id){return starName(id,frame?.names?.[id]);},
     get me(){return me;},get tracks(){return zone?tracks:null;},
     get status(){return failures?'連線中斷 · 重試中':!received || zone && !ready(zone)?'同步全服戰況中':'';}};
   adamSessions.set(s,link);
