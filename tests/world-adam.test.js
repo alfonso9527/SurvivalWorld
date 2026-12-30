@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { metroTrial } from '../src/metro-trial.js';
+import { metroZone, metroBoss, metroClock, validMetro, metroLeave } from '../src/metro.js';
+import { metroFinish, metroCredit, metroTick } from '../src/metro-combat.js';
+import { connectAdam } from '../src/world-adam.js';
+import { adamHP, adamId, adamWait } from '../src/adam-data.js';
+import { step } from '../src/game.js';
+
+const quiet=()=>{};
+const trial=mode=>metroTrial(new URLSearchParams({mode,job:'reaper',march:'small'}));
+const respond=(extra={})=>({result:'ok',seq:0,now:1234000,cycle:4,hp:adamHP,last:0,until:0,
+  board:[],me:1234,people:[],x:1030,combat:0,rate:100,active:false,...extra});
+async function sync(link){
+  link.refresh();link.tick();
+  await new Promise(resolve=>setImmediate(resolve));
+}
+
+test('共同討伐只傳扣血量，逾時重送同一包，收到尾刀裁決才結算一次',async()=>{
+  const s=trial('last'),p=s.hero,b=s.elevator.metropolis,z=metroZone(s.floor),sent=[];
+  const dead=respond({seq:1,hp:0,last:1234000,until:1234000+adamWait,killer:1234,first:1234,
+    board:[[1234,adamHP]],prize:[4,p.id,1,true]});
+  const link=connectAdam(s,{save:async()=>true,async request(name,args){
+    if(name==='adam_join')return respond();
+    sent.push(structuredClone(args));
+    if(sent.length===1)throw Error('測試回覆遺失');
+    return {...dead,seq:args.seq};
+  }},quiet);
+  await sync(link);assert.equal(b.hp,adamHP);assert.deepEqual(b.bots,[0,0,0]);
+  const m=metroBoss(z);m.hp=0;metroFinish(s,m,quiet);
+  assert.equal(m.hp,adamHP);assert.equal(p.kills,0);assert.equal(b.until,0);
+  await sync(link);assert.equal(link.ready(z),false);
+  await sync(link);assert.deepEqual(sent[0],sent[1]);assert.equal(sent[0].damage,adamHP);
+  assert.equal(metroBoss(z),undefined);assert.equal(p.kills,1);assert.equal(p.legion.souls[0].d.id,adamId);
+  const amount=s.home.elevatorCoins;
+  await sync(link);assert.equal(s.home.elevatorCoins,amount);assert.equal(s.elevator.adamReceipt,4);
+  assert.equal(p.kills,1);assert.ok(validMetro(s));
+  metroClock(b,Number.MAX_SAFE_INTEGER);assert.equal(b.hp,0);
+});
+
+test('其他旅人尾刀不留亞當殘魂，新輪次只依伺服器重生',async()=>{
+  const s=trial('boss'),p=s.hero,z=metroZone(s.floor),b=s.elevator.metropolis;
+  const frames=[respond({hp:1000}),respond({seq:1,killer:2222,hp:0,until:1234000+adamWait,
+    last:1234000,prize:[4,p.id,2,false],board:[[2222,adamHP-500],[1234,500]]}),respond({cycle:5,seq:2})];
+  const link=connectAdam(s,{save:async()=>true,request:async()=>frames.shift()},quiet);
+  await sync(link);metroBoss(z).hp-=500;metroCredit(s,quiet);await sync(link);
+  assert.equal(p.legion.souls.length,0);assert.equal(p.kills,0);assert.equal(s.home.elevatorCoins,200);
+  metroTick(s,.1,quiet,quiet,Number.MAX_SAFE_INTEGER);assert.equal(metroBoss(z),undefined);
+  await sync(link);assert.equal(metroBoss(z).hp,adamHP);assert.equal(b.cycle,5);assert.ok(validMetro(s));
+});
+
+test('離場丟棄舊回覆，取得正式戰況前仍可用信標撤回',async()=>{
+  const s=trial('boss');let done;
+  const link=connectAdam(s,{save:async()=>true,request:name=>name==='adam_join'?new Promise(resolve=>done=resolve):Promise.resolve(respond())},quiet);
+  await sync(link);
+  step(s,{next:true},.05);for(let i=0;i<162;i++)step(s,{},.05);
+  assert.equal(metroZone(s.floor),null);link.tick();
+  done(respond({hp:100}));await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(s.elevator.metropolis.hp,adamHP);assert.ok(validMetro(s));
+});
+
+test('舊版合法殘魂可在原期限內呼喊，舊個人血量與冷卻不改寫全服',async()=>{
+  const s=trial('call'),b=s.elevator.metropolis;
+  const link=connectAdam(s,{save:async()=>true,request:async()=>respond({now:b.last+20})},quiet);
+  await sync(link);assert.equal(b.hp,adamHP);assert.equal(b.until,0);
+  assert.equal(s.hero.legion.souls[0].d.id,adamId);metroLeave(s);
+  assert.equal(s.hero.legion.souls.length,0);
+});

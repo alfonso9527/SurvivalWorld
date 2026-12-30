@@ -32,3 +32,5 @@ jobs:
         run: npm run test:beta
       - name: 遊戲回歸
         run: node --test --test-concurrency=4 tests/*.test.js
+      - name: 比對公開試玩站與內測入口
+        run: node tools/check-public.mjs

@@ -1,0 +1,33 @@
+// 只讀取公開頁面與遊戲模組，不登入、不送出傷害、不接觸玩家存檔。
+import { readFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
+import { VERSION } from '../src/data.js';
+
+const root='https://alfonso9527.github.io/SurvivalWorld/';
+const local=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n');
+const index=local('index.html');
+const {imports}=JSON.parse(index.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+const entry=index.match(/<script type="module" src="([^"]+)"/)[1];
+async function verify(url,path){
+  const response=await fetch(new URL(url,root),{signal:AbortSignal.timeout(15000),cache:'no-store'});
+  if(!response.ok)throw Error(path+' HTTP '+response.status);
+  const body=(await response.text()).replaceAll('\r\n','\n');
+  if(body!==local(path))throw Error(path+' 尚未同步');
+}
+for(let i=0;i<14;i++){
+  try{
+    const tag=encodeURIComponent(process.env.GITHUB_SHA??VERSION)+'-'+i;
+    await Promise.all([verify('?beta=1&verify='+tag,'index.html'),verify('?verify='+tag,'index.html')]);
+    await verify(entry,'src/main.js');
+    for(const name of ['world-adam','metro','metro-ui','metro-combat','beta-client','game','data']){
+      const file='./src/'+name+'.js';
+      await verify(imports[file],file);
+    }
+    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式及七個模組內容一致');
+    break;
+  }catch(error){
+    if(i===13)throw error;
+    console.log('等待 Pages 更新',error.message);
+    await wait(6500);
+  }
+}
