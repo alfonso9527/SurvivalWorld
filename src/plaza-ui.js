@@ -83,11 +83,15 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
       e.preventDefault();e.stopImmediatePropagation();view();input.focus();
     }
   },true);
-  function sync(dt) {
+  function presence() {
     const p=s.hero,f=s.floor,hub=atPort(p) && portReady(s);
     const remote=s.elevator.guildChat && !s.dead && !s.travel && !p.guild && p.career.stage==='play' &&
       (metroZone(f) || f.room===-1 && inside(p));
-    social?.tick(hub && s.elevator.guildChat?'port':remote?'radio':'',p);
+    social?.tick(hub && s.elevator.guildChat?'port':remote?'radio':'',p,hub || metroZone(f)?.sector===10);
+    return {hub,remote};
+  }
+  function sync(dt) {
+    const p=s.hero,f=s.floor,{hub,remote}=presence();
     if(!hub && !remote) {
       if(conversation) {
         deal.close();input.value='';answer=null;box.hidden=true;
@@ -114,5 +118,5 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
     if(answer && (wait-=dt)<=0) {post(answer);answer=null;}
     if((clock+=dt)>=7) {post(conversation.ambient());clock=0;}
   }
-  return {sync,trade,busy:deal.busy,get travelers(){return social?.tracks;}};
+  return {sync,presence,trade,busy:deal.busy,get travelers(){return social?.tracks;}};
 }

@@ -55,6 +55,7 @@ import { promotionTrial, raidTrial } from './promotion-trial.js';
 import { promotionPanel, refreshRealm } from './promotion-ui.js';
 import { guildTarget } from './guild.js';
 import { drawForgeShelf, setupCardOrder } from './haven-ui.js';
+import { bindWorldFocus, sharedWorld, worldMenu } from './shared-play.js';
 import { connectAdam } from './world-adam.js';
 import { setupMetro } from './metro-ui.js';
 import { metroTrial } from './metro-trial.js';
@@ -198,6 +199,8 @@ if(lab) {
 }
 const demoTier=state.hero.legion || state.hero.blood || state.hero.assassin || state.hero.bow || state.hero.swordplay?summonLevel(state.hero.rank).tier:state.hero.pack?.tier;
 const activeState=()=>match?.battle??state;
+const syncWorldMenu=worldMenu(document.querySelector('header [data-menu="pause"]'));
+const liveWorld=()=>sharedWorld(state,cloud,match);
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
   if(page || story.open || state.dead || state.travel) return false;
@@ -273,7 +276,13 @@ function refreshPanel(...args) {
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:args[2]);
-  if(cloud) el('editionText').textContent+=' · 雲端內測';
+  if(liveWorld()){
+    el('editionText').textContent='多人世界 · '+(state.hero.guild?'星港持續連線':'戰鬥中仍會受傷');
+    if(page==='pause'){
+      el('heading').textContent='多人選單 · 不會暫停';
+      el('confirm').textContent='返回遊戲';
+    }
+  }else if(cloud) el('editionText').textContent+=' · 雲端內測';
   else if(!trial && location.protocol!=='file:' && (page==='arrival' || page==='pause')){
     const entry=document.createElement('a');
     entry.className='betaEntry';entry.href='?beta=1';entry.textContent='內測登入';
@@ -337,7 +346,7 @@ function refreshPanel(...args) {
   if(parents.length && !['arrival','dead','review','recreate'].includes(page)) {
     el('secondary').hidden=false;
     const parent=parents.at(-1).page;
-    el('secondary').textContent=parent==='pause'?'返回暫停選單':'返回'+titles[parent];
+    el('secondary').textContent=parent==='pause'?(liveWorld()?'返回多人選單':'返回暫停選單'):'返回'+titles[parent];
   }
   if(lab && !match) {
     el('featureTip').hidden=true;
@@ -1177,14 +1186,7 @@ el('fieldInstruction').onclick=()=>{
   else toggleMenu(coach.page);
 };
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
-function suspend() {
-  if(save.retired || cloud?.locked) return;
-  walkingTo=null;controls.clear();persist();
-  if(!page && !story.open && state.floor.started) display('pause');
-}
-window.addEventListener('blur',suspend);
-window.addEventListener('pagehide',()=>{if(!cloud?.locked) persist();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden) suspend();});
+window.addEventListener('pagehide',()=>{if(!cloud?.suspended) persist();});
 let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
   if(kind==='metroGate') {cityUI.gate();return;}
@@ -1258,15 +1260,47 @@ el('aidAlarm').onclick=()=>{
   else if(page!=='aid' && page!=='domestic') openSubpage('aid');
 };
 let lastSave=0;
+// 選單及背景都經過原有戰鬥與死亡流程，不讀取玩家按鍵，也不把舊操作帶回遊戲。
+function idleWorld(dt,background){
+  if(!liveWorld())return;
+  tick+=dt;
+  const notify=background?()=>{dirty=true;}:emit;
+  while(tick>=STEP && liveWorld()){
+    const stopped=timeStop(state.hero);
+    step(state,{},STEP,notify);
+    if(!stopped && !background){time+=STEP;view.advance(state);}
+    tick-=STEP;
+  }
+  if(state.dead){
+    if(el('accountDialog').open)el('accountDialog').close();
+    tick=0;display('dead');
+  }
+  else if(!liveWorld()){tick=0;persist();}
+  else if(performance.now()-lastSave>=1200){persist();lastSave=performance.now();}
+}
+function backgroundWorld(dt){
+  if(save.retired || cloud?.suspended)return;
+  sharedAdam.tick();
+  if(!checkDeadline())idleWorld(dt,true);
+  if(!liveWorld())sharedAdam.tick();
+  plaza.presence();
+  cloud.checkpoint(state);
+}
 function frame(now) {
   if(save.retired) return;
-  if(cloud?.locked) {prev=now;controls.clear();requestAnimationFrame(frame);return;}
+  const live=liveWorld();
+  syncWorldMenu(live);
+  if(cloud?.suspended || cloud?.locked && !live || live && document.hidden) {
+    prev=now;controls.clear();requestAnimationFrame(frame);return;
+  }
   sharedAdam?.tick();
   checkDeadline();
-  const dt=Math.min((now-prev)/1000,.1);prev=now;
+  const dt=Math.max(0,Math.min((now-prev)/1000,.1));prev=now;
   if(page==='zero') zeroUI.frame(dt);
   const talking=syncStory();
-  if(!page && !talking && !plaza.busy() && !cityUI.busy()) {
+  if(page || talking || plaza.busy() || cityUI.busy() || cloud?.locked) {
+    if(live)idleWorld(dt,false);
+  }else{
     if(!timeStop(activeState().hero)) time+=dt;
     tick+=dt;
     while(tick>=STEP && !state.dead && !plaza.busy() && !cityUI.busy()) {
@@ -1327,7 +1361,7 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,page || story.open?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers);
+  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers);
   story.render(now);
   trialBar?.sync?.();
   legionUI.sync();syncGod();cityUI.sync();plaza.sync(dt);
@@ -1376,7 +1410,7 @@ else if(riftDemo) {
 else if(zeroDemo) display('zero');
 else if(signalDemo) display('signal');
 else if(outpostDemo) display(params.get('start')==='echo'?'map':'outpost','獨立試演 · 按 E 開門，往右尋找光柱。回艙按 G 選擇結局。');
-else if(adamDemo || portDemo || courseDemo && state.floor.n===11) display('');
+else if(liveWorld() || adamDemo || portDemo || courseDemo && state.floor.n===11) display('');
 else if(bazaarDemo) display('inspect');
 else if(raidDemo || state.hero.raidDrop && guildTarget(state)?.raid) display('raid');
 else if(promotionDemo) display('promotion');
@@ -1391,5 +1425,19 @@ else if(survivalDemo) display('provisions','出艙後水分只夠 8 秒。備糧
 else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(!havenDemo && !reaperDemo && !bloodDemo && !shadowDemo && !bowDemo && !swordDemo && state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
+bindWorldFocus({
+  live:liveWorld,
+  release(){
+    walkingTo=null;controls.clear();
+    if(!save.retired && !cloud?.suspended)persist();
+  },
+  pause(){
+    if(!save.retired && !cloud?.locked && !page && !story.open && state.floor.started)display('pause');
+  },
+  advance:backgroundWorld,
+  resume(){
+    prev=performance.now();view.sync(state);sharedAdam.refresh();
+  }
+});
 requestAnimationFrame(frame);
 }

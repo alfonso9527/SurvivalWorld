@@ -159,7 +159,7 @@ export function connectAdam(s,cloud,emit){
     const b=s.elevator.metropolis,street=metroZone(s.floor);
     const z=b && !s.dead && street?.sector===10?street:null;
     if(zone!==z)reset(z);
-    if(!b || s.dead || !s.elevator.guildChat || globalThis.document?.hidden)return;
+    if(!b || s.dead || !s.elevator.guildChat || !z && globalThis.document?.hidden)return;
     const look=!!street || atPort(s.hero);
     if(look!==watch){watch=look;due=0;}
     if(busy || !z && received && !look && !b.score['p'+me] && !b.until)return;

@@ -8,7 +8,7 @@ export function starDelay(together,connected,count,moving){
 export function starLink(cloud,roster,line,problem){
   let room='',visit='',frame='',since=0,me=0,tracks=new Map(),people=[];
   let due=0,busy=false,joined=false,notice=false,saving=false,failures=0,pending=null;
-  let look='',checkAt=0,online=true,lastMove=0,resting=true;
+  let shared=false,look='',checkAt=0,online=true,lastMove=0,resting=true;
   const appearance=p=>JSON.stringify([p.id,p.rank,p.career.job,p.color,p.look,p.wear,p.raidGear?.wear]);
   function wake(){notice=true;}
   cloud.signal(wake);
@@ -23,7 +23,10 @@ export function starLink(cloud,roster,line,problem){
   window.addEventListener('offline',disconnected);
   window.addEventListener('online',reconnect);
   window.addEventListener('pagehide',clear);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else reconnect();});
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)reconnect();
+    else if(!shared)clear();
+  });
   function send(text){
     if(!joined || !me || pending)return false;
     pending={messageId:crypto.randomUUID(),text};
@@ -66,7 +69,8 @@ export function starLink(cloud,roster,line,problem){
       }
       for(const [,author,body,nickname] of r.lines)line(author,body,author===me,nickname);
       resting=now-lastMove>950;
-      due=now+starDelay(tracks.size>0,cloud.connected(),people.length,!resting);
+      // 背景只保留在線狀態與訊息，讓伺服器在 24 秒期限內收到心跳。
+      due=now+(document.hidden?6000:starDelay(tracks.size>0,cloud.connected(),people.length,!resting));
     }catch{
       if(visit!==token)return;
       if(mail && pending){pending=null;problem('無法確認送出結果，請先核對聊天紀錄。',mail.text);}
@@ -74,8 +78,9 @@ export function starLink(cloud,roster,line,problem){
       due=performance.now()+Math.min(8000,1000*2**failures++);
     }finally{busy=false;}
   }
-  function tick(next,p){
-    if(!online || document.hidden)next='';
+  function tick(next,p,inWorld=next==='port'){
+    shared=inWorld;
+    if(!online || document.hidden && !shared)next='';
     if(next!==room){
       if(room)clear();
       if(!next)return;
