@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-30 | v0.85.1 | 接續 [0f2f4fd](https://github.com/alfonso9527/SurvivalWorld/commit/0f2f4fd7c07606af87acc03e42f0bde92af58fe5)。亞當擊殺後 10 分鐘重生，沿用原擊殺時間，新增分秒倒數與第十章說明。 | 建置、1,184 項測試、隔離 PostgreSQL、545 份舊檔與 14 種視窗通過。重生以模擬時鐘驗證，未測實體手機。 |
 | 2026-12-30 | v0.85.0 | 接續 [e04591a](https://github.com/alfonso9527/SurvivalWorld/commit/e04591a56d4636b68350415597d58ff90f08787d)。前十章實作清單、七職起手、第五章贈洗衣機與淋浴間和一次清洗補給、十一層公會導覽。 | 建置、1,181 項測試、隔離 PostgreSQL、542 份舊檔與 14 種視窗通過，未測實體手機。 |
 | 2026-12-29 | v0.84.0 | 接續 [5da638d](https://github.com/alfonso9527/SurvivalWorld/commit/5da638d59a47705a3daa5f662c3089b05b3fce9e)。內測公會四樓真人同場、名牌、移動、名單和聊天。保留人機交易，支援回電梯聊天。 | Supabase 已套用。建置、1,174 項測試、隔離資料庫、536 份舊存檔及 14 種視窗通過。Pages 隨 main 部署，實體手機與真人跨網待驗。 |
 | 2026-12-29 | v0.83.7 | 接續 [04ec87f](https://github.com/alfonso9527/SurvivalWorld/commit/04ec87f7248e853a46a41d023373caac6b9cc3c8)。新增 5 份自動備份與 1 份還原前副本、管理員還原與撤回、版本衝突及舊裝置保護，補首層引導。 | Supabase 遷移已套用。建置、1,169 項測試、隔離資料庫、533 份舊存檔及 14 種視窗通過。Pages 隨 main 部署。正式帳號與實體手機待驗。 |

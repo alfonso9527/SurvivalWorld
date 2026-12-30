@@ -4,7 +4,7 @@ import { atPort, portGate } from './plaza-data.js';
 import { BASE, GATE, monster } from './data.js';
 import { regroupPack } from './contract.js';
 import { deposit } from './workshop.js';
-import { adamHP, adamMoves, adamName, adamHeal } from './adam-data.js';
+import { adamHP, adamMoves, adamName, adamHeal, adjustAdamWait } from './adam-data.js';
 
 export const metroNames=['倖存者營地','廢棄住宅區','荒廢商業街','地下鐵路','感染醫院','軍事封鎖區','生化工業區','地下研究所','變異繁殖場','禁忌實驗中心','病毒原點'];
 export const metroGate=portGate+326;
@@ -32,6 +32,7 @@ export function metroDiscovery(s,emit) {
 // 脫戰只補上超過 60 秒的實際時間；同一區間不會在重新載入時重算。
 export function metroClock(b,now) {
   if(b.until) {
+    adjustAdamWait(b);
     if(now<b.until) return;
     const {cycle,first,news}=b;
     delete b.engaged;delete b.lastHit;

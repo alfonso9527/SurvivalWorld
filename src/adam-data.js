@@ -1,8 +1,14 @@
 import { raidLife } from './raid-data.js';
 
-// 敵我共用招式、階段、判定和原始面板。以下血量、招式、時限、槽位與機率均為暫定試玩值。
+// 敵我共用招式、階段、判定和原始面板。以下血量、招式、槽位與機率均為暫定試玩值。
 export const adamId='originAdam',adamName='原初感染者・亞當',adamHP=raidLife(9)*100;
-export const adamFee=20000,adamRate=.001,adamWait=72*3600000;
+export const adamFee=20000,adamRate=.001;
+export const adamWaitMinutes=10,adamWait=adamWaitMinutes*60000;
+
+// 擊殺時 last 正是最後一擊的現實時間。舊版等待中的紀錄沿用原起點，不從更新時重算。
+export function adjustAdamWait(b) {
+  if(b?.until && b.until-b.last===72*3600000) b.until=b.last+adamWait;
+}
 export const adamForms=['人形獵殺','肢體異變','感染母巢','巨體崩毀','病毒原點'];
 export const adamMoves=[
   ['裂爪',340,1.18,'claw',98,'退開'],

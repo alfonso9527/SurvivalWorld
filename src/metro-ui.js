@@ -4,16 +4,20 @@ import { godTraits } from './divine-traits.js';
 import { masks, godForms } from './divine-data.js';
 import { VERSION } from './data.js';
 import { metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
-import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, autoPact, practicePact, trialLoan } from './adam-data.js';
+import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, adamWaitMinutes, autoPact, practicePact, trialLoan } from './adam-data.js';
 import { metroSelection, metroJobs, metroDemos } from './metro-trial.js';
 import { atPort } from './plaza-data.js';
 
 const metroNum=n=>Math.ceil(n).toLocaleString('zh-TW');
 const metroPut=(el,text)=>{if(el.textContent!==text) el.textContent=text;};
-const metroHours=n=>Math.ceil(n/3600000)+' 小時';
+export function adamCountdown(until,now=Date.now()) {
+  const seconds=Math.max(0,Math.ceil((until-now)/1000));
+  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+}
 export function setupMetro(s,params,demo,write,blocked,stop,note) {
   const bar=document.createElement('aside'),modal=document.createElement('dialog');
   const {mode,job,march}=metroSelection(params);
+  let countdown=null;
   let waiting=demo && ['boss','last','army'].includes(mode),nextNews='',refreshAt=0;
   bar.id='metroBar';bar.hidden=true;
   bar.innerHTML='<button id="metroSetup">試玩設定</button><button id="metroStatus"><span></span><b></b><i></i></button>'+
@@ -28,6 +32,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
   }
   function show(title) {
     if(blocked()) return false;
+    countdown=null;
     stop();modal.replaceChildren();
     const header=document.createElement('div');
     header.className='metroTitle';
@@ -100,6 +105,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     }
     metroClock(b,Date.now());
     para('座標已記錄 · 角色永久死亡','metroTip');
+    if(b.until) showCountdown(b);
     para('選擇本角色去過的街區。往右深入，往左撤離。回程信標引導 3～8 秒，受傷中斷。');
     const grid=document.createElement('div');grid.className='metroGrid';
     metroNames.forEach((name,i)=>{
@@ -115,12 +121,21 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     });
     modal.append(grid);
   }
+  function showCountdown(b) {
+    countdown=para('','metroTip');
+    updateCountdown(b);
+  }
+  function updateCountdown(b) {
+    const left=adamCountdown(b.until);
+    metroPut(countdown,left==='0:00'?'亞當重生時間已到 · 關閉視窗繼續':'亞當已倒下 · 距重生 '+left+'　｜　第 '+b.cycle+' 次');
+  }
   function report() {
     const b=s.elevator.metropolis;
     if(!b || !show('病毒原點 · 共同討伐')) return;
     if(metroZone(s.floor)?.sector!==10) metroClock(b,Date.now());
-    para((b.hp?'亞當　'+metroNum(b.hp)+' / '+metroNum(adamHP):'亞當已倒下 · 約 '+metroHours(Math.max(0,b.until-Date.now()))+' 後重生')+'　｜　第 '+b.cycle+' 次','metroTip');
-    para('進入核心後與三位本機人機共用血量。脫戰一分鐘後每分鐘回復 0.1%，擊殺後 72 小時重生。');
+    if(b.until) showCountdown(b);
+    else para('亞當　'+metroNum(b.hp)+' / '+metroNum(adamHP)+'　｜　第 '+b.cycle+' 次','metroTip');
+    para('進入核心後與三位本機人機共用血量。脫戰一分鐘後每分鐘回復 0.1%，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
     para('死靈君王須由本人或軍團尾刀。每次呼喊成功率 0.1%，同一個體三次機會，占用 20,000 槽，同種限一隻。');
     if(demo && trialLoan(s.elevator)) para('十王滿編試玩 · 成功收服亞當才由試玩戰豬讓位，十王全部保留。','metroTip');
     if(b.first) para('首次擊殺 · '+b.first+(b.lastHit?'　最後一擊 · '+b.lastHit:''));
@@ -183,6 +198,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     metroPut(exit,port?'外界之門':z?.signal?'中斷 '+z.signal.toFixed(1):'回程信標');
     if(performance.now()<refreshAt && nextNews===b?.news.at(-1)) return;
     nextNews=b?.news.at(-1);refreshAt=performance.now()+90;
+    if(modal.open && countdown) updateCountdown(b);
     meter.hidden=!core || !m;
     if(core && m) {
       meter.style.width=100*b.hp/adamHP+'%';
@@ -194,7 +210,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       status.classList.toggle('warning',!!move);return;
     }
     status.classList.remove('warning');
-    metroPut(title,port?'星港 · 末日都市':core?'討伐結束':z?z.name:'外界通訊');
+    metroPut(title,b?.until && (core || port)?'亞當重生 '+adamCountdown(b.until):port?'星港 · 末日都市':core?'討伐結束':z?z.name:'外界通訊');
     metroPut(line,port?b?'座標已記錄':'未解鎖 · 查看條件':soul?(autoPact(s.elevator)?'練習 · 必定回應':'每次 0.1% · 原地呼喊'):core?row?row.out?'契約成功 · 已出征':'契約成功 · 待命':b.lastHit?'尾刀 · '+b.lastHit+'　查看戰報':'查看戰報':z?'街道兩端按 E · 點此查看討伐':'已回到電梯 · 查看討伐');
   };
   return {sync,gate,busy:()=>modal.open||waiting,modal:()=>modal.open};

@@ -9,6 +9,7 @@ import { guildTarget } from '../src/guild.js';
 import { floorCourses } from '../src/course-data.js';
 import { errandStories } from '../src/errand-data.js';
 import { noteAction } from '../src/quest-notes.js';
+import { adamCountdown } from '../src/metro-ui.js';
 import { metroTrial, metroJobs } from '../src/metro-trial.js';
 import { metroZone, metroBoss, metroClock, metroDiscovery, metroRoute, metroNames, metroRecall, metroBeacon, metroRanking, validMetro } from '../src/metro.js';
 import { metroTick, metroCredit, metroFinish } from '../src/metro-combat.js';
@@ -113,7 +114,7 @@ test('槽位不足不扣呼喊次數，未收服前回程會清除當地殘魂',
   assert.equal(a.souls[0].tries,0);metroRecall(s);metroZone(s.floor).signal=.01;
   step(s,{},STEP);assert.equal(a.souls.length,0);reload(s);
 });
-test('人機有獨立貢獻，玩家曾經打過也不能搶領人機尾刀，72 小時只重生一次',()=>{
+test('人機有獨立貢獻，玩家曾經打過也不能搶領人機尾刀，10 分鐘只重生一次',()=>{
   const s=demo('boss'),z=metroZone(s.floor),m=metroBoss(z),b=s.elevator.metropolis;
   m.hp=50;metroCredit(s,quiet,1000);z.volley=0;
   metroTick(s,.02,quiet,quiet,2000);assert.equal(b.lastHit,'灰雀');
@@ -121,8 +122,57 @@ test('人機有獨立貢獻，玩家曾經打過也不能搶領人機尾刀，72
   assert.equal(s.hero.legion.souls.length,0);reload(s);
   metroClock(b,2000+adamWait-1);assert.equal(b.hp,0);
   metroTick(s,.02,quiet,quiet,2000+adamWait);
+  metroTick(s,.02,quiet,quiet,2000+adamWait+1);
+  assert.equal(z.enemies.filter(o=>o.adam).length,1);
   assert.equal(b.cycle,2);assert.equal(metroBoss(z).hp,adamHP);
   assert.equal(b.first,'灰雀');assert.deepEqual(b.score,{});reload(s);
+});
+test('亞當從玩家尾刀起算現實 10 分鐘，倒數不提早歸零，重生只移除未締約的殘魂',()=>{
+  assert.equal(adamWait,600000);
+  const s=demo('call',{march:'small'}),z=metroZone(s.floor),b=s.elevator.metropolis;
+  const t=b.last,coins=s.home.elevatorCoins;
+  assert.equal(b.until,t+600000);
+  assert.equal(adamCountdown(b.until,t),'10:00');
+  assert.equal(adamCountdown(b.until,t+1000),'9:59');
+  assert.equal(adamCountdown(b.until,t+599999),'0:01');
+  assert.equal(adamCountdown(b.until,t+600100),'0:00');
+  metroTick(s,STEP,quiet,quiet,t+599999);
+  assert.ok(!metroBoss(z));assert.equal(s.hero.legion.souls.length,1);
+  metroTick(s,STEP,quiet,quiet,t+600000);
+  assert.equal(metroBoss(z).hp,adamHP);assert.equal(b.cycle,2);
+  assert.equal(s.hero.legion.souls.length,0);assert.equal(s.home.elevatorCoins,coins);
+  assert.deepEqual(b.score,{});assert.ok(!b.until);reload(s);
+});
+test('舊版等待中的亞當讀檔沿用原擊殺時間，離場和重進不會重開倒數',()=>{
+  const old=demo('call',{march:'small'}),t=old.elevator.metropolis.last;
+  old.elevator.metropolis.until=t+72*3600000;
+  const mem=trialStore(),store=storage(()=>mem,assert.fail);
+  assert.ok(store.write(old));
+  const s=store.read(),b=s.elevator.metropolis;
+  assert.equal(b.until,t+600000);
+  assert.equal(b.last,t);
+  s.hero.x=420;assert.ok(metroRoute(s,9,t+150000));
+  s.hero.x=metroZone(s.floor).right-40;
+  assert.ok(metroRoute(s,10,t+599999));assert.ok(!metroBoss(metroZone(s.floor)));
+  const again=reload(s);
+  metroTick(again,STEP,quiet,quiet,t+600000);
+  assert.equal(metroBoss(metroZone(again.floor)).hp,adamHP);
+  assert.equal(again.elevator.metropolis.cycle,2);
+  assert.equal(again.elevator.metropolis.first,b.first);
+  reload(again);
+});
+test('超過 10 分鐘的舊倒數回到電梯即可重生，跨日只增加一輪且保留已締約的亞當',()=>{
+  const s=demo('call',{march:'small'}),b=s.elevator.metropolis;
+  assert.match(commandSouls(s,0,false,()=>.99),/臣服 1/);
+  metroRecall(s);assert.ok(metroZone(s.floor).signal>0);metroZone(s.floor).signal=.01;
+  step(s,{},STEP);assert.equal(s.floor.room,-1);
+  b.last=Date.now()-86400000;b.until=b.last+72*3600000;
+  const coins=s.home.elevatorCoins;
+  for(let i=0;i<3;i++) step(s,{},STEP);
+  assert.equal(b.hp,adamHP);assert.equal(b.cycle,2);
+  assert.equal(s.home.elevatorCoins,coins);
+  assert.equal(s.hero.legion.rows.filter(r=>r.d.id===adamId).length,1);
+  reload(s);
 });
 test('中途退場仍保留血量，脫戰一分鐘後每分鐘只回復千分之一',()=>{
   const s=demo('boss'),b=s.elevator.metropolis;
@@ -177,6 +227,7 @@ test('第十層預告外界之門、回程信標與尾刀契約，查看筆記�
   const s=demo('gate');delete s.elevator.metropolis;
   for(const text of [errandStories[10].end,floorCourses[9].steps.find(o=>o.id==='guild').text,
     noteAction(s,floorCourses[9].steps.find(o=>o.id==='haven')).line]) {
+    assert.match(text,/擊殺後現實時間 10 分鐘重生，離線也計時/);
     assert.match(text,/十王滿編/);assert.match(text,/末日都市/);assert.match(text,/回程信標/);assert.match(text,/尾刀/);
   }
   assert.ok(!s.elevator.metropolis);

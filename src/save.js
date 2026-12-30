@@ -29,6 +29,7 @@ import { validInterior } from './interior.js';
 import { isSupplyCase, upgradeSnacks } from './supplies.js';
 import { validToss } from './ground-gear.js';
 import { isGearDrop } from './gear-loot.js';
+import { adjustAdamWait } from './adam-data.js';
 import { validMetro } from './metro.js';
 import { validPort } from './plaza-trade.js';
 import { validGuild } from './guild.js';
@@ -299,6 +300,7 @@ export function storage(getStore,notify) {
         if(!valid(data.state)) {stop('生存資料異常，已保留原檔。');return null;}
         // 舊角色可能已投入體質。只重算上限，避免讀檔反覆補血。
         if(martialHealth(data.state.hero)) rankLife(data.state.hero,false);
+        adjustAdamWait(data.state.elevator.metropolis);
         settleHealth(data.state);
         return data.state;
       }

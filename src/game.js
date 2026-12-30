@@ -1,4 +1,4 @@
-import { metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery } from './metro.js';
+import { metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery, metroClock } from './metro.js';
 import { metroCredit, metroFinish, metroTick } from './metro-combat.js';
 import { riftHere, riftTick } from './rift.js';
 import { handleKeys, steerHero } from './handling.js';
@@ -842,6 +842,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   metroDiscovery(s,emit);
   const metro=metroZone(f);
+  // 核心內由 metroTick 同步實體與殘魂，離場後仍依原擊殺時間重生。
+  if(metro?.sector!==10 && s.elevator.metropolis?.until) metroClock(s.elevator.metropolis,Date.now());
   if(metro) {
     if(i.next) metroRecall(s);
     if(i.door) {
