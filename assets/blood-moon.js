@@ -1,3 +1,4 @@
+import { lunarCrown } from './legend-arts.js';
 import { glow, line, poly, rect, seed, surface } from './paint.js';
 import { bloodEase } from './blood-motion.js';
 
@@ -111,6 +112,7 @@ export function moonSky(c,m,q,frame) {
   }
   c.translate(mx,my);c.scale(1/zoom,1/zoom);
   glow(c,0,0,r*3,hush?'#8b0c34':'#f70a4ea9');
+  lunarCrown(c,m,q,frame,r);
   if(q.burst) shatteredMoon(c,r,q.after);
   else {
     c.drawImage(moonTexture(),-r,-r,r*2,r*2);

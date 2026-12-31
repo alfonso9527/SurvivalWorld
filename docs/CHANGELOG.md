@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.100.0 | 接續 [61e266d](https://github.com/alfonso9527/SurvivalWorld/commit/61e266d296d0ee3446d751e204a8e46dfe07bea3)。修正下座後背景君王造型和冥門重影，更新七職施術動作、九階大招與五神終結技。 | 新增 5 項測試，已以 Chromium 檢查桌面與手機尺寸。部署狀態見 GitHub Actions。 |
 | 2026-12-31 | v0.99.0 | 接續 [55f30e5](https://github.com/alfonso9527/SurvivalWorld/commit/55f30e502edb16522227ac2f0da7c3c13355ca1f)。四種御座七武列陣和出擊回位，重繪骸骨抬轎、浮空王座、君王真身及噬血者王座，更新七職出手與命中。 | 本機 1,337 項測試通過，沿用原戰鬥數值與存檔。 |
 | 2026-12-31 | v0.98.1 | 接續 [7026bca](https://github.com/alfonso9527/SurvivalWorld/commit/7026bca5745d1099207d0762076147fe10f99e6f)。四種御座改為空手端坐，普攻與技能從扶手晶石發射，飛行時可攻擊地面敵人，下座恢復手持。 | 新增五項測試，無新 SQL。 |
 | 2026-12-31 | v0.98.0 | 接續 [f1ab455](https://github.com/alfonso9527/SurvivalWorld/commit/f1ab455a0b2fb220514dd3d9b080d54fa18358a9)。十一種契約騎乘、三座與君王真身、融合重建、飛行視角、第二層教學及隔離試演。 | 版本與測試見 PROGRESS，無新 SQL。 |

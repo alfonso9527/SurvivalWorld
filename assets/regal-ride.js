@@ -3,7 +3,7 @@ import { seatSprite } from './court-sheet.js';
 import { courtSeat, courtStats, courtRig } from '../src/sovereign.js';
 import { readReaper } from '../src/legion-battle.js';
 import { rect, poly, glow, line, textAt } from './paint.js';
-import { maskedSovereign } from './reaper-regalia.js';
+import { regentPortrait } from './reaper-regalia.js';
 import { hero } from './actors.js';
 import { drawSpiritFrame } from './spirit-atlas.js';
 
@@ -154,12 +154,8 @@ function armoredKing(c,t,v,power,kneel,reverse,palm){
     poly(c,[[j*14,65],[j*19+dx+2,bottom-11],[j*19+dx,bottom]],n>=3?'#8957a2':'#2849a1');
   }
   if(n<2)c.globalAlpha*=n?.91:.78;
-  if(!seatSprite(c,2,0,-53,160,170))maskedSovereign(c,t,power);
-  glow(c,0,35,17+5*power,tint+'a5');
-  for(const s of [-1,1]){
-    glow(c,6*s,-6,8,'#54ffffd6');
-    if(n>=2)soulTorch(c,s*66,19,t+s);
-  }
+  regentPortrait(c,t,power);
+  if(n>=2)for(const s of [-1,1])soulTorch(c,s*66,19,t+s);
   c.restore();
   const hx=-163+62*power,hy=-70-29*power;
   for(const [sx,ex,ey] of [[x-58,hx,hy],[x+53,-17,-palm+20]]){

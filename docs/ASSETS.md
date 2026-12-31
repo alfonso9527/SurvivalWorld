@@ -1,5 +1,11 @@
 # 美術資源與串接規範
 
+## v0.100.0 七職技能演出與君王虛影
+
+- 新增原創透明圖集 `assets/royal/signs.webp`（960 × 960，金鷹、玉龍、冥鴉、冥門）。`assets/legend-brush.js` 管理圖格和光效，`assets/legend-arts.js` 依遊戲時間繪製各職終結技。圖片未載入時仍可繪製法陣。
+- `assets/reaper-regalia.js` 的 `regentPortrait` 統一取用 `court.webp` 的真身圖格，供騎乘、步行和冥門使用。常駐虛影在萬界歸墟期間暫停繪製。
+- `assets/skill-motion.js` 讀取成功施放的技能代號和剩餘動作時間。召喚師的大型法陣分前後景繪製，延長背景消散時間，保留原施法與傷害時點。
+
 ## v0.99.0 七武御座與七職攻擊演出
 
 - 新增原創透明 WebP 圖集 `assets/royal/court.webp`（960 × 960，骨座、月冠浮座、真身與巨劍）及 `assets/royal/blood.webp`（374 × 400，蝠翼紅寶石王座）。`assets/court-sheet.js` 依需求載入，離線版內嵌，缺圖時仍能以原畫筆呈現。

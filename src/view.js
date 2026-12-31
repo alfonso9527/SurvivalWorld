@@ -1,3 +1,5 @@
+import { skillGesture, skillAccent } from '../assets/skill-motion.js';
+import { warmLegend } from '../assets/legend-brush.js';
 import { swingProgress } from '../assets/attack-motion.js';
 import { readReaper } from './legion-battle.js';
 import { courtDomain } from '../assets/court-domain.js';
@@ -185,6 +187,8 @@ export function makeView(canvas) {
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y,attackPhase:swingProgress(s.hero)};
+    if(p.bow || p.assassin || p.pack || p.legion)warmLegend();
+    p.gesture=s.dead || s.travel || stop || s.duel?.result?null:skillGesture(p);
     const axisX=aerial<1 && !s.duel && !streetZone && a===f?Math.min(w/2,Math.max(0,cam)*factor/(1-factor)):w/2;
     const hudX=q=>(axisX+(q-cam-axisX)*factor)/w*100;
     const hudY=q=>(axisY+(q+lift-axisY)*factor)/360*100;
@@ -292,7 +296,7 @@ export function makeView(canvas) {
     if(assassin) shadowBack(c,p,cam,w,t,visible);
     const archer=p.bow && !s.dead && !s.travel && !p.guild;
     aimMap=archer?{targets:a.enemies,bow:p.bow,inverse:c.getTransform().inverse()}:null;
-    if(archer) archeryBack(c,p,t,hero,visible);
+    if(archer) archeryBack(c,p,t,hero,visible,cam-axisX*(1/factor-1),w/factor);
     if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
     for(const fx of feedback.casts) drawPactCast(c,fx,false);
     if(s.duel?.raid) {
@@ -371,6 +375,8 @@ export function makeView(canvas) {
     }
     const ridePose=s.dead || s.travel?null:p.pack?contractRide(c,p,t,stride,gait,strikes):p.legion?regalRide(c,p,t,stride,gait):null;
     const saddle=drawPartners(c,s,p,t,stride,gait,cam,w)||ridePose?.lift||0;
+    p.rideLift=saddle;
+    if(!list && !vanished)skillAccent(c,p,p.gesture,saddle+(frameBlood?.pose?.rise||0));
     p.y-=saddle;p.seated=!!saddle && !ridePose?.stand;
     if(ridePose?.stand)p.grounded=true;
     if(!p.swing || s.travel || s.dead) shot=null;

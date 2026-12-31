@@ -1,10 +1,23 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.99.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.100.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.100.0 七職技能演出與君王虛影
+
+進入[君王真身試演](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&ride=4&v=0.100.0)，按 **5** 下座、再按一次回座。下座後的背景君王沿用真身的白髮、金冠和重甲。進入[步行試戰](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&v=0.100.0)，按 **O** 看萬界歸墟開啟冥門、巨劍落地。
+
+| 試演 | 操作 |
+|---|---|
+| [刀客](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&build=full&tier=9&v=0.100.0) | O 終焉 |
+| [弓箭手](https://alfonso9527.github.io/SurvivalWorld/?training=archer&tier=9&v=0.100.0) | K 集滿箭意，O 射日 |
+| [刺客](https://alfonso9527.github.io/SurvivalWorld/?training=assassin&tier=9&v=0.100.0) | I 後按住 J 命中，再按 O 死亡名單 |
+| [噬血者](https://alfonso9527.github.io/SurvivalWorld/?training=blood&tier=9&v=0.100.0) | O 血月降臨 |
+| [召喚師](https://alfonso9527.github.io/SurvivalWorld/?training=summoner&tier=9&ride=-1&fight=1&v=0.100.0) | 上方選擇萬靈歸一，按 U 施放 |
+| [請神使](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=medium&mode=boss&god=yang&form=3&v=0.100.0) | 成神後按 O，預選二郎神 |
 
 ### v0.99.0 七武御座與七職攻擊演出
 

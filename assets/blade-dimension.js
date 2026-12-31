@@ -18,7 +18,7 @@ function riftDoll(c,p,hero,t,x,y,dir,phase,combo,opacity,scale=1) {
   if(!cache.tiles[k]) {
     const tile=surface(146,124);
     tile.translate(73,90);
-    hero(tile,{...p,x:0,y:0,dir:1,hurt:0,combo:k>>2,carry:null,swing:.32-.09*(k%4),
+    hero(tile,{...p,x:0,y:0,dir:1,hurt:0,combo:k>>2,carry:null,swing:.32-.09*(k%4),attackPhase:.08+.24*(k%4),
       swordplay:{...p.swordplay,guard:0}},t,false,1,.9);
     tile.globalCompositeOperation='source-atop';
     rect(tile,-73,-90,146,124,'#1267ed99');

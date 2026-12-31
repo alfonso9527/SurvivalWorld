@@ -276,7 +276,7 @@ export function beginArt(p,slot,emit,ctx={}) {
     if(reason) {emit('note',reason);return;}
     const members=units.filter(u=>u.out && u.hp &&
       (!['revive','remake'].includes(key)||!before[u.id].hp));
-    cast={key,from,x:p.x,y:p.y,targets,id:ctx.id,
+    cast={key,from,x:p.x,y:p.y,targets,id:ctx.id,liberated:key==='rallyPack' && !!p.pack.sp.liberate,
       on:key==='ride'?p.pack.riding:p.pack[key]!==false,
       xs:origins??members.map(u=>key==='pullBack'?before[u.id].x:p.x+u.dx),
       chosen:key==='avatar'?p.x:p.x+(units[ctx.id]?.dx||0)};

@@ -181,7 +181,7 @@ export function bloodTrails(c,m,frame,p) {
       c.quadraticCurveTo(x+Math.sin(v.index*5)*48,y-80,x,y);
       c.strokeStyle='#f4184bab';c.lineWidth=3;c.stroke();c.strokeStyle='#ffe2a9';c.lineWidth=1;c.stroke();
     }
-    if(v.key==='basic' && frame.pose?.tier>=6 && p) bloodRend(c,v);
+    if((v.key==='basic' && frame.pose?.tier>=6 && p) || ['bnRip','bnEdge','bnBite'].includes(v.key)) bloodRend(c,v);
     else if(['bnRain','bnSpike','bnDisaster','bnLance'].includes(v.key)) {
       const h=v.key==='bnSpike'?-1:1;
       poly(c,[[x-4,y-h*64],[x+4,y-h*64],[x,y+h*12]],'#fb124a');line(c,x,y-h*61,x,y,'#ffd795');

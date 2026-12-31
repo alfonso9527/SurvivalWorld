@@ -1,3 +1,4 @@
+import { solarCrest } from './legend-arts.js';
 import { mirrorTrail, huntReticle, huntImpact } from './bow-hunt.js';
 import { BASE } from '../src/data.js';
 import { rect, line, poly, glow } from './paint.js';
@@ -31,11 +32,15 @@ function featherArrow(c,len,color) {
 }
 export function drawHandBow(c,p,t,hand) {
   const m=readBow(p.bow),held=m?.hold?.age||0,perfect=bowPerfect(held);
-  const q=Math.max(0,1-p.swing/.13),kick=Math.sin(q*Math.PI);
-  const pull=held?Math.min(14,held*24):p.swing?3+10*(1-q)**5-3*Math.sin(q*11)*kick:3;
-  c.save();c.translate(3,-17);c.rotate(p.swing || held?m?.angle||0:.4+.06*Math.sin(t*3));
+  const solar=m?.sun,age=solar?.age||0;
+  const draw=solar?Math.min(1,age/sunArc.draw)*Math.min(1,Math.max(0,(2.65-age)*3)):0;
+  const volley=solar && age>=sunArc.draw && age<sunArc.draw+sunArc.count*sunArc.interval;
+  const pullBack=volley?((age-sunArc.draw)/sunArc.interval)%1:draw*Math.max(0,1-(age-sunArc.draw-sunArc.count*sunArc.interval)*4);
+  const q=Math.max(0,1-p.swing/.13),kick=volley?Math.sin(pullBack*Math.PI):Math.sin(q*Math.PI);
+  const pull=solar?3+11*pullBack:held?Math.min(14,held*24):p.swing?3+10*(1-q)**5-3*Math.sin(q*11)*kick:3;
+  c.save();c.translate(3,-17);c.rotate(solar?-.6*draw+.34*kick:p.swing || held?m?.angle||0:.4+.06*Math.sin(t*3));
   line(c,0,0,12,0,'#191b32',5);line(c,0,0,12,0,'#49b7a4',3);
-  c.translate(12-2*kick,0);wingBow(c,pull,perfect);
+  c.translate(12-2*kick,0);wingBow(c,pull,perfect || solar);
   if(p.swing && !held){
     c.save();c.globalAlpha*=1-q;
     for(const s of [-1,1]){
@@ -46,8 +51,8 @@ export function drawHandBow(c,p,t,hand) {
     c.restore();
   }
   if(perfect) glow(c,4,0,21,'#ffbf29da');
-  if(held || p.swing && q<.23) {
-    c.save();c.translate(21-pull,0);featherArrow(c,26,perfect?'#ffa121':'#92edff');c.restore();
+  if(held || solar && pullBack>.2 || p.swing && q<.23) {
+    c.save();c.translate(21-pull,0);featherArrow(c,26,perfect || solar?'#ffa121':'#92edff');c.restore();
   }
   hand(-5-pull-9*kick,-3*kick);hand(0,1);c.restore();
 }
@@ -107,10 +112,10 @@ function solarBow(c,p,s,t,visible) {
     }
   }
 }
-export function archeryBack(c,p,t,hero,visible) {
+export function archeryBack(c,p,t,hero,visible,cam=p.x-320,w=640) {
   const m=readBow(p.bow);
   if(!m) return;
-  if(m.sun) solarBow(c,p,m.sun,t,visible);
+  if(m.sun){solarCrest(c,p,m.sun,cam,w);solarBow(c,p,m.sun,t,visible);}
   if(m.buff.ghost) {
     c.save();c.globalAlpha=.48;hero(c,{...p,x:m.ghostX},t,false);c.restore();
   }
@@ -173,6 +178,10 @@ export function archeryFront(c,p,t,visible) {
       c.save();c.globalAlpha=Math.min(1,a.life*10);
       c.translate(x+(a.toX-x)*k,y+(a.toY-y)*k+arc*Math.sin(Math.PI*k));
       c.rotate(Math.atan2(a.toY-y+arc*Math.PI*Math.cos(Math.PI*k),a.toX-x));
+      if(j===0 && !m.sun && k<1){
+        const len=gold?61:29;
+        poly(c,[[-len-12,0],[-7,-3],[0,0],[-7,3]],gold?'#ffb534a5':star?'#aa6bffaf':'#53ffc47d');
+      }
       c.scale(gold?1.4:.77,gold?1.1:.7);
       featherArrow(c,27,gold?'#ffb335':star?'#c78fff':a.kind==='back'?'#ff8c94':'#6df7da');
       c.restore();

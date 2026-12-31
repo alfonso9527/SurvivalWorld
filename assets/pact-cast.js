@@ -1,3 +1,4 @@
+import { pactManifest } from './legend-arts.js';
 import { glow, poly, rect } from './paint.js';
 
 // 共用的契約紋樣。半透明的場與光柱在角色背後，命中星芒、碎片在前面。
@@ -76,7 +77,9 @@ function pactSites(xs) {
 export function drawPactCast(c,fx,front) {
   const {key,x,y,age,life,chosen,targets=[]}=fx,col=pactColor(fx);
   if(!col) return;
-  const t=Math.max(0,Math.min(1,age/life)),ease=1-(1-t)**3;
+  if(!front && (['possession','unite','avatar','sanctum','soulBurst'].includes(key) || fx.liberated))
+    pactManifest(c,fx);
+  const t=Math.max(0,Math.min(1,age/(front?Math.min(life,.85):life))),ease=1-(1-t)**3;
   const wave=Math.sin(Math.PI*t),open=fx.on===false?1-ease:ease;
   const sites=pactSites(fx.xs),cy=y-27;
   c.save();

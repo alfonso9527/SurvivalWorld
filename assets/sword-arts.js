@@ -98,7 +98,7 @@ export function bladeAfterimages(c,p,t,drawActor) {
     const u=i/count;
     c.save();c.globalAlpha=fade*(.13+u*.31);
     const x=m.from+span*u-dir*(!span?(i+1)*14:0);
-    drawActor(c,{...p,x,dir,y:m.y,hurt:0,swing:.31-.24*u},t-.04*i,false,1,.9);
+    drawActor(c,{...p,x,dir,y:m.y,hurt:0,swing:.31-.24*u,attackPhase:.08+.74*u},t-.04*i,false,1,.9);
     c.restore();
   }
   if(span) {

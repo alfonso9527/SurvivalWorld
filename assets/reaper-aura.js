@@ -1,6 +1,6 @@
 import { surface, line, poly, rect, glow } from './paint.js';
 import { readReaper } from '../src/legion-battle.js';
-import { maskedSovereign, wearsDeathCrown } from './reaper-regalia.js';
+import { regentPortrait, wearsDeathCrown } from './reaper-regalia.js';
 
 // 所有相位都取自遊戲時鐘。只讀取本人階級，九階體驗卡和配招不觸發常駐演出。
 export function sovereignPose(p,t,dead,travel,stride=0) {
@@ -67,7 +67,7 @@ export function sovereignBack(c,p,pose) {
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(size,size);
   c.globalAlpha*=opacity;
   glow(c,0,6,98,'#0d163dde');glow(c,0,8,80,'#3934ffc5');
-  drawWheel(c,63,-t*.14,.62);
+  drawWheel(c,73,-t*.14,.67);
   for(const side of [-1,1]) {
     c.save();c.scale(side,1);
     const wind=dir*side*haste*15;
@@ -83,7 +83,8 @@ export function sovereignBack(c,p,pose) {
     }
     c.restore();
   }
-  maskedSovereign(c,t,power);
+  c.save();c.translate(0,-14-power*6);c.scale(.91,.91);
+  regentPortrait(c,t,power);c.restore();
   for(let j=0;j<18;j++) {
     const side=j%2?1:-1,phase=(t*(.36+.035*(j%4))+j*.618)%1;
     const x=side*(22+35*Math.sin(Math.PI*phase)+j%6*2)-dir*haste*15*phase;

@@ -1,10 +1,11 @@
+import { abyssPalace } from './legend-arts.js';
 import { courtSeat } from '../src/sovereign.js';
 import { adamId } from '../src/adam-data.js';
 import { paintAdam, adamWarning } from './adam.js';
 import { adamNameHeight } from './adam-sprites.js';
 import { wearsDeathCrown, deathDiadem } from './reaper-regalia.js';
 import { sovereignBack, sovereignWards } from './reaper-aura.js';
-import { glow, rect, line, poly, textAt, surface, fade } from './paint.js';
+import { glow, rect, line, poly, textAt, surface } from './paint.js';
 import { drawGait } from './enemy-strides.js';
 import { infectedSprite } from './outbreak-cast.js';
 import { raidSheet, raidFrame } from './raid-sheets.js';
@@ -115,33 +116,6 @@ export function graveArms(c,p,t,hand) {
   rect(c,-12,y,25,4,spiritInk);rect(c,-11,y+2,23,1,spiritEdge);
   poly(c,[[0,y-7],[3,y],[0,y+4],[-3,y]],'#f3ffff');
 }
-function abyssLift(c,x,y,age,t) {
-  const open=Math.min(1,age*1.4,(4.5-age)*1.8);
-  c.save();c.translate(x,y);c.globalAlpha*=Math.max(0,Math.min(1,age*3,(4.5-age)*3));
-  glow(c,0,-90,186,'#2c74ffbc');
-  fade(c,-74,-186,148,186,'#040317','#081c4b');
-  for(let i=0;i<17;i++) {
-    const h=180-((t*88+13*i)%180),u=Math.sin(i*70)*59;
-    rect(c,u,-h,2,9,'#4bbde095');
-  }
-  for(const side of [-1,1]) {
-    c.save();c.scale(side,1);
-    rect(c,70*open,-185,70*(1-open),185,'#11244a');
-    rect(c,70*open,-184,2,184,'#a5ffff');
-    for(let i=0;i<3;i++) {
-      const w=72+i*5;
-      rect(c,w,-187-i*4,5,189+i*4,i%2?'#244782':'#0f1532');
-      rect(c,w,-187-i*4,1,189+i*4,spiritEdge);
-      rect(c,0,-187-i*4,w,2,spiritBlue);
-    }
-    for(let i=0;i<8;i++) rect(c,77,-177+22*i,4,11,i%2?'#84fbff':'#426aeb');
-    poly(c,[[62,-194],[97,-218],[87,-163],[82,-187]],'#3176c8');
-    c.restore();
-  }
-  rect(c,-24,-207,48,20,spiritInk);textAt(c,'−∞ F',0,-197,14,spiritEdge);
-  if(age<3.58) textAt(c,age<1.4?'萬界歸墟':'臣服吧，亡靈',0,-148,17,'#c5fbff');
-  c.restore();
-}
 // 戰鬥約每 0.12 秒更新一次隊形。繪製時在兩次座標之間補幀，只有歸墟會改用舞台站位。
 export function legionPose(u,time) {
   const blend=Math.max(0,Math.min(1,(time-u.last)/.12));
@@ -155,7 +129,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
   if(!m || p.guild) return;
   const e=m.end,age=e?m.t-e.start:0;
   if(e || m.b.nrWorld) rect(c,cam,-300,w,900,e?'#020316c7':'#01144660');
-  if(e) abyssLift(c,cam+w*.5,p.y,age,t);
+  if(e) abyssPalace(c,cam+w*.5,p.y,age);
   if(!s.duel) for(const v of localSouls(s).slice(-18)) {
     const x=v.x,y=p.y-36-Math.sin(t*4+v.id)*5;
     glow(c,x,y,13,'#6094ffc1');
@@ -222,6 +196,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
   }
 }
 export function graveAura(c,p,aura) {
+  if(readReaper(p)?.end)return;
   sovereignBack(c,p,aura);
   sovereignWards(c,p,aura,iceBlade);
 }
@@ -254,10 +229,19 @@ export function graveFront(c,p,cam,w) {
     const age=m.t-m.end.start;
     if(age>=3.54 && age<4.12) {
       c.save();c.globalAlpha=Math.min(1,(4.12-age)*2.2);
-      rect(c,cam,-300,w,900,'#071026ef');
-      poly(c,[[cam,265],[cam+w*.5,177],[cam+w,103],[cam+w*.5,192]],'#5fedff');
-      poly(c,[[cam,264],[cam+w*.5,182],[cam+w,104],[cam+w*.5,187]],'#ffffff');
-      textAt(c,'萬 界 歸 墟',cam+w/2,137,23,'#ccffff');
+      const f=Math.max(0,Math.min(1,(age-3.62)/.46));
+      const x=cam+w*.5,y=p.y+(p.rideLift||0)-20;
+      for(const side of [-1,1]){
+        c.save();c.translate(x,y);c.scale(side,1);
+        for(let j=0;j<9;j++){
+          const d=w*(j+1)*.06*f,h=26+42*Math.sin(j*7+f*2)**2;
+          c.globalAlpha=.72*(1-f);
+          poly(c,[[d-14,0],[d+11,-h],[d+7,-8],[d+19,-3]],j%2?'#62faff':'#5793ff');
+        }
+        c.restore();
+      }
+      glow(c,x,y,135,'#64e5ffbf',.19);
+      textAt(c,'萬 界 歸 墟',x,y-124,21,'#ddffff');
       c.restore();
     }
   }

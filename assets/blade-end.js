@@ -1,3 +1,4 @@
+import { frozenHours } from './legend-arts.js';
 import { timeEchoes } from './blade-dimension.js';
 import { endMultipliers } from '../src/blade-routes.js';
 import { rect, poly, glow, line, textAt } from './paint.js';
@@ -37,6 +38,7 @@ export function endScene(c,p,q,cam,w,t,hero) {
   c.globalAlpha=.58*clamp(age*6)*clamp((endTiming.done-age)*3);
   rect(c,cam-w,-550,w*3,1500,'#030926');
   c.globalAlpha=1;
+  frozenHours(c,p,q,cam,w,color);
   timeEchoes(c,p,q,cam,w,t,hero);
   if(q.book<0 || returning>=0) {
     // 原創收刀動作沿用玩家的紙娃娃，先壓低重心再合鞘。
@@ -64,7 +66,7 @@ export function endScene(c,p,q,cam,w,t,hero) {
         const draw=(v,opacity)=>{
           c.save();c.globalAlpha=opacity;
           hero(c,{...p,x:x+dir*(v-.5)*span,y:y+19+dy-Math.sin(v*Math.PI)*10,dir,hurt:0,
-            swing:.32*(1-v),combo:step%2},t+age,false,1,.8);c.restore();
+            swing:.32*(1-v),attackPhase:v,combo:step%2},t+age,false,1,.8);c.restore();
         };
         draw(clamp(u-.33),.16);draw(clamp(u-.16),.34);draw(u,index===step%visible.length?.98:.47);
         const angle=[-.24,.48,-.04,1.03,-.69,step*1.73][q.book];
@@ -77,8 +79,8 @@ export function endScene(c,p,q,cam,w,t,hero) {
     }
     if(storm>=0) {
       // 收刀前讓人物周圍的刀痕先散去，露出手腕與入鞘的金光。
-      c.globalAlpha=1-.9*clamp(returning*3);
-      const count=Math.min(78,Math.floor(storm*74));
+      c.globalAlpha=1-.98*clamp(returning*5);
+      const count=Math.min(46,Math.floor(storm*74));
       for(let i=0;i<count;i++) {
         const v=storm-i/74;
         scar(c,cam+w*((i*.618)%1),113+180*((i*.38271+i*i*.021)%1),i*2.41+.13,

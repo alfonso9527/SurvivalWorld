@@ -1,3 +1,4 @@
+import { ravenJudgment } from './legend-arts.js';
 import { edgeRibbon } from './attack-motion.js';
 import { rect, poly, line, glow, textAt, surface, seed } from './paint.js';
 import { readShadows, shadeCount } from '../src/assassin-state.js';
@@ -18,11 +19,12 @@ function nightKnife(c,x,y,angle,red,hand) {
 }
 export function twinKnives(c,p,t,hand,phase=1-Math.min(1,p.swing/.17)) {
   const q=readShadows(p.assassin)?.list;
+  if(!q && !p.swing && p.gesture?.kind==='shade')phase=p.gesture.q;
   const swing=1-phase,cut=Math.sin(Math.PI*phase**.8),beat=p.combo?1:-1;
   const cross=q && q.age>=listTiming.impact-.38;
   const flick=q?.paid?Math.min(1,(q.age-listTiming.impact)*3):0;
   const left=cross?-5-8*flick:-9+cut*21,right=cross?5+8*flick:10+cut*9;
-  if(!cross && p.swing){
+  if(!cross && (p.swing || p.gesture?.kind==='shade')){
     for(const s of [-1,1]){
       c.save();c.globalAlpha*=cut;
       edgeRibbon(c,f=>{
@@ -123,6 +125,7 @@ export function shadowBack(c,p,cam,w,t,visible) {
     }
     c.restore();
   }
+  if(q)ravenJudgment(c,cam,w,q);
   if(q && q.age<listTiming.assault) {
     for(const o of q.targets) if(visible(o)) for(let j=0;j<10;j++) {
       const a=j*Math.PI*.2+q.age*1.53,attack=q.age>listTiming.reveal;

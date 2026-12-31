@@ -1,3 +1,4 @@
+import { heavenStage } from './legend-arts.js';
 import { traitAura } from './divine-chain-art.js';
 import { sageArmy, sageAura, sageStaff } from './wukong-art.js';
 import { sageWeak } from '../src/wukong.js';
@@ -81,6 +82,7 @@ export function godBack(c,s,p,field,t) {
   const final=m.actions.findLast(v=>v.ultimate);
   const born=godOut(age*2.7);
   if(final) {
+    heavenStage(c,final,m.t-final.at);
     const r=(m.t-final.at)/final.life;
     c.save();c.globalAlpha*=Math.sin(Math.PI*r)*.56;
     glow(c,final.x,final.y-62,380,'#040420',.78);

@@ -84,7 +84,14 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const phase=p.pack || p.swordplay?progress:Math.max(0,1-p.swing/.34);
   const summoner=p.career?.job===SUMMONER;
   const caster=summoner && !dead && !p.carry;
-  const cast=caster && p.swing?castPose(phase):null;
+  const gesture=!dead && !p.carry?p.gesture:null;
+  const spell=gesture?.kind==='pact' && !p.swing;
+  const castPhase=spell?gesture.q:phase;
+  const cast=caster && (p.swing || spell)?castPose(castPhase):null;
+  if(spell && cast){
+    cast.hand-=Math.round(8*gesture.pulse);
+    cast.lift+=Math.round(12*gesture.pulse);
+  }
   const angle=p.swordplay?swordAngle(p,phase):(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
   c.save();c.translate(p.x,p.y);c.scale(cast && shot?shot.dir:p.dir,1);
   if(pose?.lean && !seated) c.rotate(pose.lean);
@@ -118,6 +125,10 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   }
   if(stance && !sheathe){
     c.translate(stance.reach,stance.drop-10);c.rotate(stance.lean);c.translate(0,10);
+  }
+  if(gesture && !seated && !sheathe && !stance){
+    const turn={shade:.19,grave:-.12,bow:-.09,pact:-.14,blade:.1}[gesture.kind]||0;
+    c.translate(0,-11);c.rotate(turn*gesture.pulse);c.translate(0,11);
   }
   c.translate(cast?.lean||0,-bob);
   ponytail(c,look.hair,t,stride);
@@ -198,7 +209,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
       rect(c,left-1,wrist-1,3,3,p.wear.ruby?'#ff4562':'#ffff92');
     }
   }
-  if(caster && (cast || !weapon)) grimoire(c,t,cast?phase:0,cast?.reach||0);
+  if(caster && (cast || !weapon)) grimoire(c,t,cast?castPhase:0,cast?.reach||0);
   if(p.legion && !p.carry && !dead) {
     graveArms(c,p,t,(x,y)=>mitten(c,x,y,gloves));
   } else if(p.blood && !p.carry && !dead) {
@@ -214,7 +225,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     line(c,5,-18,x-2,y-2,palette.k,6);
     line(c,6,-17,x-2,y-1,fabric?.l||dyes[p.color]?.y||palette.y,4);
     mitten(c,x,y,gloves);
-    palmSeal(c,x+7,y,phase);
+    palmSeal(c,x+7,y,castPhase);
   } else if(swingWeapon) {
     c.save();c.translate(2,-17);c.rotate(angle);
     if(weapon) {
@@ -254,7 +265,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     mitten(c,10+Math.round(walk*3),p.grounded?-12-Math.round(walk*2):-17,gloves);
   }
   c.restore();
-  if(cast) spiritBolt(c,shot,phase);
+  if(cast && !spell) spiritBolt(c,shot,phase);
 }
 const shade=sprite([
  '....k...............k...',

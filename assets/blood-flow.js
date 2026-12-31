@@ -17,6 +17,14 @@ export function bloodStream(c,v,q,p) {
 }
 export function bloodRend(c,v) {
   const f=v.left/.31;
+  if(v.key!=='basic'){
+    const d=26*(1-f);
+    for(let i=0;i<5;i++){
+      const a=i*2.4+v.index;
+      const x=v.to+Math.cos(a)*d,y=v.ty+Math.sin(a)*d;
+      poly(c,[[x-2,y],[x,y-7],[x+2,y],[x,y+2]],'#ff3c62');
+    }
+  }
   c.translate(v.to,v.ty);c.rotate((v.index%2?1:-1)*(.54+.28*f));
   for(const j of [-1,0,1]) {
     c.save();c.translate(j*4,j*8);

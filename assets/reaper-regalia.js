@@ -1,3 +1,4 @@
+import { seatSprite } from './court-sheet.js';
 import { rect, line, poly, glow, surface } from './paint.js';
 import { dollHeight } from './doll.js';
 import { reaperTier } from '../src/reaper-data.js';
@@ -132,4 +133,14 @@ export function maskedSovereign(c,t,power) {
     line(c,6,1,13,-1,'#edffff');c.restore();
   }
   c.restore();
+}
+
+// 真身、步行虛影和降臨共用同一個冠頂與胸甲。原畫筆只在圖集尚未載入時接手。
+export function regentPortrait(c,t,power){
+  if(!seatSprite(c,2,0,-53,160,170)){
+    maskedSovereign(c,t,power);
+    return;
+  }
+  glow(c,0,35,14+7*power+3*Math.sin(4*t),'#54eeffac');
+  for(const s of [-1,1])glow(c,6*s,-6,6+3*power,'#54ffffd6');
 }
