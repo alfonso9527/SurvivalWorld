@@ -1,10 +1,14 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.96.5 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.96.6 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.96.6 原初感染者・亞當
+
+- [挑戰亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&job=reaper&march=small&v=0.96.6) · [狂暴外觀](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=boss&phase=9&march=small&v=0.96.6) · [亡靈亞當出征](https://alfonso9527.github.io/SurvivalWorld/?training=adam&mode=army&march=small&v=0.96.6)。本體帶有赤紅病毒核心和異變巨爪，隨生命降低長出更多骨刃。契約體為冰藍色。技能、預警、命中範圍和收服機率不變。
 
 ### v0.96.5 亞當收服機率
 

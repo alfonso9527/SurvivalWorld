@@ -1,3 +1,4 @@
+import { drawAdamSprite } from './adam-sprites.js';
 import { glow, rect, line, poly, textAt } from './paint.js';
 import { adamPhase, adamFury, adamZones, adamMoves } from '../src/adam-data.js';
 
@@ -48,6 +49,8 @@ function adamTendril(c,p,t,j,side,phase,attack) {
   line(c,x,y-2,x+side*11,y+13,p[4],2);
 }
 export function paintAdam(c,x,y,dir,hp,t,cast,impact,spirit=false,walk=false,kneel=0) {
+  if(drawAdamSprite(c,x,y,dir,hp,t,cast,impact,spirit,walk,kneel))return;
+  // 圖集載入前或失敗時保留原版骨架。
   const p=spirit?adamShade:adamPalette,phase=adamPhase(hp),rage=adamFury(hp);
   const beat=t*(rage?6:3),swell=1+phase*.066+(phase>=3?.13:0);
   const swing=impact?Math.max(0,impact.left/.42):cast?Math.min(.58,1-cast.left/cast.wind):0;

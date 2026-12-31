@@ -1,5 +1,6 @@
 import { adamId } from '../src/adam-data.js';
 import { paintAdam, adamWarning } from './adam.js';
+import { adamNameHeight } from './adam-sprites.js';
 import { wearsDeathCrown, deathDiadem } from './reaper-regalia.js';
 import { sovereignBack, sovereignWards } from './reaper-aura.js';
 import { glow, rect, line, poly, textAt, surface, fade } from './paint.js';
@@ -179,7 +180,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
         c.save();c.translate(pose.x+side*59,pose.y);c.scale(.31,.31);
         paintAdam(c,0,0,u.dir,r.hp,t,null,null,true,true);c.restore();
       }
-      textAt(c,'契約 · '+(u.charge?u.name:'亞當'),pose.x,pose.y-132,10,'#b0f7ff');
+      textAt(c,'契約 · '+(u.charge?u.name:'亞當'),pose.x,pose.y-adamNameHeight(r.hp),10,'#b0f7ff');
       c.restore();drawn++;continue;
     }
     const img=spiritFrame(r.d,r.d.grade===3?hit?5:Math.floor(phase/2):Math.floor(phase));
