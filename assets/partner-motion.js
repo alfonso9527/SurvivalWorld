@@ -58,22 +58,54 @@ export function stridePartner(c,img,f,id,gait,stride,jump){
   }
 }
 
-// 神龍離地飛行：四爪收向腹部，只有緩慢的空中擺動，不採用地面步相。
+// 神龍的飛行波由龍首傳向尾巴，鞍座附近保持不變，乘客不會被龍身甩離。
 export const dragonFlightLift=t=>26+4*Math.sin(t*3);
-export function soarDragon(c,img,f,t){
+export function dragonBend(x,t,stride=0){
+  const fromSeat=x-165,left=fromSeat<0;
+  const u=Math.min(1,Math.max(0,(Math.abs(fromSeat)-23)/(left?142:132)));
+  const envelope=u*u*(3-2*u);
+  const amplitude=(left?40:31)*(1+.2*Math.min(1,Math.max(0,stride)));
+  return amplitude*envelope*Math.sin(t*6.5+x*.027);
+}
+let dragonBuffers;
+function dragonLayers(f){
+  const layer=(height)=>{
+    const a=document.createElement('canvas');
+    a.width=f.w;a.height=height;
+    return a.getContext('2d');
+  };
+  return {pose:layer(f.h),wave:layer(f.h+100)};
+}
+export function soarDragon(c,img,f,t,stride=0){
   if(typeof document==='undefined'){stampPartner(c,img,f);return;}
   const {torso,limbs}=partnerLimbs.get('w5')??cutPartnerLegs(img,f,'w5');
+  const {pose,wave}=dragonBuffers??=dragonLayers(f);
+  pose.clearRect(0,0,f.w,f.h);
+  // 四爪收攏後交錯擺動；不以地面移動速度驅動踏步。
   for(const front of [false,true]){
     for(let i=0;i<4;i++){
       const leg=limbs[i];
       if(leg.front!==front)continue;
-      const drift=Math.sin(t*3+i*.9);
-      const rise=9+drift*1.5,angle=(i<2?-.12:.12)+drift*.025;
-      c.save();c.translate(leg.x,leg.y-rise);c.rotate(angle);c.translate(-leg.x,-leg.y);
-      c.drawImage(leg.part,0,0);c.restore();
+      const drift=Math.sin(t*6.5+i*.95);
+      const rise=10+drift*3,angle=(i<2?-.18:.18)+drift*.07;
+      pose.save();pose.translate(leg.x,leg.y-rise);pose.rotate(angle);
+      pose.translate(-leg.x,-leg.y);pose.drawImage(leg.part,0,0);pose.restore();
     }
-    if(!front)c.drawImage(torso,0,0);
+    if(!front)pose.drawImage(torso,0,0);
   }
+  // 在原圖解析度逐段剪切變形，避免下採樣時龍身出現縫隙。
+  // 每段左右邊界使用同一條連續波形；額外的透明邊保留上下擺動空間。
+  const pad=50;
+  wave.clearRect(0,0,f.w,f.h+pad*2);
+  wave.imageSmoothingEnabled=false;
+  for(let x=0;x<f.w;x+=8){
+    const width=Math.min(8,f.w-x);
+    const y=dragonBend(x,t,stride),slope=(dragonBend(x+width,t,stride)-y)/width;
+    wave.save();wave.transform(1,slope,0,1,0,pad+y-slope*x);
+    wave.drawImage(pose.canvas,x,0,width,f.h,x,0,width,f.h);
+    wave.restore();
+  }
+  c.drawImage(wave.canvas,0,-pad);
 }
 
 // 翅根、振幅與翼緣路徑，翅膀繞肩關節擺動，軀幹及攜帶物保持原比例。

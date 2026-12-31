@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { partnerSheets, partnerFrame, partnerSeats } from '../assets/partner-atlas.js';
 import { drawPartners, paintPartner } from '../assets/partner-art.js';
-import { dragonFlightLift, soarDragon, stridePartner } from '../assets/partner-motion.js';
+import { dragonFlightLift, dragonBend, soarDragon, stridePartner } from '../assets/partner-motion.js';
 import { petBook, mountBook } from '../src/partner-data.js';
 import { newPartners } from '../src/partners.js';
 
@@ -26,12 +26,12 @@ test('夥伴共用四張透明圖集，每款獨立一格且不佔用星盤',()=
 });
 
 function partnerCanvas(){
-  const draws=[],translations=[],rotations=[],rects=[];
+  const draws=[],translations=[],rotations=[],rects=[],transforms=[];
   let depth=0;
   const c=new Proxy({save(){depth++;},restore(){depth--;},drawImage(...args){draws.push(args);},
-    translate(...v){translations.push(v);},rotate(a){rotations.push(a);},fillRect(...args){rects.push(args);}},
+    translate(...v){translations.push(v);},rotate(a){rotations.push(a);},transform(...v){transforms.push(v);},fillRect(...args){rects.push(args);}},
     {get:(target,key)=>target[key]??(()=>{})});
-  const canvas={width:304,height:216,draws,translations,rotations,rects,getContext:()=>c,depth:()=>depth};
+  const canvas={width:304,height:216,draws,translations,rotations,rects,transforms,getContext:()=>c,depth:()=>depth};
   c.canvas=canvas;return canvas;
 }
 test('缺圖時仍有舊造型，商店及場景不等待圖片',()=>{
@@ -91,19 +91,28 @@ test('蒼穹神龍待機、前進、轉向、跳躍與獨立助戰皆浮空，�
     }
   }
 });
-test('神龍四爪只受慢速空中擺動，不再使用四足地面步態；缺圖仍維持浮空',t=>{
+test('神龍待機也有連續龍身波動與四爪飛行動作；缺圖仍維持浮空',t=>{
   const before=globalThis.document;
   const previous=globalThis.Image;
   t.after(()=>{if(before===undefined)delete globalThis.document;else globalThis.document=before;
     if(previous===undefined)delete globalThis.Image;else globalThis.Image=previous;});
-  globalThis.document={createElement:partnerCanvas};
+  const layers=[];
+  globalThis.document={createElement:()=>{const layer=partnerCanvas();layers.push(layer);return layer;}};
   const img={},f=partnerFrame('w5'),first=partnerCanvas(),second=partnerCanvas();
   soarDragon(first.getContext(),img,f,0);
+  const [pose,wave]=layers.slice(-2);
+  assert.equal(first.draws.length,1);
+  assert.equal(first.draws[0][0],wave);
+  assert.deepEqual(first.draws[0].slice(1),[0,-50]);
+  assert.equal(pose.draws.length,5);
+  assert.equal(pose.rotations.length,4);
+  assert.ok(pose.rotations.every(a=>Math.abs(a)<.26));
+  assert.equal(wave.draws.length,40);
+  const angles=[...pose.rotations],transforms=[...wave.transforms];
   soarDragon(second.getContext(),img,f,.5);
-  assert.equal(first.draws.length,5);
-  assert.equal(first.rotations.length,4);
-  assert.ok(first.rotations.every(a=>Math.abs(a)<.16));
-  assert.notDeepEqual(first.rotations,second.rotations);
+  assert.notDeepEqual(angles,pose.rotations.slice(4));
+  assert.notDeepEqual(transforms,wave.transforms.slice(40));
+  assert.equal(pose.depth(),0);assert.equal(wave.depth(),0);
   assert.equal(first.depth(),0);assert.equal(second.depth(),0);
   const stride=partnerCanvas();
   stridePartner(stride.getContext(),img,f,'w5',12,1,true);
@@ -113,4 +122,18 @@ test('神龍四爪只受慢速空中擺動，不再使用四足地面步態；�
   Object.assign(p.partners,{active:'w5',mounts:{w5:{hp:1}},riding:true});
   assert.equal(drawPartners(c.getContext(),{},p,0,1),35+dragonFlightLift(0));
   assert.equal(c.depth(),0);assert.equal(c.draws.length,0);
+});
+
+test('神龍龍頭和尾巴有足夠擺幅與相位差，鞍座中心完全固定',()=>{
+  const times=Array.from({length:65},(_,i)=>i/64*2*Math.PI/6.5);
+  for(const stride of [0,1]){
+    for(const t of times)for(const x of [142,150,165,180,188])assert.ok(dragonBend(x,t,stride)===0);
+    for(const x of [30,285]){
+      const positions=times.map(t=>dragonBend(x,t,stride));
+      assert.ok(Math.max(...positions)-Math.min(...positions)>50);
+    }
+    const differing=times.some(t=>dragonBend(30,t,stride)*dragonBend(285,t,stride)<-50);
+    assert.ok(differing,'龍頭和龍尾須獨立波動，而非整張圖抬高');
+  }
+  assert.ok(times.some(t=>Math.abs(dragonBend(30,t,1))>Math.abs(dragonBend(30,t,0))));
 });

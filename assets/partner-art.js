@@ -89,7 +89,7 @@ function mountPortrait(c,m,x,y,t,dir,stride,gait,jump,flash){
     c.scale(.42,.42);c.translate(-160,-106);stampPartner(c,img,partnerFrame('clock'));c.restore();
   }
   c.save();c.scale(z,z);c.translate(-seat,-feet);
-  if(dragon)soarDragon(c,img,f,t);
+  if(dragon)soarDragon(c,img,f,t,stride);
   else stridePartner(c,img,f,id,gait,stride,jump);
   c.restore();
   if(m.group===4 || m.i>=2){
