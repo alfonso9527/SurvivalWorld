@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.96.5 | 接續 [b45397b](https://github.com/alfonso9527/SurvivalWorld/commit/b45397b766a8f2230eff8529473cb02c4a63a92f)。亞當每次呼喊成功率改為該輪個人有效傷害占最大生命的比例，最高 100%。 | 建置、1,300 項回歸與隔離 PostgreSQL 通過。未測實機、瀏覽器與正式帳號。 |
 | 2026-12-31 | v0.96.4 | 接續 [43fff94](https://github.com/alfonso9527/SurvivalWorld/commit/43fff9475659faeb40bf62d555817d50a7f5bb02)。放大 11 款坐騎，修正神龍頭尾扭曲與爪尖碎影。 | 建置、1,296 項回歸、隔離 PostgreSQL 及 Canvas 渲染通過。未測瀏覽器、實機與正式帳號。 |
 | 2026-12-31 | v0.96.3 | 接續 [203a2ff](https://github.com/alfonso9527/SurvivalWorld/commit/203a2ff213e8b02e5d9e6352d19a12c200ddb4bc)。蒼穹神龍加入明顯連續飛行動畫，固定鞍位。 | 單檔建置、1,295 項回歸、隔離 PostgreSQL 與六個連續待機相位 Canvas 渲染通過。未測瀏覽器／實機／正式帳號。 |
 | 2026-12-31 | v0.96.2 | 接續 [80dde8c](https://github.com/alfonso9527/SurvivalWorld/commit/80dde8c0feeb3c90433f9b24bb9d229f66002423)。蒼穹神龍改為騰空飛行演出，騎乘和獨立助戰皆浮空。 | 單檔建置、1,294 項回歸、隔離 PostgreSQL 及六種姿態 Canvas 渲染通過。未測實機／正式帳號。 |

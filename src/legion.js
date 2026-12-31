@@ -45,7 +45,14 @@ export function leaveSoul(p,m,f,raidTier) {
   if(!validSoulSpec(d)) return;
   if(d.id===adamId && [...p.legion.rows,...p.legion.souls].some(r=>r.d.id===adamId)) return;
   const a=p.legion;
-  a.souls.push({id:++a.seq,d,tries:0,x:Math.round(m.x),floor:f.n,room:f.room??-1});
+  const soul={id:++a.seq,d,tries:0,x:Math.round(m.x),floor:f.n,room:f.room??-1};
+  a.souls.push(soul);
+  return soul;
+}
+export function leaveAdamSoul(p,m,f,damage){
+  if(!m.adam || !Number.isFinite(damage) || damage<=0)return;
+  const soul=leaveSoul(p,m,f);
+  if(soul)soul.adamContribution=damage;
 }
 export function localSouls(s) {
   const a=s.hero.legion;
@@ -55,7 +62,7 @@ export function localSouls(s) {
     (v.d.grade===3 || v.floor===s.floor.n && v.room===(s.floor.room??-1)));
 }
 export function callChance(p,v,boost=false) {
-  if(v.d.id===adamId) return adamRate;
+  if(v.d.id===adamId) return adamRate(v);
   const diff=reaperTier(p)-v.d.tier,awake=royalHeart(p);
   if(awake && diff>0) return 1;
   const raw=[.8,.5,.25,.1,.1][v.d.grade]+diff*.05+effectiveChance(p,'event')/10000;
@@ -196,6 +203,8 @@ export function validLegion(p) {
   }
   if(a.guard && !a.rows.some(r=>r.id===a.guard)) return false;
   if(a.souls.filter(v=>v.d.id===adamId).length>Number(!bosses.has(adamId))) return false;
-  return a.souls.every(v=>nat(v.tries) && v.tries<3 && nat(v.floor) && Number.isSafeInteger(v.room) && Number.isFinite(v.x)) &&
+  return a.souls.every(v=>
+    (v.adamContribution===undefined || v.d.id===adamId && Number.isFinite(v.adamContribution) && v.adamContribution>0) &&
+    nat(v.tries) && v.tries<3 && nat(v.floor) && Number.isSafeInteger(v.room) && Number.isFinite(v.x)) &&
     reaperSP(p)>=0 && soulLoad(a)<=legionLimit(p);
 }

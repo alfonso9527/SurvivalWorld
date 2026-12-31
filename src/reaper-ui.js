@@ -1,4 +1,4 @@
-import { adamId, autoPact, trialLoan } from './adam-data.js';
+import { adamId, adamRateText, autoPact, trialLoan } from './adam-data.js';
 import { readReaper } from './legion-battle.js';
 import { reaperSchools, reaperTier, reaperWeapons, reaperTransferHint, reaperHint, royalHeart, reaperTree, reaperReason, reaperSP, reaperGain, reaperMana, legionLimit } from './reaper-data.js';
 import { graveEligible, soulUpkeep, soulLoad, soulCount, soulPrice, localSouls, pactRows, callChance, lastPrice } from './legion.js';
@@ -57,12 +57,12 @@ export function graveHall(s,tab='call',offset=0) {
   if(tab==='call') {
     rows=pending;
     info=(a.rows.some(r=>!r.out && r.hp)?ghostBtn('send','待命亡靈出征 · 自動追擊'):'')+
-      '<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，一般殘魂最後一次可加注 MP。亞當固定 0.1%，試演可切換必定回應。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
+      '<p>「臣服吧，亡靈」　每個殘魂可呼喊三次，一般殘魂最後一次可加注 MP。亞當每次成功率依本輪個人有效傷害占最大生命的比例計算，試演可切換必定回應。換樓時普通與世界首領殘魂消散。滿槽不消耗次數，首領限同種一隻。</p>'+
       (trialLoan(s.elevator) && pending.some(v=>v.d.id===adamId)?'<p>十王滿編試玩 · 契約成功才由未鎖定、未編隊、未指定置換的赤鐵戰豬讓位。十隻副本王全部保留。</p>':'')+
       (awake && pending.length?ghostBtn('call:0','全場呼喊',!!s.duel):'')+(pending.length?'':'<p>擊倒怪物後在原地圖呼喊。正式副本首領可在返回大廳後呼喊。</p>');
     render=v=>{
       const world=v.d.id===adamId,rate=world && autoPact(s.elevator)?1:callChance(p,v),no=!!s.duel || !pactRows(s,v.d);
-      return '<section class="graveRow"><b>'+soulTitle(v.d)+'</b><span>剩餘 '+(3-v.tries)+' 次 · 成功率 '+(world?rate*100:Math.floor(rate*100))+'%</span><div>'+
+      return '<section class="graveRow"><b>'+soulTitle(v.d)+'</b><span>剩餘 '+(3-v.tries)+' 次 · 成功率 '+(world?adamRateText(rate):Math.floor(rate*100)+'%')+'</span><div>'+
         ghostBtn('call:'+v.id,'臣服吧，亡靈',no)+(!world && v.tries===2 && rate<1?ghostBtn('boost:'+v.id,'強化至 '+Math.floor(callChance(p,v,true)*100)+'% · '+lastPrice(v.d)+' MP',no):'')+'</div></section>';
     };
   } else if(tab==='army') {

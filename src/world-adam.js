@@ -1,9 +1,9 @@
 import { adamSessions, metroZone, metroUnit, metroBoss, metroNews } from './metro.js';
-import { adamId, adamHP, adamCast, adamPhase, adamForms } from './adam-data.js';
+import { adamId, adamHP, adamCast, adamPhase, adamForms, recoverAdamContribution } from './adam-data.js';
 import { metroReward } from './metro-combat.js';
 import { atPort } from './plaza-data.js';
 import { starName, starTracks, starPose } from './starport-actors.js';
-import { leaveSoul } from './legion.js';
+import { leaveAdamSoul } from './legion.js';
 import { dimensionSlow } from './blade-dimension.js';
 import { sagePinned } from './divine-combat.js';
 
@@ -21,6 +21,10 @@ function applyAdamWorld(s,z,r,emit){
   if(next){
     b.news=[];
     if(b.online && r.hp)metroNews(b,'世界警報 · 亞當已重生');
+  }
+  // 舊雲端殘魂必須以同一輪的旅人編號配對，不能拿本機角色序號查榜。
+  if(!next && !r.hp && !b.legacySoul && r.me){
+    recoverAdamContribution(p,r.board?.find(([id])=>id===r.me)?.[1]??b.score['p'+r.me]);
   }
   if(z && !next && b.hp && r.hp && adamPhase(b.hp)<adamPhase(r.hp)){
     const msg='亞當異變 · '+adamForms[adamPhase(r.hp)];
@@ -60,7 +64,7 @@ function applyAdamWorld(s,z,r,emit){
     if(p.legion && z && cycle===r.cycle && !r.hp && !p.legion.rows.some(o=>o.d.id===adamId)){
       p.legion.souls=p.legion.souls.filter(v=>v.d.id!==adamId);
       delete b.legacySoul;
-      leaveSoul(p,metroUnit(b,r.x),s.floor);
+      leaveAdamSoul(p,metroUnit(b,r.x),s.floor,xp);
       msg+=' · 按 1 呼喊亞當';
     }
   }

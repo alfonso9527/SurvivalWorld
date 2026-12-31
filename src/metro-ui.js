@@ -4,7 +4,7 @@ import { godTraits } from './divine-traits.js';
 import { masks, godForms } from './divine-data.js';
 import { VERSION } from './data.js';
 import { adamSessions, metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
-import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, adamWaitMinutes, adamTargetHint, adamExperienceHint, autoPact, practicePact, trialLoan } from './adam-data.js';
+import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, adamWaitMinutes, adamTargetHint, adamExperienceHint, adamPactHint, adamRate, adamRateText, autoPact, practicePact, trialLoan } from './adam-data.js';
 import { metroSelection, metroJobs, metroDemos } from './metro-trial.js';
 import { atPort } from './plaza-data.js';
 
@@ -61,7 +61,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     para('試玩進度與一般遊戲分開。套用時會重開本次試玩。','metroTip');
     const pick=choose('試玩項目',metroDemos,suggest),role=choose('職業',metroJobs,job);
     const phase=choose('起始生命',{'100':'100% · 人形獵殺','79':'79% · 肢體異變','59':'59% · 感染母巢','39':'39% · 巨體崩毀','19':'19% · 病毒原點','9':'9% · 極危狂暴'},params.get('phase')||'100');
-    const rate=choose('呼喊機率',{sure:'練習 · 必定回應',normal:'一般 · 每次 0.1%'},params.get('chance')==='normal'?'normal':'sure');
+    const rate=choose('呼喊機率',{sure:'練習 · 必定回應',normal:'一般 · 依有效傷害比例'},params.get('chance')==='normal'?'normal':'sure');
     const army=choose('亡靈軍團',{full:'十王滿編 · 30,900 槽',small:'原有小隊 · 待命'},march);
     const selected=masks.find(g=>g.id===params.get('god'));
     const deity=choose('起始神格',{normal:'原有配置',...Object.fromEntries(masks.map(g=>[g.id,g.name]))},selected?.id??'normal');
@@ -72,8 +72,8 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       if(role.disabled) role.value='reaper';
       deity.parentNode.hidden=role.value!=='medium' || pick.value!=='boss';
       realm.parentNode.hidden=deity.parentNode.hidden || deity.value==='normal';
-      phase.parentNode.hidden=!['boss','army'].includes(pick.value);
-      phase.parentNode.firstChild.data=pick.value==='army'?'亡靈生命':'亞當生命';
+      phase.parentNode.hidden=!['boss','army','call'].includes(pick.value);
+      phase.parentNode.firstChild.data=pick.value==='army'?'亡靈生命':pick.value==='call'?'個人傷害占比':'亞當生命';
       rate.parentNode.hidden=!['last','call'].includes(pick.value) || role.value!=='reaper';
       army.parentNode.hidden=role.value!=='reaper';
       detail.hidden=role.value!=='reaper' || army.value!=='full';
@@ -154,13 +154,13 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       updateBoard();
       para('病毒原點切換分頁、開啟選單或查看戰報時仍會受傷。暫離前請先用回程信標撤離。','metroTip');
       para('全服共用一隻。有效傷害可領討伐寶箱，最後一擊另有獎勵。'+adamTargetHint+adamExperienceHint+'脫戰一分鐘後每分鐘回復 0.1%，擊殺後 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
-      para('死靈君王須由本人或軍團尾刀，留在原地呼喊。每次 0.1%，最多三次，占 20,000 槽，同種限一隻。');
+      para(adamPactHint);
       return;
     }
     if(b.until) showCountdown(b);
     else para('亞當　'+metroNum(b.hp)+' / '+metroNum(adamHP)+'　｜　第 '+b.cycle+' 次','metroTip');
     para('進入核心後與三位本機人機共用血量。'+adamExperienceHint+'脫戰一分鐘後每分鐘回復 0.1%，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
-    para('死靈君王須由本人或軍團尾刀。每次呼喊成功率 0.1%，同一個體三次機會，占用 20,000 槽，同種限一隻。');
+    para(adamPactHint);
     if(demo && trialLoan(s.elevator)) para('十王滿編試玩 · 成功收服亞當才由試玩戰豬讓位，十王全部保留。','metroTip');
     if(b.first) para('首次擊殺 · '+b.first+(b.lastHit?'　最後一擊 · '+b.lastHit:''));
     const p=s.hero;
@@ -240,7 +240,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     }
     status.classList.remove('warning');
     metroPut(title,b?.until && (core || port)?'亞當重生 '+leftUntil(b):port?'星港 · 末日都市':core?'討伐結束':z?z.name:'外界通訊');
-    metroPut(line,port?b?'座標已記錄':'未解鎖 · 查看條件':soul?(autoPact(s.elevator)?'練習 · 必定回應':'每次 0.1% · 原地呼喊'):core?row?row.out?'契約成功 · 已出征':'契約成功 · 待命':b.lastHit?'尾刀 · '+b.lastHit+'　查看戰報':'查看戰報':z?'街道兩端按 E · 點此查看討伐':'已回到電梯 · 查看討伐');
+    metroPut(line,port?b?'座標已記錄':'未解鎖 · 查看條件':soul?(autoPact(s.elevator)?'練習 · 必定回應':'每次 '+adamRateText(adamRate(soul))+' · 原地呼喊'):core?row?row.out?'契約成功 · 已出征':'契約成功 · 待命':b.lastHit?'尾刀 · '+b.lastHit+'　查看戰報':'查看戰報':z?'街道兩端按 E · 點此查看討伐':'已回到電梯 · 查看討伐');
   };
   return {sync,gate,busy:()=>modal.open||waiting,modal:()=>modal.open};
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { metroTrial } from '../src/metro-trial.js';
 import { metroZone, metroBoss, metroClock, validMetro, metroLeave } from '../src/metro.js';
 import { metroFinish, metroCredit, metroTick } from '../src/metro-combat.js';
+import { callChance, commandSouls } from '../src/legion.js';
 import { connectAdam } from '../src/world-adam.js';
 import { adamHP, adamId, adamWait } from '../src/adam-data.js';
 import { step } from '../src/game.js';
@@ -32,6 +33,7 @@ test('共同討伐只傳扣血量，逾時重送同一包，收到尾刀裁決�
   await sync(link);assert.equal(link.ready(z),false);
   await sync(link);assert.deepEqual(sent[0],sent[1]);assert.equal(sent[0].damage,adamHP);
   assert.equal(metroBoss(z),undefined);assert.equal(p.kills,1);assert.equal(p.legion.souls[0].d.id,adamId);
+  assert.equal(callChance(p,p.legion.souls[0]),1);
   const amount=s.home.elevatorCoins;
   await sync(link);assert.equal(s.home.elevatorCoins,amount);assert.equal(s.elevator.adamReceipt,4);
   assert.equal(p.kills,1);assert.ok(validMetro(s));
@@ -86,4 +88,28 @@ test('錯誤角色、零傷害與缺少上一輪傷害的回覆不核銷、不�
   }
   assert.equal(p.xp,xp);assert.equal(s.elevator.adamReceipt,undefined);
   assert.equal(s.home.elevatorCoins??0,0);
+});
+
+test('共鬥按伺服器收據的個人傷害結算，重送及換榜不覆蓋殘魂',async()=>{
+  const s=trial('boss'),p=s.hero;
+  const result=respond({hp:0,until:1234000+adamWait,last:1234000,killer:1234,
+    board:[[4321,adamHP*.75]],prize:[4,p.id,2,true,adamHP*.25]});
+  const link=connectAdam(s,{save:async()=>true,request:async()=>result},quiet);
+  await sync(link);
+  const v=p.legion.souls[0];
+  assert.equal(callChance(p,v),.25);
+  assert.match(commandSouls(s,v.id,false,()=>.25),/未回應/);
+  result.board=[[1234,adamHP]];await sync(link);
+  assert.equal(callChance(p,v),.25);assert.equal(v.tries,1);
+  assert.match(commandSouls(s,v.id,false,()=>.24999),/臣服 1/);
+});
+test('舊版共鬥殘魂按同輪旅人編號取回貢獻，不採本機角色序號',async()=>{
+  const s=trial('call'),p=s.hero,b=s.elevator.metropolis,v=p.legion.souls[0];
+  delete v.adamContribution;
+  Object.assign(b,{online:true,cycle:4,score:{p1:adamHP}});
+  const data=respond({hp:0,until:1234000+adamWait,last:1234000,killer:1234,
+    board:[[p.id,adamHP*.7],[1234,adamHP*.3]]});
+  const link=connectAdam(s,{save:async()=>true,request:async()=>data},quiet);
+  await sync(link);
+  assert.equal(p.legion.souls[0],v);assert.equal(callChance(p,v),.3);
 });

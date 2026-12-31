@@ -43,7 +43,7 @@ test('十王左右列陣，開始前不預扣血魔，實戰自動追擊取得�
   assert.equal(soulLoad(a),30900);assert.equal(kings(a).length,10);
 });
 test('失敗不失去試玩戰豬，成功只補足缺額，保留十王與已編隊的普通亡靈',()=>{
-  const s=sample('call',{chance:'normal'}),p=s.hero,a=p.legion;
+  const s=sample('call',{chance:'normal',phase:39}),p=s.hero,a=p.legion;
   const before=structuredClone(a.rows);
   for(let i=0;i<2;i++) assert.match(commandSouls(s,0,false,()=>.9),/未回應/);
   assert.deepEqual(a.rows,before);
@@ -57,7 +57,7 @@ test('失敗不失去試玩戰豬，成功只補足缺額，保留十王與已�
   assert.equal(soulLoad(a),30900);assert.ok(validLegion(p));
 });
 test('正式規則、鎖定、指定置換均不能自動替換，試玩三次失敗後軍團完整',()=>{
-  const s=sample('call',{chance:'normal'}),p=s.hero,a=p.legion,id=boar(a).id;
+  const s=sample('call',{chance:'normal',phase:39}),p=s.hero,a=p.legion,id=boar(a).id;
   const copy=structuredClone(s);
   assert.match(commandSouls(copy,0,false,()=>0),/容量不足/);
   assert.equal(copy.hero.legion.souls[0].tries,0);

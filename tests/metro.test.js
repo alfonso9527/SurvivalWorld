@@ -9,6 +9,8 @@ import { guildTarget } from '../src/guild.js';
 import { floorCourses } from '../src/course-data.js';
 import { errandStories } from '../src/errand-data.js';
 import { noteAction } from '../src/quest-notes.js';
+import { graveHall } from '../src/reaper-ui.js';
+import { adamRateText } from '../src/adam-data.js';
 import { adamCountdown } from '../src/metro-ui.js';
 import { metroTrial, metroJobs } from '../src/metro-trial.js';
 import { metroZone, metroBoss, metroClock, metroDiscovery, metroRoute, metroNames, metroRecall, metroBeacon, metroRanking, validMetro } from '../src/metro.js';
@@ -96,18 +98,18 @@ test('尾刀超殺只計剩餘生命，不重複領獎，收服保留減益前�
   legionOrder(p,'send',r.id);assert.ok(r.out);reload(s);
   legionOrder(p,'free',r.id);assert.ok(!p.legion.rows.includes(r));reload(s);
 });
-test('一般機率固定千分之一，三次失敗消散，試玩保證不隨存檔轉移',()=>{
-  const s=reload(demo('call',{march:'small'})),p=s.hero,v=p.legion.souls[0],mp=p.legion.mp;
+test('每次機率依實際扣血比例，三次失敗消散，試玩保證不隨存檔轉移',()=>{
+  const s=reload(demo('call',{march:'small',phase:39})),p=s.hero,v=p.legion.souls[0],mp=p.legion.mp;
   assert.ok(!autoPact(s.elevator));
   for(let i=0;i<3;i++) {
-    assert.equal(callChance(p,v,true),.001);
-    const msg=commandSouls(s,v.id,true,()=>.001);
+    assert.equal(callChance(p,v,true),.39);
+    const msg=commandSouls(s,v.id,true,()=>.39);
     assert.match(msg,i===2?/消散 1/:/未回應 1/);
   }
   assert.equal(p.legion.mp,mp);assert.equal(p.legion.souls.length,0);
-  const normal=demo('call',{chance:'normal'});
+  const normal=demo('call',{chance:'normal',phase:39});
   assert.ok(!autoPact(normal.elevator));
-  assert.match(commandSouls(normal,0,false,()=>.00099),/臣服 1/);
+  assert.match(commandSouls(normal,0,false,()=>.389999),/臣服 1/);
 });
 test('槽位不足不扣呼喊次數，未收服前回程會清除當地殘魂',()=>{
   const s=demo('call',{march:'small'}),a=s.hero.legion;
@@ -230,6 +232,7 @@ test('第十層預告外界之門、回程信標與尾刀契約，查看筆記�
   for(const text of [errandStories[10].end,floorCourses[9].steps.find(o=>o.id==='guild').text,
     noteAction(s,floorCourses[9].steps.find(o=>o.id==='haven')).line]) {
     assert.match(text,/擊殺後現實時間 10 分鐘重生，離線也計時/);
+    assert.match(text,/每次成功率.*個人有效傷害.*亞當最大生命/);
     assert.match(text,/十王滿編/);assert.match(text,/末日都市/);assert.match(text,/回程信標/);assert.match(text,/尾刀/);
   }
   assert.ok(!s.elevator.metropolis);
@@ -262,4 +265,34 @@ test('亞當逐點結算不疊悟性，達到當階上限後保留剩餘經驗�
   p.traits=traits;p.talent.grades=grades;
   assert.equal(p.rank,99);assert.equal(p.xp,xp+5000000-cost);
   assert.equal(reload(s).hero.xp,p.xp);
+});
+
+test('亞當只計個人有效扣血，逐次累加，超殺、回血與極小尾刀顯示正確',()=>{
+  for(const [prior,remaining,expected,label] of [
+    [0,1,1/adamHP,'＜0.01%'],[0,adamHP-1,(adamHP-1)/adamHP,'＞99.99%'],
+    [adamHP*.25,adamHP*.15,.4,'40%'],[0,adamHP,1,'100%'],[15,adamHP,1,'100%']
+  ]){
+    const s=demo('boss',{march:'small'}),b=s.elevator.metropolis,p=s.hero,m=metroBoss(metroZone(s.floor));
+    if(prior)b.score['p'+p.id]=prior;
+    b.hp=m.hp=remaining;
+    if(remaining<adamHP-1 && prior+remaining<adamHP)b.score.b0=adamHP-remaining-prior;
+    m.hp=-500000000;metroFinish(s,m,quiet);
+    const soul=p.legion.souls[0];
+    assert.equal(soul.adamContribution,prior+remaining);
+    assert.equal(callChance(p,soul),expected);
+    assert.equal(adamRateText(expected),label);
+    assert.ok(graveHall(s,'call').includes('成功率 '+label));
+    if(expected===1)assert.match(commandSouls(s,soul.id,false,()=>.9999999999),/臣服 1/);
+  }
+});
+test('舊單機殘魂依同輪戰報還原，保留剩餘次數，缺少舊戰報才沿用舊率',()=>{
+  const s=demo('call',{march:'small',phase:59}),soul=s.hero.legion.souls[0];
+  soul.tries=1;delete soul.adamContribution;
+  const mem=trialStore(),db=storage(()=>mem,assert.fail);
+  assert.ok(db.write(s));const copy=db.read(),v=copy.hero.legion.souls[0];
+  assert.equal(callChance(copy.hero,v),.59);assert.equal(v.tries,1);
+  assert.equal(callChance(s.hero,soul),.001);
+  for(const damage of [-1,0,NaN,Infinity,'90']){
+    v.adamContribution=damage;assert.ok(!validLegion(copy.hero));
+  }
 });

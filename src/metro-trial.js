@@ -65,8 +65,9 @@ export function metroTrial(params) {
   p.metroChart=mode==='city'?0:10;
   const b=c.metropolis;
   const mark=Number(params.get('phase'));
-  const percent=mode==='last'?0:mode==='boss' && [79,59,39,19,9].includes(mark)?mark:100;
+  const percent=mode==='last'?0:(mode==='boss' || mode==='call') && [79,59,39,19,9].includes(mark)?mark:100;
   b.hp=percent?Math.round(adamHP*percent/100):1;
+  if(mode==='call' && percent<100)b.score.b0=adamHP-b.hp;
   b.last=Date.now();
   metroRoute(s,p.metroChart);
   if(mode==='city') return s;

@@ -5,7 +5,7 @@ import { dimensionSlow } from './blade-dimension.js';
 import { sagePinned } from './divine-combat.js';
 import { adamHP, adamId, adamName, adamCast, adamDamage, adamHits, adamSpeed, adamFury, adamPhase, adamRecovery, adamMoves, adamWait, adamForms } from './adam-data.js';
 import { adamSessions, metroZone, metroBoss, metroClock, metroNews, metroSquad, metroRanking, metroUnit, metroMob, metroLeave } from './metro.js';
-import { leaveSoul } from './legion.js';
+import { leaveAdamSoul } from './legion.js';
 import { applyExperience } from './workshop.js';
 
 export function metroReward(s,rank,won,damage,random=Math.random) {
@@ -52,7 +52,7 @@ function cityScore(s,m,id,emit,now) {
   }
   const a=p.legion;
   if(won && a && !a.rows.some(r=>r.d.id===adamId)) {
-    leaveSoul(p,m,s.floor);
+    leaveAdamSoul(p,m,s.floor,b.score[me]);
     result+=' · 按 1 呼喊亞當';
   } else if(a) result+=won?' · 已有同種契約':' · 人機尾刀，未留下殘魂';
   z.active=false;
