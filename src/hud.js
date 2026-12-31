@@ -158,10 +158,19 @@ function goal(s,touch) {
   if(p.career.branch!==null && !f.mission.claimed && tracking(p).branch) return BRANCHES[p.career.branch].hint;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
+// 只縮寫頭像列。背包、商店與提示保留精確餘額，尾數捨去以免高估可用金額。
+export function hudCoinText(balance){
+  if(balance<1000000)return String(balance);
+  const digits=String(balance);
+  const unit=digits.length>12?12:digits.length>8?8:4;
+  const whole=digits.slice(0,-unit),tenth=digits.at(-unit);
+  return whole+(whole.length<4 && tenth!=='0'?'.'+tenth:'')+({4:'萬',8:'億',12:'兆'})[unit];
+}
+
 export function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
-  let lastJoy=-Infinity;
+  let lastJoy=-Infinity,lastBalance=null;
   let mapMode=null,folded=false,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
@@ -262,7 +271,15 @@ export function hud(avatar,cloud=null) {
         el('need-'+key).parentElement.classList.toggle('low',p.needs[key]<=needRules.low);
       }
     }
-    put('food',p.food);put('gear',p.gear);put('elevatorCoins',coinBalance(s.home));
+    put('food',p.food);put('gear',p.gear);
+    const balance=coinBalance(s.home);
+    if(balance!==lastBalance){
+      lastBalance=balance;
+      put('elevatorCoins',hudCoinText(balance));
+      const coins=el('elevatorCoins');
+      coins.parentElement.title='電梯幣 '+balance;
+      coins.setAttribute('aria-label',coins.parentElement.title);
+    }
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.101.1</title>
+  <title>SurvivalWorld · 電梯求生 v0.101.2</title>
   <link rel="icon" href="data:,">
   <!-- start:head --><style>
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -98,9 +98,17 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
     </section>
     <header>
       <div id="portraitHUD">
-        <button class="status panel" aria-describedby="vitals" data-menu="character" aria-label="角色資訊 (C)">
-          <canvas id="face" width="64" height="64"></canvas><b id="player"></b><small id="needAlert"></small>
+        <button class="status panel" aria-describedby="player elevatorCoins rank vitals" data-menu="character" aria-label="角色資訊 (C)">
+          <canvas id="face" width="64" height="64"></canvas>
+          <span class="profileLines">
+            <span class="profileName">
+              <b id="player"></b>
+              <span class="coinPocket" title="電梯幣"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#cc7930" d="M4 1h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2z"/><path fill="#ffda68" d="M4 0h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/><path fill="#9d4e25" d="m8 2 4 5H4zm0 11-4-5h8z"/></svg><b id="elevatorCoins"></b></span>
+            </span>
+            <b id="rank"></b>
+          </span>
         </button>
+        <small id="needAlert"></small>
         <button id="needs" data-menu="provisions" hidden title="飽足、水分與心情 · 點此吃喝、準備口糧或前往壁爐">
           <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffbd6a" d="M2 3h2V1h8v2h2v2h1v5h-2v4H3v-4H1V5h1z"/><path fill="#fff0c0" d="M3 5h2V3h6v2h2v3h-2v4H5V8H3z"/></svg><em>飽足</em> <b id="need-full"></b></span>
           <span><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#5fc9fa" d="M7 1h2v3h2v2h2v2h1v5h-2v2H4v-2H2V8h1V6h2V4h2z"/><path fill="#d9faff" d="M4 9h2v2h2v2H5v-1H4z"/></svg><em>水分</em> <b id="need-drink"></b></span>
@@ -154,7 +162,6 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
       <div class="pockets">
           <span title="隨身罐頭"><svg viewBox="0 0 16 16"><path fill="#e85545" d="M3 2h10v12H3z"/><path fill="#ffcd73" d="M3 6h10v5H3z"/><path fill="#ffefbd" d="M2 1h12v2H2zM2 13h12v2H2zM6 7h4v3H6z"/></svg><b id="food"></b></span>
           <span title="隨身零件"><svg viewBox="0 0 16 16"><path fill="#68eadc" fill-rule="evenodd" d="M6 0h4v2l2 1 2-1 2 3-2 2v2l2 2-2 3-2-1-2 1v2H6v-2l-2-1-2 1-2-3 2-2V7L0 5l2-3 2 1 2-1zM5 5v6h6V5z"/></svg><b id="gear"></b></span>
-          <span class="coinPocket" title="電梯幣"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#cc7930" d="M4 1h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V5h2V3h2z"/><path fill="#ffda68" d="M4 0h8v2h2v2h2v7h-2v2h-2v2H4v-2H2v-2H0V4h2V2h2z"/><path fill="#9d4e25" d="m8 2 4 5H4zm0 11-4-5h8z"/></svg><b id="elevatorCoins"></b></span>
           <button class="joyPocket" data-menu="home" title="電梯幸福度 · 按 T 查看明細"><svg aria-hidden="true" viewBox="0 0 16 16"><path fill="#75e7cf" d="M0 7L8 0l8 7h-2v8H2V7z"/><path fill="#124358" d="M5 7h2v1h2V7h2v3l-3 3-3-3z"/></svg>幸福度 <b id="cabinJoy">0</b></button>
         </div>
       <div class="shortcuts">
@@ -184,7 +191,7 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
             <span class="vital mp" id="mana" hidden><i id="manaFill"></i><b>MP</b><span id="manaValue"></span><small id="manaRate"></small></span>
             <span class="resource" id="specialResource" hidden><b id="resourceName"></b><span><i id="resourceFill"></i></span><span id="resourceValue"></span></span>
           </span>
-    <div id="experience" role="progressbar" aria-label="角色經驗值" aria-valuemin="0"><i id="xpFill"></i><b id="rank"></b><span id="xpLabel"></span></div>
+    <div id="experience" role="progressbar" aria-label="角色經驗值" aria-valuemin="0"><i id="xpFill"></i><span id="xpLabel"></span></div>
     <button id="pickGear" type="button" data-key="pickup" hidden><kbd>Z</kbd>撿取<span id="pickName"></span></button>
     <div id="storage" role="alert" hidden></div>
     <div id="bar">
@@ -603,7 +610,7 @@ function bootGame(config){
   }
 }
 
-bootGame({"version":"0.101.1","css":{"url":"style.css?v=a1ca7f1d0897","integrity":"sha384-8KbjkXbniQxbxeFrqqsKSV6NcwzlSGTAGuod73MiscZTEHo576dmvKVecPJ5SALc","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=810e6572f6bc","integrity":"sha384-tRpYbAga/AtJv83TLduoCPV9fP4L+5HkVXDDNdReu70urhBrijeeWEp1keo8DoCo","title":"遊戲","code":"GAME"}});
+bootGame({"version":"0.101.2","css":{"url":"style.css?v=b687e103ec27","integrity":"sha384-xtMyKyqI37jJWH/7cZl2cjNKaIiR8hLfuYnAanWlBNkxmAjPxx3jJKr0re1JVtdF","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=d0091161123a","integrity":"sha384-uW5lfdhe5q6PRHoyd21piUMAgJsDsq3/a2mgRs89ATZUPErPLzo5DHadVmKfSkVd","title":"遊戲","code":"GAME"}});
 })();
 </script><!-- end:script -->
 </body>

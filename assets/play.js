@@ -5679,7 +5679,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.101.1';
+const VERSION = '0.101.2';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -25254,7 +25254,7 @@ const floorCourses=[
     {id:'departure',title:'擊退入侵者',text:'切換分頁不會暫停，離開前請先回到安全處。空手長按 J 擊倒練習怪。回艙按 E 關妥門，找「？」小叮交任務，再按 R 換樓。首趟免等停留，交貨並抵達下一層才可自選召喚師、刀客、弓箭手、刺客、噬血者、死靈君王或請神使。'}
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
-    visitLesson('role','認識自己的職業','character','按 C 或點頭像，找出職業、等級與升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
+    visitLesson('role','認識自己的職業','character','左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
     {...visitLesson('keys','配置六個戰鬥鍵','arts','按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
     visitLesson('branch','選一條任務路線','routes','查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
     caseLesson('pact','召喚師的契約','召喚師從黑白雙犬起步。'+spiritAttackHint+'預設 K 管理召喚或收回，可讓多隻共存並自動出招。L 集火、I 治療、O 解放。V 可進技能樹分配 SP，轉階後解鎖新夥伴與技能。陣亡可耗魔復甦。土螻出戰後可餵食隨身材料或未穿戴裝備，餵下的物資會消耗。',1,'收回夥伴可減少負擔。魔力耗盡時夥伴會被自動收回。')
@@ -25477,7 +25477,7 @@ function noteAction(s,t) {
     case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。內測帳號至少 3 字，設定密碼至少 6 字，限半形英文、數字和符號。註冊可填公開暱稱，暫停後到「雲端帳號」可改名。換樓自動儲存。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。新裝置登入時，舊裝置會同步並登出。舊裝置離線時請核對雲端儲存時間再接管。關機前請到「雲端帳號」確認已同步，也可在此變更密碼。忘記密碼請用原 Discord 帳號聯絡管理員。','.talents','talents');
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
-    case 'role':return show('你是'+JOBS[p.career.job].name+'。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
+    case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
     case 'keys':return show((p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin('背包上方能搜尋物品名稱，左右滑動切換選單。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
@@ -41011,10 +41011,19 @@ function goal(s,touch) {
   if(p.career.branch!==null && !f.mission.claimed && tracking(p).branch) return BRANCHES[p.career.branch].hint;
   return f.theme===1?'警戒  ·  巨獸能撞開電梯門':f.theme===2?'低重力  ·  探索高處的貨架':'收集木材與零件，擴建電梯';
 }
+// 只縮寫頭像列。背包、商店與提示保留精確餘額，尾數捨去以免高估可用金額。
+function hudCoinText(balance){
+  if(balance<1000000)return String(balance);
+  const digits=String(balance);
+  const unit=digits.length>12?12:digits.length>8?8:4;
+  const whole=digits.slice(0,-unit),tenth=digits.at(-unit);
+  return whole+(whole.length<4 && tenth!=='0'?'.'+tenth:'')+({4:'萬',8:'億',12:'兆'})[unit];
+}
+
 function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
-  let lastJoy=-Infinity;
+  let lastJoy=-Infinity,lastBalance=null;
   let mapMode=null,folded=false,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
@@ -41115,7 +41124,15 @@ function hud(avatar,cloud=null) {
         el('need-'+key).parentElement.classList.toggle('low',p.needs[key]<=needRules.low);
       }
     }
-    put('food',p.food);put('gear',p.gear);put('elevatorCoins',coinBalance(s.home));
+    put('food',p.food);put('gear',p.gear);
+    const balance=coinBalance(s.home);
+    if(balance!==lastBalance){
+      lastBalance=balance;
+      put('elevatorCoins',hudCoinText(balance));
+      const coins=el('elevatorCoins');
+      coins.parentElement.title='電梯幣 '+balance;
+      coins.setAttribute('aria-label',coins.parentElement.title);
+    }
     const task=missionGuide(s),button=el('missionButton');
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||

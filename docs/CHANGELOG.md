@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.101.2 | 接續 [a49814e](https://github.com/alfonso9527/SurvivalWorld/commit/a49814e4c7a268863c0c2f28f74da3303fd921c8)。等級與職業移到頭像右側，電梯幣移到名字右側。同步第二層教學與回顧。 | 本機建置、頭像列測試及 Chromium 版面與觸控檢查通過。部署見同次 Actions 與 Pages。 |
 | 2026-12-31 | v0.101.1 | 接續 [dc49e6b](https://github.com/alfonso9527/SurvivalWorld/commit/dc49e6b01de2ef46fbfba72b19f71cf17a53a870)。修正首次開啟黑底只剩按鈕。內測先顯示表單，遊戲合併下載，增加進度、重試與錯誤碼。 | 本機建置與 Chromium 13 組情境通過。正式發布見本次 Actions 與 Pages。 |
 | 2026-12-31 | v0.101.0 | 接續 [07b2f33](https://github.com/alfonso9527/SurvivalWorld/commit/07b2f331e9e5feacb4da91378593497aa885f231)。重繪請神使五神、兵器與甲冑，更新十四段普攻、法相和分身呈現。 | 新增四項回歸測試，桌面及手機尺寸試演完成。部署狀態見 GitHub Actions。 |
 | 2026-12-31 | v0.100.0 | 接續 [61e266d](https://github.com/alfonso9527/SurvivalWorld/commit/61e266d296d0ee3446d751e204a8e46dfe07bea3)。修正下座後背景君王造型和冥門重影，更新七職施術動作、九階大招與五神終結技。 | 新增 5 項測試，已以 Chromium 檢查桌面與手機尺寸。部署狀態見 GitHub Actions。 |

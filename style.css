@@ -974,17 +974,13 @@ dialog[open]:is([data-page=shop],[data-page=materials]){width:min(95vw,48em);max
   .shopBalance{font-size:.82em}
 }
 
-/* 電梯幣獨立於隨身物資，窄螢幕縮小間距並保留商店內的完整餘額。 */
-.pockets .coinPocket,.shopBalance b{color:var(--gold)}
-.pockets .coinPocket{border-color:#785a31;background:#241d16ee}
-.coinPocket b{max-width:6ch;overflow:hidden;text-overflow:ellipsis}
+.shopBalance b{color:var(--gold)}
 .styleBar,.styleActions{flex-wrap:wrap}
 .styleActions span,.styleActions strong{min-width:7em}
 .styleBar b,.shopBalance b{overflow-wrap:anywhere}
 @media(max-width:760px){
   .pockets{gap:.23rem}
   .pockets span{gap:.24rem;padding:.22rem .32rem}
-  .coinPocket b{max-width:4ch}
   .styleActions .stylePrimary{padding:.58em .65em}
 }
 
@@ -1056,7 +1052,6 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 #experience{position:absolute;left:0;right:0;bottom:0;height:clamp(14px,1.08rem,23px);font:bold max(10px,.71rem)/1 monospace;display:grid;place-items:center;background:#102e24;border-block:1px solid #477755;letter-spacing:.04em;color:#eefff2;text-shadow:1px 1px 2px black;pointer-events:none}
 #experience i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#b8ff8e,#5bc54e 40%,#268450);transition:width .28s ease-out}
 #xpLabel{position:relative}
-#rank{position:absolute;left:max(var(--rim),env(safe-area-inset-left));font-family:inherit}
 @media not all and (pointer:coarse){
   @media(min-width:761px) and (min-height:481px){
     #bar{left:auto;right:var(--rim);bottom:var(--base);display:grid;gap:.28rem;justify-items:end;font-size:clamp(11px,.92vw,18px);width:33vw}
@@ -1179,39 +1174,55 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .journeyPicker summary{padding:.6em .3em .1em;color:var(--mint);cursor:pointer}
 .journeyPicker p{margin:.35em .8em;color:#c1d6e2;font-size:.9em}
 
-/* 頭像與飲食列是兩個獨立按鈕。未就職或運行中維持原本的頭像大小。 */
-#portraitHUD{position:relative}
+/* 頭像右側固定兩行，飲食列仍可獨立點選。 */
+#portraitHUD{position:relative;width:min(30vw,22rem);flex:none}
+#portraitHUD .status{width:100%;padding-right:.44rem;gap:.5rem;letter-spacing:0}
+#portraitHUD #face{flex:none}
+.profileLines{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;flex:1;gap:.12em;line-height:1.3;white-space:nowrap}
+.profileName{display:flex;align-items:center;gap:.6em}
+#player{overflow:hidden;text-overflow:ellipsis}
+.coinPocket{display:inline-flex;flex:none;align-items:center;gap:.24em;color:var(--gold);font-size:max(11px,.88em);font-variant-numeric:tabular-nums}
+.coinPocket svg{width:1.08em;height:1.08em}
+#rank{color:#9ce0e7;font-size:max(11px,.84em);font-variant-numeric:tabular-nums}
 #portraitHUD:has(#needs:not([hidden])){
   display:grid;grid-template-columns:minmax(0,1fr);
-  width:min(30vw,22rem);padding:.2rem .36rem .28rem 3.95rem;
+  padding:.26rem .36rem .28rem 3.95rem;gap:.2rem;
   border:var(--trim);border-radius:2rem .55rem .55rem 2rem;background:var(--glass);
   box-shadow:0 3px #040914b0;container-type:inline-size;
 }
 #portraitHUD:has(#needs:not([hidden])) .status{
-  padding:0 .18em;min-height:1.5em;background:none;border:0;box-shadow:none;
+  padding:0 .18em;background:none;border:0;box-shadow:none;
   border-radius:.3em;transform:none;
 }
 #portraitHUD:has(#needs:not([hidden])) #face{position:absolute;left:.3rem;top:50%;transform:translateY(-50%)}
 #portraitHUD .status:enabled:hover{color:var(--gold)}
-#player{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #portraitHUD #needs{min-height:2em}
 #portraitHUD #needs span{min-width:0}
 #portraitHUD #needs svg{flex:none}
-#game:has(#portraitHUD #needs:not([hidden])){--profile-space:max(4.9rem,59px)}
+#game{--profile-space:max(4.5rem,50px)}
+#game:has(#needs:not([hidden])){--profile-space:calc(max(5.3rem,78px) + var(--warning-space,0px))}
+#game:has(#needAlert:not(:empty)){--warning-space:max(1.4rem,18px)}
+#needAlert:empty{display:none}
+#needAlert{color:#ffb28d;white-space:nowrap;font:700 max(11px,.8rem)/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 @media(pointer:coarse),(max-width:760px),(max-height:480px){
   #portraitHUD #needs{min-height:28px}
 }
 @media(orientation:portrait){
-  #portraitHUD:has(#needs:not([hidden])){width:45vw}
+  #portraitHUD{width:45vw}
 }
 @media(orientation:portrait) and (max-width:365px){
-  #portraitHUD:has(#needs:not([hidden])){width:42vw}
+  #portraitHUD{width:42vw}
 }
-/* 手機窄版利用頭像下方的全寬空間，三項數值都能顯示到三位數。 */
+/* 窄版讓飲食列使用全寬，警報另外佔一行，不遮住暱稱或幣數。 */
 @media (orientation:portrait) and (max-width:440px),(orientation:landscape) and (max-width:615px){
-  #game:has(#portraitHUD #needs:not([hidden])){--profile-space:calc(3.2rem + 40px)}
   #portraitHUD:has(#needs:not([hidden])){padding:.25rem;border-radius:.55rem;gap:3px}
-  #portraitHUD:has(#needs:not([hidden])) #face{position:static;transform:none;width:2.7rem;height:2.7rem}
+  #portraitHUD .status{gap:4px;padding-inline:.25rem}
+  #portraitHUD:has(#needs:not([hidden])) .status{padding:0}
+  #portraitHUD .status #face,#portraitHUD:has(#needs:not([hidden])) #face{position:static;transform:none;width:2.7rem;height:2.7rem}
+  .profileName{gap:.35em}
+}
+@media (orientation:portrait) and (max-width:365px),(orientation:landscape) and (max-width:550px){
+  #rank{font-size:10px;letter-spacing:-.04em;word-spacing:-.16em}
 }
 #needs{display:flex;pointer-events:auto;gap:4px;font-size:clamp(11px,.81rem,17px);font-variant-numeric:tabular-nums}
 #needs span{flex:1;display:flex;gap:.35em;align-items:center;justify-content:center;min-height:2em;border-radius:.35em;background:#362c26;color:#ffd396}
@@ -1359,12 +1370,6 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
   #shopTabs button{padding:0 .2em}
 }
 
-/* 生存預警沿用角色名稱列，窄螢幕優先保留讀秒及頭像。 */
-#needAlert{margin-left:auto;flex:none;color:#ffb28d;white-space:nowrap;font:700 max(11px,.8rem)/1.3 system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
-#needAlert:empty{display:none}
-@container (max-width:169px){
-  #portraitHUD .status:has(#needAlert:not(:empty)) #player{display:none}
-}
 .supplyPlan{margin-bottom:.55em;padding:.72em .9em;border:1px solid #3a706c;border-left:4px solid var(--mint);border-radius:.55em;background:linear-gradient(110deg,#17363e,#101f31);font-variant-numeric:tabular-nums}
 .supplyPlan strong{color:var(--mint)}
 .supplyPlan.urgent{border-color:#915d44;border-left-color:#ffb074;background:linear-gradient(110deg,#382a28,#191f30)}
@@ -2329,6 +2334,9 @@ body.metroActive #game{top:var(--outer-height);height:auto}
 #metroDialog button:disabled,#metroDialog select:disabled{opacity:.55;cursor:default}
 #portChat.remote .portLog button,#portChat.remote .portHead [title="人機名單"]{display:none}
 #portChat.remote[data-mode=mini]{bottom:auto;top:32%;opacity:.84}
+@media(orientation:landscape) and ((pointer:coarse) or (max-width:760px) or (max-height:480px)){
+  #portChat.remote[data-mode=mini]{top:max(32%,max(.8rem,env(safe-area-inset-top)) + var(--profile-space) + var(--aid-space,0px) + 40px)}
+}
 @media(max-width:650px),(max-height:499px){
  #metroBar{font-size:12px;gap:4px}
  #metroBar button{padding:.64em .52em}
