@@ -71,3 +71,11 @@ test('驗證候選存檔會拒絕非法數量與錯誤欄位',()=>{
   assert.throws(()=>applyMailPatch(game.state,{floor:{n:999}}));
   assert.throws(()=>applyMailPatch(game.state,{hero:{constructor:{}}}));
 });
+
+test('遊戲信封不重算同時未讀和待領的信，讀完仍保留領件提醒',async()=>{
+  const {mailIndicator}=await import('../src/mail-inbox.js');
+  assert.deepEqual(mailIndicator({unread:2,waiting:1}),{badge:'2',detail:'未讀 2 · 待領 1'});
+  assert.deepEqual(mailIndicator({unread:0,waiting:1}),{badge:'領',detail:'待領 1'});
+  assert.deepEqual(mailIndicator({unread:0,waiting:0}),{badge:'',detail:''});
+  assert.deepEqual(mailIndicator({unread:125,waiting:0}),{badge:'99+',detail:'未讀 125'});
+});

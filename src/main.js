@@ -1479,8 +1479,8 @@ function frame(now) {
   if(save.retired) return;
   const live=liveWorld();
   syncWorldMenu(live);
+  if(cloud?.locked)controls.clear();
   if(cloud?.suspended || cloud?.locked && !live || backgroundBusy()) {
-    if(cloud?.locked)controls.clear();
     prev=now;requestAnimationFrame(frame);return;
   }
   sharedAdam?.tick();

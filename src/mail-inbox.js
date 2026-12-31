@@ -1,7 +1,7 @@
 import { mailDialog, mailNode, mailDate, mailAttachments, mailIcon } from './mail-ui.js';
 
 const mailNotes={
-  new:'請先開始探索建立角色，再從雲端帳號領取。',draft:'請先繼續探索同步本機進度，再從雲端帳號領取。',
+  new:'請先建立角色再領取。',draft:'請先同步本機進度再領取。',
   full:'附件已擁有、空間不足或職業不符。未領的物品會保留在信中。',
   busy:'請等角色存活且結束換樓或副本後再領取。',offline:'請先完成雲端同步後再領取。',
   conflict:'進度已變動，請重新載入最新存檔。',taken:'此信已領取，請重新整理。',
@@ -10,6 +10,8 @@ const mailNotes={
 };
 function openInbox(api,receive,counts){
   const {d,view,get,say,lock}=mailDialog('收件夾');
+  const detail=mailNode('small','','mailCounts');
+  get('h1').append(detail);
   let filter='all',pages=[],before=null;
   async function open(letter){
     say('');lock(true);
@@ -76,20 +78,40 @@ function openInbox(api,receive,counts){
     finally{lock(false);}
   }
   void list();
+  return d;
 }
+
+export function mailIndicator({unread=0,waiting=0}){
+  const detail=[unread?'未讀 '+unread:'',waiting?'待領 '+waiting:''].filter(Boolean).join(' · ');
+  return {detail,badge:unread?(unread>99?'99+':String(unread)):waiting?'領':''};
+}
+
 export function mailboxControl(api,receive,ready){
   const button=mailNode('button','','mailEntry');
-  button.innerHTML=mailIcon+'收件夾 <b></b>';button.type='button';
-  let serial=0;
+  button.innerHTML=mailIcon+'<span>收件夾</span><b aria-hidden="true"></b>';
+  button.type='button';button.setAttribute('aria-haspopup','dialog');
+  button.title='收件夾';button.setAttribute('aria-label',button.title);
+  let serial=0,dialog;
+  const badge=button.querySelector('b');
   async function counts(value){
     const stamp=++serial;
     try{
       const r=value??await api.rpc('mail_status');
       if(stamp!==serial || r.result!=='ok')return;
-      button.querySelector('b').textContent=[r.unread?'未讀 '+r.unread:'',r.waiting?'待領 '+r.waiting:''].filter(Boolean).join(' · ');
+      const {detail,badge:text}=mailIndicator(r);
+      badge.textContent=text;
+      badge.classList.toggle('mailPending',!r.unread && !!r.waiting);
+      button.title=detail?'收件夾 · '+detail:'收件夾';
+      button.setAttribute('aria-label',button.title);
+      if(dialog?.open)dialog.querySelector('.mailCounts').textContent=detail;
     }catch{/* 計數暫時失敗時仍可手動開啟。 */}
   }
-  button.onclick=()=>{if(ready())openInbox(api,receive,counts);};
+  button.onclick=()=>{
+    if(!ready() || dialog)return;
+    dialog=openInbox(api,receive,counts);
+    dialog.addEventListener('close',()=>{dialog=null;},{once:true});
+  };
   api.onMail(()=>{if(button.isConnected)void counts();});
-  void counts();return button;
+  void counts();
+  return {button,get open(){return !!dialog?.open;}};
 }

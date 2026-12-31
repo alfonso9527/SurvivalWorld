@@ -14,7 +14,11 @@ export function mailDialog(title,style=''){
   const get=s=>d.querySelector(s),view=get('.mailView'),message=get('[role=status]');
   get('h1').textContent=title;
   let busy=false;
-  const lock=v=>{busy=v;d.toggleAttribute('aria-busy',v);get('.mailClose').disabled=v;view.inert=v;};
+  const lock=v=>{
+    // 換頁或領取會停用原按鈕，焦點留在對話框，避免 Esc 同時打開遊戲選單。
+    if(v && d.matches(':modal'))d.focus({preventScroll:true});
+    busy=v;d.toggleAttribute('aria-busy',v);get('.mailClose').disabled=v;view.inert=v;
+  };
   get('.mailClose').onclick=()=>d.close();
   d.oncancel=e=>{if(busy)e.preventDefault();};d.onkeydown=e=>e.stopPropagation();
   d.onclose=()=>d.remove();

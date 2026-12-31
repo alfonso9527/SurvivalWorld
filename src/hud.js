@@ -181,6 +181,7 @@ export function hud(avatar,cloud=null) {
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>bindingInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
+  const inbox=radar.querySelector('.mailEntry');
   const departures=controls.filter(b=>b.dataset.key==='next');
   const interactions=controls.filter(b=>b.dataset.key==='door');
   const pad=window.matchMedia('(pointer:coarse),(max-width:760px),(max-height:480px)');
@@ -269,6 +270,8 @@ export function hud(avatar,cloud=null) {
     const coach=showTools && !mission && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
     const lesson=showTools && !mission && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
     if(book.hidden===showTools) book.hidden=!showTools;
+    const hideMail=!!(guide || s.dead || s.travel);
+    if(inbox && inbox.hidden!==hideMail)inbox.hidden=hideMail;
     book.classList.toggle('learnTarget',!!lesson || !!coach?.id);
     if(el('tools').hidden===showTools) el('tools').hidden=!showTools;
     const prefs=tracking(p),pin=showTools?trackedLesson(s):null;
