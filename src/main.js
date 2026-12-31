@@ -93,6 +93,7 @@ import { drawHearth } from '../assets/hearth.js';
 import { toggleTrack, trackedLesson, journeyAdvice } from './navigation.js';
 import { setupFarmPreview } from './farm-ui.js';
 import { farmTrial, setupFarmBar } from './farm-trial.js';
+import { guideDrone } from '../assets/navigation.js';
 import { avatar } from '../assets/actors.js';
 import { riftTrial, riftControls } from './rift-trial.js';
 import { setupZero } from './zero-control.js';
@@ -134,6 +135,8 @@ import { newArrival, prepareRecreation } from './routes.js';
 import { setupEditor } from './editor.js';
 import { BASE, STEP } from './data.js';
 import { start, step, successor, nearestItem, revisitFloor } from './game.js';
+import { setupFirstSteps } from './first-steps.js';
+import { setupAudition } from './audition.js';
 import { makeView } from './view.js';
 import { storage } from './save.js';
 import { setupAccount } from './account-ui.js';
@@ -267,10 +270,17 @@ const controls=input(toggleMenu,key=>{
 function persist() { const ok=save.write(state);dirty=false;return ok; }
 const courseEnabled=!trial || courseDemo;
 const study={unit:null,phase:''};
+const introView=setupFirstSteps(state,courseEnabled,!!trial);
 if(courseEnabled) restoreErrand(state);
 // 首趟保留單一步驟鎖定。其後只追蹤目標，戰鬥、急救、撤離都可以照常操作。
-function playerGuide() {
+function openingLock() {
   const first=openingGuide(state);
+  // 略過教學只取消起步帶路。已接委託保留交件，緊急撤回仍優先。
+  if(first?.step && introView.skip() && !(first.step===6 && state.hero.commission===1))return null;
+  return first;
+}
+function playerGuide() {
+  const first=openingLock();
   if(!first || !courseEnabled || match || !el('storage').hidden) return first;
   return fieldErrand(state,first)??first;
 }
@@ -286,6 +296,10 @@ const story=setupStory(state,()=>{
 const asides=new Set(['gate','search','returnCargo','combat','seal','depart']);
 function syncStory() {
   if(match || save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
+  if(introView.quiet()){
+    el('guideAside').hidden=true;
+    story.close();return false;
+  }
   const guide=playerGuide();
   const scene=currentStory(state,guide);
   const aside=el('guideAside'),inline=scene && asides.has(scene.id);
@@ -354,7 +368,9 @@ modal.addEventListener('input',e=>{
 });
 // 在技能配置與技能樹間共用選頁。結束選單後再開，以角色當階為準。
 let selectedSkillTier=null;
+let audition;
 function refreshPanel(...args) {
+  audition?.close();audition=null;
   closeItemTip();
   quickNavigation(quick,page,state,!!(match || lab || playerGuide() || state.reviveAt));
   if(page==='dead' && state.reviveAt)return revivalPanel(state);
@@ -370,6 +386,16 @@ function refreshPanel(...args) {
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:page==='inventory'?bagView:args[2]);
+  el('introOptions').hidden=true;
+  if(page==='arrival'){
+    if(introView.skip() && root.querySelector('.tripBrief p') && state.hero.career.stage==='ready')root.querySelector('.tripBrief p').textContent='搬回家具、擊倒練習怪，關門換樓就能選職。';
+    if(state.hero.career.stage==='job')audition=setupAudition(root,makeView);
+    if(el('birthPortrait')){
+      const face=el('birthPortrait').getContext('2d');
+      face.save();face.scale(1.6,1.6);guideDrone(face,20,20,22,0,40,1,false,null);face.restore();
+      el('confirm').textContent='免費抽天賦';
+    }
+  }
   if(liveWorld()){
     el('editionText').textContent='多人世界 · '+(state.hero.guild?'星港持續連線':'戰鬥中仍會受傷');
     if(page==='pause'){
@@ -486,6 +512,7 @@ function refreshPanel(...args) {
     questTip(el('featureTip'),missionCue(),page,state);
     followNote();
   }
+  introView.panel(page);
 }
 function followNote() {
   if(study.note && parents.at(-1)?.page==='course' && noteAction(state,study.note)?.page===page)
@@ -499,6 +526,7 @@ function journalChapter(n) {
   else display('course');
 }
 function availableHost(q) {
+  if(q?.step && introView.focused())return null;
   return courseEnabled && !match && el('storage').hidden?contactFor(state,q):null;
 }
 function meetErrand(chat=false) {
@@ -590,7 +618,7 @@ function questCommand(cmd) {
   display('');ui.note(reply.note);
 }
 function openSubpage(name) {
-  if(name===page || !guideMenu(openingGuide(state),name)) return;
+  if(name===page || !guideMenu(openingLock(),name)) return;
   const index=parents.findIndex(item=>item.page===name);
   // 裝備和工坊可以互相前往，回到已開過的上層時避免循環。
   if(index>=0) {
@@ -624,7 +652,7 @@ function display(name,message='',review=null,draft=null) {
   partnerAction=tradeAction=null;
   supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
-  if(name && !(name==='course' && study.phase) && !guideMenu(openingGuide(state),name)) return;
+  if(name && !(name==='course' && study.phase) && !guideMenu(openingLock(),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   if(name==='horizon' && !frontierUnlocked(state))return;
   if(!name)scrollMemory.clear();
@@ -758,7 +786,7 @@ modal.addEventListener('change',event=>{
   const id=Number(choice.value);
   if(!selectableJobs.includes(id) || String(id)!==choice.value) return;
   const job=JOBS[id];
-  choice.closest('.jobOption')?.scrollIntoView({block:'nearest'});
+  audition?.choose(choice.closest('.jobOption'));
   el('confirm').textContent='確認就職 · '+job.name;
   el('confirm').disabled=false;
 });
@@ -930,7 +958,7 @@ modal.addEventListener('click',event=>{
     return refreshPanel(page,message);
   }
   if(match && (page!=='contract' || cmd.startsWith('tab-'))) return;
-  const guide=openingGuide(state);
+  const guide=openingLock();
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
   if((page==='arts' || page==='tree') && /^skillTier-[0-9]$/.test(cmd)) {
     selectedSkillTier=Number(cmd.at(-1));
@@ -1080,7 +1108,10 @@ modal.addEventListener('click',event=>{
       el('confirm').textContent=allocation.reset?'確認洗點 · '+resetPrice+' 電梯幣':'確認分配';
     }
     const content=el('content'),top=content.scrollTop;
-    content.innerHTML=birth?attributeEditor(p):attributeEditor(p,allocation.draft,state.home,allocation);
+    if(birth){
+      refreshPanel(page);
+      el('birthEdit').open=true;
+    }else content.innerHTML=attributeEditor(p,allocation.draft,state.home,allocation);
     content.scrollTop=top;
     const focus=op==='wash'?'attr-cancel':op==='cancel'?'attr-wash':cmd;
     content.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
@@ -1519,6 +1550,9 @@ function runScene(dt,now,live,background){
         if(move.meet) {meetErrand(chat);break;}
       }
       const inputFrame=guidedInput(guide,raw);
+      if(inputFrame.next && introView.skip() && state.floor.tutorial && openingGuide(state)?.step!==6){
+        inputFrame.next=false;ui.note(openingGuide(state)?.text??'先搬回家具、擊倒練習怪，再關門換樓');
+      }
       if(inputFrame.door && !match) {
         const host=guide?null:availableHost(target);
         const primary=guide?(guide.close?guide:null):questInteraction(state,target,host);
@@ -1575,13 +1609,15 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers);
+  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused());
   story.render(now);
+  audition?.update(now);
   trialBar?.sync?.();
   legionUI.sync();
   if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
   syncGod();cityUI.sync();plaza.sync(dt);
-  ui.update(activeState(),point,lock,mission,host);
+  ui.update(activeState(),point,lock,mission,host,introView.skip());
+  introView.update(guide,!!(page || story.open || match || walkingTo));
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
     if(marker.hidden) continue;

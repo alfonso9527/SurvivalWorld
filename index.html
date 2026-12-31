@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.101.2</title>
+  <title>SurvivalWorld · 電梯求生 v0.102.0</title>
   <link rel="icon" href="data:,">
   <!-- start:head --><style>
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -138,7 +138,14 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
         <section id="tracker" aria-label="目前目標">
           <button id="fold" aria-expanded="true" aria-controls="tasks"><b id="taskName"></b><span id="taskCount"></span></button>
           <div id="tasks">
+            <div id="introCue" hidden><kbd></kbd><span></span></div>
             <div id="cue"></div>
+            <div id="introBag" hidden aria-label="小禾的補給袋">
+              <span data-mark="food"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z" fill="#ec7856"/><path d="M4 3h16M4 21h16M5 12h14" stroke="#ffe8ad" stroke-width="3"/></svg>罐頭</span>
+              <span data-mark="water"><svg viewBox="0 0 24 24"><path fill="#68cffa" d="M12 1Q4 11 4 15a8 8 0 1 0 16 0Q20 11 12 1"/><path d="M8 14q-1 4 4 5" stroke="white" fill="none" stroke-width="2"/></svg>水</span>
+              <span data-mark="parcel"><svg viewBox="0 0 24 24"><path fill="#efa954" d="M3 7h18v15H3z"/><path stroke="#ffe8ad" stroke-width="2" d="M8 7V3h8v4M4 12h16" fill="none"/></svg>打包</span>
+            </div>
+            <button type="button" id="introEat" data-menu="provisions" hidden>自己的口糧 · 餐飲　›</button>
             <div id="guideAside" role="status" hidden></div>
             <button type="button" id="questAction" hidden></button>
             <button type="button" id="resumeCourse" hidden>任務日誌 · 生存筆記　›</button>
@@ -158,6 +165,7 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
       </aside>
     </header>
     <button id="dockToggle" aria-expanded="false" aria-controls="dock" aria-label="功能選單"><svg viewBox="0 0 20 20"><path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm10 0h6v6h-6z"/></svg>功能</button>
+    <div id="introWin" hidden role="status"></div>
     <div id="dock">
       <div class="pockets">
           <span title="隨身罐頭"><svg viewBox="0 0 16 16"><path fill="#e85545" d="M3 2h10v12H3z"/><path fill="#ffcd73" d="M3 6h10v5H3z"/><path fill="#ffefbd" d="M2 1h12v2H2zM2 13h12v2H2zM6 7h4v3H6z"/></svg><b id="food"></b></span>
@@ -165,6 +173,7 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
           <button class="joyPocket" data-menu="home" title="電梯幸福度 · 按 T 查看明細"><svg aria-hidden="true" viewBox="0 0 16 16"><path fill="#75e7cf" d="M0 7L8 0l8 7h-2v8H2V7z"/><path fill="#124358" d="M5 7h2v1h2V7h2v3l-3 3-3-3z"/></svg>幸福度 <b id="cabinJoy">0</b></button>
         </div>
       <div class="shortcuts">
+        <button id="introMore" type="button" class="panel" hidden aria-expanded="false" aria-controls="tools bar pad">更多</button>
         <button class="panel cabin" data-menu="home" data-hot="T" title="電梯管理 (T)" aria-label="電梯管理"><svg viewBox="0 0 24 24"><path d="M4 6h16v15H4zM12 6v15M7 3l2-2 2 2m2-2 2 2 2-2"/></svg>電梯</button>
         <button data-menu="inventory" data-hot="B" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg>背包</button>
         <button id="giftButton" class="panel" data-menu="talents" data-hot="P" title="天賦與通知 (P)"><svg viewBox="0 0 24 24"><path d="M2 8 7 3h10l5 5-10 13ZM2 8h20M7 3l5 18 5-18"/></svg>天賦</button>
@@ -233,6 +242,7 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
       <button id="aidAlarm" type="button" hidden></button>
       <div id="feedback" role="status"></div>
       <aside id="featureTip" hidden></aside>
+      <div id="introOptions" hidden></div>
       <div id="content"></div>
       <footer><button id="secondary"></button><button id="confirm"></button></footer>
     </dialog>
@@ -610,7 +620,7 @@ function bootGame(config){
   }
 }
 
-bootGame({"version":"0.101.2","css":{"url":"style.css?v=b687e103ec27","integrity":"sha384-xtMyKyqI37jJWH/7cZl2cjNKaIiR8hLfuYnAanWlBNkxmAjPxx3jJKr0re1JVtdF","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=d0091161123a","integrity":"sha384-uW5lfdhe5q6PRHoyd21piUMAgJsDsq3/a2mgRs89ATZUPErPLzo5DHadVmKfSkVd","title":"遊戲","code":"GAME"}});
+bootGame({"version":"0.102.0","css":{"url":"style.css?v=1d47a43fca4c","integrity":"sha384-s7QilsCEvmdoP69pJ0oHZKKsKcZSU1uL2DCuheBBkTwg93JzEY1tIYWORa/Y6GBY","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=1e56e350fdc9","integrity":"sha384-VD0EFnJ3O5GwuRAvYKxVcoeD5ispmyEVNPJ8eNNCoGF5542BtnkfxjvX4sb6mZL2","title":"遊戲","code":"GAME"}});
 })();
 </script><!-- end:script -->
 </body>

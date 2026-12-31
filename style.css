@@ -3070,3 +3070,115 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 .courtMeter progress{width:100%;height:9px;accent-color:#66dfeb}
 .courtRisk{border-left:3px solid #ea865d;background:#432937;padding:8px 12px;color:#ffcdaf}
 @media(max-width:560px){.royalSeat{grid-template-columns:1fr;gap:3px}.royalSeat canvas{max-width:230px}}
+
+/* 首三層把當前操作留在場景內。收合只影響入口，熱鍵、警報及已可領取的獎勵仍然有效。 */
+#introOptions{margin:.35em 0 .7em;border:1px solid #38526a;padding:.4em;border-radius:.6em;background:#091523;flex:none}
+#introOptions>div{display:grid;grid-template-columns:repeat(3,1fr);gap:.28em}
+#introOptions button{font-size:.92em;min-height:2.6em;border-radius:.36em;color:#b2c9df}
+#introOptions [aria-pressed=true]{box-shadow:inset 0 0 0 1px #56dcca;background:#123f45;color:#abfff0}
+#introOptions small,.birthChoice,#jobAdvice{display:block;margin:.5em .35em .12em;color:#b8d1e4;font-size:max(12px,.8em);line-height:1.55}
+.wakePanel{display:flex;gap:1em;align-items:center;padding:1em .9em;border:1px solid #446681;background:radial-gradient(ellipse at 0 40%,#315064,#122338 75%);border-radius:.55em}
+#birthPortrait{width:4em;height:4em;background:#172433;border:2px solid var(--gold);border-radius:50%;flex:none}
+.wakePanel strong,#birthEdit span,.routeLead{color:var(--mint)}
+#content .wakePanel p{margin:.35em 0 0;color:#f5f8ff;font-weight:700}
+#birthEdit,.birthRecap,#jobDetail{margin:.72em 0;border-radius:.42em;border:1px solid #385371;background:#0c1b2c}
+#birthEdit summary,.birthRecap summary,#jobDetail summary{cursor:pointer;color:#ffe1a3;padding:.66em .86em}
+#birthEdit .statEditor,.birthRecap>div{margin:.5em}
+#birthEdit span{float:none}
+#birthEdit summary span{float:right}
+.birthGifts{animation:giftReveal .45s ease-out}
+@keyframes giftReveal{from{opacity:0;transform:translateY(8px) scale(.96)}}
+#modal[open]:has(.audition){width:min(96vw,900px);max-width:none}
+.audition{display:grid;grid-template-columns:36% minmax(0,1fr);align-items:start;gap:1em;margin-top:.6em}
+.audition .jobOptions{grid-template-columns:1fr;gap:.32em}
+.audition .jobOptions .jobOption{display:grid;grid-template-columns:2em auto 1fr 1.15em;grid-template-areas:"icon name pitch pick";gap:.44em;align-items:center;min-height:3.12em;padding:.36em .6em;border-radius:.48em;line-height:1.2}
+.audition .jobName{font-size:.97em}
+.jobPitch{grid-area:pitch;color:#aac3d7;font-size:max(.76em,11px);text-align:right}
+.audition .jobOption svg{padding:.26em}
+.audition .jobOption input{width:1em;height:1em}
+.jobTheatre{min-width:0}
+.jobScreen{border:1px solid #52778e;overflow:hidden;border-radius:.58em;background:#091624;position:relative}
+#jobStage{display:block;width:100%;height:auto}
+#jobSample,#jobHit{position:absolute;top:.5em;left:.55em;padding:.3em .64em;background:#061325eb;border-radius:.32em;font-size:.84em;color:var(--mint)}
+#jobHit{left:auto;right:.55em;top:auto;bottom:.55em;color:var(--gold)}
+#jobHit:empty{display:none}
+.jobActions{display:grid;grid-template-columns:1fr 1fr;gap:.6em;margin-top:.5em;align-items:start}
+#jobDetail{display:contents}
+#playJob,#jobDetail summary,#jobHands button{padding:.64em .35em;text-align:center;border-radius:.44em;background:#20364c;border:1px solid #42637f;color:#d0e6f4;line-height:1.4;cursor:pointer}
+#playJob{background:#154745;color:#a5fff0;border-color:#47b6a7}
+#jobInfo{grid-column:1/-1;color:#c5d8eb;font-size:.86em;line-height:1.65;padding:.65em;background:#081827;border-radius:.5em}
+#jobInfo b,#jobHands kbd{color:var(--gold)}
+#jobHands{display:flex;gap:.3em;margin-top:.5em}
+#jobHands button{flex:1;display:grid;gap:.2em;font-size:.84em;background:#322b28;color:#fff3dc;border-color:#ae7e44;touch-action:manipulation}
+#jobHands button:active{background:#66522e}
+#jobHands kbd{font:bold 1.05em monospace}
+.routeLead{padding:.75em 0}
+#introCue,.introStrip,#introBag{display:flex;align-items:center;gap:.48em}
+#introCue{padding:.46em .24em;font-size:1.05em;line-height:1.35;color:#ffebc1}
+#introCue kbd{display:grid;place-items:center;flex:none;min-width:2em;height:2em;padding:0 .38em;background:#ffda82;color:#362514;box-shadow:0 3px #895a29;line-height:1;font-weight:900;font-family:inherit;border-radius:.38em;animation:keyTap 1.35s infinite}
+@keyframes keyTap{50%,65%{transform:translateY(2px);box-shadow:0 1px #895a29}}
+#introCue:not([hidden])+#cue{display:none}
+#introBag,.introStrip{justify-content:center;margin:.6em 0;gap:.35em}
+.introStrip span,#introBag span{display:flex;align-items:center;justify-content:center;gap:.45em;border:1px solid #446685;border-radius:.43em;background:#102b43;padding:.65em;flex:1}
+.introStrip i{color:#83b6cb;font-size:1.3em;font-style:normal}
+.introStrip svg{stroke:#ffce70;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;width:1.75em;height:1.75em}
+#introBag span{flex-direction:column;color:#c5d7e5;padding:.36em .15em;font-size:max(11px,.84em);gap:.15em}
+#introBag svg{width:1.65em;height:1.65em}
+#introBag .hasSupply{border-color:#53dcca;background:#103b3f;color:#98ffdf}
+#introBag .hasSupply:after{content:"✓";position:absolute;transform:translate(.99em,-.85em);color:#c8fff3;background:#0e6457;border-radius:50%;padding:0 .2em}
+.introPay{text-align:center;color:var(--gold);padding:.22em}
+#introWin{position:absolute;z-index:5;top:27%;width:max-content;max-width:92%;left:50%;transform:translateX(-50%);padding:.54em 1em;font-size:max(14px,1.02rem);border-radius:2em;border:1px solid #61ecc1;color:#baffec;background:#0c3137f5;pointer-events:none;animation:introWin 1.85s ease-out both}
+@keyframes introWin{from{opacity:0;transform:translate(-50%,12px)}15%,79%{opacity:1}to{opacity:0;transform:translate(-50%,-18px)}}
+.lessonPulse{outline:2px solid var(--gold);outline-offset:1px;animation:lessonGlow 1.2s ease-in-out infinite alternate}
+@keyframes lessonGlow{to{box-shadow:0 0 15px #ffc15296}}
+#game[data-lesson="1"] :is(#bar,#pad) button:disabled{visibility:hidden}
+#game[data-lesson="1"] #dock:not(.required),#game[data-lesson="1"] #route,#game[data-lesson="1"] .motionKeys .pair:not(:has(.guided)){display:none}
+#game[data-lesson="1"] .motionKeys .pair:has(.guided){font-size:0}
+#game[data-lesson="1"] .motionKeys .pair button{font-size:max(13px,.93rem)}
+#game[data-lesson="1"] #hint.guided{font-size:max(14px,1.02rem);border-color:var(--gold)}
+#game:is([data-lesson="2"],[data-lesson="3"]):not(.showExtras) #dock :is([data-menu=craft],[data-menu=gear],[data-menu=shop],[data-menu=home],.pockets){display:none}
+#game[data-lesson="2"]:not(.showExtras) #dock [data-menu=inventory]:not(.fieldFocus){display:none}
+#game:is([data-lesson="2"],[data-lesson="3"]):not(.showExtras) :is(#missionButton[data-phase=active],#branchButton){display:none}
+#game[data-lesson="2"]:not(.showExtras,.lessonDanger,.skillLearned) :is(#bar,#pad) button:is([data-key=third],[data-key=fourth],[data-key=fifth]):not(.fieldFocus){visibility:hidden}
+#game:is([data-lesson="2"],[data-lesson="3"]):not(.showExtras) #quickMenu button:not([aria-current],[data-quick=arts],[data-quick=inventory],[data-quick=character]){display:none}
+#game #dock .shortcuts #introMore{order:10;color:var(--gold);border:1px solid #a7824e}
+#introMore:before{content:'•••';line-height:.75}
+@media(max-width:700px){
+  .audition{grid-template-columns:1fr;gap:.4em}
+  .audition .jobOptions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .audition .jobOptions .jobOption{grid-template-columns:minmax(0,1fr);grid-template-areas:"icon" "name";justify-items:center;gap:.15em;padding:.3em .08em;grid-column:auto;position:relative}
+  .audition .jobOption input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .audition .jobOption svg{width:1.9em}
+  .audition .jobPitch{display:none}
+  .audition .jobName{font-size:.86em}
+  .introStrip span{flex-direction:column;padding:.5em .1em}
+  #introBag{gap:2px}
+  #introOptions button{font-size:.85em}
+  #introOptions small{font-size:11px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #introOptions{margin:0 0 .25em;padding:.18em}
+  #introOptions button{min-height:2em}
+  #introOptions small{font-size:11px;margin:0}
+  .audition{grid-template-columns:42% 1fr;font-size:12px}
+  .audition .jobOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .audition .jobOptions .jobOption{grid-template-columns:1fr;grid-template-areas:"name";position:relative;justify-items:center}
+  .audition .jobOption input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+  .audition .jobOption svg,.audition .jobPitch{display:none}
+  #introBag span{flex-direction:row;padding:.15em;gap:.1em}
+  #introBag svg{width:1.15em;height:1.15em}
+}
+@media(prefers-reduced-motion:reduce){
+  #introCue kbd,#introWin,.lessonPulse,.birthGifts{animation:none}
+}
+#game.defendNow :is(#questAction,#introBag,#introEat){display:none}
+#introEat{width:100%;min-height:40px;border:1px solid #48899a;border-radius:.4em;background:#0e303b;color:#a0f4ef;margin:.35em 0}
+.mealTry{background:#102c3e;border:1px solid #428398;border-radius:.7em;padding:.75em;display:grid;gap:.45em;margin-bottom:.8em}
+.mealTry b{color:#ffe1a3}
+.mealTry small{color:#c0d8e4}
+.mealTry button{min-height:44px;display:grid;grid-template-columns:1.5em auto 1fr 5em;align-items:center;gap:.5em;border:1px solid #406688;background:#0c1c31;border-radius:.45em;padding:.4em;color:#fff}
+.mealTry svg{width:100%}
+.mealTry i,.mealTry em{display:block;height:.72em;background:#263e51;border-radius:.5em}
+.mealTry em{background:#ffbb6b;transition:width .42s ease-out}
+.mealTry [data-taste=water] em{background:#58c8ff}
+@media(prefers-reduced-motion:reduce){.mealTry em{transition:none}}

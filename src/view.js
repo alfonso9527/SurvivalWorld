@@ -86,7 +86,7 @@ import { hero } from '../assets/actors.js';
 import { gate, platform, wall, prop, prize } from '../assets/props.js';
 import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
-export function makeView(canvas) {
+export function makeView(canvas,fixed=false) {
   const c=canvas.getContext('2d',{alpha:false});
   let aimMap;
   canvas.addEventListener?.('pointerdown',e=>{
@@ -125,9 +125,12 @@ export function makeView(canvas) {
     c.imageSmoothingEnabled=false;
     measurePartners();
   }
-  new ResizeObserver(resize).observe(canvas);
-  if(vitals)new ResizeObserver(measurePartners).observe(vitals);
-  resize();
+  if(fixed)c.imageSmoothingEnabled=false;
+  else {
+    new ResizeObserver(resize).observe(canvas);
+    if(vitals)new ResizeObserver(measurePartners).observe(vitals);
+    resize();
+  }
   function effect(kind,x,y,cue,number) {
     if(number) feedback.hit(x,y,number);
     if(kind==='hit' || kind==='critical' || kind==='hurt') contact.add(kind,x,y);
@@ -145,7 +148,8 @@ export function makeView(canvas) {
   }
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null) {
+  let droneX,droneY;
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     if(streetWorld!==f.world || streetLit!==lit) {
@@ -273,8 +277,20 @@ export function makeView(canvas) {
     if(guide && !guide.phase && a===f) {
       const tx=guidePoint(s,guide),target=guide.target;
       const top=target?bottom(target)-GOODS[target.type].h-30:BASE-(guide.step===4?100:112);
-      if(tx!=null) guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
-    }
+      if(tx!=null && teaching && guide.step>0){
+        const dx=Math.max(cam+20,Math.min(cam+w-20,tx));
+        const follow=1-Math.exp(-10*dt);
+        droneX=(droneX??x)+(dx-(droneX??x))*follow;
+        droneY=(droneY??BASE-96)+(top-(droneY??BASE-96))*follow;
+        if(target){
+          const d=GOODS[target.type],y=bottom(target)-d.h;
+          c.save();c.strokeStyle='#ffdd78';c.lineWidth=2;
+          c.shadowColor='#ffab30';c.shadowBlur=6+3*Math.sin(5*t);
+          c.strokeRect(target.x-d.w/2-3,y-3,d.w+6,d.h+6);c.restore();
+        }
+        guideDrone(c,x,droneX,droneY,cam,w,t,guide.control==='left'||guide.control==='right');
+      }else if(tx!=null)guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
+    }else {droneX=undefined;droneY=undefined;}
     const ground=[];
     for(const o of a.loot) if(!p.guild && visible(o)) {
       if(groundGear(o.type)) ground.push(o);

@@ -20,8 +20,11 @@ function notebook(s,unit,focus) {
     const choices=t.choices?'<p>小叮　「'+t.question+'」</p><div class="talkOptions">'+
       t.choices.map((v,i)=>questButton('reply-'+n+'-'+t.id+'-'+i,v)).join('')+
       '</div><p role="status"></p>':'';
-    return '<details class="fieldNote"'+(focus===t.id?' open':'')+'><summary>'+t.title+'</summary><p>'+t.text+'</p>'+
-      (move?'<p class="tryLine">'+move.line+'</p>'+(move.page?questButton('try-'+n+'-'+t.id,'跟著做　›'):''):choices)+
+    const brief=n<=3 && move;
+    const body='<p>'+t.text+'</p>';
+    return '<details class="fieldNote"'+(focus===t.id?' open':'')+'><summary>'+t.title+'</summary>'+(brief?'':body)+
+      (move?'<p class="tryLine">'+(brief?move.line.split('。')[0]:move.line)+'</p>'+(move.page?questButton('try-'+n+'-'+t.id,'跟著做　›'):''):choices)+
+      (brief?'<details><summary>完整說明</summary><p>'+move.line+'</p>'+body+'</details>':'')+
       (t.demo?'<a href="?training='+t.demo[0]+'" target="_blank" rel="noopener">'+t.demo[1]+'（獨立試玩）</a>':'')+'</details>';
   }).join('');
   return '<section class="talkBook"><b>生存筆記 · '+unit.title+'</b>'+steps+'</section>';
@@ -57,10 +60,21 @@ export function questPanel(s,plan) {
       sideChoice+(n!==1?questButton('book-'+n,'翻開生存筆記'):'')+questButton('close','我知道了')+'</div>';
   }
   const advice=lesson?'<div class="lessonCall"><b>'+lesson.job+' · 起手</b><span>'+lesson.text+'</span></div>':'';
+  if(offer && n<=3){
+    const icons=[null,['開門','搬運','守門'],['出招','獵物'],['罐頭','飲水','打包']];
+    const marks=[null,['door','box','guard'],['skill','target'],['can','drop','bag']];
+    const path={door:'M4 21h16M6 21V3h12v18M14 12h1',box:'M3 3h18v18H3zM3 3l18 18M3 21L21 3',guard:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6',
+      skill:'M14 2L4 14h7l-1 8 10-13h-7z',target:'M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 1 16 0a8 8 0 1 1-16 0',
+      can:'M5 3h14v18H5zM5 8h14M5 16h14',drop:'M12 2Q4 12 4 15a8 7 0 1 0 16 0Q20 12 12 2z',bag:'M3 7h18v14H3zM8 7V3h8v4M4 12h16'};
+    const strip=icons[n].map((word,i)=>'<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path[marks[n][i]]+'"/></svg>'+word+'</span>').join('<i>›</i>');
+    return intro+'<div class="introStrip">'+strip+'</div><div class="introPay">'+pay+'</div>'+
+      '<details class="fieldNote"><summary>完整步驟</summary>'+advice+route+'<p>'+story.goal+'</p></details>'+
+      '<div class="talkOptions">'+questButton('offer-'+n,'接下任務',true)+(n===3?questButton('letter-3','加找家書（＋2 幣）'):'')+questButton('close','等我一下')+'</div>';
+  }
   if(!log) return intro+(offer?advice+route+(supplies?'<p>'+supplies+'</p>':''):'')+'<p class="errandGoal">'+(offer?story.goal+'　報酬 · ': '交付後獲得 · ')+pay+'</p>'+
     '<div class="talkOptions">'+questButton(phase+'-'+n,offer?'接下任務':'交付任務',true)+
     (finish?sideChoice:'')+(offer && n===3?questButton('letter-3','也幫你找家書（另加 2 幣）'):'')+questButton('close','等我一下')+'</div>';
-  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
+  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',3:'小禾的請託',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
   const active=!!r && !r.done;
   const status=r?.done?'已交付':active?'進行中':!pendingLesson(p,unit)?'已完成舊教學':n>s.floor.n?'尚未抵達':'未接取';
   const record=r?.marks.map(k=>carriedNotes[k]).filter(Boolean).join('、');

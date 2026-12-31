@@ -33,13 +33,13 @@ export function noteAction(s,t) {
   const cabin=(line,target)=>inCabin(s)?show(line,target):show('先回電梯，再從本頁接著做。',null,null);
   switch(t.id) {
     case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。內測帳號至少 3 字，設定密碼至少 6 字，限半形英文、數字和符號。註冊可填公開暱稱，暫停後到「雲端帳號」可改名。換樓自動儲存。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。新裝置登入時，舊裝置會同步並登出。舊裝置離線時請核對雲端儲存時間再接管。關機前請到「雲端帳號」確認已同步，也可在此變更密碼。忘記密碼請用原 Discord 帳號聯絡管理員。','.talents','talents');
-    case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
+    case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
     case 'keys':return show((p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin('背包上方能搜尋物品名稱，左右滑動切換選單。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
-    case 'rations':return show('水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
+    case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
     case 'scavenge':return show('讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
     case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');

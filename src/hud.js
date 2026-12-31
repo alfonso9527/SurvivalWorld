@@ -186,7 +186,7 @@ export function hud(avatar,cloud=null) {
   document.addEventListener('pointerdown',e=>{
     if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target)) setDock(false);
   });
-  dock.addEventListener('click',()=>setDock(false));
+  dock.addEventListener('click',e=>{if(!e.target.closest('#introMore'))setDock(false);});
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>bindingInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
@@ -199,7 +199,7 @@ export function hud(avatar,cloud=null) {
     if(!text) return;
     put('notice',text);until=performance.now()+1450;
   }
-  function update(s,point,guide,mission=null,host=null) {
+  function update(s,point,guide,mission=null,host=null,skipIntro=false) {
     const quest=mission??(guide?.phase?guide:null);
     const target=!guide && nearbyGear(s);
     el('pickGear').hidden=!target;
@@ -284,7 +284,7 @@ export function hud(avatar,cloud=null) {
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||
       f.room<0 && f.enemies.some(m=>m.kind==='king' && near(m,p,320));
-    const coach=showTools && !mission && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
+    const coach=!skipIntro && showTools && !mission && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
     const lesson=showTools && !mission && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
     if(book.hidden===showTools) book.hidden=!showTools;
     const hideMail=!!(guide || s.dead || s.travel);

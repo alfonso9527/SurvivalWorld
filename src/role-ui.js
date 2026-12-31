@@ -17,6 +17,7 @@ import { packPanel, packHint } from './summon-ui.js';
 import { basicAttack, jobCombat, jobOwns } from './job-combat.js';
 import { missionGuide } from './mission-guide.js';
 import { jobIcons } from '../assets/job-icons.js';
+import { pointsLeft } from './attributes.js';
 import { attributeEditor } from './attribute-ui.js';
 import { talentCards } from './talent-ui.js';
 import { evolution, contractArts } from './contract-data.js';
@@ -43,39 +44,40 @@ function choices(s,draft) {
       '<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
   }).join('')+'</div>';
 }
+const jobPitch=['雙犬出戰','貼身連斬','走射鎖敵','隱身背刺','存血吸血','亡靈軍團','借神之力'];
 function jobOptions() {
-  return '<div class="jobOptions" role="radiogroup" aria-label="自選職業">'+selectableJobs.map(i=>{
-    const job=JOBS[i],art=ART[job.skill];
-    if(i===MEDIUM) return '<label class="jobOption godJob" style="--glint:#ffce75"><input type="radio" name="job" value="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons.gdCloud+'"/></svg>'+
-      '<span class="jobName">'+job.name+'</span><span class="jobSkill"><b>萬神錄</b> · 不升級</span><span class="jobBrief">'+job.style+'</span>'+
-      '<span class="jobEffect">確認後隨機取得一張神格面具，首張附 100 香火。</span><span class="jobPassive">'+job.passive+'</span><span class="jobKit">孫悟空、楊戩、哪吒、關羽、刑天　·　共用冷卻 '+godRest.slice(1).join('／')+' 秒，可用香火抵扣</span></label>';
-    const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(jobIcons[job.skill]||'')+'"/></svg>';
-    return '<label class="jobOption" style="--glint:'+(art?.color||'#ced7ed')+'">'+
-      '<input type="radio" name="job" value="'+i+'">'+icon+
-      '<span class="jobName">'+job.name+'</span><span class="jobSkill">'+
-      (art?'<b>'+art.name+'</b>'+(art.seconds?' · 冷卻 '+art.seconds+' 秒':' · 隨時開啟'):'無主動技能')+'</span>'+
-      '<span class="jobBrief">'+job.style+'</span>'+
-      (art?'<span class="jobEffect">'+art.desc+'</span>':'')+
-      '<span class="jobPassive">被動 · '+job.passive+'</span>'+
-      '<span class="jobKit"><b>J · '+jobCombat[i].basic.name+'</b> '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+(ART[key]?.name??'空位')).join('　')+'</span></label>';
-  }).join('')+'</div>';
+  const cards=selectableJobs.map((i,index)=>{
+    const job=JOBS[i],art=ART[job.skill],medium=i===MEDIUM;
+    const skill=medium?'萬神錄':art.name;
+    const effect=medium?'確認後隨機取得一張神格面具，首張附 100 香火。':art.desc;
+    const kit=medium?'孫悟空、楊戩、哪吒、關羽、刑天 · 共用冷卻 '+godRest.slice(1).join('／')+' 秒，可用香火抵扣':
+      'J · '+jobCombat[i].basic.name+' '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+(ART[key]?.name??'空位')).join('　');
+    return '<label class="jobOption" style="--glint:'+(art?.color||'#ffce75')+'">'+
+      '<input type="radio" name="job" value="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[medium?'gdCloud':job.skill]+'"/></svg>'+
+      '<span class="jobName">'+job.name+'</span><span class="jobPitch">'+jobPitch[index]+'</span>'+
+      '<template><b>'+job.name+' · '+skill+(art?.seconds?' · 冷卻 '+art.seconds+' 秒':'')+'</b><p>'+job.style+'。'+effect+'</p><p>被動 · '+job.passive+'</p>'+kit+'</template></label>';
+  }).join('');
+  return '<div class="audition"><div class="jobOptions" role="radiogroup" aria-label="自選職業">'+cards+'</div>'+
+    '<section class="jobTheatre"><div class="jobScreen"><canvas id="jobStage" width="400" height="205" aria-label="職業戰鬥預覽"></canvas>'+
+    '<b id="jobSample"></b><span id="jobHit" role="status"></span></div>'+
+    '<div id="jobHands" hidden>'+['J','K','L'].map(k=>'<button type="button" data-try="'+k+'"><kbd>'+k+'</kbd><span></span></button>').join('')+'</div>'+
+    '<div class="jobActions"><button id="playJob" type="button">試用職業</button><details id="jobDetail"><summary>詳細技能</summary><div id="jobInfo"></div></details></div>'+
+    '<small id="jobAdvice">點選職業即可預覽，確認就職後無法改選。</small></section></div>';
 }
 export function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
-  if(stage==='talent') return attributeEditor(p);
-  if(stage==='ready') return '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b>'+
-    '<p>跟著閃爍的金色圖示操作。搬運時沒有怪物。交貨後擊倒練習怪，關好門就能點「換樓」或按 R 出發，不用等倒數。</p>'+
-    '<p>抵達下一層後自選職業與分支，之後的樓層才需要等最低停留時間結束。</p></div>'+
-    '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+
-    (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
+  if(stage==='talent') return '<section class="wakePanel"><canvas id="birthPortrait" width="64" height="64"></canvas><div><strong>小叮　·　電梯引導機</strong><p>醒了嗎？先抽一張天賦，我帶你去超市。</p></div></section>'+
+    '<details id="birthEdit"><summary>自行配點　<span>還有 '+pointsLeft(p)+' 點</span></summary>'+attributeEditor(p)+'</details>'+
+    '<small class="birthChoice">點數可留到就職後。現在加幸運會提高抽到高階天賦的機率。</small>';
+  if(stage==='ready') return '<div class="birthGifts">'+talentCards(p)+'</div>'+
+    '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b><p>點小叮頭上的「！」，我在電梯左邊等你。</p></div>'+
+    (firstTalentArt(p)?'<small>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'</small>':'');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
-  if(stage==='job') return banner+
-    '<p class="jobIntro">從 '+selectableJobs.length+' 個職業中選一個。確認前可改選，日後可更換玩法分支。</p>'+
-    jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
+  if(stage==='job') return banner+jobOptions()+'<details class="birthRecap"><summary>我的天賦</summary>'+talentCards(p)+'</details>';
   const branch=BRANCHES[p.career.branch];
-  return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
-    (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+
-    '<p>J 預設為本職普攻，六鍵都能配置技能。天賦、時裝技能可從技能頁替換。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
+  return banner+'<div class="routeLead">'+JOBS[p.career.job].name+'　·　先挑一個目標，回艙可以換。</div>'+choices(s,true)+
+    (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點任務鍵查看進度，或從「更多」展開。</p></div>':'')+
+    '<details class="birthRecap"><summary>職業與天賦</summary>'+identity(p)+talentCards(p)+'</details>';
 }
 export function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];

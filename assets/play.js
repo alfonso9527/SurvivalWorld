@@ -3189,16 +3189,17 @@ const bladeHint='請神使借用神兵、召喚師以契書施法，短劍不會
 const errandStories=[
   null,
   {title:'留一個人的位置',name:'小叮',role:'引導機',x:dronePost,
-    brief:'剛才有人在求救。去門外搬件家具回來，給她留個位置。先跟著發亮的按鍵走，我陪你。',
+    brief:'有人在求救！搬件家具回來，替她留個位置。',
     ask:'剛才有人在求救。要是我們能找到她，至少得讓她有地方坐。你能去超市搬件家具回來嗎？切換分頁不會暫停，小心怪物和崩塌倒數。內測註冊可以取公開暱稱，進遊戲後也能在「雲端帳號」改名。換樓會自動存檔。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。換機時讓這裡保持連線，或到「雲端帳號」同步並登出。離線時先核對存檔時間。變更密碼也在「雲端帳號」，新密碼至少 6 字，別把密碼告訴別人。',
     goal:'把家具搬回艙裡放下，擊退練習怪，關好門回來找我。',
-    end:'有地方坐了！她說她在一座亮燈的塔裡。等電梯停穩，我把職業卡給你。召喚師、刀客、弓箭手、刺客、噬血者、死靈君王和請神使，你挑一個。',coins:1,flags:[]},
+    end:'她在一座亮燈的塔裡！下一層可以先試招，再選職業。',coins:1,flags:[]},
   {title:'聽見劍鳴的人',name:'岑鋒',role:'神秘刀客',x:292,look:5,coat:'#394484',hair:'#ccd8f4',color:'#a7d9ff',
     brief:'怪物扯斷了公會的通訊線。你掩護我，我來接線。',
     ask:'別踩那截電線！剛才有隻傢伙扯斷了公會的通訊線。你掩護我，我把它接回去。拿刀的話，先長按普攻蓄劍心，再用挑月斬接拔刀斬，看到「追斬」能再按一次，最後接千鋒斬！接招看按鍵亮光。普攻三連劍回魔。其他招式會花劍心，每一段只要打中就能補回來。精準閃避也能蓄心。蓄滿之後，每刀打中幾隻就額外回幾點 MP！'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+godHint+reaperPathHint+reaperHint+ridingHint+assassinHint+'弓箭手長按 J 鎖敵，K 三連矢後按 O 回收留矢。每箭基礎倍率是 '+arrowScale+'，勝在箭多。'+huntHint+'想讓每下更痛，刀客先加力量，弓箭手和刺客先加敏捷。點頭像看配點，確認前可以重設。以前分錯了？花 10 電梯幣能全部洗點，連創角投的自由點也能拿回來。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師都能在技能頁選 0～9 階，先看看下一階想學什麼。升級存下的 SP，轉階後就能拿來學新招。'+spiritAttackHint+'召喚師七階能用「靈魂爆發」，每點靈魂能打出夥伴主攻總和的 '+soulBurstPerSoul+' 倍傷害，但出戰夥伴都會陣亡，記得留魔力復甦。九階召喚師施放「萬靈附生」後，夥伴會留在場上，跟你共享附生後的攻擊力。九階刀客的「終焉」會停住時間，收刀時每個敵人再吃全場時停總傷害的 '+endMultipliers.finish+' 倍。七影同斬，施放前每點劍心另扣敵人生命上限 1%。'+scarHint+'想試招就翻開這層的技能筆記吧。',
     goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。夥伴的擊殺也算。',
     end:'接上了！聽，是個孩子的聲音……「水還在箱子裡」。沿著線去找她吧。',coins:2,flags:['skill','kill']},
   {title:'忘在箱裡的水',name:'小禾',role:'飢餓的倖存者',x:284,look:1,coat:'#a26843',hair:'#663643',color:'#ffcf6a',
+    brief:'哥哥還沒回來。能幫我找一罐食物和一瓶水嗎？',
     ask:'背包搜尋過了，我把水落在街上了。還有一個人躲在暗處，我一直不敢喊他。你能替我們找點吃的嗎？',
     goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。',
     end:'你看，燈又閃了一下！那是哥哥跟我約好的暗號。',coins:2,flags:['food','water','parcel']},
@@ -5679,7 +5680,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.101.2';
+const VERSION = '0.102.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -25249,19 +25250,19 @@ const practiceLinks={
 const caseLesson=(id,title,text,answer,why)=>({id,title,text,...conversationOptions(guideCases[id],answer),why,demo:practiceLinks[id]});
 const floorCourses=[
   {n:1,title:'第一次穿越',intro:'聽見門外的腳步了嗎？我會照亮你下一步要用的按鍵。',steps:[
-    {id:'birth',title:'甦醒與天賦',text:'檢查初始屬性，自由點數可以保留。確認後免費抽取出生天賦，查看效果再開始探索。單機與內測進度分開。內測首次註冊需要一次性邀請碼。可選填公開暱稱，進遊戲後到「雲端帳號」可改名。帳號至少 3 字，密碼至少 6 字，限半形英文、數字和符號。後續直接登入。內測可從「雲端帳號」變更密碼。忘記密碼請用原 Discord 帳號私訊管理員取得重設碼。內測換樓會自動同步。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。同一帳號限一台登入，換機時舊裝置會先同步再登出。換機畫面會顯示倒數。舊裝置已離線時可直接確認接管，只能帶入已上傳的進度。離開前可從暫停選單的「雲端帳號」同步並登出。'},
-    {id:'haul',title:'搬回第一件家具',text:'走近「！」小叮按 E 接任務。第二層起開門到街上接任務，跟著紅記或金色箭頭行動，回綠色問號交付。任務日誌可補接舊章。點目標欄帶路，手動移動、遇敵或受傷會停下。點對話圖示向委託人問路，交件後還能再聊。按 E 開門，A、D 左右移動，空白鍵跳躍，S 下穿平台。到木箱旁按 F 搬起，往左回艙再按 F 放下。沒空位時按 B 收納。'},
+    {id:'birth',title:'甦醒與天賦',text:'小叮預設帶路，創角或暫停時可選完整介面或略過教學。展開「自行配點」或保留點數。確認後免費抽取出生天賦，查看效果再開始探索。單機與內測進度分開。內測首次註冊需要一次性邀請碼。可選填公開暱稱，進遊戲後到「雲端帳號」可改名。帳號至少 3 字，密碼至少 6 字，限半形英文、數字和符號。後續直接登入。內測可從「雲端帳號」變更密碼。忘記密碼請用原 Discord 帳號私訊管理員取得重設碼。內測換樓會自動同步。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。同一帳號限一台登入，換機時舊裝置會先同步再登出。換機畫面會顯示倒數。舊裝置已離線時可直接確認接管，只能帶入已上傳的進度。離開前可從暫停選單的「雲端帳號」同步並登出。'},
+    {id:'haul',title:'搬回第一件家具',text:'點「！」或走近小叮按 E 接任務。沿地面箭頭找亮框家具，搬回電梯後看輪廓再放下。第二層起開門到街上接任務，跟著紅記或金色箭頭行動，回綠色問號交付。任務日誌可補接舊章。點目標欄帶路，手動移動、遇敵或受傷會停下。點對話圖示向委託人問路，交件後還能再聊。按 E 開門，A、D 左右移動，空白鍵跳躍，S 下穿平台。到木箱旁按 F 搬起，往左回艙再按 F 放下。沒空位時按 B 收納。'},
     {id:'departure',title:'擊退入侵者',text:'切換分頁不會暫停，離開前請先回到安全處。空手長按 J 擊倒練習怪。回艙按 E 關妥門，找「？」小叮交任務，再按 R 換樓。首趟免等停留，交貨並抵達下一層才可自選召喚師、刀客、弓箭手、刺客、噬血者、死靈君王或請神使。'}
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
-    visitLesson('role','認識自己的職業','character','左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
-    {...visitLesson('keys','配置六個戰鬥鍵','arts','按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
+    visitLesson('role','認識自己的職業','character','選職時點圖示看演示，按「試用職業」自己出招。試打不存檔，正式確認後無法改選職業。左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
+    {...visitLesson('keys','配置六個戰鬥鍵','arts','照提示施放第一招，其他按鍵可以點「更多」展開。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
     visitLesson('branch','選一條任務路線','routes','查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
     caseLesson('pact','召喚師的契約','召喚師從黑白雙犬起步。'+spiritAttackHint+'預設 K 管理召喚或收回，可讓多隻共存並自動出招。L 集火、I 治療、O 解放。V 可進技能樹分配 SP，轉階後解鎖新夥伴與技能。陣亡可耗魔復甦。土螻出戰後可餵食隨身材料或未穿戴裝備，餵下的物資會消耗。',1,'收回夥伴可減少負擔。魔力耗盡時夥伴會被自動收回。')
   ]},
   {n:3,title:'出門帶什麼',intro:guideMeet.pack[0],steps:[
-    visitLesson('pack','把物資帶在身上','inventory','按 B，用名稱搜尋背包與電梯倉庫。頂部可左右滑動切換選單，滑鼠移到圖示看說明，點背包存入、點倉庫取出。手機先看說明再按動作。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
-    visitLesson('rations','準備餐食與飲水','provisions','查看飽足、水分和心情。艙內可一鍵備糧，出門只能用隨身物資。點頭像下的飲食列選餐，或按 B 點餐飲。美食提高心情，影響暴擊與珍稀開箱機率。Q 可補血。','.needPair'),
+    visitLesson('pack','把物資帶在身上','inventory','小禾的罐頭和水是任務物資，兩格都打勾後開背包打包，保留自己的口糧。按 B，用名稱搜尋背包與電梯倉庫。頂部可左右滑動切換選單，滑鼠移到圖示看說明，點背包存入、點倉庫取出。手機先看說明再按動作。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
+    visitLesson('rations','準備餐食與飲水','provisions','第三層可到餐飲試吃，看飽足和水分如何恢復。練習不消耗口糧。艙內可一鍵備糧，出門只能用隨身物資。點頭像下的飲食列選餐，或按 B 點餐飲。美食提高心情，影響暴擊與珍稀開箱機率。Q 可補血。','.needPair'),
     visitLesson('scavenge','找出補給和退路','map','按 G 看地圖，右上可調小地圖大小。靠近散裝物資自動拾取，金色放大鏡處按 X 搜索，整箱按 F 搬回艙自動拆封。用 E 進入支線，記住中央出口和回程方向。'),
     caseLesson('escape','出口封閉了','小禾的補給要在背包打包，家書可回小禾身邊再接或取消，是選接的支線。開門後最低停留與崩塌分開計時，關門不重置。完全崩塌會自動撤離，未帶復活卡且留在外面會永久死亡。背包可使用已安置且有供電的回程信標。',0,'信標每層只有一次機會。最低停留限制主動換樓，不妨礙提早回艙。')
   ]},
@@ -25475,13 +25476,13 @@ function noteAction(s,t) {
   const cabin=(line,target)=>inCabin(s)?show(line,target):show('先回電梯，再從本頁接著做。',null,null);
   switch(t.id) {
     case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。內測帳號至少 3 字，設定密碼至少 6 字，限半形英文、數字和符號。註冊可填公開暱稱，暫停後到「雲端帳號」可改名。換樓自動儲存。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。新裝置登入時，舊裝置會同步並登出。舊裝置離線時請核對雲端儲存時間再接管。關機前請到「雲端帳號」確認已同步，也可在此變更密碼。忘記密碼請用原 Discord 帳號聯絡管理員。','.talents','talents');
-    case 'haul':return show(p.carry?'回艙後收納手上的家具。':'外出按 F 搬起家具，回艙放下或收納。',act('pack'),'inventory');
+    case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
     case 'keys':return show((p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin('背包上方能搜尋物品名稱，左右滑動切換選單。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
-    case 'rations':return show('水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
+    case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
     case 'scavenge':return show('讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
     case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');
@@ -26646,8 +26647,11 @@ function notebook(s,unit,focus) {
     const choices=t.choices?'<p>小叮　「'+t.question+'」</p><div class="talkOptions">'+
       t.choices.map((v,i)=>questButton('reply-'+n+'-'+t.id+'-'+i,v)).join('')+
       '</div><p role="status"></p>':'';
-    return '<details class="fieldNote"'+(focus===t.id?' open':'')+'><summary>'+t.title+'</summary><p>'+t.text+'</p>'+
-      (move?'<p class="tryLine">'+move.line+'</p>'+(move.page?questButton('try-'+n+'-'+t.id,'跟著做　›'):''):choices)+
+    const brief=n<=3 && move;
+    const body='<p>'+t.text+'</p>';
+    return '<details class="fieldNote"'+(focus===t.id?' open':'')+'><summary>'+t.title+'</summary>'+(brief?'':body)+
+      (move?'<p class="tryLine">'+(brief?move.line.split('。')[0]:move.line)+'</p>'+(move.page?questButton('try-'+n+'-'+t.id,'跟著做　›'):''):choices)+
+      (brief?'<details><summary>完整說明</summary><p>'+move.line+'</p>'+body+'</details>':'')+
       (t.demo?'<a href="?training='+t.demo[0]+'" target="_blank" rel="noopener">'+t.demo[1]+'（獨立試玩）</a>':'')+'</details>';
   }).join('');
   return '<section class="talkBook"><b>生存筆記 · '+unit.title+'</b>'+steps+'</section>';
@@ -26683,10 +26687,21 @@ function questPanel(s,plan) {
       sideChoice+(n!==1?questButton('book-'+n,'翻開生存筆記'):'')+questButton('close','我知道了')+'</div>';
   }
   const advice=lesson?'<div class="lessonCall"><b>'+lesson.job+' · 起手</b><span>'+lesson.text+'</span></div>':'';
+  if(offer && n<=3){
+    const icons=[null,['開門','搬運','守門'],['出招','獵物'],['罐頭','飲水','打包']];
+    const marks=[null,['door','box','guard'],['skill','target'],['can','drop','bag']];
+    const path={door:'M4 21h16M6 21V3h12v18M14 12h1',box:'M3 3h18v18H3zM3 3l18 18M3 21L21 3',guard:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6',
+      skill:'M14 2L4 14h7l-1 8 10-13h-7z',target:'M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 1 16 0a8 8 0 1 1-16 0',
+      can:'M5 3h14v18H5zM5 8h14M5 16h14',drop:'M12 2Q4 12 4 15a8 7 0 1 0 16 0Q20 12 12 2z',bag:'M3 7h18v14H3zM8 7V3h8v4M4 12h16'};
+    const strip=icons[n].map((word,i)=>'<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path[marks[n][i]]+'"/></svg>'+word+'</span>').join('<i>›</i>');
+    return intro+'<div class="introStrip">'+strip+'</div><div class="introPay">'+pay+'</div>'+
+      '<details class="fieldNote"><summary>完整步驟</summary>'+advice+route+'<p>'+story.goal+'</p></details>'+
+      '<div class="talkOptions">'+questButton('offer-'+n,'接下任務',true)+(n===3?questButton('letter-3','加找家書（＋2 幣）'):'')+questButton('close','等我一下')+'</div>';
+  }
   if(!log) return intro+(offer?advice+route+(supplies?'<p>'+supplies+'</p>':''):'')+'<p class="errandGoal">'+(offer?story.goal+'　報酬 · ': '交付後獲得 · ')+pay+'</p>'+
     '<div class="talkOptions">'+questButton(phase+'-'+n,offer?'接下任務':'交付任務',true)+
     (finish?sideChoice:'')+(offer && n===3?questButton('letter-3','也幫你找家書（另加 2 幣）'):'')+questButton('close','等我一下')+'</div>';
-  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
+  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',3:'小禾的請託',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
   const active=!!r && !r.done;
   const status=r?.done?'已交付':active?'進行中':!pendingLesson(p,unit)?'已完成舊教學':n>s.floor.n?'尚未抵達':'未接取';
   const record=r?.marks.map(k=>carriedNotes[k]).filter(Boolean).join('、');
@@ -32683,6 +32698,67 @@ function setupFarmBar(state,restart,preview) {
 
 
 
+function drawRadar(c,m) {
+  rect(c,0,0,240,62,'#0c1a2c');
+  for(let i=0;i<240;i+=12) rect(c,i,0,1,50,'#183047');
+  for(let i=0;i<50;i+=12) rect(c,0,i,240,1,'#183047');
+  rect(c,4,46,232,3,'#47647c');rect(c,4,46,232,1,'#98bfcd');
+  for(const o of m.ledges) rect(c,o.x,o.y,o.w,2,'#729bb6');
+  for(const {type,x,y} of m.marks) {
+    if(type==='lift'||type==='gate') {
+      const color=type==='lift'?'#65f8b5':'#7ebdda';
+      rect(c,x-4,y-13,9,14,color);rect(c,x-3,y-11,7,12,'#132d3c');rect(c,x,y-11,1,12,color);
+    } else if(type==='event') {
+      rect(c,x-4,19,9,3,'#ffcb78');rect(c,x-1,16,3,9,'#ffcb78');rect(c,x,20,1,1,'#fff');
+    } else if(type==='boss') {
+      rect(c,x-5,y-9,11,6,'#c781ff');
+      for(const n of [-5,-1,3]) rect(c,x+n,y-12,3,4,'#f4b7ff');
+    } else if(type==='player') {
+      glow(c,x,y-6,12,'#ffc43388');
+      rect(c,x-4,y-10,9,10,'#181a24');rect(c,x-3,y-9,7,8,'#ffce48');rect(c,x-2,y-8,5,3,'#fff9c6');
+    } else {
+      rect(c,x-2,y-6,5,5,'#371931');rect(c,x-1,y-5,3,3,'#ff737a');
+    }
+  }
+  if(m.target!=null) {
+    const x=Math.min(233,Math.max(7,m.target));
+    c.save();c.translate(x,8);c.rotate(Math.sign(x-m.target)*Math.PI/2);
+    for(let i=0;i<5;i++) rect(c,i-5,i-2,11-2*i,2,'#ffa94c');
+    c.restore();
+  }
+  rect(c,6,55,228,3,'#863e50');rect(c,6,55,m.limit-6,3,'#49948e');
+  rect(c,m.from,55,Math.max(1,Math.min(m.to,m.limit)-m.from),3,'#92eed7');
+  rect(c,m.position-1,53,3,7,'#ffe188');
+}
+
+// 引導機只負責指路，不進入碰撞、戰鬥與存檔。
+function guideDrone(c,px,tx,top,cam,w,t,trail,heading) {
+  const x=Math.max(cam+18,Math.min(cam+w-18,tx)),y=top+Math.round(2*Math.sin(t*4));
+  if(trail && Math.abs(tx-px)>42) {
+    const dir=Math.sign(tx-px);
+    for(let i=22+(t*38)%18;i<Math.min(w,Math.abs(tx-px)-8);i+=18) {
+      const a=px+i*dir;
+      line(c,a,BASE-12,a+3*dir,BASE-9,'#ffde78',2);line(c,a+3*dir,BASE-9,a,BASE-6,'#ffde78',2);
+    }
+  }
+  c.save();c.translate(x,y);
+  glow(c,0,0,26,'#ffc35060');
+  for(const side of [-1,1]) {
+    rect(c,side*13-2,-3,5,8,'#242635');rect(c,side*13-1,-2,3,5,'#ffca55');
+    rect(c,side*13-1,5,3,2+Math.round(Math.sin(t*12)),'#8df8fc');
+  }
+  rect(c,-1,-12,2,5,'#d7e2ee');rect(c,-2,-14,4,4,'#ffca55');
+  rect(c,-11,-8,22,17,'#242635');rect(c,-10,-7,20,14,'#e69537');
+  rect(c,-9,-7,18,4,'#ffe391');rect(c,-9,-4,18,10,'#123246');
+  for(const i of [-5,2]) rect(c,i,-2,3,t%3<.14?1:5,'#91ffef');
+  if(heading===null) {c.restore();return;}
+  c.translate(0,15);c.rotate((heading??Math.sign(x-tx))*Math.PI/2);
+  for(let i=0;i<6;i++) rect(c,i-6,i,13-2*i,2,'#ffd266');
+  c.restore();
+}
+
+
+
 
 
 
@@ -34700,7 +34776,7 @@ const storyScenes={
   ]},
   profession:{title:'新的力量',lines:[
     '還記得我說的禮物嗎？你搬回東西，又帶著我換了樓。職業卡開了！',
-    '想和夥伴一起戰鬥，就選召喚師。喜歡近身連斬有刀客，遠程鎖敵有弓箭手，想隱身背刺就選刺客。噬血者能把生命存進血池，再靠攻擊吸回來。想讓擊敗的怪物為你而戰，就選死靈君王。'
+    '七個職業都能先試打。點選職業看演示，喜歡它的招式再確認就職！'
   ]},
   route:{title:'生存之道',lines:[
     '職業選好了！你想先去打怪、探路，還是清路障？這個回來還能改。'
@@ -36557,6 +36633,279 @@ function setupEditor(s,persist,farmLayout) {
 
 
 
+
+
+
+
+// 顯示偏好獨立於角色成長，試演不改正式偏好。所有進度均讀取現有任務。
+const lessonPrefKey='sw-arrival-view-v1';
+const lessonModes={focus:'小叮帶路',full:'完整介面',skip:'略過教學'};
+function introFloor(s){
+  if(s.dead || s.travel || s.duel || s.floor.arena || s.hero.guild)return 0;
+  if(s.floor.tutorial)return 1;
+  return s.floor.n<=3?s.floor.n:0;
+}
+function firstTask(s,q){
+  if(!q)return null;
+  const p=s.hero;
+  if(lessonThreat(s,q))return ['attack','長按反擊'];
+  if(q.step===0 || q.phase==='wall' || q.phase==='exit' || q.phase==='back')return null;
+  if(q.step){
+    const k=q.control;
+    if(!k || k==='down' || k==='inventory' || q.preview)return null;
+    if(k==='left'||k==='right')return [k,q.step===3?'把家具帶回電梯':q.text.replace(/^← |向右 → /,'')];
+    return [k,q.action?.[2]??q.text];
+  }
+  if(![1,2,3].includes(q.n))return null;
+  if(p.carry)return ['moveItem','先放下家具'];
+  if(q.control==='down')return ['down','回到底層'];
+  if(q.phase==='gate')return ['door','開門找'+['','小叮','岑鋒','小禾'][q.n]];
+  if(q.phase==='work' && q.id==='parcel')return ['inventory','打包給小禾'];
+  if(q.phase==='hunt'||q.phase==='skill'){
+    const key=q.focus;
+    if(!key)return null;
+    if(q.phase==='hunt' && Math.abs(p.x-q.x)>100 && !p.bow && !p.pack && !p.divine && key==='attack')
+      return [p.x<q.x?'right':'left','靠近紅記獵物'];
+    const cmd=bindingKeys[bindingInputs.indexOf(key)];
+    return [key,q.label.replace('技能已成功，','').replace('長按 J','長按普攻').replace('按 '+cmd+' ','').replace(cmd+' ','')];
+  }
+  if(!q.interactive)return null;
+  if(q.close)return ['door',q.label];
+  return [q.control,(q.phase==='take'?'靠近':'去找')+q.destination];
+}
+const introKeys={left:'A',right:'D',door:'E',down:'S',moveItem:'F',attack:'J',next:'R',inventory:'B',arts:'V'};
+const introTouch={left:'◀',right:'▶',down:'▼',door:'互動',moveItem:'搬放',attack:'普攻',next:'換樓',inventory:'背包',arts:'技能'};
+function setupFirstSteps(s,enabled,trial){
+  const get=id=>document.getElementById(id),game=get('game'),bar=get('introOptions'),more=get('introMore');
+  let mode='focus',expanded=false,previous='',score=null,stage=null,progress='',timer;
+  if(enabled && !trial)try{
+    const pref=localStorage.getItem(lessonPrefKey);
+    if(Object.hasOwn(lessonModes,pref))mode=pref;
+  }catch{}
+  const touch=matchMedia('(pointer:coarse),(max-width:760px),(max-height:480px)');
+  const tier=()=>enabled?introFloor(s):0;
+  const focused=()=>mode==='focus' && tier()>0;
+  const skip=()=>mode==='skip' && tier()>0;
+  const redraw=()=>{
+    game.dataset.lesson=focused()?String(tier()):'';
+    game.classList.toggle('showExtras',expanded);
+    more.setAttribute('aria-expanded',String(expanded));
+    more.textContent=expanded?'收合':'更多';
+    for(const b of bar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+    get('introModeNote').textContent=mode==='skip'?'略過首趟帶路和故事，仍可接任務。搬回家具、擊倒練習怪並換樓才能選職。':
+      mode==='full'?'顯示所有已開放的功能與故事。':'先看當前操作，其餘收在「更多」。可從暫停選單切換。';
+  };
+  bar.innerHTML='<div role="group" aria-label="教學模式">'+Object.keys(lessonModes).map(k=>
+    '<button type="button" data-mode="'+k+'">'+lessonModes[k]+'</button>').join('')+'</div><small id="introModeNote"></small>';
+  bar.onclick=e=>{
+    const k=e.target.dataset.mode;
+    if(!Object.hasOwn(lessonModes,k))return;
+    expanded=false;mode=k;
+    if(!trial)try{localStorage.setItem(lessonPrefKey,k);}catch{}
+    redraw();
+  };
+  more.onclick=()=>{expanded=!expanded;redraw();};
+  function toast(text){
+    const node=get('introWin');
+    clearTimeout(timer);node.textContent='✓　'+text;node.hidden=false;
+    timer=setTimeout(()=>{node.hidden=true;},1850);
+  }
+  function panel(page){
+    bar.hidden=!tier() || !(page==='pause' || page==='arrival' && s.hero.career.stage==='talent');
+    if(!bar.hidden)redraw();
+    if(!focused())return;
+    const root=get('content');
+    if(page==='inventory' && s.hero.commission===3){
+      const pack=root.querySelector('[data-act="quest-work-3-parcel"]');
+      if(pack){
+        pack.classList.add('lessonPulse');
+        if(get('featureTip').dataset.quest)get('featureTip').hidden=true;
+      }
+    }
+    if(page==='provisions'){
+      if(tier()===3 && Math.min(s.hero.needs.full,s.hero.needs.drink)>needRules.low){
+        const demo=document.createElement('section');
+        demo.className='mealTry';
+        demo.innerHTML='<b>試吃練習　·　不消耗物資</b>';
+        for(const [id,kind,label,verb] of [['food','full','飽足','吃罐頭'],['water','drink','水分','喝水']]){
+          const btn=document.createElement('button'),gain=provisions[id][kind];
+          btn.type='button';btn.dataset.taste=id;
+          btn.append(get('introBag').querySelector('[data-mark="'+id+'"] svg').cloneNode(true));
+          btn.insertAdjacentHTML('beforeend','<span>'+verb+'</span><i><em></em></i><strong></strong>');
+          let amount=40;
+          const fill=()=>{
+            btn.querySelector('em').style.width=amount/needRules.max*100+'%';
+            btn.querySelector('strong').textContent=label+' '+amount;
+            btn.querySelector('span').textContent=amount===needRules.max?'重試':verb+' +'+Math.min(gain,needRules.max-amount);
+          };
+          btn.onclick=()=>{amount=amount===needRules.max?40:Math.min(needRules.max,amount+gain);fill();};
+          fill();demo.append(btn);
+        }
+        demo.insertAdjacentHTML('beforeend','<small>下方是你的隨身口糧，與小禾的任務袋分開。</small>');
+        root.prepend(demo);
+      }
+      const b=root.querySelector('.supplyPlan.urgent [data-act^="meal-use-"]')??root.querySelector('[data-act="meal-pack"]');
+      if(!root.querySelector('.mealTry'))b?.classList.add('lessonPulse');
+    }
+  }
+  function update(q,blocked){
+    const n=tier(),p=s.hero,active=focused();
+    if(game.dataset.lesson!==(active?String(n):'')){expanded=false;redraw();}
+    more.hidden=!active || n===1 || blocked || p.career.stage!=='play';
+    const danger=active && fieldUrgent(s);
+    game.classList.toggle('lessonDanger',!!danger);
+    const low=active && n>1 && !danger && !blocked && Math.min(p.needs.full,p.needs.drink)<=needRules.low;
+    get('needs').classList.toggle('lessonPulse',low);
+    const card=get('introCue');
+    const tip=active && !blocked && !danger && !get('tasks').hidden?firstTask(s,q):null;
+    game.classList.toggle('defendNow',active && !danger && lessonThreat(s,q));
+    card.hidden=!tip;
+    if(tip){
+      const [k,message]=tip;
+      const code=(touch.matches?introTouch[k]:introKeys[k])??bindingKeys[bindingInputs.indexOf(k)]??'›';
+      const id=code+message;
+      if(previous!==id){
+        card.querySelector('kbd').textContent=code;card.querySelector('span').textContent=message;previous=id;
+      }
+    }
+    const marks=p.quests?.[n]?.marks??[],done=p.quests?.[n]?.done;
+    game.classList.toggle('skillLearned',n===2 && (marks.includes('skill') || !!done));
+    const seq=n+'-'+marks.length+'-'+!!done;
+    if(active && stage==='haul' && p.career.stage==='loaded'){
+      const gain=cabinHappiness(s.elevator).score-score;
+      toast('家具入艙'+(gain>0?'　幸福度 +'+gain:''));
+    }else if(active && progress.startsWith(n+'-') && seq!==progress){
+      const what=done?'交付完成':({skill:'技能施放成功',kill:'紅記獵物已擊倒',food:'拿到罐頭',water:'拿到飲用水',parcel:'補給袋已裝好'})[marks.at(-1)];
+      if(what)toast(what);
+    }
+    if(active && p.career.stage==='haul' && (stage!=='haul' || score===null))score=cabinHappiness(s.elevator).score;
+    if(!active)get('introWin').hidden=true;
+    progress=seq;stage=p.career.stage;
+    const bag=get('introBag');
+    bag.hidden=!(active && n===3 && p.commission===3 && !blocked && !danger && !get('tasks').hidden);
+    get('introEat').hidden=!(active && n===3 && !danger && !blocked && !get('tasks').hidden &&
+      (done || marks.includes('parcel') || low));
+    if(!bag.hidden)for(const b of bag.children)b.classList.toggle('hasSupply',questHas(p,b.dataset.mark));
+  }
+  redraw();
+  return {focused,skip,panel,update,quiet:()=>tier()>0 && mode!=='full'};
+}
+
+// 選職試打只接收職業編號。用同一套遊戲步進、招式、命中和繪製，絕不接觸正式角色、儲存器或連線。
+
+
+
+
+
+
+
+
+
+
+function auditionState(id){
+  if(!selectableJobs.includes(id))throw Error('請選擇可用職業');
+  const rng=()=>.31,s=start(rng),p=s.hero;
+  s.floor=floorState(2,rng);
+  p.career.stage='job';
+  for(const cmd of ['job-'+id,'route-0','start'])newArrival(s,cmd,rng);
+  p.x=490;p.dir=1;
+  if(p.swordplay)p.swordplay.focus=100;
+  if(p.legion)keepSoul(p,soulSpec({kind:'lynx'},0),2,true);
+  if(p.divine)godSwitch(p,p.divine.god,1,true);
+  const targets=[49,105,156].map(dx=>dojoTarget({...monster(p.x+dx),hp:1e10,max:1e10}));
+  Object.assign(s.floor,{open:true,started:true,aperture:1,ledges:[],blocks:[],objects:[],loot:[],limit:null,enemies:targets});
+  s.floor.world.collapse={kind:'none',inner:0,outer:0};
+  return s;
+}
+function auditionStep(s,key,emit=()=>{}){
+  const p=s.hero,input={axis:0};
+  if(key==='J')input.attack=input.attackStart=true;
+  if(key==='K' && p.pack){
+    if(activeUnits(p).length)withdrawPack(p);
+    else summonAction(p,'allOn');
+  }else if(key==='K')input.skill=true;
+  if(key==='L')input.second=true;
+  step(s,input,STEP,emit,()=>.31);
+}
+const auditionKeys=['J','K','L'];
+function setupAudition(root,makeView){
+  const canvas=root.querySelector('#jobStage');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d'),frame=document.createElement('canvas');
+  frame.width=400;frame.height=360;
+  const view=makeView(frame,true);
+  const keys=[...root.querySelectorAll('[data-try]')],play=root.querySelector('#playJob');
+  const title=root.querySelector('#jobSample'),feedback=root.querySelector('#jobHit');
+  const info=root.querySelector('#jobInfo'),details=root.querySelector('#jobDetail');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let live=false,s,id,elapsed,queue='',acc=0,last=0,damage=0;
+  function reset(){
+    s=auditionState(id);elapsed=0;queue='';acc=0;damage=0;
+    view.sync(s);
+    feedback.textContent='';
+    const p=s.hero;
+    const names=[basicAttack(p).name,...[0,1].map(slot=>{
+      const art=equippedArt(p,slot);
+      return art && ART[art]?artTitle(p,art):'';
+    })];
+    if(p.pack)names[1]='召喚／收回';
+    const sample=p.pack?'試打用 K 一鍵召喚或收回。':p.legion?'試打附兩隻亡靈。':p.divine?'試打已扮演神明，就職時隨機獲得面具。':p.swordplay?'試打從滿劍心開始。':'';
+    root.querySelector('#jobAdvice').textContent=live?sample+'試打每 45 秒重置。':sample+'確認就職後無法改選。';
+    keys.forEach((b,i)=>{b.hidden=!names[i];b.lastElementChild.textContent=names[i];});
+    play.textContent=live?'返回演示':'試用職業';
+    root.querySelector('#jobHands').hidden=!live;
+    title.textContent=JOBS[id].name+' · '+(live?'試打中，不存檔':reduce?'試打預覽':'戰鬥演示');
+    paint(0);
+  }
+  function paint(dt){
+    view.draw(s,elapsed,dt);
+    ctx.drawImage(frame,0,139,400,205,0,0,400,205);
+  }
+  function choose(label){
+    id=Number(label.querySelector('input').value);
+    info.innerHTML=label.querySelector('template').innerHTML;
+    details.open=false;
+    live=false;reset();
+  }
+  function trigger(key){if(live && auditionKeys.includes(key))queue=key;}
+  keys.forEach(b=>b.onclick=()=>trigger(b.dataset.try));
+  play.onclick=()=>{live=!live;reset();};
+  function keyboard(e){
+    if(!live || !auditionKeys.includes(e.key.toUpperCase()) || e.metaKey || e.ctrlKey || e.altKey)return;
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)trigger(e.key.toUpperCase());
+  }
+  const emit=(kind,msg,x,y,cue,number)=>{
+    if(kind==='note' && live)feedback.textContent=msg;
+    else view.effect(kind,x,y,cue,number);
+  };
+  function update(now){
+    if(!canvas.isConnected)return;
+    const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
+    if((reduce && !live) || document.hidden)return;
+    acc+=dt;
+    if(!live && elapsed>=5 || live && elapsed>=45)reset();
+    while(acc>=STEP){
+      const before=elapsed;
+      elapsed+=STEP;acc-=STEP;
+      const crosses=t=>before<=t && elapsed>t;
+      const key=live?queue:crosses(.14)?'K':crosses(.93)?'L':crosses(1.65)||crosses(2.23)||crosses(2.85)||crosses(3.56)||crosses(4.2)?'J':'';
+      auditionStep(s,key,emit);
+      queue='';view.advance(s);
+    }
+    if(live){
+      const total=Math.round(s.floor.enemies.reduce((n,m)=>n+m.max-m.hp,0));
+      if(total!==damage){feedback.textContent='傷害 +'+(total-damage);damage=total;}
+    }
+    paint(dt);
+  }
+  choose(root.querySelector('.jobOption'));
+  document.addEventListener('keydown',keyboard,true);
+  return {choose,update,close(){document.removeEventListener('keydown',keyboard,true);}};
+}
+
+
+
 // 共用的契約紋樣。半透明的場與光柱在角色背後，命中星芒、碎片在前面。
 const pactSpectrum=['#ff6b38','#e3af65','#ffe450','#6effbe','#68cdff','#b477ff','#fff7bc'];
 const pactInk={
@@ -38330,67 +38679,6 @@ function drawGuild(c,scene,p,t) {
 
 
 
-function drawRadar(c,m) {
-  rect(c,0,0,240,62,'#0c1a2c');
-  for(let i=0;i<240;i+=12) rect(c,i,0,1,50,'#183047');
-  for(let i=0;i<50;i+=12) rect(c,0,i,240,1,'#183047');
-  rect(c,4,46,232,3,'#47647c');rect(c,4,46,232,1,'#98bfcd');
-  for(const o of m.ledges) rect(c,o.x,o.y,o.w,2,'#729bb6');
-  for(const {type,x,y} of m.marks) {
-    if(type==='lift'||type==='gate') {
-      const color=type==='lift'?'#65f8b5':'#7ebdda';
-      rect(c,x-4,y-13,9,14,color);rect(c,x-3,y-11,7,12,'#132d3c');rect(c,x,y-11,1,12,color);
-    } else if(type==='event') {
-      rect(c,x-4,19,9,3,'#ffcb78');rect(c,x-1,16,3,9,'#ffcb78');rect(c,x,20,1,1,'#fff');
-    } else if(type==='boss') {
-      rect(c,x-5,y-9,11,6,'#c781ff');
-      for(const n of [-5,-1,3]) rect(c,x+n,y-12,3,4,'#f4b7ff');
-    } else if(type==='player') {
-      glow(c,x,y-6,12,'#ffc43388');
-      rect(c,x-4,y-10,9,10,'#181a24');rect(c,x-3,y-9,7,8,'#ffce48');rect(c,x-2,y-8,5,3,'#fff9c6');
-    } else {
-      rect(c,x-2,y-6,5,5,'#371931');rect(c,x-1,y-5,3,3,'#ff737a');
-    }
-  }
-  if(m.target!=null) {
-    const x=Math.min(233,Math.max(7,m.target));
-    c.save();c.translate(x,8);c.rotate(Math.sign(x-m.target)*Math.PI/2);
-    for(let i=0;i<5;i++) rect(c,i-5,i-2,11-2*i,2,'#ffa94c');
-    c.restore();
-  }
-  rect(c,6,55,228,3,'#863e50');rect(c,6,55,m.limit-6,3,'#49948e');
-  rect(c,m.from,55,Math.max(1,Math.min(m.to,m.limit)-m.from),3,'#92eed7');
-  rect(c,m.position-1,53,3,7,'#ffe188');
-}
-
-// 引導機只負責指路，不進入碰撞、戰鬥與存檔。
-function guideDrone(c,px,tx,top,cam,w,t,trail,heading) {
-  const x=Math.max(cam+18,Math.min(cam+w-18,tx)),y=top+Math.round(2*Math.sin(t*4));
-  if(trail && Math.abs(tx-px)>42) {
-    const dir=Math.sign(tx-px);
-    for(let i=22+(t*38)%18;i<Math.min(w,Math.abs(tx-px)-8);i+=18) {
-      const a=px+i*dir;
-      line(c,a,BASE-12,a+3*dir,BASE-9,'#ffde78',2);line(c,a+3*dir,BASE-9,a,BASE-6,'#ffde78',2);
-    }
-  }
-  c.save();c.translate(x,y);
-  glow(c,0,0,26,'#ffc35060');
-  for(const side of [-1,1]) {
-    rect(c,side*13-2,-3,5,8,'#242635');rect(c,side*13-1,-2,3,5,'#ffca55');
-    rect(c,side*13-1,5,3,2+Math.round(Math.sin(t*12)),'#8df8fc');
-  }
-  rect(c,-1,-12,2,5,'#d7e2ee');rect(c,-2,-14,4,4,'#ffca55');
-  rect(c,-11,-8,22,17,'#242635');rect(c,-10,-7,20,14,'#e69537');
-  rect(c,-9,-7,18,4,'#ffe391');rect(c,-9,-4,18,10,'#123246');
-  for(const i of [-5,2]) rect(c,i,-2,3,t%3<.14?1:5,'#91ffef');
-  if(heading===null) {c.restore();return;}
-  c.translate(0,15);c.rotate((heading??Math.sign(x-tx))*Math.PI/2);
-  for(let i=0;i<6;i++) rect(c,i-6,i,13-2*i,2,'#ffd266');
-  c.restore();
-}
-
-
-
 
 
 
@@ -39871,7 +40159,7 @@ function drawTravelers(c,p,t,cam,w,tracks){
 
 
 
-function makeView(canvas) {
+function makeView(canvas,fixed=false) {
   const c=canvas.getContext('2d',{alpha:false});
   let aimMap;
   canvas.addEventListener?.('pointerdown',e=>{
@@ -39910,9 +40198,12 @@ function makeView(canvas) {
     c.imageSmoothingEnabled=false;
     measurePartners();
   }
-  new ResizeObserver(resize).observe(canvas);
-  if(vitals)new ResizeObserver(measurePartners).observe(vitals);
-  resize();
+  if(fixed)c.imageSmoothingEnabled=false;
+  else {
+    new ResizeObserver(resize).observe(canvas);
+    if(vitals)new ResizeObserver(measurePartners).observe(vitals);
+    resize();
+  }
   function effect(kind,x,y,cue,number) {
     if(number) feedback.hit(x,y,number);
     if(kind==='hit' || kind==='critical' || kind==='hurt') contact.add(kind,x,y);
@@ -39930,7 +40221,8 @@ function makeView(canvas) {
   }
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null) {
+  let droneX,droneY;
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     if(streetWorld!==f.world || streetLit!==lit) {
@@ -40058,8 +40350,20 @@ function makeView(canvas) {
     if(guide && !guide.phase && a===f) {
       const tx=guidePoint(s,guide),target=guide.target;
       const top=target?bottom(target)-GOODS[target.type].h-30:BASE-(guide.step===4?100:112);
-      if(tx!=null) guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
-    }
+      if(tx!=null && teaching && guide.step>0){
+        const dx=Math.max(cam+20,Math.min(cam+w-20,tx));
+        const follow=1-Math.exp(-10*dt);
+        droneX=(droneX??x)+(dx-(droneX??x))*follow;
+        droneY=(droneY??BASE-96)+(top-(droneY??BASE-96))*follow;
+        if(target){
+          const d=GOODS[target.type],y=bottom(target)-d.h;
+          c.save();c.strokeStyle='#ffdd78';c.lineWidth=2;
+          c.shadowColor='#ffab30';c.shadowBlur=6+3*Math.sin(5*t);
+          c.strokeRect(target.x-d.w/2-3,y-3,d.w+6,d.h+6);c.restore();
+        }
+        guideDrone(c,x,droneX,droneY,cam,w,t,guide.control==='left'||guide.control==='right');
+      }else if(tx!=null)guideDrone(c,x,tx,top,cam,w,t,guide.control==='left'||guide.control==='right');
+    }else {droneX=undefined;droneY=undefined;}
     const ground=[];
     for(const o of a.loot) if(!p.guild && visible(o)) {
       if(groundGear(o.type)) ground.push(o);
@@ -41039,7 +41343,7 @@ function hud(avatar,cloud=null) {
   document.addEventListener('pointerdown',e=>{
     if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target)) setDock(false);
   });
-  dock.addEventListener('click',()=>setDock(false));
+  dock.addEventListener('click',e=>{if(!e.target.closest('#introMore'))setDock(false);});
   let color=-1,hat='',hair='',face='';
   const skillKeys=[...document.querySelectorAll('[data-key]')].filter(b=>bindingInputs.includes(b.dataset.key));
   const controls=[...document.querySelectorAll('[data-key], [data-menu]')];
@@ -41052,7 +41356,7 @@ function hud(avatar,cloud=null) {
     if(!text) return;
     put('notice',text);until=performance.now()+1450;
   }
-  function update(s,point,guide,mission=null,host=null) {
+  function update(s,point,guide,mission=null,host=null,skipIntro=false) {
     const quest=mission??(guide?.phase?guide:null);
     const target=!guide && nearbyGear(s);
     el('pickGear').hidden=!target;
@@ -41137,7 +41441,7 @@ function hud(avatar,cloud=null) {
     const showTools=skilled && !guide && !s.dead && !s.travel;
     const urgent=fieldUrgent(s) || !!f.arena || f.gifts.trial==='active' ||
       f.room<0 && f.enemies.some(m=>m.kind==='king' && near(m,p,320));
-    const coach=showTools && !mission && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
+    const coach=!skipIntro && showTools && !mission && !urgent && task?.phase!=='claim'?journeyAdvice(s,pad.matches):null;
     const lesson=showTools && !mission && !coach && !urgent?nextLesson(s):null,book=el('guideBook');
     if(book.hidden===showTools) book.hidden=!showTools;
     const hideMail=!!(guide || s.dead || s.travel);
@@ -41760,6 +42064,7 @@ function stopList(s,{entry,action,intro,sectionTitle}) {
 
 
 
+
 function identity(p) {
   if(p.divine) {
     const g=godOf(p);
@@ -41777,39 +42082,40 @@ function choices(s,draft) {
       '<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
   }).join('')+'</div>';
 }
+const jobPitch=['雙犬出戰','貼身連斬','走射鎖敵','隱身背刺','存血吸血','亡靈軍團','借神之力'];
 function jobOptions() {
-  return '<div class="jobOptions" role="radiogroup" aria-label="自選職業">'+selectableJobs.map(i=>{
-    const job=JOBS[i],art=ART[job.skill];
-    if(i===MEDIUM) return '<label class="jobOption godJob" style="--glint:#ffce75"><input type="radio" name="job" value="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons.gdCloud+'"/></svg>'+
-      '<span class="jobName">'+job.name+'</span><span class="jobSkill"><b>萬神錄</b> · 不升級</span><span class="jobBrief">'+job.style+'</span>'+
-      '<span class="jobEffect">確認後隨機取得一張神格面具，首張附 100 香火。</span><span class="jobPassive">'+job.passive+'</span><span class="jobKit">孫悟空、楊戩、哪吒、關羽、刑天　·　共用冷卻 '+godRest.slice(1).join('／')+' 秒，可用香火抵扣</span></label>';
-    const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(jobIcons[job.skill]||'')+'"/></svg>';
-    return '<label class="jobOption" style="--glint:'+(art?.color||'#ced7ed')+'">'+
-      '<input type="radio" name="job" value="'+i+'">'+icon+
-      '<span class="jobName">'+job.name+'</span><span class="jobSkill">'+
-      (art?'<b>'+art.name+'</b>'+(art.seconds?' · 冷卻 '+art.seconds+' 秒':' · 隨時開啟'):'無主動技能')+'</span>'+
-      '<span class="jobBrief">'+job.style+'</span>'+
-      (art?'<span class="jobEffect">'+art.desc+'</span>':'')+
-      '<span class="jobPassive">被動 · '+job.passive+'</span>'+
-      '<span class="jobKit"><b>J · '+jobCombat[i].basic.name+'</b> '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+(ART[key]?.name??'空位')).join('　')+'</span></label>';
-  }).join('')+'</div>';
+  const cards=selectableJobs.map((i,index)=>{
+    const job=JOBS[i],art=ART[job.skill],medium=i===MEDIUM;
+    const skill=medium?'萬神錄':art.name;
+    const effect=medium?'確認後隨機取得一張神格面具，首張附 100 香火。':art.desc;
+    const kit=medium?'孫悟空、楊戩、哪吒、關羽、刑天 · 共用冷卻 '+godRest.slice(1).join('／')+' 秒，可用香火抵扣':
+      'J · '+jobCombat[i].basic.name+' '+jobCombat[i].basic.desc+'<br>'+jobCombat[i].arts.map((key,n)=>artKeys[n]+' '+(ART[key]?.name??'空位')).join('　');
+    return '<label class="jobOption" style="--glint:'+(art?.color||'#ffce75')+'">'+
+      '<input type="radio" name="job" value="'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+jobIcons[medium?'gdCloud':job.skill]+'"/></svg>'+
+      '<span class="jobName">'+job.name+'</span><span class="jobPitch">'+jobPitch[index]+'</span>'+
+      '<template><b>'+job.name+' · '+skill+(art?.seconds?' · 冷卻 '+art.seconds+' 秒':'')+'</b><p>'+job.style+'。'+effect+'</p><p>被動 · '+job.passive+'</p>'+kit+'</template></label>';
+  }).join('');
+  return '<div class="audition"><div class="jobOptions" role="radiogroup" aria-label="自選職業">'+cards+'</div>'+
+    '<section class="jobTheatre"><div class="jobScreen"><canvas id="jobStage" width="400" height="205" aria-label="職業戰鬥預覽"></canvas>'+
+    '<b id="jobSample"></b><span id="jobHit" role="status"></span></div>'+
+    '<div id="jobHands" hidden>'+['J','K','L'].map(k=>'<button type="button" data-try="'+k+'"><kbd>'+k+'</kbd><span></span></button>').join('')+'</div>'+
+    '<div class="jobActions"><button id="playJob" type="button">試用職業</button><details id="jobDetail"><summary>詳細技能</summary><div id="jobInfo"></div></details></div>'+
+    '<small id="jobAdvice">點選職業即可預覽，確認就職後無法改選。</small></section></div>';
 }
 function arrivalPage(s) {
   const p=s.hero,stage=p.career.stage;
-  if(stage==='talent') return attributeEditor(p);
-  if(stage==='ready') return '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b>'+
-    '<p>跟著閃爍的金色圖示操作。搬運時沒有怪物。交貨後擊倒練習怪，關好門就能點「換樓」或按 R 出發，不用等倒數。</p>'+
-    '<p>抵達下一層後自選職業與分支，之後的樓層才需要等最低停留時間結束。</p></div>'+
-    '<h2>已獲得 '+p.traits.length+' 項天賦，立即生效</h2>'+talentCards(p)+
-    (firstTalentArt(p)?'<p>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'　'+ART[firstTalentArt(p)].desc+'</p>':'<p>本次天賦沒有主動技能，K 欄留空。</p>');
+  if(stage==='talent') return '<section class="wakePanel"><canvas id="birthPortrait" width="64" height="64"></canvas><div><strong>小叮　·　電梯引導機</strong><p>醒了嗎？先抽一張天賦，我帶你去超市。</p></div></section>'+
+    '<details id="birthEdit"><summary>自行配點　<span>還有 '+pointsLeft(p)+' 點</span></summary>'+attributeEditor(p)+'</details>'+
+    '<small class="birthChoice">點數可留到就職後。現在加幸運會提高抽到高階天賦的機率。</small>';
+  if(stage==='ready') return '<div class="birthGifts">'+talentCards(p)+'</div>'+
+    '<div class="tripBrief"><b>第一趟　·　搬一件家具回來</b><p>點小叮頭上的「！」，我在電梯左邊等你。</p></div>'+
+    (firstTalentArt(p)?'<small>完成引導後可使用 K · '+ART[firstTalentArt(p)].name+'</small>':'');
   const banner='<div class="steps"><span class="lit">自選職業</span><span class="'+(stage==='route'?'lit':'')+'">選擇分支</span></div>';
-  if(stage==='job') return banner+
-    '<p class="jobIntro">從 '+selectableJobs.length+' 個職業中選一個。確認前可改選，日後可更換玩法分支。</p>'+
-    jobOptions()+'<h2>目前天賦</h2>'+talentCards(p);
+  if(stage==='job') return banner+jobOptions()+'<details class="birthRecap"><summary>我的天賦</summary>'+talentCards(p)+'</details>';
   const branch=BRANCHES[p.career.branch];
-  return banner+identity(p)+'<h2>選擇玩法分支</h2>'+choices(s,true)+
-    (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點右上任務鍵查看進度。</p></div>':'')+
-    '<p>J 預設為本職普攻，六鍵都能配置技能。天賦、時裝技能可從技能頁替換。點「天賦」可領試玩補給。回電梯可換分支，每層可領一份任務獎勵。</p>'+talentCards(p);
+  return banner+'<div class="routeLead">'+JOBS[p.career.job].name+'　·　先挑一個目標，回艙可以換。</div>'+choices(s,true)+
+    (branch?'<div class="tripBrief"><b>本層任務 · '+branch.goal+'</b><p>'+branch.hint+'點任務鍵查看進度，或從「更多」展開。</p></div>':'')+
+    '<details class="birthRecap"><summary>職業與天賦</summary>'+identity(p)+talentCards(p)+'</details>';
 }
 function routesPage(s) {
   const p=s.hero,a=p.career,m=s.floor.mission,b=BRANCHES[a.branch];
@@ -43974,6 +44280,9 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
+
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -44097,10 +44406,17 @@ const controls=input(toggleMenu,key=>{
 function persist() { const ok=save.write(state);dirty=false;return ok; }
 const courseEnabled=!trial || courseDemo;
 const study={unit:null,phase:''};
+const introView=setupFirstSteps(state,courseEnabled,!!trial);
 if(courseEnabled) restoreErrand(state);
 // 首趟保留單一步驟鎖定。其後只追蹤目標，戰鬥、急救、撤離都可以照常操作。
-function playerGuide() {
+function openingLock() {
   const first=openingGuide(state);
+  // 略過教學只取消起步帶路。已接委託保留交件，緊急撤回仍優先。
+  if(first?.step && introView.skip() && !(first.step===6 && state.hero.commission===1))return null;
+  return first;
+}
+function playerGuide() {
+  const first=openingLock();
   if(!first || !courseEnabled || match || !el('storage').hidden) return first;
   return fieldErrand(state,first)??first;
 }
@@ -44116,6 +44432,10 @@ const story=setupStory(state,()=>{
 const asides=new Set(['gate','search','returnCargo','combat','seal','depart']);
 function syncStory() {
   if(match || save.retired || el('accountDialog').open || (page && page!=='arrival') || (!page && !exploring(state.hero))) return false;
+  if(introView.quiet()){
+    el('guideAside').hidden=true;
+    story.close();return false;
+  }
   const guide=playerGuide();
   const scene=currentStory(state,guide);
   const aside=el('guideAside'),inline=scene && asides.has(scene.id);
@@ -44184,7 +44504,9 @@ modal.addEventListener('input',e=>{
 });
 // 在技能配置與技能樹間共用選頁。結束選單後再開，以角色當階為準。
 let selectedSkillTier=null;
+let audition;
 function refreshPanel(...args) {
+  audition?.close();audition=null;
   closeItemTip();
   quickNavigation(quick,page,state,!!(match || lab || playerGuide() || state.reviveAt));
   if(page==='dead' && state.reviveAt)return revivalPanel(state);
@@ -44200,6 +44522,16 @@ function refreshPanel(...args) {
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:page==='inventory'?bagView:args[2]);
+  el('introOptions').hidden=true;
+  if(page==='arrival'){
+    if(introView.skip() && root.querySelector('.tripBrief p') && state.hero.career.stage==='ready')root.querySelector('.tripBrief p').textContent='搬回家具、擊倒練習怪，關門換樓就能選職。';
+    if(state.hero.career.stage==='job')audition=setupAudition(root,makeView);
+    if(el('birthPortrait')){
+      const face=el('birthPortrait').getContext('2d');
+      face.save();face.scale(1.6,1.6);guideDrone(face,20,20,22,0,40,1,false,null);face.restore();
+      el('confirm').textContent='免費抽天賦';
+    }
+  }
   if(liveWorld()){
     el('editionText').textContent='多人世界 · '+(state.hero.guild?'星港持續連線':'戰鬥中仍會受傷');
     if(page==='pause'){
@@ -44316,6 +44648,7 @@ function refreshPanel(...args) {
     questTip(el('featureTip'),missionCue(),page,state);
     followNote();
   }
+  introView.panel(page);
 }
 function followNote() {
   if(study.note && parents.at(-1)?.page==='course' && noteAction(state,study.note)?.page===page)
@@ -44329,6 +44662,7 @@ function journalChapter(n) {
   else display('course');
 }
 function availableHost(q) {
+  if(q?.step && introView.focused())return null;
   return courseEnabled && !match && el('storage').hidden?contactFor(state,q):null;
 }
 function meetErrand(chat=false) {
@@ -44420,7 +44754,7 @@ function questCommand(cmd) {
   display('');ui.note(reply.note);
 }
 function openSubpage(name) {
-  if(name===page || !guideMenu(openingGuide(state),name)) return;
+  if(name===page || !guideMenu(openingLock(),name)) return;
   const index=parents.findIndex(item=>item.page===name);
   // 裝備和工坊可以互相前往，回到已開過的上層時避免循環。
   if(index>=0) {
@@ -44454,7 +44788,7 @@ function display(name,message='',review=null,draft=null) {
   partnerAction=tradeAction=null;
   supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
-  if(name && !(name==='course' && study.phase) && !guideMenu(openingGuide(state),name)) return;
+  if(name && !(name==='course' && study.phase) && !guideMenu(openingLock(),name)) return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   if(name==='horizon' && !frontierUnlocked(state))return;
   if(!name)scrollMemory.clear();
@@ -44588,7 +44922,7 @@ modal.addEventListener('change',event=>{
   const id=Number(choice.value);
   if(!selectableJobs.includes(id) || String(id)!==choice.value) return;
   const job=JOBS[id];
-  choice.closest('.jobOption')?.scrollIntoView({block:'nearest'});
+  audition?.choose(choice.closest('.jobOption'));
   el('confirm').textContent='確認就職 · '+job.name;
   el('confirm').disabled=false;
 });
@@ -44760,7 +45094,7 @@ modal.addEventListener('click',event=>{
     return refreshPanel(page,message);
   }
   if(match && (page!=='contract' || cmd.startsWith('tab-'))) return;
-  const guide=openingGuide(state);
+  const guide=openingLock();
   if(guide && (page!=='inventory' || cmd!==guideCommand(state,guide))) return;
   if((page==='arts' || page==='tree') && /^skillTier-[0-9]$/.test(cmd)) {
     selectedSkillTier=Number(cmd.at(-1));
@@ -44910,7 +45244,10 @@ modal.addEventListener('click',event=>{
       el('confirm').textContent=allocation.reset?'確認洗點 · '+resetPrice+' 電梯幣':'確認分配';
     }
     const content=el('content'),top=content.scrollTop;
-    content.innerHTML=birth?attributeEditor(p):attributeEditor(p,allocation.draft,state.home,allocation);
+    if(birth){
+      refreshPanel(page);
+      el('birthEdit').open=true;
+    }else content.innerHTML=attributeEditor(p,allocation.draft,state.home,allocation);
     content.scrollTop=top;
     const focus=op==='wash'?'attr-cancel':op==='cancel'?'attr-wash':cmd;
     content.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
@@ -45349,6 +45686,9 @@ function runScene(dt,now,live,background){
         if(move.meet) {meetErrand(chat);break;}
       }
       const inputFrame=guidedInput(guide,raw);
+      if(inputFrame.next && introView.skip() && state.floor.tutorial && openingGuide(state)?.step!==6){
+        inputFrame.next=false;ui.note(openingGuide(state)?.text??'先搬回家具、擊倒練習怪，再關門換樓');
+      }
       if(inputFrame.door && !match) {
         const host=guide?null:availableHost(target);
         const primary=guide?(guide.close?guide:null):questInteraction(state,target,host);
@@ -45405,13 +45745,15 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers);
+  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused());
   story.render(now);
+  audition?.update(now);
   trialBar?.sync?.();
   legionUI.sync();
   if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
   syncGod();cityUI.sync();plaza.sync(dt);
-  ui.update(activeState(),point,lock,mission,host);
+  ui.update(activeState(),point,lock,mission,host,introView.skip());
+  introView.update(guide,!!(page || story.open || match || walkingTo));
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
     if(marker.hidden) continue;
