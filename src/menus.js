@@ -62,7 +62,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={partners:'夥伴商店與裝備',broker:'批量出售與回收',zero:'零號航線',signal:'電梯異常訊號',outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={horizon:'萬界航站',partners:'夥伴商店與裝備',broker:'批量出售與回收',zero:'零號航線',signal:'電梯異常訊號',outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -229,7 +229,7 @@ export function panel(s,page,message='',plan=null) {
     page==='inventory'?inventory(s,plan):
     page==='aid'?aidPanel(s,action):page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
-    page==='zero'?'':page==='signal'?signalPanel(s,!!plan,escapeText):
+    page==='zero'||page==='horizon'?'':page==='signal'?signalPanel(s,!!plan,escapeText):
     page==='stops'?stopList(s,{entry,action,intro,sectionTitle}):
     page==='outpost'?outpostPanel(s,plan??0,{entry,intro,sectionTitle,action}):page==='atlas'?atlasPanel(s,{entry,intro,sectionTitle,action,row}):
     page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s,plan):page==='character'?character(p):page==='map'?chart(s):directions(s);

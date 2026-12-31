@@ -1,4 +1,5 @@
-import { canVisitPost, readPost, campPlans, campDuties, residentName, campHonours, atlasSpecies } from './outpost.js';
+import { frontierPerson, frontierStationed } from './horizon.js';
+import { canVisitPost, readPost, campPlans, campDuties, campHonours, atlasSpecies } from './outpost.js';
 import { echoRules, floorEcho, echoSpot, echoTalent } from './echo.js';
 import { soulSignature } from './soul-index.js';
 import { knownWorlds } from './destinations.js';
@@ -30,7 +31,9 @@ export function outpostPanel(s,slot,{entry,intro,sectionTitle,action}) {
       !o.stored[k] && (h.wood<w || h.gear<g || o.lots.filter(x=>x===k).length>=8))).join('');
   const list=Array.from({length:Math.min(8,h.residents??0)},(_,i)=>{
     const id=i+1,current=o.crew.find(r=>r.id===id)?.job;
-    return '<div class="dutyLine"><b>'+residentName(id)+' · '+(current?campDuties[current][0]:'休息')+'</b><div class="quick">'+
+    const name=frontierPerson(h,id).name;
+    if(frontierStationed(h,id))return '<div class="dutyLine"><b>'+name+' · 航站值班中</b></div>';
+    return '<div class="dutyLine"><b>'+name+' · '+(current?campDuties[current][0]:'休息')+'</b><div class="quick">'+
       jobs.map(([key,[who,tool]])=>action('camp-duty-'+id+'-'+key,who,current===key || !o.lots.includes(tool) || !current && beds<=o.crew.length)).join('')+
       action('camp-duty-'+id+'-rest','休息',!current)+'</div></div>';
   }).join('');

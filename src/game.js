@@ -1,3 +1,4 @@
+import { frontierArrival, scanFrontier } from './horizon.js';
 import { stepBeast, takeMountHit, woundBeast, beastBait } from './mount-battle.js';
 import { partnerSteps, mountOf, petOf } from './partner-data.js';
 import { advancePets, recallFreight } from './pet-work.js';
@@ -243,6 +244,7 @@ function nextFloor(s,random,tutorial,intruders=[]) {
   const legacyCity=destination.id==='outbreak' && destination.cityVersion===undefined;
   const legacyPacks=destination.packVersion===undefined;
   const next=floorState(nextFloorNumber(s),mapRandom(destination.seed),{destination,tutorial,legacyCity,legacyPacks});
+  if(next.n>=11)next.frontierSeed=destination.seed>>>0;
   delete s.destination;
   return exchangeFloor(s,next,intruders);
 }
@@ -274,9 +276,10 @@ function arrive(s, random, emit) {
   s.hero.y=BASE;
   s.hero.vy=s.hero.vx=0;
   s.hero.swing=0;
-  emit('arrive',(!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world))+
-    (lost?' · 食物腐敗 '+lost+' 份':'')+(!gridPower(s.elevator)?' · 停電，請手搖復電':''));
   const fresh=!returning && continuing && !collapsed(f);
+  const production=frontierArrival(s,fresh);
+  emit('arrive',(!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world))+
+    (lost?' · 食物腐敗 '+lost+' 份':'')+(!gridPower(s.elevator)?' · 停電，請手搖復電':'')+production);
   radioArrival(s,fresh,emit);
   zeroArrival(s,fresh,emit);
 }
@@ -962,6 +965,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   metroDiscovery(s,emit);
   bank(s,emit);
   escortTick(s,dt);
+  const scan=scanFrontier(s,i);
+  if(scan)emit('note',scan);
   f.seen=Math.max(p.x,f.seen);
   if(!inside(p) && p.x>edge(f)) {
     die(s,emit,'被崩塌的樓層吞沒');

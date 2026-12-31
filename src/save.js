@@ -1,3 +1,4 @@
+import { validFrontier } from './horizon.js';
 import { ingredients } from './pantry.js';
 import { validPartners } from './partners.js';
 import { migrateRacks } from './warehouse.js';
@@ -175,13 +176,16 @@ function validRole(p,c,f,version) {
     && list(a.earned,route) && list(a.bonus,i=>p.traits.includes(i))
     && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
 }
-function valid(s,version=SAVE_VERSION) {
+function valid(s,version=SAVE_VERSION,archivedFloor=false) {
+  if(s?.floor?.frontierProgress!==undefined && (!Number.isFinite(s.floor.frontierProgress) || s.floor.frontierProgress<0 || s.floor.frontierProgress>LENGTH))return false;
+  if(s?.floor?.frontierSeed!==undefined && (s.floor.frontierSeed>>>0)!==s.floor.frontierSeed)return false;
+  if(!archivedFloor && s?.home && !validFrontier(s.home))return false;
   if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s) || !validPort(s.floor) || !validMetro(s)) return false;
   // 共用原有的逐層校驗。角色不會留在已離開的公會、房間或旅途中。
   if(s.itinerary!==undefined) {
     const hero={...s.hero,guild:undefined,salvage:undefined};
     const archived={...s,hero,travel:0,destination:undefined,deathFloor:undefined,deathWorld:undefined,itinerary:undefined};
-    if(!validItinerary(s,floor=>valid({...archived,floor}))) return false;
+    if(!validItinerary(s,floor=>valid({...archived,floor},SAVE_VERSION,true))) return false;
   }
   if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
   if(!validSigils(s.hero.sigils) || !validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;

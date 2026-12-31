@@ -1,0 +1,76 @@
+import { randomUUID } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { bazaarTrial } from '../src/haven-trial.js';
+import { horizonBase } from '../src/horizon.js';
+import { mailCandidate } from '../src/mail-delivery.js';
+export async function checkExchange({db,create,as,scalar,result,call}){
+  async function player(account){
+    await db.exec('reset role');
+    const code=await scalar('select sw_internal.issue(null,false) as res');
+    const uid=await scalar("select sw_internal.reserve($1,'trade_test') as res",[code]);
+    await create(uid,account);await as(uid);
+    const pageId=randomUUID();
+    await result('claim',{pageId},'ok');
+    const s=bazaarTrial();
+    s.hero.x=140;s.home.residents=1;s.home.frontier=horizonBase();
+    s.home.frontier.staff.push({deck:0,kind:1,person:1});
+    s.elevator.items.push({type:'bed',x:89,rise:0,id:'bed-1'});
+    await result('save',{uid,revision:0,operation:randomUUID(),data:JSON.stringify({version:25,state:s})},'ok');
+    return {uid,pageId};
+  }
+  const a=await player('port_aa'),b=await player('port_bb');
+  const request=async(p,action,extra={})=>{
+    await as(p.uid);
+    return scalar('select public.sw_exchange($1,$2) as res',[action,JSON.stringify({pageId:p.pageId,revision:1,...extra})]);
+  };
+  const board=p=>request(p,'board');
+  const doIt=async(p,action,extra={},want='ok')=>{
+    const {stamp}=await board(p);
+    const r=await request(p,action,{kind:1,stamp,...extra});
+    assert.equal(r.result,want,action+' '+JSON.stringify(r));
+  };
+  await as(a.uid,'anon');await assert.rejects(db.query("select public.sw_exchange('board','{}')"),/permission denied/);
+  await as(a.uid);await assert.rejects(db.query('select * from sw_internal.expedition_orders'),/permission denied/);
+  assert.equal((await request(a,'board',{pageId:b.pageId})).result,'denied');
+  await doIt(a,'produce',{kind:0},'crew');
+  await doIt(a,'produce');
+  await doIt(a,'produce',{},'waiting');
+  await doIt(a,'sell',{qty:4,price:5},'short');
+  await doIt(a,'sell',{qty:1,price:-10},'invalid');
+  await doIt(a,'sell',{qty:2,price:5});
+  assert.deepEqual((await board(a)).stock,[0,1,0]);
+  const {id}= (await board(b)).orders[0];
+  await doIt(a,'take',{id},'missing');
+  await doIt(b,'cancel',{id},'missing');
+  await doIt(b,'take',{id,price:1});
+  await doIt(b,'take',{id},'missing');
+  assert.equal((await board(a)).coins,30);
+  assert.equal((await board(b)).coins,10);
+  await doIt(b,'buy',{qty:1,price:8});
+  assert.equal((await board(b)).coins,2);
+  await doIt(a,'take',{id:(await board(a)).orders[0].id});
+  assert.equal((await board(a)).coins,38);
+  await doIt(b,'sell',{qty:1,price:6});
+  await doIt(b,'cancel',{id:(await board(b)).orders[0].id});
+  assert.equal((await board(b)).stock[1],3);
+  await doIt(a,'publish');
+  const station=(await board(a)).station;
+  const snap=(await request(b,'visit',{id:station})).tour;
+  assert.deepEqual(Object.keys(snap).sort(),['decks','items','tier']);
+  assert.deepEqual(snap.items,[{x:89,rise:0,type:'bed'}]);
+  await doIt(a,'hide');
+  assert.equal((await request(b,'visit',{id:station})).result,'missing');
+  await as(b.uid);
+  const {data}=await call('load',{uid:b.uid});
+  const frontier=JSON.parse(data).state.home.frontier;
+  frontier.goods[1]=3;
+  const args={operation:randomUUID(),data:mailCandidate(data,{home:{frontier}}),stamp:(await board(b)).stamp};
+  await doIt(b,'open',{...args,data},'invalid');
+  await doIt(b,'open',args);
+  await doIt(b,'open',args,'changed');
+  assert.equal((await board(b)).stock[1],2);
+  assert.equal((await call('load',{uid:b.uid})).revision,2);
+  await doIt(b,'cash');
+  assert.equal((await board(b)).coins,5);
+  console.log('商會雙帳號測試通過，涵蓋保管、買賣、撤單、重送、開箱、公開與撤下。');
+}

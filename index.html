@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.96.7</title>
+  <title>SurvivalWorld · 電梯求生 v0.97.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=ed953fcb2117">
+  <link rel="stylesheet" href="style.css?v=a2b27b0e8aef">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -87,12 +87,13 @@
           <button class="joyPocket" data-menu="home" title="電梯幸福度 · 按 T 查看明細"><svg aria-hidden="true" viewBox="0 0 16 16"><path fill="#75e7cf" d="M0 7L8 0l8 7h-2v8H2V7z"/><path fill="#124358" d="M5 7h2v1h2V7h2v3l-3 3-3-3z"/></svg>幸福度 <b id="cabinJoy">0</b></button>
         </div>
       <div class="shortcuts">
-        <button class="panel cabin" data-menu="home" title="電梯管理 (T)" aria-label="電梯管理"><svg viewBox="0 0 24 24"><path d="M4 6h16v15H4zM12 6v15M7 3l2-2 2 2m2-2 2 2 2-2"/></svg>電梯</button>
-        <button data-menu="inventory" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg>背包</button>
-        <button id="giftButton" class="panel" data-menu="talents" title="天賦與通知 (P)"><svg viewBox="0 0 24 24"><path d="M2 8 7 3h10l5 5-10 13ZM2 8h20M7 3l5 18 5-18"/></svg>天賦</button>
+        <button class="panel cabin" data-menu="home" data-hot="T" title="電梯管理 (T)" aria-label="電梯管理"><svg viewBox="0 0 24 24"><path d="M4 6h16v15H4zM12 6v15M7 3l2-2 2 2m2-2 2 2 2-2"/></svg>電梯</button>
+        <button data-menu="inventory" data-hot="B" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg>背包</button>
+        <button id="giftButton" class="panel" data-menu="talents" data-hot="P" title="天賦與通知 (P)"><svg viewBox="0 0 24 24"><path d="M2 8 7 3h10l5 5-10 13ZM2 8h20M7 3l5 18 5-18"/></svg>天賦</button>
+        <button type="button" id="horizonKey" hidden class="panel" data-menu="horizon" data-hot="0" aria-label="萬界航站 (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/><path d="M3 7V3h4m10 0h4v4M3 17v4h4m10 0h4v-4"/></svg><span>航站</span></button>
         <div id="tools" hidden>
           <button class="panel" data-menu="craft" title="製作工坊" aria-label="製作工坊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l5-5 10 10-5 5zM6 11 2 15l-1 5 5-1 4-4M14 5l5-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5"/></svg>製作</button>
-          <button class="panel" data-menu="arts" title="技能配置 (V)" aria-label="技能配置 (V)">
+          <button class="panel" data-menu="arts" data-hot="V" title="技能配置 (V)" aria-label="技能配置 (V)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2 4 14h7l-2 8L20 9h-7z" fill="currentColor"/><path d="M5 3v4M3 5h4m12 11v4m-2-2h4"/></svg>技能
           </button>
           <button class="panel" data-menu="gear" title="我的裝備">
@@ -148,6 +149,7 @@
         <button type="button" id="clearAccount" aria-haspopup="dialog" hidden>刪除帳號</button>
         <a id="normalGame" hidden>返回一般遊戲</a>
       </div>
+      <div id="quickMenu" role="group" aria-label="快速切換" hidden></div>
       <div id="shopTabs" role="group" aria-label="商店分類" hidden></div>
       <button id="aidAlarm" type="button" hidden></button>
       <div id="feedback" role="status"></div>
@@ -246,6 +248,7 @@
     "./assets/haven-fronts.js": "./assets/haven-fronts.js?v=87ac2b19f708",
     "./assets/haven.js": "./assets/haven.js?v=55746ef9823e",
     "./assets/hearth.js": "./assets/hearth.js?v=e17c3d91141c",
+    "./assets/horizon.js": "./assets/horizon.js?v=65d26422b9cf",
     "./assets/hounds.js": "./assets/hounds.js?v=6421324549b3",
     "./assets/hunters.js": "./assets/hunters.js?v=041f8c9a5a81",
     "./assets/interior.js": "./assets/interior.js?v=ae6f75a11881",
@@ -258,7 +261,7 @@
     "./assets/observatory.js": "./assets/observatory.js?v=3722af6995fc",
     "./assets/outbreak-cast.js": "./assets/outbreak-cast.js?v=32b81c75b1dd",
     "./assets/outbreak.js": "./assets/outbreak.js?v=2c8e404f0d45",
-    "./assets/outpost-art.js": "./assets/outpost-art.js?v=b704512c7d28",
+    "./assets/outpost-art.js": "./assets/outpost-art.js?v=04b278ce00b5",
     "./assets/pact-cast.js": "./assets/pact-cast.js?v=1268fb3b6b68",
     "./assets/paint.js": "./assets/paint.js?v=c195f7361fc6",
     "./assets/partner-art.js": "./assets/partner-art.js?v=cacae253aedf",
@@ -323,7 +326,7 @@
     "./src/beta-admin-actions.js": "./src/beta-admin-actions.js?v=f66b2f2ff40a",
     "./src/beta-admin.js": "./src/beta-admin.js?v=e57aed2df5a2",
     "./src/beta-backups.js": "./src/beta-backups.js?v=b0f7f926dc79",
-    "./src/beta-client.js": "./src/beta-client.js?v=b46d3199678a",
+    "./src/beta-client.js": "./src/beta-client.js?v=3dfd8b596e2c",
     "./src/beta-handoff.js": "./src/beta-handoff.js?v=64f728f1c31b",
     "./src/beta-login.js": "./src/beta-login.js?v=26623155fa0a",
     "./src/beta-monitor.js": "./src/beta-monitor.js?v=190fd5f19f2e",
@@ -331,7 +334,7 @@
     "./src/beta-password.js": "./src/beta-password.js?v=e52aac73415b",
     "./src/beta-rescue.js": "./src/beta-rescue.js?v=b4aa8517b17d",
     "./src/beta-save.js": "./src/beta-save.js?v=8c8917f33305",
-    "./src/beta-ui.js": "./src/beta-ui.js?v=802e4e97fe45",
+    "./src/beta-ui.js": "./src/beta-ui.js?v=58c57be22480",
     "./src/blade-combo.js": "./src/blade-combo.js?v=48c05dfcb957",
     "./src/blade-dimension.js": "./src/blade-dimension.js?v=815c0e528981",
     "./src/blade-echo.js": "./src/blade-echo.js?v=287902146ada",
@@ -371,12 +374,12 @@
     "./src/contract-trial.js": "./src/contract-trial.js?v=ca2d8ccae79e",
     "./src/contract-ui.js": "./src/contract-ui.js?v=eb4f1417d6fd",
     "./src/contract.js": "./src/contract.js?v=5651fca287f4",
-    "./src/controls.js": "./src/controls.js?v=86a58018c56c",
-    "./src/course-data.js": "./src/course-data.js?v=3cf5ee37a656",
+    "./src/controls.js": "./src/controls.js?v=4ac22e381890",
+    "./src/course-data.js": "./src/course-data.js?v=64592983fb5d",
     "./src/course-progress.js": "./src/course-progress.js?v=2f69d02aaf98",
     "./src/course-trial.js": "./src/course-trial.js?v=770cdb179c55",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=afb5382e5221",
+    "./src/data.js": "./src/data.js?v=77569c898fb2",
     "./src/death-list.js": "./src/death-list.js?v=b461d3f4757f",
     "./src/destinations.js": "./src/destinations.js?v=74e0dca400c2",
     "./src/disaster-data.js": "./src/disaster-data.js?v=2d4364dc58ce",
@@ -402,8 +405,9 @@
     "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
     "./src/equipment-ui.js": "./src/equipment-ui.js?v=97c3bb570332",
     "./src/equipment.js": "./src/equipment.js?v=8ae0afdfbf61",
-    "./src/errand-data.js": "./src/errand-data.js?v=4c8175e0e36e",
+    "./src/errand-data.js": "./src/errand-data.js?v=3f7fd6ae0f3a",
     "./src/errand.js": "./src/errand.js?v=c2f08b8eae48",
+    "./src/exchange.js": "./src/exchange.js?v=755843710547",
     "./src/expedition.js": "./src/expedition.js?v=e5847fe62306",
     "./src/expiry.js": "./src/expiry.js?v=c5f6e3be1de0",
     "./src/farm-bays.js": "./src/farm-bays.js?v=5db9f23e8bab",
@@ -425,7 +429,7 @@
     "./src/floor-log-ui.js": "./src/floor-log-ui.js?v=2d40e46beb24",
     "./src/floor-log.js": "./src/floor-log.js?v=78240ebab6aa",
     "./src/furnishings.js": "./src/furnishings.js?v=d3e4094edf33",
-    "./src/game.js": "./src/game.js?v=36262ba4c19e",
+    "./src/game.js": "./src/game.js?v=f94788dd3b56",
     "./src/gear-loot.js": "./src/gear-loot.js?v=2b4fb750ff2d",
     "./src/grid.js": "./src/grid.js?v=bf93c49be41d",
     "./src/ground-gear.js": "./src/ground-gear.js?v=2de9423f17cd",
@@ -442,13 +446,17 @@
     "./src/haven.js": "./src/haven.js?v=ecfa7ffae204",
     "./src/health.js": "./src/health.js?v=7bf750350092",
     "./src/hero-life.js": "./src/hero-life.js?v=4fc8091d8ce4",
+    "./src/horizon-data.js": "./src/horizon-data.js?v=c8017ec37717",
+    "./src/horizon-trial.js": "./src/horizon-trial.js?v=8be1f0b99773",
+    "./src/horizon-ui.js": "./src/horizon-ui.js?v=67c63e82ac00",
+    "./src/horizon.js": "./src/horizon.js?v=28633c9b27f9",
     "./src/hud.js": "./src/hud.js?v=4f838da4a404",
     "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
     "./src/hunter-trial.js": "./src/hunter-trial.js?v=a17fe8ee4d4e",
     "./src/interior-data.js": "./src/interior-data.js?v=3805f1c2dc22",
     "./src/interior-ui.js": "./src/interior-ui.js?v=4bd72af5b4ff",
     "./src/interior.js": "./src/interior.js?v=1dec5936b441",
-    "./src/inventory-ui.js": "./src/inventory-ui.js?v=08400ff2874c",
+    "./src/inventory-ui.js": "./src/inventory-ui.js?v=ee11d7533407",
     "./src/inventory.js": "./src/inventory.js?v=22916d153d7c",
     "./src/item-tip.js": "./src/item-tip.js?v=cb53d68d2ce9",
     "./src/job-combat.js": "./src/job-combat.js?v=1d012c2d5294",
@@ -476,7 +484,7 @@
     "./src/mail-inbox.js": "./src/mail-inbox.js?v=cbab487e2434",
     "./src/mail-ui.js": "./src/mail-ui.js?v=a0095f451aa6",
     "./src/material-guide.js": "./src/material-guide.js?v=1940a73ca1fc",
-    "./src/menus.js": "./src/menus.js?v=05ec64c72a04",
+    "./src/menus.js": "./src/menus.js?v=cfdb70ecbbf8",
     "./src/metro-combat.js": "./src/metro-combat.js?v=8b8ade4de24c",
     "./src/metro-trial.js": "./src/metro-trial.js?v=6fcb05d5e3eb",
     "./src/metro-ui.js": "./src/metro-ui.js?v=787235252036",
@@ -490,8 +498,8 @@
     "./src/order-ui.js": "./src/order-ui.js?v=1b422d008a13",
     "./src/outbreak.js": "./src/outbreak.js?v=495c4f9bd31c",
     "./src/outpost-hint.js": "./src/outpost-hint.js?v=cf3748780887",
-    "./src/outpost-ui.js": "./src/outpost-ui.js?v=d3ee6d863b59",
-    "./src/outpost.js": "./src/outpost.js?v=680277984180",
+    "./src/outpost-ui.js": "./src/outpost-ui.js?v=71a90d4a5d0c",
+    "./src/outpost.js": "./src/outpost.js?v=02764b1a5ce6",
     "./src/pack-defense.js": "./src/pack-defense.js?v=bc88bca91e28",
     "./src/pantry.js": "./src/pantry.js?v=7936a7534b26",
     "./src/partner-data.js": "./src/partner-data.js?v=57774f604da6",
@@ -518,12 +526,13 @@
     "./src/quest-contact.js": "./src/quest-contact.js?v=7f2e5eeb40d7",
     "./src/quest-field.js": "./src/quest-field.js?v=242565cc6512",
     "./src/quest-lines.js": "./src/quest-lines.js?v=3d3122baeae3",
-    "./src/quest-notes.js": "./src/quest-notes.js?v=31f241705764",
+    "./src/quest-notes.js": "./src/quest-notes.js?v=b08a70cd12ff",
     "./src/quest-puzzles.js": "./src/quest-puzzles.js?v=df9e5ac7cf2d",
     "./src/quest-record.js": "./src/quest-record.js?v=0ffda19a7836",
     "./src/quest-route.js": "./src/quest-route.js?v=2a25bf307523",
     "./src/quest-ui.js": "./src/quest-ui.js?v=6eeb43a5c3d9",
     "./src/quest-work.js": "./src/quest-work.js?v=14038fd9df1e",
+    "./src/quick-menu.js": "./src/quick-menu.js?v=30173f1d9a61",
     "./src/raid-card.js": "./src/raid-card.js?v=53a70402327d",
     "./src/raid-data.js": "./src/raid-data.js?v=1970a407161d",
     "./src/raid-gear.js": "./src/raid-gear.js?v=67e16ad681f1",
@@ -546,7 +555,7 @@
     "./src/rift.js": "./src/rift.js?v=c4ecaa26c542",
     "./src/role-ui.js": "./src/role-ui.js?v=c99d0693fa98",
     "./src/routes.js": "./src/routes.js?v=8562e1221e32",
-    "./src/save.js": "./src/save.js?v=dc07de542353",
+    "./src/save.js": "./src/save.js?v=5e1c350f5ca2",
     "./src/shared-play.js": "./src/shared-play.js?v=bb05af68db7a",
     "./src/shop-data.js": "./src/shop-data.js?v=122388fd9231",
     "./src/shop-ui.js": "./src/shop-ui.js?v=f2d4399b5617",
@@ -592,7 +601,7 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=12c49738ac5c",
     "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=0766beb417d2",
+    "./src/view.js": "./src/view.js?v=51def97956cd",
     "./src/vitals.js": "./src/vitals.js?v=65487050d0b9",
     "./src/voyage-ui.js": "./src/voyage-ui.js?v=9f155d10c3df",
     "./src/voyage.js": "./src/voyage.js?v=9243a43e2971",
@@ -614,6 +623,6 @@
     "./supabase/functions/shared/nickname.js": "./supabase/functions/shared/nickname.js?v=df4e91c15671"
   }
 }</script>
-  <script type="module" src="src/main.js?v=178a7274cb40"></script>
+  <script type="module" src="src/main.js?v=0aabdcf4dc4a"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { exchangeCall } from './exchange.js';
 import { mailboxControl } from './mail-inbox.js';
 import { receiveLetter } from './mail-delivery.js';
 import { nicknameControl } from './beta-nickname.js';
@@ -233,6 +234,11 @@ function betaSession(api,p,remote,changePassword) {
   window.addEventListener('beforeunload',e=>{if(queue.pending && !closing && !frozen && !queue.halted){e.preventDefault();e.returnValue='';}});
   return {store:queue.store,get nickname(){return p.nickname;},starport:{...api.starport,save:drain},get suspended(){return frozen || closing || !!receiving || !!queue.halted;},
     get locked(){return this.suspended || dialog.open || inbox.open;},
+    exchange(op,args){
+      if(!ready())return Promise.resolve({result:'busy'});
+      receiving=exchangeCall(api,queue,liveState,snapshot,op,args).finally(()=>{receiving=null;});
+      return receiving;
+    },
     freeze(value){frozen=value;},drain,
     attach(write,state){
       snapshot=write;liveState=state;

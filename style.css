@@ -2927,3 +2927,128 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
   .mailFind{grid-template-columns:1fr}
   .mailWho,.mailStock,.mailPaper{padding:9px}
 }
+
+/* 常用面板共用切換列。小螢幕可左右滑動，保留場景與劇情的操作鎖。 */
+#quickMenu{display:flex;position:relative;flex:none;overflow:auto;gap:3px;scrollbar-width:thin;scrollbar-color:#395e78 transparent;background:#060f1fbb;border:1px solid #25435b;border-radius:9px;padding:4px;margin:.4em 0 .65em;touch-action:pan-x}
+#quickMenu button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:.35em;min-height:36px;border-radius:6px;font-size:.9em;padding:.25em .62em;color:#b4cde0;touch-action:pan-x}
+#quickMenu button:is(:hover,:focus-visible){background:#253f54;color:white}
+#quickMenu button[aria-current]{background:#1e4d53;box-shadow:inset 0 -2px var(--mint);color:#a5ffde}
+#quickMenu kbd{font:700 .85em monospace;background:none;border:0;box-shadow:none;color:#ffda90;padding:0;min-width:0}
+#modal:has(#quickMenu:not([hidden])){border-radius:15px;box-shadow:0 14px 60px #020811cf,inset 0 2px #749fbd26;background:linear-gradient(160deg,#152f44,#0b1c30 55%,#081525)}
+#modal:has(#quickMenu:not([hidden])) .menuHeading h1{margin:0;line-height:1.35}
+#modal:has(#quickMenu:not([hidden])) #edition{letter-spacing:.05em;opacity:.82}
+#modal:has(#quickMenu:not([hidden])) footer{margin-top:.6em}
+#modal:has(#quickMenu:not([hidden])) footer button{border-radius:7px;min-height:38px}
+#modal:has(#quickMenu:not([hidden])) #content{padding-right:.25em;scrollbar-gutter:stable}
+#modal:has(#quickMenu:not([hidden])) #confirm{background:linear-gradient(#ffdd93,#ffc164);box-shadow:inset 0 -3px #c38840}
+#modal button:focus-visible{outline:2px solid #8ef5da;outline-offset:-3px}
+#game #dock #horizonKey{position:relative;order:-4;color:#ffdb92;background:linear-gradient(#573e32,#2d2430);border-color:#a77b4f}
+#horizonKey svg{stroke:#ffd07f}
+#horizonKey.linked::after{content:"";position:absolute;right:3px;top:2px;width:8px;height:8px;border-radius:50%;background:#61ffcd;box-shadow:0 0 7px #34ffb8}
+#horizonKey span{font-size:.92em;line-height:1.08}
+#dock .shortcuts button:active,#pad button.pressed,#bar button.pressed{box-shadow:inset 0 0 14px #68ffda59;border-color:#88fae1;transform:translateY(1px)}
+#modal[open][data-page=horizon]{width:min(945px,96vw);height:min(94dvh,758px);font-size:clamp(14px,1.1vw,17px)}
+#modal[data-page=horizon] #content{flex:1;scrollbar-gutter:auto}
+#modal[data-page=horizon] #editionText{display:none}
+#modal[data-page=horizon] #edition{position:absolute;top:1.6em;right:1.65em}
+#modal[data-page=horizon] #heading{color:#ffda91}
+#modal[data-page=horizon] #normalGame{display:none}
+.hzPage{line-height:1.55}
+.hzTop{position:sticky;top:0;z-index:1;background:#10263a;padding:0 0 .38em}
+.hzTabs,.hzRow,.hzBalance,.hzLine,.hzOrder{display:flex;align-items:center;gap:.52em;flex-wrap:wrap}
+.hzLine,.hzOrder,.hzBalance{justify-content:space-between}
+.hzOrder{padding:.6em .9em;background:#142c41;margin:.35em 0;border-radius:8px;border:1px solid #315068}
+.hzBalance{padding:.48em .6em .26em;color:#f8d492;font-size:.91em;gap:.24em .6em}
+.hzPage [style*="--ore"]{color:var(--ore)}
+.hzPage [style*="--ore"]::before{content:"◆";margin-right:.28em;font-size:.75em}
+.hzPage article,.hzPage aside{align-self:start;min-width:0;padding:1em;border-radius:12px;background:linear-gradient(150deg,#1a364d,#102439 64%);border:1px solid #38546a;overflow:hidden}
+.hzPage aside{background:#0a192a;display:grid;gap:.43em}
+.hzPage aside button{text-align:left}
+.hzPage .hzLine{padding:.2em 0}
+.hzPage .hzLine strong{color:#fff2cc;font-size:1.06em}
+.hzPage .hzArt{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:.45em;margin:0 0 .5em}
+.hzPage .hzArt[data-tour]{cursor:crosshair;border:1px solid #396580}
+.hzScout,.hzGrid{display:grid;gap:.8em;grid-template-columns:2fr 1fr;align-items:start}
+.hzGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hzGrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hzPage article button{margin:.35em .32em 0 0}
+.hzPage .hzRow button,.hzPage .hzGrid>button{margin:0;align-self:stretch}
+.hzPage button,.hzPage select,.hzPage input{min-width:0;border:1px solid #42607a;border-radius:7px;padding:.56em .8em;color:#dceaf8;background:#1d3951;font-size:.95em;line-height:1.4;min-height:40px}
+.hzPage input,.hzPage select{max-width:100%;user-select:text;touch-action:auto;font-size:16px;background:#081728}
+.hzPage input{width:5em}
+#hzStation{width:10em}
+.hzPage .hzRow select{flex:1}
+.hzPage .hzRow{margin:.58em 0}
+.hzTabs{gap:.3em}
+.hzTabs button,.hzRow button{flex:1;white-space:nowrap}
+.hzPage button.hzGold{background:#ffd381;border-color:#ffe1ab;color:#2b201a;box-shadow:inset 0 -3px #cd8f45}
+.hzPage button.hzMint{background:#155054;color:#adffeb;border-color:#54d4bc}
+.hzPage button:disabled{background:#102132;box-shadow:none;color:#95aaba;border-color:#31465c}
+.hzPage button:enabled:hover{filter:brightness(1.22);border-color:#70f1d6}
+#content .hzPage h2{color:#eff9ff;font-size:1.48em;margin:.45em 0 .2em}
+#content .hzPage p{margin:.58em 0;font-size:1em;color:#c4d6e8;line-height:1.63}
+#content .hzPage .hzHint{color:#9bf4dd}
+.hzPage small{display:block;color:#9db8cd;font-size:.88em;line-height:1.45}
+.hzPage button small{font-size:.87em;color:inherit;opacity:.85}
+.hzPage hr{border:none;border-top:1px solid #426178;margin:.9em 0}
+.hzPage .hzTrack{display:flex;gap:5px;margin-top:.85em}
+.hzTrack i{height:5px;flex:1;background:#071728;border-radius:4px}
+.hzTrack .lit{background:#6ff2c7}
+.hzNode{padding:.45em;border-bottom:1px solid #2c445a;color:#a0b4ce;font-size:.94em}
+.hzNode.hzNow{color:#ffe09e;background:#704f313d;border-left:3px solid #ffca71}
+.hzNode.hzDone{color:#8beccd}
+.hzPost,.hzReview{margin:.8em 0}
+.hzReview .hzLine{display:block;padding:.65em}
+.hzReview small{margin:.65em 0;font-size:1.04em}
+.hzReview button{min-width:7.5em}
+@media (pointer:fine) and (min-width:761px) and (min-height:481px){
+  #dock:has(#horizonKey:not([hidden])){--size:clamp(29px,3.7vw,69px)}
+  #dock:has(#horizonKey:not([hidden])) .shortcuts button{margin:0}
+  #dock .shortcuts button{position:relative;transition:background .09s,border-color .09s}
+  #dock .shortcuts button:is(:hover,:focus-visible){border-color:#86edd4;background:#25465c}
+  #dock .shortcuts button[data-hot]::before{content:attr(data-hot);position:absolute;left:3px;top:1px;color:#f9d596;font:bold 10px monospace}
+  #bar .combatKeys button{background:linear-gradient(#172d42,#0b1726);box-shadow:inset 0 -3px #487d9866}
+  #bar .combatKeys button[data-cooldown=""]{border-color:#47778a}
+}
+@media(max-width:720px){
+  #modal[open][data-page=horizon]{padding:.65em}
+  #quickMenu{margin:.2em 0 .5em}
+  #quickMenu kbd,#modal[data-page=horizon] #edition{display:none}
+  .hzScout,.hzGrid,.hzGrid.three{grid-template-columns:minmax(0,1fr)}
+  .hzPage article,.hzPage aside{padding:.76em}
+  .hzPage .hzTop{position:static;background:none}
+  .hzTabs{display:grid;grid-template-columns:repeat(4,1fr)}
+  .hzTabs button{padding-inline:.15em}
+  .hzPage .hzRow{gap:.3em}
+  .hzPage .hzRow button{padding-inline:.42em}
+  .hzPage .hzLine strong{font-size:1em}
+  .hzBalance{justify-content:start;gap:.25em .8em}
+  .hzPage .hzGrid>button{width:100%}
+  #modal:has(#quickMenu:not([hidden])) #content{scrollbar-gutter:auto}
+}
+@media(max-height:530px){
+  #modal:has(#quickMenu:not([hidden])) #edition,#modal:has(#quickMenu:not([hidden])) .menuHeading:not(:has(#clearAccount:not([hidden]))){display:none}
+  #modal:has(#quickMenu:not([hidden])){max-height:98dvh;padding:.44em .76em}
+  #quickMenu{margin:0 0 .3em;padding:2px}
+  #quickMenu button{min-height:32px}
+  .hzTop{position:static}
+  #modal:has(#quickMenu:not([hidden])) footer{margin-top:.28em}
+  #modal:has(#quickMenu:not([hidden])) footer button{min-height:32px;padding:.35em}
+}
+@media(max-width:910px),(pointer:coarse){#horizonKey span{font-size:10px}}
+.bagHead{display:flex;align-items:stretch;gap:.6em;flex-wrap:wrap}
+.bagHead .bagQuick{flex:1 1 25em;margin:0}
+#bagFilter{width:9em;min-width:0;flex:1 1 8em;border-radius:.5em;color:#effbff;background:#091827;border:1px solid #365971;padding:.55em .8em;font:inherit}
+#bagFilter::placeholder{color:#92b2c7}
+#bagFilter:focus{outline:2px solid var(--mint)}
+.bagSide{container-type:inline-size}
+@container(min-width:250px){
+  .bagSlot canvas{top:0;width:75%;height:72%}
+  .bagSlot span{bottom:auto;top:2px}
+  .bagSlot::after{content:attr(data-tip);position:absolute;bottom:3px;left:2px;right:2px;font-size:clamp(10px,3.1cqw,13px);color:#e6f3ff;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.15}
+}
+@media(max-width:550px){.bagHead{gap:.35em}#bagFilter{font-size:16px;padding:.38em .6em}}
+#dockToggle:has(+ #dock #horizonKey.linked:not([hidden])){color:#9affdc;border-color:#70e8c5;background:#124241}
+#dockToggle:has(+ #dock #horizonKey.linked:not([hidden]))::before{content:'航站';font-size:.88em;order:1}
+.hzPage .hzRow:has(#hzPerson){flex-wrap:nowrap}
+.hzPage .hzRow:has(#hzPerson) button{flex:0 0 36px;padding-inline:.25em}

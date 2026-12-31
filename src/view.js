@@ -1,3 +1,4 @@
+import { drawFrontier } from '../assets/horizon.js';
 import { drawPartners } from '../assets/partner-art.js';
 import { paintAdam } from '../assets/adam.js';
 import { metroArch, metroScene, metroOath } from '../assets/metro.js';
@@ -216,6 +217,7 @@ export function makeView(canvas) {
     }
     if(!streetZone && !s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
+    if(a===f) drawFrontier(c,s,t,cam,w,lift);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) {
       if(f.rift && o.type==='enter' && o.to===f.rift.room) {
         const theme=riftThemes[f.rift.family];

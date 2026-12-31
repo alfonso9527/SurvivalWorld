@@ -1,9 +1,10 @@
+import { frontierPerson } from '../src/horizon.js';
 import { hero } from './actors.js';
 import { rect, line, textAt, glow, fade } from './paint.js';
 import { prop } from './props.js';
 import { floorEcho, echoSpot } from '../src/echo.js';
 import { BASE } from '../src/data.js';
-import { readPost, residentName } from '../src/outpost.js';
+import { readPost } from '../src/outpost.js';
 
 export function drawEcho(c,s,t) {
   if(s.floor.n<12 || !s.floor.started || s.floor.room!==-1 || s.hero.guild) return;
@@ -95,7 +96,7 @@ export function drawPost(canvas,s,t,walk) {
     c.save();c.translate(x,136);c.scale(.83,.83);
     hero(c,{x:0,y:0,dir:Math.cos(t+id)>0?1:-1,wear:{},look,color:id%3,grounded:true,swing:0},t+id,false,Math.sin(t*5)*.3,.3);
     c.restore();
-    textAt(c,residentName(id),x,73,11,'#fff2c0');
+    textAt(c,frontierPerson(s.home,id).name,x,73,11,'#fff2c0');
   }
   const stride=dx?1:0;
   hero(c,{...s.hero,x:walk.x,y:144,dir:walk.dir,grounded:true,swing:0,hurt:0},t,false,Math.sin(t*17)*stride,stride);

@@ -1,3 +1,4 @@
+import { horizonHint } from './horizon-data.js';
 import { purchaseHint } from './shop-data.js';
 import { portHint, metroHint } from './plaza-data.js';
 import { godHint } from './divine-data.js';
@@ -25,7 +26,7 @@ export const errandStories=[
     goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。夥伴的擊殺也算。',
     end:'接上了！聽，是個孩子的聲音……「水還在箱子裡」。沿著線去找她吧。',coins:2,flags:['skill','kill']},
   {title:'忘在箱裡的水',name:'小禾',role:'飢餓的倖存者',x:284,look:1,coat:'#a26843',hair:'#663643',color:'#ffcf6a',
-    ask:'我把水落在街上了。還有一個人躲在暗處，我一直不敢喊他。你能替我們找點吃的嗎？',
+    ask:'背包搜尋過了，我把水落在街上了。還有一個人躲在暗處，我一直不敢喊他。你能替我們找點吃的嗎？',
     goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。',
     end:'你看，燈又閃了一下！那是哥哥跟我約好的暗號。',coins:2,flags:['food','water','parcel']},
   {title:'一張放得下地圖的桌子',name:'阿鉚',role:'工程師',x:305,look:3,coat:'#426775',hair:'#463642',color:'#ffbb59',
@@ -56,7 +57,7 @@ export const errandStories=[
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',
     goal:'擊倒標記獵物，在街上找到失聯隊員，護送回艙後來領介紹信。',
     goodbye:'最後一位也到齊了。拿好介紹信，到第十一層星燈商街進公會塔，把信交給一樓的星野。她會帶你認識公會。',
-    end:'最後一位也到齊了。這是公會介紹信，交給星燈商街高塔一樓的星野。升階靠二樓水晶，三樓星門可以自己選關。'+portHint+metroHint+'各安全層都能向梨安一次買多張九階體驗卡，借你一場本職絕招，屬性還是你自己的。用卡打贏也能拿到整場經驗，想拿裝備就選正式挑戰。看見首領蓄力，先看腳下。聽見震鐘就跳，遇上暴雪就留意腳印。正式挑戰擊倒首領後別急著走，走近按 Z 或點「撿取」，把地上的套裝帶走。'+campHint+'這一次，換我們替你留燈。',coins:5,flags:['kill','found','safe']}
+    end:'最後一位也到齊了。這是公會介紹信，交給星燈商街高塔一樓的星野。升階靠二樓水晶，三樓星門可以自己選關。'+portHint+metroHint+horizonHint+'各安全層都能向梨安一次買多張九階體驗卡，借你一場本職絕招，屬性還是你自己的。用卡打贏也能拿到整場經驗，想拿裝備就選正式挑戰。看見首領蓄力，先看腳下。聽見震鐘就跳，遇上暴雪就留意腳印。正式挑戰擊倒首領後別急著走，走近按 Z 或點「撿取」，把地上的套裝帶走。'+campHint+'這一次，換我們替你留燈。',coins:5,flags:['kill','found','safe']}
 ];
 // 任務點位避開門口與第一道高牆，只有診所的暗格使用房內座標。
 export const errandSites={

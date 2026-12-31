@@ -25,7 +25,10 @@ export function input(menu,active,sound,instant) {
     document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
   }
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey || e.altKey || e.metaKey || (e.code==='KeyO' && e.target?.closest?.('input,textarea,[contenteditable=true]'))) return;
+    if(e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
+    if(e.code==='Digit0' || e.code==='Numpad0'){
+      e.preventDefault();if(!e.repeat)menu('horizon');return;
+    }
     if(e.code==='KeyY' || e.code==='KeyX' || e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN' || e.code==='KeyP') {
       e.preventDefault();
       if(!e.repeat) menu(({KeyY:'signal',KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[e.code] || 'pause');
@@ -38,6 +41,7 @@ export function input(menu,active,sound,instant) {
     if(!e.repeat) press(e.code,name);
   });
   window.addEventListener('keyup',e=>release(e.code));
+  window.addEventListener('blur',clear);
   for(const b of document.querySelectorAll('[data-key]')) {
     // 換樓是單次操作，讓瀏覽器處理點按、滑開取消與輔助操作，不依賴指標捕捉。
     if(b.dataset.key==='next') {
@@ -59,8 +63,18 @@ export function input(menu,active,sound,instant) {
       b.setPointerCapture(e.pointerId);
       b.classList.add('pressed');press(e.pointerId,b.dataset.key);
     });
+    if(['left','right'].includes(b.dataset.key)) b.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='touch' || !held.has(e.pointerId))return;
+      const other=document.elementFromPoint(e.clientX,e.clientY)?.closest('#pad [data-key]');
+      const next=other?.dataset.key;
+      if(!['left','right'].includes(next) || held.get(e.pointerId)===next || other.disabled || !active(next))return;
+      held.set(e.pointerId,next);
+      for(const target of document.querySelectorAll('#pad [data-key="left"],#pad [data-key="right"]'))target.classList.toggle('pressed',target===other);
+    });
     for(const event of ['lostpointercapture','pointercancel','pointerup']) b.addEventListener(event,e=>{
       release(e.pointerId);b.classList.remove('pressed');
+      if(['left','right'].includes(b.dataset.key))for(const target of document.querySelectorAll('#pad [data-key="left"],#pad [data-key="right"]'))
+        target.classList.toggle('pressed',[...held.values()].includes(target.dataset.key));
     });
   }
   function poll() {
