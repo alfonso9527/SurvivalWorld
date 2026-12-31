@@ -139,16 +139,21 @@ export function bloodAvatar(c,p,t,hero,walk,stride,frame) {
     const opacity=1-(q.t-e.at)/.25;
     if(opacity<=0 || Math.abs(e.x-p.x)<4 || Math.abs(e.x-p.x)>98) continue;
     c.save();c.globalAlpha=opacity*.32;
-    hero(c,{...p,x:e.x,y:e.y-q.rise,dir:e.dir,bloodPose:q,color:3},t,false,walk,stride);
+    hero(c,{...p,x:e.x,y:e.y-q.rise,dir:e.dir,bloodPose:q,color:3,seated:false},t,false,walk,stride);
     glow(c,e.x,e.y-q.rise-32,43,'#ff003c');c.restore();
   }
   if(m) bloodTrails(c,m,frame,p);
-  c.save();c.translate(p.x,p.y-(q?.rise||0));
-  if(b.bnGod) c.scale(1.4,1.4);
+  // 騎乘時不另外套用血裔浮空／王座高度；放大以鞍面為中心。
+  c.save();c.translate(p.x,p.y-(p.seated?0:q?.rise||0));
+  if(b.bnGod) {
+    if(p.seated)c.translate(0,-5);
+    c.scale(1.4,1.4);
+    if(p.seated)c.translate(0,5);
+  }
   if(b.bnWall && m.shield) {
     c.beginPath();c.ellipse(0,-24,26,34,0,0,Math.PI*2);c.strokeStyle='#ff607f';c.lineWidth=2;c.stroke();
   }
-  if(q) {bloodThrone(c,q);bloodAura(c,q);}
+  if(q) {if(!p.seated)bloodThrone(c,q);bloodAura(c,q);}
   c.save();c.globalAlpha*=1-(q?.mist||0)*.75;
   hero(c,{...p,x:0,y:0,bloodPose:q},t,false,walk,stride);
   c.restore();

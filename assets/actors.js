@@ -14,6 +14,7 @@ import { ponytail, handWeapon } from './accessories.js';
 import { chinHeight, makeDollHead } from './doll.js';
 import { fabrics, drawAccessory, tailoredCoat } from './fashion.js';
 import { rect, line, poly, glow, surface } from './paint.js';
+import { foldedRiderLegs } from './rider-pose.js';
 
 // 外套與兜帽、髮色、臉部共用一張色表。頭像和角色使用同一個圖樣。
 const palette = {
@@ -66,8 +67,8 @@ function boot(c,x,y,wear,fabric) {
   if(wear) rect(c,x-3,y-2,7,2,'#60efcf');
 }
 export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
-  const pose=p.bloodPose;
-  const bob=pose?.hover?0:p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
+  const pose=p.bloodPose,seated=p.seated && !dead;
+  const bob=seated || pose?.hover?0:p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
   // 副本裝備借用六欄原有紙娃娃輪廓，不改動裝備旗標或時裝優先順序。
   if(p.raidGear) {
     const w=p.raidGear.wear,wear={...p.wear};
@@ -83,8 +84,8 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const cast=caster && p.swing?castPose(phase):null;
   const angle=p.swordplay?swordAngle(p,phase):(p.combo?1:-1)*(-1.38+3.22*Math.min(1,phase*1.7));
   c.save();c.translate(p.x,p.y);c.scale(cast && shot?shot.dir:p.dir,1);
-  if(pose?.lean) c.rotate(pose.lean);
-  if(sheathe) {c.translate(1,2);c.rotate(.1);}
+  if(pose?.lean && !seated) c.rotate(pose.lean);
+  if(sheathe && !seated) {c.translate(1,2);c.rotate(.1);}
   if(dead) { c.rotate(Math.PI/2); c.translate(-24,31); }
   if(p.hurt && Math.floor(p.hurt*14)%2===1) c.globalAlpha=.48;
   const look=p.look||{},fabric=fabrics[look.suit];
@@ -107,9 +108,8 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   }
   const spread=p.grounded?Math.round(5-3*stride-9*walk):7;
   const shoe=(x,y)=>boot(c,x,y,p.wear.boots && !look.shoes,shoes);
-  if(pose?.hover) bloodLegs(c,pose,shoe,false);
-  else if(p.seated){shoe(6,-4);shoe(-3,0);}
-  else {
+  if(!seated && pose?.hover) bloodLegs(c,pose,shoe,false);
+  else if(!seated) {
     shoe(-spread,-5-Math.max(0,walk*5));
     shoe(spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4));
   }
@@ -141,7 +141,10 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   if(p.wear.focus) {
     rect(c,-1,-19,5,5,'#e2a2ff');glow(c,1,-17,12,'#e59affac');
   }
-  if(pose?.sit) bloodLegs(c,pose,shoe,true);
+  if(seated) {
+    c.save();c.translate(-(cast?.lean||0),bob);
+    foldedRiderLegs(c,fabric,shoes,p.wear.boots && !look.shoes);c.restore();
+  } else if(pose?.sit) bloodLegs(c,pose,shoe,true);
   const hx=p.swing>.18 && !pose?.royal?2:0;
   const closed=dead || pose?.closed || (!p.swing && !pose?.moon && t%3.8>3.68);
   const face=headFrame(p.color,look.hat,closed,look.hair,look.face,!!pose?.crown);

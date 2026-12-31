@@ -151,10 +151,13 @@ export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
   if(p.carry || !m) return regular();
   const {pose}=shrinePose(m,g.id,t);
   if(!p.divine.form) {
-    c.save();c.translate(p.x+pose[0]*p.dir*.53,p.y+pose[1]*.52);c.rotate(pose[2]*p.dir*.52);
-    c.translate(-p.x,-p.y);regular();c.restore();
+    if(p.seated) regular();
+    else {
+      c.save();c.translate(p.x+pose[0]*p.dir*.53,p.y+pose[1]*.52);c.rotate(pose[2]*p.dir*.52);
+      c.translate(-p.x,-p.y);regular();c.restore();
+    }
   }
-  c.save();c.translate(p.x,p.y-(m.b.horse?16:0));c.scale(p.dir,1);
+  c.save();c.translate(p.x,p.y-(m.b.horse && !p.seated?16:0));c.scale(p.dir,1);
   if(g.id==='guan' && m.charge) {
     glow(c,9,-23,38,'#26ffc294');
     for(let i=0;i<7;i++) {
@@ -171,7 +174,7 @@ export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
     }
     c.restore();
   }
-  if(p.divine.form) deityDoll(c,g.id,t,m,walk,g.id==='nezha' && p.divine.form===3 || m.b.arms);
+  if(p.divine.form) deityDoll(c,g.id,t,m,walk,g.id==='nezha' && p.divine.form===3 || m.b.arms,0,p.seated);
   else godArm(c,g.id,pose[5],pose[3]*.88,pose[4],pose[7]*.88,!!p.swing);
   c.restore();
 }

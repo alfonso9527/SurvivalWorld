@@ -1,6 +1,7 @@
 import { shrinePose } from './divine-motion.js';
 import { godFire, inkRibbon, inkStroke, inkStar } from './divine-ink.js';
 import { glow, line, poly, rect } from './paint.js';
+import { foldedRiderLegs } from './rider-pose.js';
 
 // 冠飾、儺面與胸甲共用同一套 28 格像素原稿。左右半臉對稱，眼神隨角色面向偏移。
 const godGilt='#ffd269',godIvory='#fff6c5',godUmber='#965124',godInk='#0b1125';
@@ -160,16 +161,19 @@ function godShield(c,x,y,angle) {
   }
   inkStar(c,0,0,4,'#fff4ae');c.restore();
 }
-export function deityDoll(c,id,t,m,walk=0,arms=false,lag=0) {
+export function deityDoll(c,id,t,m,walk=0,arms=false,lag=0,seated=false) {
   const paint=godPaint[id],[a,b,h]=paint,na=id==='nezha',axe=id==='xing',wu=id==='wukong',yu=id==='guan';
   const {pose,progress,step}=shrinePose(m,id,t,lag);
-  const [x,y,tilt,hx,hy,angle,spread,length]=pose,hip=y-12;
+  const [px,py,turn,hx,hy,angle,spread,length]=pose;
+  // 騎乘時腰部貼住鞍面，神兵及手臂仍沿用各招式的持兵點。
+  const x=seated?px*.2:px,y=seated?0:py,tilt=seated?turn*.35:turn,hip=y-12;
   const pulse=Math.sin(progress*Math.PI),jump=Math.min(0,y+3);
   const scarf=na?['#a40c47','#ff3359','#ffad87']:[b,a,yu?'#75ffd0':godGilt];
   for(const dir of [-1,1]) {
     const fabric=Array.from({length:18},(_,i)=>[x-3-i*(na?2.65:2.15),hip-10+dir*4+i*(na?0:.53)+Math.sin(t*5-i*.31+dir)*i*(na?.64:.29)-pulse*i*.54]);
     inkRibbon(c,fabric,na?2.4:dir===1?3.8:5,scarf,.06);
     if(!na) inkStroke(c,fabric.slice(6),h,1);
+    if(seated) continue;
     const q=dir*(spread+walk*5),foot=Math.min(0,dir*walk*6)+jump;
     divineLimb(c,x+dir*3,hip,q,foot-3,paint,false);
     rect(c,q-4,foot-6,10,6,godInk);rect(c,q-3,foot-5,6,3,b);rect(c,q-2,foot-5,5,1,h);
@@ -226,6 +230,7 @@ export function deityDoll(c,id,t,m,walk=0,arms=false,lag=0) {
   poly(c,[[-4,0],[0,-4],[4,0],[0,4]],godGilt);rect(c,-1,-1,3,3,h);
   c.save();c.translate(2,axe?-9:-23);c.rotate(-tilt*.6);
   godHelm(c,id,t,pulse);c.restore();c.restore();
+  if(seated) foldedRiderLegs(c,{d:b,m:a},{d:b,m:a,b:godGilt,h:godIvory});
   const shield=step==='bash'?pulse*20:0;
   const ox=axe?x-12+shield:hx-Math.sin(angle)*14,oy=axe?hip-3:hy+Math.cos(angle)*14;
   divineLimb(c,x-7,hip-7,ox,oy,paint,true);
