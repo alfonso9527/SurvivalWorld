@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.98.0 | 接續 [f1ab455](https://github.com/alfonso9527/SurvivalWorld/commit/f1ab455a0b2fb220514dd3d9b080d54fa18358a9)。十一種契約騎乘、三座與君王真身、融合重建、飛行視角、第二層教學及隔離試演。 | 版本與測試見 PROGRESS，無新 SQL。 |
 | 2026-12-31 | v0.97.0 | 接續 [71ac064](https://github.com/alfonso9527/SurvivalWorld/commit/71ac06429ce93765fea8d9347fb849900f791d07)。萬界航站加入三界 30 事件、特殊層光柱、10 種專長、跨界生產及 15 項研究、後續回訊、商隊、內測掛單及參觀。加入常用選單切換、物品搜尋、滑動轉向及對應教學。 | 保留第 25 版存檔。已套用商會遷移。本機建置、1,313 項測試、隔離資料庫與瀏覽器流程通過。 |
 | 2026-12-31 | v0.96.7 | 接續 [ebea925](https://github.com/alfonso9527/SurvivalWorld/commit/ebea925e89a6934026c44671e145fb5b746c9268)。收件夾移至內測遊戲右上角，新增未讀與待領提示，更新第九層教學。 | 建置、1,304 項回歸、隔離 PostgreSQL 和 Chromium 模擬信件通過。未測實體手機與正式帳號。 |
 | 2026-12-31 | v0.96.6 | 接續 [81d753c](https://github.com/alfonso9527/SurvivalWorld/commit/81d753c85aed0d7b8748504f7a573fa76ec6f673)。重繪亞當與亡靈契約體，加入六種姿態及五階段骨刃。 | 建置、1,303 項回歸、隔離 PostgreSQL 與 Canvas 渲染通過。未測瀏覽器、實機及正式帳號。 |

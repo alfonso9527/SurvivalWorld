@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.97.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.98.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.98.0 契約騎乘與君王真身
+
+[騎應龍](https://alfonso9527.github.io/SurvivalWorld/?training=summoner&tier=9&ride=10&v=0.98.0) · [七階御座](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=7&ride=1&v=0.98.0) · [君王真身](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&ride=4&v=0.98.0) · [巨劍試戰](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&ride=4&fight=1&v=0.98.0)
+
+- 試演與正式存檔隔離。召喚師可在「萬靈契約」召喚夥伴並指定騎乘，按 5 上下騎。按住空白鍵或 W 升空，放開懸停，按 S 或 ↓ 下降。鳳凰與應龍可飛行。
+- 死靈君王七階按 H 開「君王御座」，九階從亡靈庫移入素材，選「君王真身」。按 2 出征、3 收回，5 上下座。真身依投入的亡靈槽數成長，融合時釋放玩家槽位。普通、精英在真身崩解時永久消失，首領需先復活再重新融合。
+- 試演網址的 `ride` 對應契約獸 0～10 或御座 1～4。加上 `&fight=1` 保留試演敵人。切換階級或按重試會回到原有職業試演。
 
 ### v0.97.0 萬界航站
 

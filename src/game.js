@@ -1,3 +1,5 @@
+import { steerSaddle, saddleId } from './cavalry.js';
+import { courtSeat } from './sovereign.js';
 import { frontierArrival, scanFrontier } from './horizon.js';
 import { stepBeast, takeMountHit, woundBeast, beastBait } from './mount-battle.js';
 import { partnerSteps, mountOf, petOf } from './partner-data.js';
@@ -711,7 +713,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     if(bow.m.buff.float && p.vy>0) p.vy=0;
   }
   if(p.pack && p.grounded) p.pack.double=false;
-  const riding=p.pack?.riding&&!p.carry;
+  const saddle=saddleId(p),riding=saddle>=0,seat=courtSeat(p);
   const outside=!s.duel && !p.guild && !inside(p) && f.started;
   const swim=outside && diving(f);
   if(!swim && i.down && p.grounded && p.y<BASE && !inside(p) && (!p.guild || atPort(p))) {
@@ -719,17 +721,19 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     p.grace=p.jumpBuffer=0;
     if(!obstacles(s).some(b=>p.y===BASE-b.h && near(p,b,b.w/2+9))) p.vy=132;
   }
+  let launched=false;
   if(swim && i.down) {p.vy=190;p.jumpBuffer=0;}
   if(swim && p.jumpBuffer && p.y>=BASE-90) {
     p.vy=-286;p.grounded=false;p.grace=p.jumpBuffer=0;
     emit('jump');
-  } else if(p.jumpBuffer && (p.grace || riding&&!p.pack.double)) {
+  } else if(p.jumpBuffer && (p.grace || saddle===4&&!p.pack.double)) {
+    launched=true;
     if(riding&&!p.grace) p.pack.double=true;
     const up=footDeck(p)+1;
     if(inside(p) && up<=s.elevator.decks.length && p.x>=deckLeft(s.elevator,up)+22) {
       const g=f.theme===2 || f.float>0 ? 630 : 985;
       p.vy=-Math.sqrt(2*g*(DECK+16));
-    } else p.vy=burden && !activeSuit(p)?.light?-337:riding?-510:-430;
+    } else p.vy=burden && !activeSuit(p)?.light?-337:saddle===6?-535:riding?-510:-430;
     handling.h.short=!inside(p) && !swim && !p.carry && !riding && (!p.guild || atPort(p)) && !wearingGod(p);
     if(outside && !swim && liveRules(f).includes('spring')) p.vy*=1.08;
     p.grace=p.jumpBuffer=0;
@@ -738,7 +742,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   }
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
-  const speed=speedOf(p)*partnerSteps(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
+  const speed=speedOf(p)*partnerSteps(p)*walkFactor(s)*(1+(saddle===4?.55:riding?.3:seat===2?.65:seat?.4:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const free=wearingGod(p,'wukong');
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
@@ -748,7 +752,13 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;
     else if(!p.grounded) p.vy=i.down?210:Math.max(0,p.vy)*.4;
   }
-  integrate(s,p,dt,obstacles(s),true,i.down);
+  steerSaddle(s,p,i,dt,swim,still || !!p.ice || !!s.duel?.room?.root,launched);
+  const rideWalls=obstacles(s);
+  if(saddle===7 && axis && !still){
+    const obstacle=barrierTargets(p,rideWalls,15)[0];
+    if(obstacle && obstacle.dir===axis)damageBarrier(s,obstacle,emit,null,obstacle.block.hp,random);
+  }
+  integrate(s,p,dt,saddle===3?rideWalls.filter(w=>w.door):rideWalls,true,i.down);
   // 副本戰後只保留移動與跳躍，契約獸和主動技能不再攻擊。
   if(s.duel?.result==='loot') return null;
   // 單按技能失敗不補打普攻。刀客的自訂 J 缺劍心時可長按蓄心。

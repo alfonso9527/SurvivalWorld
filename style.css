@@ -1987,9 +1987,9 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 }
 
 /* 死靈君王的觸控指令與殿堂 */
-#necroBar{display:flex;gap:4px;pointer-events:auto}
-#necroBar button{flex:1;white-space:nowrap;color:#d4faff;border:1px solid #418dbc;background:linear-gradient(#1e476d,#0c1931);border-radius:6px;padding:3px 1px;min-height:28px;font-weight:bold;font-size:clamp(11px,5cqi,15px)}
-#necroBar button:disabled{opacity:.62}
+:is(#necroBar,#pactRideBar){display:flex;gap:4px;pointer-events:auto}
+:is(#necroBar,#pactRideBar) button{flex:1;white-space:nowrap;color:#d4faff;border:1px solid #418dbc;background:linear-gradient(#1e476d,#0c1931);border-radius:6px;padding:3px 1px;min-height:28px;font-weight:bold;font-size:clamp(11px,5cqi,15px)}
+:is(#necroBar,#pactRideBar) button:disabled{opacity:.62}
 .graveHead,.graveRow{display:grid;gap:5px;padding:11px 13px;margin:7px 0;border:1px solid #365474;border-radius:9px;background:linear-gradient(105deg,#122844,#0b1528);overflow-wrap:anywhere}
 .graveHead b,.graveRow b{color:#9de9ff}
 .graveHall span{font-size:.91em;color:#bdd0ed}
@@ -2022,7 +2022,7 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 }
 /* 手機橫向的左下角有移動鍵，亡靈指令排在移動鍵上方，中央只留三條資源。 */
 @media(orientation:landscape) and (max-height:540px){
-  #necroBar{position:absolute;right:calc(100% + 2vw);bottom:calc(var(--rad,48px) + 1.4rem);width:min(30vw,240px)}
+  :is(#necroBar,#pactRideBar){position:absolute;right:calc(100% + 2vw);bottom:calc(var(--rad,48px) + 1.4rem);width:min(30vw,240px)}
   #game:has(#specialResource.legionGauge) #scene{top:min(0px,22.5% - 79px)}
 }
 
@@ -3052,3 +3052,13 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 #dockToggle:has(+ #dock #horizonKey.linked:not([hidden]))::before{content:'航站';font-size:.88em;order:1}
 .hzPage .hzRow:has(#hzPerson){flex-wrap:nowrap}
 .hzPage .hzRow:has(#hzPerson) button{flex:0 0 36px;padding-inline:.25em}
+
+.pactRide{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin:6px 0;color:#b3f7fe}
+.pactRide button{background:#235566;border:1px solid #52cbd4}
+.royalSeat{display:grid;grid-template-columns:minmax(150px,42%) 1fr;align-items:center;gap:12px;border:1px solid #395783;background:radial-gradient(ellipse at 20% 72%,#244571,#0e1b38 60%);padding:12px;border-radius:12px}
+.royalSeat canvas{width:100%;height:auto;max-width:356px;justify-self:center}
+.royalSeat small,.courtMeter strong{color:#8cf7ff}
+.royalSeat h2{margin:.3em 0;color:#ffe2a4}
+.courtMeter progress{width:100%;height:9px;accent-color:#66dfeb}
+.courtRisk{border-left:3px solid #ea865d;background:#432937;padding:8px 12px;color:#ffcdaf}
+@media(max-width:560px){.royalSeat{grid-template-columns:1fr;gap:3px}.royalSeat canvas{max-width:230px}}

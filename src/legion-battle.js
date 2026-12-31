@@ -1,3 +1,4 @@
+import { courtSeat, courtStats, shatterCourt } from './sovereign.js';
 import { adamSpirit } from './adam-spirit.js';
 import { adamId } from './adam-data.js';
 import { legionFront, advanceLegionUnit, legionInSight } from './legion-pursuit.js';
@@ -8,6 +9,9 @@ import { raidPower } from './raid-gear.js';
 
 // 位置、目標、隊列、特效及增益屬於目前的戰場，不屬於永久亡靈庫。
 const necroFields=new WeakMap();
+// 正式副本沿用本體的真身傷勢。試打、體驗卡、轉階不接到原存檔。
+const courtOwners=new WeakMap();
+export function linkCourt(fighter,owner){courtOwners.set(fighter.legion,owner.legion);}
 export const readReaper=p=>necroFields.get(p?.legion);
 export function graveField(p,field) {
   let m=readReaper(p);
@@ -28,11 +32,26 @@ export function necroMP(p,amount) {
 export function legionDefense(p,damage,emit,enemy,wave,random=Math.random) {
   const a=p.legion,m=readReaper(p),b=m?.b||{},sp=a.sp;
   if(!damage || b.end || b.dodge || sp.nrMist && random()<(royalHeart(p)?.24:.12)) return 0;
+  if(courtSeat(p)===4){
+    const stats=courtStats(a);
+    const loss=Math.max(1,damage-stats.guard);
+    a.court.loss+=loss;
+    const owner=courtOwners.get(a);
+    if(owner)owner.court.loss=a.court.loss;
+    if(m)m.impact=m.t;
+    if(a.court.loss>=stats.max){
+      if(m){m.shattered=m.t;m.shatterStage=stats.stage;m.raised=undefined;}
+      shatterCourt(a);
+      if(owner)shatterCourt(owner);
+      emit('note','真身崩解 · 普通與精英消散，按 H 復活首領再融合');
+    }
+    return 0;
+  }
   const factor=royalHeart(p)?3:1;
   let net=Math.max(0,damage-(sp.nrBody?2*factor:0))*(b.nrRule?.7:1);
   const front=a.rows.find(r=>r.out && r.id===a.guard) || a.rows.find(r=>r.out);
   if(front && net>0) {
-    const part=splitSoul(a,front,1),take=b.nrShift?1:b.nrGuard?.5:.22;
+    const part=front.bound?front:splitSoul(a,front,1),take=b.nrShift?1:b.nrGuard?.5:.22;
     const blocked=Math.min(net*take,part.hp*factor+part.d.guard*factor);
     net-=blocked;
     part.hp=Math.max(0,part.hp-Math.max(0,blocked/factor-part.d.guard));
@@ -42,7 +61,8 @@ export function legionDefense(p,damage,emit,enemy,wave,random=Math.random) {
     }
     if(!part.hp) {
       const price=soulPrice(p,part.d,true);
-      if(b.nrEternal && a.mp>=price) {part.hp=part.d.max;a.mp-=price;}
+      if(part.bound==='core'){part.hp=part.d.max;emit('note','君王不滅 · '+part.d.name+' 復生');}
+      else if(b.nrEternal && a.mp>=price) {part.hp=part.d.max;a.mp-=price;}
       else {part.out=false;emit('note',part.d.name+' 陣亡 · H 復甦');}
       if(sp.nrFeedback) net-=p.max*.025;
       if(sp.nrCycle) necroMP(p,reaperMana(p)*.01);

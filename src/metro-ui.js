@@ -204,7 +204,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     if(bar.hidden!==!!hidden) {bar.hidden=!!hidden;document.body.classList.toggle('metroActive',!hidden);}
     if(hidden) {if(modal.open) close();return;}
     const core=z?.sector===10,m=metroBoss(z);
-    const soul=p.legion?.souls.find(v=>v.d.id===adamId),row=p.legion?.rows.find(r=>r.d.id===adamId);
+    const soul=p.legion?.souls.find(v=>v.d.id===adamId),row=p.legion?.rows.find(r=>!r.bound && r.d.id===adamId)??p.legion?.rows.find(r=>r.bound==='core' && r.d.id===adamId);
     const action=soul?'call:'+soul.id:row && !row.out && row.hp?'send:'+row.id:null;
     start.hidden=!waiting;
     const duel=demo && core && !m && row?.out && ['call','last','boss'].includes(mode);

@@ -51,7 +51,7 @@ export function mountOf(p){
   const b=p.partners;
   return b && liveBeast(p,b.active)?partnersById[b.active]:null;
 }
-export const mounted=p=>!!(p.partners?.riding && !p.pack?.riding && !p.carry && mountOf(p));
+export const mounted=p=>!!(p.partners?.riding && !p.pack?.riding && !p.legion?.court?.seat && !p.carry && mountOf(p));
 export const lockedItem=(p,key)=>!!p.partners?.locks.includes(key);
 export const petAllowed=(b,g,key)=>b.mode[g]===0 || b.filters[g].includes(key)===(b.mode[g]===1);
 export const mountVitality=(p,m)=>Math.ceil((100+(p.attributes?.base.vit??0)+4*(p.attributes?.spent.vit??0)+2*p.rank)*(m.life??100)/100);

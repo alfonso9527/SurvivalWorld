@@ -1,13 +1,14 @@
+import { validCourt } from './sovereign.js';
 import { adamId, adamRate, autoPact, trialLoan } from './adam-data.js';
 import { REAPER, initLegion, reaperKit, reaperTier, reaperTree, reaperMana, reaperGain, royalHeart, legionLimit, reaperSP } from './reaper-data.js';
-import { soulSpec, soulSignature, soulWeight, validSoulSpec } from './soul-index.js';
+import { soulCostMP, soulSpec, soulSignature, soulWeight, validSoulSpec } from './soul-index.js';
 import { rankLife } from './talents.js';
 import { effectiveChance } from './luck.js';
 
 // 同一種、同一狀態的單位合併記錄。受傷、出戰、撤回或分隊時才拆出個體。
-export const soulLoad=(a,active=false)=>a.rows.reduce((s,r)=>s+(!active || r.out?r.n*soulWeight(r.d):0),0);
+export const soulLoad=(a,active=false)=>a.rows.reduce((s,r)=>s+(!r.bound && (!active || r.out)?r.n*soulWeight(r.d):0),0);
 export const soulCount=a=>a.rows.reduce((s,r)=>s+(r.out?r.n:0),0);
-export const soulPrice=(p,d,revive=false)=>soulWeight(d)*(revive?3:1)*(p.legion.sp.nrPact?.8:1);
+export const soulPrice=soulCostMP;
 export function becomeReaper(p) {
   if(p.legion || p.duel || p.carry || p.raidDrop || p.career.stage!=='play') return false;
   for(const k of ['pack','blood','assassin','bow','swordplay','divine']) delete p[k];
@@ -32,9 +33,9 @@ export function graveVictory(p,m,random,emit) {
 export function keepSoul(p,d,n=1,out=false) {
   const a=p.legion,id=soulSignature(d);
   if(!Number.isSafeInteger(n) || n<1 || !validSoulSpec(d) || soulLoad(a)+n*soulWeight(d)>legionLimit(p) ||
-    d.grade>=2 && (n!==1 || a.rows.some(r=>soulSignature(r.d)===id))) return false;
+    d.grade>=2 && (n!==1 || a.rows.some(r=>!r.bound && soulSignature(r.d)===id))) return false;
   if(!a.seen.includes(id)) a.seen.push(id);
-  const row=a.rows.find(r=>r.hp===d.max && !r.lock && !r.team && r.out===out && JSON.stringify(r.d)===JSON.stringify(d));
+  const row=a.rows.find(r=>!r.bound && r.hp===d.max && !r.lock && !r.team && r.out===out && JSON.stringify(r.d)===JSON.stringify(d));
   if(row) row.n+=n;
   else a.rows.push({id:++a.seq,d,n,hp:d.max,out,team:0,lock:false});
   return true;
@@ -43,7 +44,7 @@ export function leaveSoul(p,m,f,raidTier) {
   if(!p.legion || m.practice || m.trial || m.hp>0 || m.career) return;
   const d=soulSpec(m,raidTier??m.tier??reaperTier(p),raidTier!==undefined);
   if(!validSoulSpec(d)) return;
-  if(d.id===adamId && [...p.legion.rows,...p.legion.souls].some(r=>r.d.id===adamId)) return;
+  if(d.id===adamId && [...p.legion.rows,...p.legion.souls].some(r=>!r.bound && r.d.id===adamId)) return;
   const a=p.legion;
   const soul={id:++a.seq,d,tries:0,x:Math.round(m.x),floor:f.n,room:f.room??-1};
   a.souls.push(soul);
@@ -57,7 +58,7 @@ export function leaveAdamSoul(p,m,f,damage){
 export function localSouls(s) {
   const a=s.hero.legion;
   if(!a.souls.length) return a.souls;
-  const held=new Set(a.rows.filter(r=>r.d.grade>=2).map(r=>soulSignature(r.d)));
+  const held=new Set(a.rows.filter(r=>!r.bound && r.d.grade>=2).map(r=>soulSignature(r.d)));
   return a.souls.filter(v=>!held.has(soulSignature(v.d)) &&
     (v.d.grade===3 || v.floor===s.floor.n && v.room===(s.floor.room??-1)));
 }
@@ -79,7 +80,7 @@ export function pactRows(s,d) {
   if(d.id!==adamId || !trialLoan(s.elevator)) return null;
   const next=[];
   for(const r of a.rows) {
-    if(need>0 && r.d.id==='boar' && r.d.grade===0 && r.d.tier===9 && !r.lock && !r.team && r.id!==a.guard) {
+    if(need>0 && !r.bound && r.d.id==='boar' && r.d.grade===0 && r.d.tier===9 && !r.lock && !r.team && r.id!==a.guard) {
       const n=Math.min(need,r.n);
       need-=n;
       if(n<r.n) next.push({...r,n:r.n-n});
@@ -96,7 +97,7 @@ export function commandSouls(s,id,boost=false,random=Math.random) {
   const gone=new Set();
   for(const v of list) {
     const d=v.d;
-    if(d.grade>=2 && a.rows.some(r=>soulSignature(r.d)===soulSignature(d))) {duplicate++;continue;}
+    if(d.grade>=2 && a.rows.some(r=>!r.bound && soulSignature(r.d)===soulSignature(d))) {duplicate++;continue;}
     const rows=pactRows(s,d);
     if(!rows) {skip++;continue;}
     const extra=d.id!==adamId && boost && v.tries===2 && callChance(p,v)<1?lastPrice(d):0;
@@ -127,7 +128,7 @@ function joinLegion(a) {
   const first=new Map();
   a.rows=a.rows.filter(r=>{
     if(r.id===a.guard || r.d.grade>=2) return true;
-    const key=JSON.stringify([r.d,r.hp,r.out,r.lock,r.team]);
+    const key=JSON.stringify([r.bound,r.d,r.hp,r.out,r.lock,r.team]);
     if(!first.has(key)) {first.set(key,r);return true;}
     first.get(key).n+=r.n;return false;
   });
@@ -140,9 +141,10 @@ export function legionOrder(p,cmd,id=0,qty=Infinity,team=0) {
   let done=0;
   for(const r of [...a.rows]) {
     if((id && r.id!==id) || (!id && team && r.team!==team)) continue;
+    if(r.bound && (r.bound!=='core' || !['send','back'].includes(cmd)))continue;
     if(cmd==='guard') {a.guard=r.id;return '已指定死亡置換目標';}
     if(cmd==='send' && (r.out || !r.hp) || cmd==='back' && !r.out || cmd==='revive' && r.hp || cmd==='free' && r.lock) continue;
-    const price=cmd==='send'||cmd==='revive'?soulPrice(p,r.d,cmd==='revive'):0;
+    const price=!r.bound && (cmd==='send'||cmd==='revive')?soulPrice(p,r.d,cmd==='revive'):0;
     const n=Math.min(r.n,qty-done,price?Math.floor((a.mp+1e-8)/price):Infinity);
     if(!n) continue;
     const part=splitSoul(a,r,n);
@@ -169,7 +171,7 @@ export function legionTick(p,dt,world,emit) {
   a.mp=Math.min(reaperMana(p),Math.max(0,a.mp+net*dt));
   if(a.mp>0 || net>=-1e-8) return;
   let debt=-net,total=0;
-  for(const r of a.rows.filter(r=>r.out).sort((u,v)=>u.d.grade-v.d.grade)) {
+  for(const r of a.rows.filter(r=>r.out && !r.bound).sort((u,v)=>u.d.grade-v.d.grade)) {
     const cost=soulWeight(r.d)*rate;
     const count=Math.min(r.n,Math.ceil((debt-1e-8)/cost));
     splitSoul(a,r,count).out=false;
@@ -199,9 +201,9 @@ export function validLegion(p) {
     const id=soulSignature(r.d);
     if(!a.seen.includes(id) || !nat(r.n) || !r.n || !Number.isFinite(r.hp) || r.hp<0 || r.hp>r.d.max ||
       !bool(r.out) || !bool(r.lock) || r.out && !r.hp || !nat(r.team) || r.team>5) return false;
-    if(r.d.grade>=2) {if(r.n!==1 || bosses.has(id)) return false;bosses.add(id);}
+    if(!r.bound && r.d.grade>=2) {if(r.n!==1 || bosses.has(id)) return false;bosses.add(id);}
   }
-  if(a.guard && !a.rows.some(r=>r.id===a.guard)) return false;
+  if(!validCourt(p) || a.guard && !a.rows.some(r=>!r.bound && r.id===a.guard)) return false;
   if(a.souls.filter(v=>v.d.id===adamId).length>Number(!bosses.has(adamId))) return false;
   return a.souls.every(v=>
     (v.adamContribution===undefined || v.d.id===adamId && Number.isFinite(v.adamContribution) && v.adamContribution>0) &&

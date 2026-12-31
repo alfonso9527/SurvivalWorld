@@ -1,3 +1,9 @@
+import { reaperTier } from './reaper-data.js';
+import { courtPreview } from '../assets/regal-ride.js';
+import { courtOrder } from './sovereign.js';
+import { adamSpec } from './adam-data.js';
+import { keepSoul } from './legion.js';
+import { graveField } from './legion-battle.js';
 import { horizonTrial } from './horizon-trial.js';
 import { createHorizon } from './horizon-ui.js';
 import { frontierUnlocked } from './horizon.js';
@@ -199,6 +205,25 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
 const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial():bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const rideTrial=trial && params.has('ride') && (training==='summoner' || reaperDemo);
+if(rideTrial){
+  const p=state.hero,id=Number(params.get('ride'));
+  Object.assign(state.floor,{open:true,started:true,aperture:1,ledges:[],blocks:[],enemies:params.get('fight')==='1'?state.floor.enemies:[]});
+  p.x=410;p.dir=1;
+  if(p.pack && p.pack.units[id]){
+    for(const u of p.pack.units)if(u.out && u.id!==id)summonAction(p,'off',u.id);
+    if(!p.pack.units[id].out)summonAction(p,'on',id);
+    summonAction(p,'saddle',id);
+  }else if(p.legion){
+    p.legion.souls=[];
+    for(const r of p.legion.rows)r.out=false;
+    if(id===4 && reaperTier(p)===9){
+      keepSoul(p,adamSpec());courtOrder(p,'merge');
+      Object.assign(graveField(p,state.floor),{raised:0,riseTime:2.3});
+    }
+    courtOrder(p,'seat',id);
+  }
+}
 const partnerDemo=!!trial && (bazaarDemo || worldDemo || havenDemo || adamDemo) && params.get('partners')==='1';
 if(partnerDemo){
   Object.assign(state.home,{elevatorCoins:200000,wood:125,gear:47});
@@ -640,6 +665,7 @@ function toggleMenu(name) {
   if(timeStop(activeState().hero) && name!=='pause') return;
   if(save.retired || story.open || el('accountDialog').open) return;
   if(match) {
+    if(name==='contract' && !page && activeState().hero.pack && !match.battle.duel.result)return display('contract');
     if(name==='pause' || name==='arts' && !lab && match.battle.duel.raid && match.battle.hero.divine) return page?display(''):display('duelPause');
     if(!page && match.battle.duel.result!=='loot' && (name==='inventory'||name==='provisions')) return display('provisions');
     return;
@@ -1388,7 +1414,7 @@ function godCommand(cmd){
 }
 const syncGod=setupGodBar(el('godBar'),activeState,godBlocked,!!lab,godCommand);
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
-  write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide(),note:text=>ui.note(text)});
+  write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
 const zeroUI=setupZero(state,()=>page==='zero' && !save.retired,save.write,zeroDemo,el,sound);
 const trialBar=horizonDemo || adamDemo || portDemo || riftDemo || zeroDemo || signalDemo || outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
   raidChoice={};display('raid');
@@ -1550,7 +1576,9 @@ function frame(now) {
   const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers);
   story.render(now);
   trialBar?.sync?.();
-  legionUI.sync();syncGod();cityUI.sync();plaza.sync(dt);
+  legionUI.sync();
+  if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
+  syncGod();cityUI.sync();plaza.sync(dt);
   ui.update(activeState(),point,lock,mission,host);
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
@@ -1600,7 +1628,7 @@ else if(riftDemo) {
 else if(zeroDemo) display('zero');
 else if(signalDemo) display('signal');
 else if(outpostDemo) display(params.get('start')==='echo'?'map':'outpost','獨立試演 · 按 E 開門，往右尋找光柱。回艙按 G 選擇結局。');
-else if(liveWorld() || adamDemo || portDemo || courseDemo && state.floor.n===11) display('');
+else if(rideTrial || liveWorld() || adamDemo || portDemo || courseDemo && state.floor.n===11) display('');
 else if(partnerDemo)display('partners');
 else if(bazaarDemo) display('inspect');
 else if(raidDemo || state.hero.raidDrop && guildTarget(state)?.raid) display('raid');

@@ -1,10 +1,11 @@
+import { saddleUnit } from './cavalry.js';
 import { STEP } from './data.js';
 import { edges, obstacles, bound } from './physics.js';
 import { visibleEnemies } from './spirit-ai.js';
 
 // 近身時讓出主人的輪廓，受門牆限制。只調整顯示，不改索敵、傷害或夥伴座標。
 function separation(p,u,limits) {
-  if(u.id<2 || (u.id===4 && p.pack.riding) || Math.abs(u.dx)>=48) return 0;
+  if(u.id<2 || saddleUnit(p,u) || Math.abs(u.dx)>=48) return 0;
   const {left,right}=limits;
   let side=Math.sign(u.dx)||(u.id%2?-1:1)*p.dir;
   if(side*bound(side*48,left,right)<30 && Math.abs(u.dx)<22 && (side>0?-left:right)>=48) side=-side;
@@ -32,7 +33,7 @@ export function makeSpiritMotion() {
       if(old.dir) old.cycle=(old.cycle+Math.min(Math.abs(delta)/58,STEP*4.2))%1;
       else old.cycle=0;
       const slide=old.offset+bound(offset-old.offset,-5,5);
-      old.offset=a.riding&&u.id===4?0:bound(slide,limits.left-u.dx,limits.right-u.dx);
+      old.offset=saddleUnit(p,u)?0:bound(slide,limits.left-u.dx,limits.right-u.dx);
     }
     a.units.forEach(sample);
     if(a.avatar) sample(a.avatar);

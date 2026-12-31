@@ -5,7 +5,7 @@ export const adamId='originAdam',adamName='原初感染者・亞當',adamHP=raid
 export const adamTargetHint='共鬥時亞當追擊本輪在場累積傷害最高的玩家。寄生孢子、感染爆裂隨機點名其他人，脊刺穿心、巨臂處決瞄準最遠的人。紅區出現後可移動閃避。';
 export const adamExperienceHint='亞當倒下時，每 1 點個人有效傷害獲得 1 EXP。溢傷不計，排名與尾刀不影響經驗。';
 export const adamFee=20000;
-export const adamPactHint='死靈君王須由本人或軍團尾刀，預留 20,000 槽，原地按 1 呼喊，最多三次，同種限一隻。每次成功率等於本輪個人有效傷害占亞當最大生命的比例，含軍團，最高 100%。';
+export const adamPactHint='死靈君王須由本人或軍團尾刀，預留 20,000 槽，原地按 1 呼喊，最多三次，玩家槽同種限一隻，移入真身後可再收服。每次成功率等於本輪個人有效傷害占亞當最大生命的比例，含軍團，最高 100%。';
 // 殘魂只記有效傷害。舊版尚未消散且無法還原戰報的殘魂沿用當時的機率。
 export function adamRate(soul){
   if(soul.adamContribution===undefined)return .001;

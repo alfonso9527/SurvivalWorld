@@ -1,3 +1,6 @@
+import { regalRide } from '../assets/regal-ride.js';
+import { contractRide } from '../assets/contract-ride.js';
+import { courtSeat } from './sovereign.js';
 import { drawFrontier } from '../assets/horizon.js';
 import { drawPartners } from '../assets/partner-art.js';
 import { paintAdam } from '../assets/adam.js';
@@ -169,12 +172,19 @@ export function makeView(canvas) {
     const echoField=dimensionOf(s.hero),formation=core && !stop && echoField?.left;
     // 視野須同時容納最外側的七影、可交換的位置及玩家，避免直向螢幕裁掉右翼。
     const span=core?Math.max(445,Math.abs(gap)+(wings?494:formation?396:260)):w;
-    const factor=Math.min(1,w/span);
+    // 騎乘時以地面為軸拉遠鏡頭，人物與坐騎維持等比例，避免高空撞到樓層標題。
+    const royal=courtSeat(s.hero),pact=s.hero.pack?.riding && !s.hero.carry;
+    const clearance=royal===4?205:royal?116:pact?(s.hero.pack.saddle===10?174:128):0;
+    const aerial=clearance && !s.dead && !s.travel?Math.min(1,(316-(w<370?92:74))/Math.max(1,316-y-lift+clearance)):1;
+    const factor=Math.min(aerial,w/span),axisY=aerial<1?316:241;
     const cam=stop && core && stop.targets.length===1?endCamera(stop,(stop.targets[0].x+x-w)*.5,w,true):
       stop && !s.duel?endCamera(stop,baseCam,w):streetZone?.sector===10?
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y};
+    const axisX=aerial<1 && !s.duel && !streetZone && a===f?Math.min(w/2,Math.max(0,cam)*factor/(1-factor)):w/2;
+    const hudX=q=>(axisX+(q-cam-axisX)*factor)/w*100;
+    const hudY=q=>(axisY+(q+lift-axisY)*factor)/360*100;
     c.fillStyle='#091b30';c.fillRect(0,0,w,360);
     const visible=o=>o.x>=cam-100-(w/factor-w)/2 && o.x<cam+w+100+(w/factor-w)/2;
     c.save();
@@ -188,7 +198,14 @@ export function makeView(canvas) {
       c.translate(w/2,BASE);c.scale(zoom,zoom);c.translate(-w/2,-BASE);
       if(chamber) c.translate(cam+w/2-clockCenter,0);
     }
-    if(factor<1) {c.translate(w/2,241);c.scale(factor,factor);c.translate(-w/2,-241);}
+    if(factor<1) {
+      c.translate(axisX,axisY);c.scale(factor,factor);c.translate(-axisX,-axisY);
+      if(aerial<1 && !s.duel){
+        const top=axisY*(1-1/factor)-Math.abs(lift);
+        fade(c,-axisX/factor,top,2*w/factor,-top+2,'#081427','#152a42');
+        for(let j=0;j<46;j++)rect(c,(j*173)%w/factor-axisX*(1/factor-1),top+(j*37) % Math.max(1,-top),1.4,1.4,'#8ab6d589');
+      }
+    }
     c.translate(-cam,lift);
     if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
@@ -208,13 +225,14 @@ export function makeView(canvas) {
     if(streetZone) metroScene(c,s,t,cam-(w/factor-w)/2,w/factor);
     else if(rift) drawRift(c,f,rift,cam,w,t);
     else for(const z of a===f?f.zones:[a]) {
-      if(z.left>cam+w || z.right<cam) continue;
+      if(z.left>cam+w/factor || z.right<cam-w*(1/factor-1)) continue;
       if(!scenes.has(z)) {
         if(scenes.size>=4) scenes.delete(scenes.keys().next().value);
         scenes.set(z,landscape(z,a!==f,inWorldRoom(f)?f.world.id:null));
       }
       c.drawImage(scenes.get(z),z.left,0);
     }
+    if(aerial<1 && !s.duel)fade(c,cam-w,0,3*w,54,'#152a42','#152a4200');
     if(!streetZone && !s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
     if(a===f) drawFrontier(c,s,t,cam,w,lift);
@@ -259,7 +277,7 @@ export function makeView(canvas) {
     const blood=p.blood && !s.dead && !s.travel && !p.guild;
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
-    const aura=sovereignPose(p,t,s.dead,s.travel,stride);
+    const aura=courtSeat(p)?null:sovereignPose(p,t,s.dead,s.travel,stride);
     if(p.divine && !s.dead && !s.travel) godBack(c,s,p,a,t);
     if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura);
     if(aura) graveAura(c,p,aura);
@@ -345,8 +363,10 @@ export function makeView(canvas) {
       c.save();c.translate(p.x,p.y-cargo);
       c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
-    const saddle=drawPartners(c,s,p,t,stride,gait,cam,w);
-    p.y-=saddle;p.seated=!!saddle;
+    const ridePose=s.dead || s.travel?null:p.pack?contractRide(c,p,t,stride,gait,strikes):p.legion?regalRide(c,p,t,stride,gait):null;
+    const saddle=drawPartners(c,s,p,t,stride,gait,cam,w)||ridePose?.lift||0;
+    p.y-=saddle;p.seated=!!saddle && !ridePose?.stand;
+    if(ridePose?.stand)p.grounded=true;
     if(!p.swing || s.travel || s.dead) shot=null;
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
     else if(blood) {
@@ -368,7 +388,7 @@ export function makeView(canvas) {
       godDoll(c,s,p,t,walk,()=>hero(c,p,t,false,walk,stride,shot),drawAbyss,drawRaidActor);
       if(!s.duel?.result) godFront(c,p,a,t);
     }
-    else if(!stop && !vanished) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
+    else if(!stop && !vanished) hero(c,p,t,s.dead,ridePose?0:walk,ridePose?0:stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
     p.y+=saddle;
     if(p.legion && !s.dead) metroOath(c,p,t);
@@ -449,9 +469,9 @@ export function makeView(canvas) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
       radioTransit(c,s,w,t);
     }
-    return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:(host.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
-      post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
-      x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.interactive || host?.close?130:hint+saddle))/360)*100};
+    return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
+      post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
+      x:hudX(p.x),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
   return { sync,advance,draw,effect,farmLayout };
 }

@@ -68,7 +68,7 @@ export function changePartner(s,op,id,write,n=1){
     }
     msg=(pet?b.slots[o.group]:b.active)?'已裝備'+o.name:'已收回'+o.name;
   }else if(op==='ride' && mountOf(p) && b.active===id){
-    if(!b.riding && (p.carry || p.pack?.riding)) return '';
+    if(!b.riding && (p.carry || p.pack?.riding || p.legion?.court?.seat)) return '';
     b.riding=!b.riding;msg=b.riding?'已騎乘':o.skills?'獨立作戰':'已下騎';
   }else if(owned && !pet && b.mounts[id].hp===0 && op==='revive' && b.cards){
     b.cards--;b.mounts[id].hp=1;msg=o.name+'已復活';

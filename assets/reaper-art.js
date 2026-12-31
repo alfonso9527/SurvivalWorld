@@ -154,7 +154,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     drawHero(c,p,t,false,Math.sin(t*10+j),.5);
     c.restore();
   }
-  if(!aura && royalHeart(p) && !p.carry) {
+  if(!aura && royalHeart(p) && !p.carry && !p.legion.court?.seat) {
     for(let i=0;i<7;i++) {
       const a=t*.75+i*6.283/7;
       c.save();c.translate(p.x+Math.cos(a)*46,p.y-35+Math.sin(a)*18);

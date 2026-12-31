@@ -1,3 +1,4 @@
+import { saddleTraits } from './cavalry.js';
 import { reaperTreePage } from './reaper-ui.js';
 import { bloodTreePage } from './blood-ui.js';
 import { assassinTreePage } from './assassin-ui.js';
@@ -62,6 +63,8 @@ function pactCard(p,u,select) {
     u.out?pactButton('off-'+u.id,'收回'):pactButton((u.hp?'on-':'revive-')+u.id,(u.hp?'召喚 ':'復甦 ')+cost+' MP',rest||a.mp<cost||p.carry,u.hp?'':'warn');
   return '<article class="pactCard'+(u.out?' deployed':'')+'"><div><canvas width="168" height="168" data-face="'+u.id+'" aria-label="'+name+'"></canvas>'+
     '<section><strong>'+name+'</strong><small>'+label+extra+'</small><span>生命 '+Math.ceil(u.hp)+' / '+st.max+'　耗魔 '+unitDrain(p,u).toFixed(1)+'/秒</span></section>'+cmd+'</div>'+
+    (select?'':'<div class="pactRide"><small>'+saddleTraits[u.id]+'</small>'+
+      pactButton('saddle-'+u.id,a.riding && (a.saddle??4)===u.id?'下騎':a.saddle===u.id?'騎乘 · 5':'騎乘',!u.out || !!p.carry)+'</div>')+
     '<details><summary>能力與招式</summary><p>物攻 '+st.physical.toFixed(1)+' · 魔攻 '+st.magic.toFixed(1)+' · 物防 '+st.armor.toFixed(2)+' · 魔防 '+st.resist.toFixed(2)+
     '<br>攻速 '+(st.rate/.9).toFixed(2)+' · 移速 '+Math.round(st.speed)+' · 暴擊 '+Math.round(st.critical*100)+'% ×'+st.multiplier.toFixed(2)+' · 冷卻恢復 ×'+st.recovery.toFixed(2)+
     '<br>主動　'+d.skills.map((s,i)=>s+(u[['skill','second','third'][i]]?' '+Math.ceil(u[['skill','second','third'][i]])+'秒':'')).join('、')+
@@ -76,7 +79,7 @@ export function contractPage(p,selection='') {
   const idle=a.units.filter(u=>!u.out&&u.hp),all=idle.reduce((n,v)=>n+entryCost(p,v),0);
   return packSummary(p)+(selection?'<h2>'+contractTree[selection].name+' · 選擇目標</h2>':
     '<div class="pactOptions">'+pactButton('allOn','全部召喚 · '+all+' MP',!idle.length||p.carry||a.mp<all)+pactButton('allOff','全部收回',!a.active&&!a.avatar)+
-    (a.units[8]?.out?pactButton('tab-feeding','餵食土螻'):'')+'</div><p>全部召喚只含存活成員。復甦基礎耗魔為召喚的 5 倍。魔力不足時先關閉持續技能，再依序收回。</p>')+
+    (a.units[8]?.out?pactButton('tab-feeding','餵食土螻'):'')+'</div><p>選騎乘可記住夥伴，按 5 上下騎。飛行時按住跳躍上升、方向下下降。全部召喚只含存活成員。復甦基礎耗魔為召喚的 5 倍。魔力不足時先關閉持續技能，再依序收回。</p>')+
     '<div class="pactGrid">'+a.units.map(u=>pactCard(p,u,selection)).join('')+'</div>'+
     (selection?'':'<p>收回順序　'+a.order.map(id=>spiritList[id].name).join(' → ')+'</p>');
 }

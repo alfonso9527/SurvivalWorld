@@ -1,3 +1,4 @@
+import { saddlePulse } from './cavalry.js';
 import { raidPower } from './raid-gear.js';
 import { barrierTargets } from './barriers.js';
 import { soulCapacity, learned, spiritList, spiritBaseAttack, spiritAttackScale } from './contract-data.js';
@@ -79,7 +80,7 @@ export function updatePack(ctx,dt,emit,random) {
   }
   if(a.focus&&!foes.some(m=>m.marked&&m.hp>0)) a.focus=0;
   a.clock+=dt;
-  if(a.clock>=1) {a.clock-=1;pulsePack(p,foes,hit,emit);}
+  if(a.clock>=1) {a.clock-=1;saddlePulse(ctx);pulsePack(p,foes,hit,emit);}
   for(const u of a.avatar?[...a.units,a.avatar]:a.units) {
     if(u.egg) {
       u.egg=tick(u.egg);

@@ -9,6 +9,7 @@ import { raidLife } from './raid-data.js';
 // 怪物資料與副本房間是唯一來源。新物種加入圖鑑後即可收服，未列名的場景個體也能建立快照。
 const soulGrades=['普通','精英','世界首領','副本首領','活動首領','世界級 BOSS'];
 export const soulGrade=d=>soulGrades[d.grade];
+export const soulCostMP=(p,d,revive=false)=>soulWeight(d)*(revive?3:1)*(p.legion.sp.nrPact?.8:1);
 export const soulWeight=d=>d.id===adamId?adamFee:d.grade<2?d.grade+1:10*(d.grade-1+d.tier);
 const soulInfected=['普通感染者','暴走感染者','肥胖感染者','感染警衛'];
 const soulTricks={boar:'衝鋒',toad:'墜擊',bat:'俯衝',mole:'鑽地',mantis:'突斬',king:'震波',ape:'破門重擊',lynx:'撕咬',runner:'猛撲',cub:'撕咬'};

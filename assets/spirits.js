@@ -1,3 +1,4 @@
+import { saddleUnit } from '../src/cavalry.js';
 import { spiritList } from '../src/contract-data.js';
 import { drawSpiritFrame } from './spirit-atlas.js';
 import { drawHound } from './hounds.js';
@@ -49,7 +50,7 @@ function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
   const height={dragon:90,horse:69,rabbit:59,phoenix:81,crane:76,tiger:66,ram:71,python:63}[shape]??65;
   c.save();c.translate(x,y);c.scale(dir,1);
   const scale=u.id===10&&u.form?1.85:u.id===8?1+Math.min(.4,p.pack.devour*.025)+(u.form?.45:0):u.id===5&&u.form?1.35:1;
-  if(crowded && !(p.pack.riding&&u.id===4)) c.scale(.73,.73);
+  if(crowded) c.scale(.73,.73);
   if(scale!==1) c.scale(scale,scale);
   glow(c,0,-15,30,p.pack.rally?'#ff84d5b0':s.color+'55');
   if(!drawSpiritFrame(c,shape,t,phase,cycle,s.color)) spiritBody(c,s,t,pulse,gait);
@@ -73,7 +74,7 @@ export function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
   const members=group.filter(v=>v.out),crowded=members.length>3;
   const recent=members.filter(v=>v.flash&&v.cast).sort((v,w)=>w.flash-v.flash||w.id-v.id)[0];
   group.forEach((u,i)=>{
-    if(!u.hp || (!demo&&!u.out)) return;
+    if(!u.hp || (!demo && (!u.out || saddleUnit(p,u)))) return;
     const id=demo?(a.tier?a.tier+1:i):u.id;
     const d=spiritList[id],original=summonRoster[d.tier].members[id===1?1:0];
     const s=!demo&&u.cast?{...original,skill:d.skills[u.cast-1]}:original;

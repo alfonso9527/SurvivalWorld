@@ -7,7 +7,7 @@ import { divineWin, lotusSave } from './divine-state.js';
 import { wearingGod } from './divine-data.js';
 import { ensurePost, sighting } from './outpost.js';
 import { starDamage, starOpening } from './star-armor.js';
-import { readReaper } from './legion-battle.js';
+import { readReaper, linkCourt } from './legion-battle.js';
 import { leaveSoul, graveVictory } from './legion.js';
 import { readBlood } from './blood-state.js';
 import { shadowEvade, readShadows } from './assassin-state.js';
@@ -40,6 +40,7 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys,deep=false
   if(waiting) tier=raidItems[waiting.id].tier;
   const battle=structuredClone(s),p=battle.hero,max=raidLife(tier);
   // 正式星門沿用本人的香火、境界時間和共用冷卻。試打只操作分身。
+  if(p.legion?.court && write && !useCard)linkCourt(p,s.hero);
   if(p.partners && write)p.partners=s.hero.partners;
   if(p.divine && write) p.divine=s.hero.divine;
   // 避開兩側機關，讀取待撿物與原鐘塔沿用舊起點。

@@ -1,3 +1,4 @@
+import { saddleUnit } from './cavalry.js';
 import { learned, spiritList, dragonPercent } from './contract-data.js';
 import { hasUnit, maxSpirit, maxMana, bonusOf, spiritStats, spiritAttack, activeUnits } from './contract.js';
 import { contractHeal } from './contract-cast.js';
@@ -11,7 +12,7 @@ export function visibleEnemies(p,enemies,walls,limits) {
     if(dx>0) right=Math.min(right,dx-w.w/2-7);
     else left=Math.max(left,dx+w.w/2+7);
   }
-  return {left,right,foes:enemies.filter(m=>m.hp>0&&!m.practice&&m.x-p.x>=left&&m.x-p.x<=right&&Math.abs(m.y-p.y)<=56)};
+  return {left,right,foes:enemies.filter(m=>m.hp>0&&!m.practice&&m.x-p.x>=left&&m.x-p.x<=right&&Math.abs(m.y-p.y)<=(p.pack?.riding && p.pack.saddle>=9?176:56))};
 }
 function chooseEnemy(p,u,foes) {
   let target=null,best=-Infinity;
@@ -134,10 +135,10 @@ export function spiritTurn(ctx,u) {
   let goal=m||barrier?delta-dir*(spec.reach*.62+(id%3-1)*6):slot;
   if(id===1&&m&&hasUnit(p,0)) goal=delta+dir*17;
   if(id===6&&m) goal=-dir*21;
-  if(a.riding&&id===4) goal=0;
+  if(saddleUnit(p,u)) goal=0;
   if(m&&[5,8].includes(id)&&!u.second&&m.hp<m.max*.65) u.dx=clamp(goal);
   const pace=stat.speed*dt*(a.infuse&&learned(p,'infuse1')?1.5:1)*(u.slow?.55:1);
-  u.dx=a.riding&&id===4?0:clamp(u.dx+Math.max(-pace,Math.min(pace,clamp(goal)-u.dx)));
+  u.dx=saddleUnit(p,u)?0:clamp(u.dx+Math.max(-pace,Math.min(pace,clamp(goal)-u.dx)));
   if(u.attack>0) return;
   if(id===6 && !u.second && (p.hp<p.max*.6||b.poison||a.units.some(v=>v.slow))) {
     u.second=8;u.attack=.5;u.flash=.3;u.cast=2;u.aim=0;

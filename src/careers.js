@@ -153,7 +153,7 @@ function stopUnequipped(p) {
   if(p.swordplay?.stance && !keys.includes(p.swordplay.stance)) delete p.swordplay.stance;
   if(!p.pack) return;
   for(const k of ['infuse','barrier']) if(!keys.includes(k)) p.pack[k]=false;
-  if(!keys.includes('ride')) p.pack.riding=false;
+  if(!keys.includes('ride') && p.pack.saddle===undefined) p.pack.riding=false;
 }
 export function equipArt(p,slot,k) {
   if(p.divine?.form || !inProfession(p) || !validSlot(slot) || !known(p,k) || equippedArt(p,slot)===k) return false;

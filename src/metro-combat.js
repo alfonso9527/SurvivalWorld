@@ -51,7 +51,7 @@ function cityScore(s,m,id,emit,now) {
     result+=' · 第 '+rank+' 名，'+metroReward(s,rank,won,ranking[rank-1].damage);
   }
   const a=p.legion;
-  if(won && a && !a.rows.some(r=>r.d.id===adamId)) {
+  if(won && a && !a.rows.some(r=>!r.bound && r.d.id===adamId)) {
     leaveAdamSoul(p,m,s.floor,b.score[me]);
     result+=' · 按 1 呼喊亞當';
   } else if(a) result+=won?' · 已有同種契約':' · 人機尾刀，未留下殘魂';

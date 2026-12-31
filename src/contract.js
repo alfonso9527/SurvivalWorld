@@ -94,7 +94,7 @@ export function regroupPack(p) {
 export function refreshPack(p) {
   const a=p.pack;
   a.active=a.units.some(u=>u.out);
-  if(!a.units[4]?.out) a.riding=false;
+  if(!a.units[a.saddle??4]?.out) a.riding=false;
   if(!a.active) a.focus=0;
   // 切換土螻只調整上限，避免重複收放回滿生命。
   if(learned(p,'symbiosis')) rankLife(p,false);
@@ -147,6 +147,13 @@ export function summonAction(p,op,id) {
   const a=p.pack;
   if(!a || p.career.stage!=='play') return '尚未就職';
   const u=a.units[id];
+  if(op==='saddle'){
+    if(!Number.isInteger(id) || !u || p.carry || !u.out || !u.hp)return '請先放下家具並召喚夥伴';
+    const leaving=a.riding && id===(a.saddle??4);
+    a.saddle=id;a.riding=!leaving;
+    if(a.riding)u.dx=0;
+    return (leaving?'離開':'騎乘')+spiritList[id].name;
+  }
   if(op==='allOff') {withdrawPack(p);return '已全體收回';}
   if(op==='priority' && u) {
     a.order=[id,...a.order.filter(i=>i!==id)];return '魔力耗盡時優先收回'+spiritList[id].name;

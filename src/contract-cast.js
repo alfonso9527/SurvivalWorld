@@ -26,7 +26,7 @@ export function castContract(p,key,spec,ctx={},targets=[]) {
   const soulCost={convert:10,nourish:10,remake:30}[key]||0;
   if(a.souls<soulCost || burst&&!burst.souls) return '靈魂不足';
   if(key==='convert'&&a.mp>=maxMana(p)) return '魔力已滿';
-  if(key==='ride' && !hasUnit(p,4)) return '請先召喚七彩馬';
+  if(key==='ride' && (p.carry || !hasUnit(p,a.saddle??4))) return '請先放下家具並召喚指定夥伴';
   if(key==='imbue' && (!Number.isInteger(id)||id<0||id>=7)) return '請指定元素';
   const foes=ctx.foes||[];
   // 範圍傷害可拆柱。共振必須有夥伴在範圍內，引爆必須有鄰近的怪物印記。
@@ -78,7 +78,7 @@ export function castContract(p,key,spec,ctx={},targets=[]) {
     for(const v of list) {v.dx=v.aim=v.flash=0;if(key==='pullBack') {v.shield=10*lvl;v.guard=5;}}
   }
   if(key==='imbue') a.element=id;
-  if(key==='ride') a.riding=!a.riding;
+  if(key==='ride'){a.riding=!a.riding;if(a.riding)a.units[a.saddle??4].dx=0;}
   if(key==='balance') {
     balancePackLife(p,list);
     a.shield=Math.max(a.shield,5*lvl);

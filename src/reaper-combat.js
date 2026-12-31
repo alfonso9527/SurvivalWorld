@@ -1,3 +1,4 @@
+import { courtSeat, courtStats } from './sovereign.js';
 import { area } from './regions.js';
 import { edges, bound, obstacles, sealed, inside } from './physics.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
@@ -29,10 +30,10 @@ export function reaperContext(s,dt,emit,random,hit) {
   m.shots=m.shots.filter(v=>m.t-v.time<.31);
   if(!m.end) legionTick(p,dt,m.b.nrWorld,emit);
   const ctx={s,p,m,emit,hit,sp,random};
-  const targets=range=>{
+  const targets=(range,vertical=115)=>{
     const walls=obstacles(s);
     return field.enemies.filter(o=>o.hp>0 && (s.duel || field!==s.floor || !sealed(s) || inside(p)===inside(o)) &&
-      (range===Infinity || Math.abs(o.x-p.x)<=range && Math.abs(o.y-p.y)<115 && !walls.some(w=>(w.x-o.x)*(w.x-p.x)<0)))
+      (range===Infinity || Math.abs(o.x-p.x)<=range && Math.abs(o.y-p.y)<vertical && !walls.some(w=>(w.x-o.x)*(w.x-p.x)<0)))
       .sort((u,v)=>Math.abs(u.x-p.x)-Math.abs(v.x-p.x));
   };
   ctx.targets=targets;
@@ -69,7 +70,7 @@ function reaperCast(ctx,k) {
     } else return '範圍內沒有目標';
   }
   if(k==='nrRevive') {
-    const dead=a.rows.filter(r=>!r.hp);
+    const dead=a.rows.filter(r=>!r.bound && !r.hp);
     if(!dead.length) return '沒有陣亡的亡靈';
     const before=a.mp;
     legionOrder(p,'revive',0,royalHeart(p)?Infinity:8);
@@ -159,7 +160,28 @@ export function reaperUpdate(ctx,held,art) {
     if(w.next<=m.t+1e-8) {reaperPulse(ctx,w);w.index++;w.next+=w.interval;}
     return w.index<w.count;
   });
+  sovereignStrike(ctx);
   if(m.command || m.next<=m.t) {
     m.next=m.t+.12;legionStrike(ctx,m.command);m.command='';
+  }
+}
+
+// 只有實際揮劍才消耗 MP。首領招式按種類輪替，兩份相同契約不會增加施法次數。
+function sovereignStrike(ctx){
+  const {p,m,targets,deal}=ctx;
+  if(courtSeat(p)!==4 || m.t<(m.swordAt||0) || p.legion.mp<30)return;
+  const enemies=targets(202,180).filter(o=>!o.practice);
+  if(!enemies.length)return;
+  const v=courtStats(p.legion);
+  m.swordAt=m.t+Math.max(.48,1.45/(1+v.speed/500));
+  m.sword=m.t;m.swordDir=Math.sign(enemies[0].x-p.x)||p.dir;
+  p.legion.mp-=30;
+  const index=m.courtTurn??0;
+  const skill=v.spells.length && index%3===2?v.spells[Math.floor(index/3)%v.spells.length]:null;
+  m.courtTurn=index+1;
+  for(const o of enemies){
+    const label=skill?.move.name||'冥界巨劍';
+    deal(o,Math.max(1,v.atk+(skill?.power||0))*raidPower(p),'sovereign',true);
+    spiritTrace(m,p.x,p.y-70,o,6,label);
   }
 }

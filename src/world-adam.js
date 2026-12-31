@@ -61,7 +61,7 @@ function applyAdamWorld(s,z,r,emit){
   let msg='第 '+cycle+' 輪全服第 '+rank+' 名 · '+reward;
   if(won){
     p.kills++;
-    if(p.legion && z && cycle===r.cycle && !r.hp && !p.legion.rows.some(o=>o.d.id===adamId)){
+    if(p.legion && z && cycle===r.cycle && !r.hp && !p.legion.rows.some(o=>!o.bound && o.d.id===adamId)){
       p.legion.souls=p.legion.souls.filter(v=>v.d.id!==adamId);
       delete b.legacySoul;
       leaveAdamSoul(p,metroUnit(b,r.x),s.floor,xp);

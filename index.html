@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.97.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.98.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=a2b27b0e8aef">
+  <link rel="stylesheet" href="style.css?v=a1ca7f1d0897">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -106,7 +106,8 @@
     </div>
     <span class="stats" id="vitals">
             <span id="godBar" hidden></span>
-            <span id="necroBar" hidden><button data-necro="hall">亡靈殿</button><button data-necro="nearest">呼喊</button><button data-necro="switch">換武</button></span>
+            <span id="pactRideBar" hidden><button type="button" data-menu="contract">萬靈契約</button><button type="button" data-necro="royal" title="快速騎乘 (5)">騎乘</button></span>
+            <span id="necroBar" hidden><button data-necro="hall">亡靈殿</button><button data-necro="nearest">呼喊</button><button data-necro="switch">換武</button><button data-necro="royal" hidden title="快速上下座 (5)">御座</button></span>
             <span id="bloodTransfer" hidden><button data-key="giveBlood" type="button">1 獻血</button><button data-key="takeBlood" type="button">2 回流</button></span>
             <span class="vital hp"><i id="health"></i><b>HP</b><span id="life"></span></span>
             <span class="vital mp" id="mana" hidden><i id="manaFill"></i><b>MP</b><span id="manaValue"></span><small id="manaRate"></small></span>
@@ -225,6 +226,7 @@
     "./assets/companion-icons.js": "./assets/companion-icons.js?v=db233ded777c",
     "./assets/contact.js": "./assets/contact.js?v=51444abe49a6",
     "./assets/contract-effects.js": "./assets/contract-effects.js?v=f1dd3704b73a",
+    "./assets/contract-ride.js": "./assets/contract-ride.js?v=dfefa2283186",
     "./assets/damage.js": "./assets/damage.js?v=bfbb7a4a2f3c",
     "./assets/disaster.js": "./assets/disaster.js?v=8e476c078bee",
     "./assets/divine-art.js": "./assets/divine-art.js?v=4795376d5b6f",
@@ -281,9 +283,10 @@
     "./assets/raid-sheets.js": "./assets/raid-sheets.js?v=7b794b9f7b26",
     "./assets/raid-stage.js": "./assets/raid-stage.js?v=bd5b292847e7",
     "./assets/realm.js": "./assets/realm.js?v=b48bb25a48bc",
-    "./assets/reaper-art.js": "./assets/reaper-art.js?v=2a1bbbd9e160",
+    "./assets/reaper-art.js": "./assets/reaper-art.js?v=e36e5861fbf5",
     "./assets/reaper-aura.js": "./assets/reaper-aura.js?v=5e3b9bbfb0bb",
     "./assets/reaper-regalia.js": "./assets/reaper-regalia.js?v=6f45703a5b11",
+    "./assets/regal-ride.js": "./assets/regal-ride.js?v=c922d2fc23b1",
     "./assets/rider-pose.js": "./assets/rider-pose.js?v=508efca8188a",
     "./assets/rift-art.js": "./assets/rift-art.js?v=7e11c2b50d47",
     "./assets/shadow-art.js": "./assets/shadow-art.js?v=11ace423d804",
@@ -293,7 +296,7 @@
     "./assets/spirit-demo.js": "./assets/spirit-demo.js?v=2450ce4b740f",
     "./assets/spirit-effects.js": "./assets/spirit-effects.js?v=82de920d942a",
     "./assets/spirit-forms.js": "./assets/spirit-forms.js?v=945067489c68",
-    "./assets/spirits.js": "./assets/spirits.js?v=9fe4ca021b8a",
+    "./assets/spirits.js": "./assets/spirits.js?v=5ea6b3be672c",
     "./assets/starport.js": "./assets/starport.js?v=2abd653e5add",
     "./assets/stat-icons.js": "./assets/stat-icons.js?v=bffb366bd06c",
     "./assets/supplies.js": "./assets/supplies.js?v=8ca71a7ed8ce",
@@ -304,7 +307,7 @@
     "./assets/wukong-art.js": "./assets/wukong-art.js?v=d74917e4edfd",
     "./assets/zero-art.js": "./assets/zero-art.js?v=5a1336d808b7",
     "./src/account-ui.js": "./src/account-ui.js?v=b915cc0e23b5",
-    "./src/adam-data.js": "./src/adam-data.js?v=3228d065a89b",
+    "./src/adam-data.js": "./src/adam-data.js?v=405183cd23b6",
     "./src/adam-spirit.js": "./src/adam-spirit.js?v=bbf0715f925e",
     "./src/anomaly-data.js": "./src/anomaly-data.js?v=c1c15b65400b",
     "./src/anomaly-ui.js": "./src/anomaly-ui.js?v=1390c44c1958",
@@ -359,8 +362,9 @@
     "./src/building.js": "./src/building.js?v=68956ec200d7",
     "./src/cabin-ui.js": "./src/cabin-ui.js?v=ecc341ff52c3",
     "./src/calendar.js": "./src/calendar.js?v=93d582a37840",
-    "./src/careers.js": "./src/careers.js?v=7202c8dff96d",
+    "./src/careers.js": "./src/careers.js?v=72cb8b81ff05",
     "./src/catalog.js": "./src/catalog.js?v=bd9849f991fe",
+    "./src/cavalry.js": "./src/cavalry.js?v=fc9e53784739",
     "./src/clinic-kit.js": "./src/clinic-kit.js?v=bc8a9228b6f7",
     "./src/coins.js": "./src/coins.js?v=648d5e5e2ee2",
     "./src/combat-attributes.js": "./src/combat-attributes.js?v=a90fcee46556",
@@ -368,18 +372,19 @@
     "./src/combat-lab-ui.js": "./src/combat-lab-ui.js?v=4bb90068d88e",
     "./src/combat-lab.js": "./src/combat-lab.js?v=af24196af484",
     "./src/companion-ui.js": "./src/companion-ui.js?v=e1ab4eb19876",
-    "./src/contract-cast.js": "./src/contract-cast.js?v=84a547146631",
-    "./src/contract-data.js": "./src/contract-data.js?v=b86ca317db85",
-    "./src/contract-save.js": "./src/contract-save.js?v=d4cd4b59556a",
+    "./src/contract-cast.js": "./src/contract-cast.js?v=6c341d081077",
+    "./src/contract-data.js": "./src/contract-data.js?v=784347c8d464",
+    "./src/contract-save.js": "./src/contract-save.js?v=b26af6152784",
     "./src/contract-trial.js": "./src/contract-trial.js?v=ca2d8ccae79e",
-    "./src/contract-ui.js": "./src/contract-ui.js?v=eb4f1417d6fd",
-    "./src/contract.js": "./src/contract.js?v=5651fca287f4",
+    "./src/contract-ui.js": "./src/contract-ui.js?v=5ac4f708dbbd",
+    "./src/contract.js": "./src/contract.js?v=8716c79e5d05",
     "./src/controls.js": "./src/controls.js?v=4ac22e381890",
-    "./src/course-data.js": "./src/course-data.js?v=64592983fb5d",
+    "./src/course-data.js": "./src/course-data.js?v=002e125d4d9c",
     "./src/course-progress.js": "./src/course-progress.js?v=2f69d02aaf98",
     "./src/course-trial.js": "./src/course-trial.js?v=770cdb179c55",
+    "./src/court-ui.js": "./src/court-ui.js?v=ecf5691ba7dd",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=77569c898fb2",
+    "./src/data.js": "./src/data.js?v=b5e3696e5f54",
     "./src/death-list.js": "./src/death-list.js?v=b461d3f4757f",
     "./src/destinations.js": "./src/destinations.js?v=74e0dca400c2",
     "./src/disaster-data.js": "./src/disaster-data.js?v=2d4364dc58ce",
@@ -405,7 +410,7 @@
     "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
     "./src/equipment-ui.js": "./src/equipment-ui.js?v=97c3bb570332",
     "./src/equipment.js": "./src/equipment.js?v=8ae0afdfbf61",
-    "./src/errand-data.js": "./src/errand-data.js?v=3f7fd6ae0f3a",
+    "./src/errand-data.js": "./src/errand-data.js?v=e9d4e8da13d9",
     "./src/errand.js": "./src/errand.js?v=c2f08b8eae48",
     "./src/exchange.js": "./src/exchange.js?v=755843710547",
     "./src/expedition.js": "./src/expedition.js?v=e5847fe62306",
@@ -429,7 +434,7 @@
     "./src/floor-log-ui.js": "./src/floor-log-ui.js?v=2d40e46beb24",
     "./src/floor-log.js": "./src/floor-log.js?v=78240ebab6aa",
     "./src/furnishings.js": "./src/furnishings.js?v=d3e4094edf33",
-    "./src/game.js": "./src/game.js?v=f94788dd3b56",
+    "./src/game.js": "./src/game.js?v=28754fc74bf1",
     "./src/gear-loot.js": "./src/gear-loot.js?v=2b4fb750ff2d",
     "./src/grid.js": "./src/grid.js?v=bf93c49be41d",
     "./src/ground-gear.js": "./src/ground-gear.js?v=2de9423f17cd",
@@ -465,10 +470,10 @@
     "./src/kitchen-ui.js": "./src/kitchen-ui.js?v=55e0c968e227",
     "./src/kitchen.js": "./src/kitchen.js?v=b2c09c76a9b7",
     "./src/lab-options.js": "./src/lab-options.js?v=e0552b0cfb5a",
-    "./src/legion-battle.js": "./src/legion-battle.js?v=0e076580e545",
+    "./src/legion-battle.js": "./src/legion-battle.js?v=7a2cb1207ca1",
     "./src/legion-formation.js": "./src/legion-formation.js?v=c94b36baaf52",
     "./src/legion-pursuit.js": "./src/legion-pursuit.js?v=f8b37a4c1ba3",
-    "./src/legion.js": "./src/legion.js?v=b8b53d0753d5",
+    "./src/legion.js": "./src/legion.js?v=2f10cef63b11",
     "./src/lesson-combat.js": "./src/lesson-combat.js?v=dc09754c3702",
     "./src/lesson-route.js": "./src/lesson-route.js?v=745d99ecad21",
     "./src/life-events.js": "./src/life-events.js?v=8c641e41af82",
@@ -485,9 +490,9 @@
     "./src/mail-ui.js": "./src/mail-ui.js?v=a0095f451aa6",
     "./src/material-guide.js": "./src/material-guide.js?v=1940a73ca1fc",
     "./src/menus.js": "./src/menus.js?v=cfdb70ecbbf8",
-    "./src/metro-combat.js": "./src/metro-combat.js?v=8b8ade4de24c",
+    "./src/metro-combat.js": "./src/metro-combat.js?v=231344beb77e",
     "./src/metro-trial.js": "./src/metro-trial.js?v=6fcb05d5e3eb",
-    "./src/metro-ui.js": "./src/metro-ui.js?v=787235252036",
+    "./src/metro-ui.js": "./src/metro-ui.js?v=8ed446e0f413",
     "./src/metro.js": "./src/metro.js?v=2b29e9ab007a",
     "./src/mission-guide.js": "./src/mission-guide.js?v=f5803c18953a",
     "./src/monster-packs.js": "./src/monster-packs.js?v=7d8bad4d1c7c",
@@ -502,9 +507,9 @@
     "./src/outpost.js": "./src/outpost.js?v=02764b1a5ce6",
     "./src/pack-defense.js": "./src/pack-defense.js?v=bc88bca91e28",
     "./src/pantry.js": "./src/pantry.js?v=7936a7534b26",
-    "./src/partner-data.js": "./src/partner-data.js?v=57774f604da6",
+    "./src/partner-data.js": "./src/partner-data.js?v=b35002938d81",
     "./src/partner-ui.js": "./src/partner-ui.js?v=85c630d869f8",
-    "./src/partners.js": "./src/partners.js?v=902ea85c7e0f",
+    "./src/partners.js": "./src/partners.js?v=54f5d3cc16db",
     "./src/patrol.js": "./src/patrol.js?v=4f3e15518d89",
     "./src/pet-loot.js": "./src/pet-loot.js?v=524579d8e691",
     "./src/pet-work.js": "./src/pet-work.js?v=f7f768ec4b5f",
@@ -526,7 +531,7 @@
     "./src/quest-contact.js": "./src/quest-contact.js?v=7f2e5eeb40d7",
     "./src/quest-field.js": "./src/quest-field.js?v=242565cc6512",
     "./src/quest-lines.js": "./src/quest-lines.js?v=3d3122baeae3",
-    "./src/quest-notes.js": "./src/quest-notes.js?v=b08a70cd12ff",
+    "./src/quest-notes.js": "./src/quest-notes.js?v=6b9533665731",
     "./src/quest-puzzles.js": "./src/quest-puzzles.js?v=df9e5ac7cf2d",
     "./src/quest-record.js": "./src/quest-record.js?v=0ffda19a7836",
     "./src/quest-route.js": "./src/quest-route.js?v=2a25bf307523",
@@ -539,13 +544,13 @@
     "./src/raid-rooms.js": "./src/raid-rooms.js?v=6bf5fd4295c9",
     "./src/raid-rules.js": "./src/raid-rules.js?v=5cd2c21abbd1",
     "./src/raid-ui.js": "./src/raid-ui.js?v=1674889ddb5f",
-    "./src/raid.js": "./src/raid.js?v=a47486e3d807",
-    "./src/reaper-combat.js": "./src/reaper-combat.js?v=7a6e7b664950",
-    "./src/reaper-controls.js": "./src/reaper-controls.js?v=feb99fa9c910",
+    "./src/raid.js": "./src/raid.js?v=9ca9500a3fdb",
+    "./src/reaper-combat.js": "./src/reaper-combat.js?v=7facc92e5387",
+    "./src/reaper-controls.js": "./src/reaper-controls.js?v=f56d2609ea60",
     "./src/reaper-data.js": "./src/reaper-data.js?v=e30cfc2a9e43",
     "./src/reaper-duel.js": "./src/reaper-duel.js?v=f0db809d4800",
     "./src/reaper-trial.js": "./src/reaper-trial.js?v=d5d03bab71ec",
-    "./src/reaper-ui.js": "./src/reaper-ui.js?v=ec1fc62cb58c",
+    "./src/reaper-ui.js": "./src/reaper-ui.js?v=6d639d1d6d7d",
     "./src/recycling.js": "./src/recycling.js?v=c0a842e887ef",
     "./src/regions.js": "./src/regions.js?v=147347540433",
     "./src/revival-data.js": "./src/revival-data.js?v=76fd94199b4a",
@@ -565,9 +570,10 @@
     "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
     "./src/skill-points.js": "./src/skill-points.js?v=29b54f571421",
     "./src/skill-tiers.js": "./src/skill-tiers.js?v=efef7de77f40",
-    "./src/soul-index.js": "./src/soul-index.js?v=913c224e4226",
-    "./src/spirit-ai.js": "./src/spirit-ai.js?v=bd05c1a3dade",
-    "./src/spirit-motion.js": "./src/spirit-motion.js?v=cad9c6cb7a24",
+    "./src/soul-index.js": "./src/soul-index.js?v=6485a861f491",
+    "./src/sovereign.js": "./src/sovereign.js?v=967d2b7c9a4b",
+    "./src/spirit-ai.js": "./src/spirit-ai.js?v=763b55942ef4",
+    "./src/spirit-motion.js": "./src/spirit-motion.js?v=19119411d109",
     "./src/star-armor.js": "./src/star-armor.js?v=d0b6b0731047",
     "./src/starport-actors.js": "./src/starport-actors.js?v=0591d0919b7d",
     "./src/starport-link.js": "./src/starport-link.js?v=1f47732d8a39",
@@ -579,7 +585,7 @@
     "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
     "./src/summon-data.js": "./src/summon-data.js?v=793af82e5fab",
     "./src/summon-ui.js": "./src/summon-ui.js?v=3effffbd10f2",
-    "./src/summons.js": "./src/summons.js?v=553c24ee984a",
+    "./src/summons.js": "./src/summons.js?v=81d1413b23a6",
     "./src/supplies.js": "./src/supplies.js?v=df71efb30f05",
     "./src/survival-plan.js": "./src/survival-plan.js?v=3c7318e86007",
     "./src/survival-ui.js": "./src/survival-ui.js?v=61b4f31ad2f3",
@@ -601,7 +607,7 @@
     "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
     "./src/talents.js": "./src/talents.js?v=12c49738ac5c",
     "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=51def97956cd",
+    "./src/view.js": "./src/view.js?v=c2124a8af1a4",
     "./src/vitals.js": "./src/vitals.js?v=65487050d0b9",
     "./src/voyage-ui.js": "./src/voyage-ui.js?v=9f155d10c3df",
     "./src/voyage.js": "./src/voyage.js?v=9243a43e2971",
@@ -609,7 +615,7 @@
     "./src/wellness.js": "./src/wellness.js?v=ca72eec04f39",
     "./src/workshop.js": "./src/workshop.js?v=f933b076ac43",
     "./src/world-actions.js": "./src/world-actions.js?v=921ae0c76f49",
-    "./src/world-adam.js": "./src/world-adam.js?v=d1d1a3e51d09",
+    "./src/world-adam.js": "./src/world-adam.js?v=5eefe56838df",
     "./src/world-rooms.js": "./src/world-rooms.js?v=b0812e746eef",
     "./src/world.js": "./src/world.js?v=8e3a9e038e3a",
     "./src/wukong-data.js": "./src/wukong-data.js?v=ec3b64337aad",
@@ -623,6 +629,6 @@
     "./supabase/functions/shared/nickname.js": "./supabase/functions/shared/nickname.js?v=df4e91c15671"
   }
 }</script>
-  <script type="module" src="src/main.js?v=0aabdcf4dc4a"></script>
+  <script type="module" src="src/main.js?v=ccd304f245b0"></script>
 </body>
 </html>

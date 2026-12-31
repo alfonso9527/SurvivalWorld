@@ -25,7 +25,7 @@ for(let i=0;i<14;i++){
       const file='./src/'+name+'.js';
       await verify(imports[file],file);
     }
-    for(const file of ['./src/horizon.js','./src/horizon-data.js','./src/horizon-ui.js','./src/horizon-trial.js','./assets/horizon.js','./src/exchange.js','./src/quick-menu.js','./src/beta-ui.js','./src/beta-nickname.js','./src/beta-admin.js','./src/beta-save.js','./src/mail-ui.js','./src/mail-admin.js','./src/mail-inbox.js','./src/mail-catalog.js','./src/mail-delivery.js','./src/starport-actors.js','./src/starport-link.js',
+    for(const file of ['./src/cavalry.js','./src/sovereign.js','./src/court-ui.js','./assets/regal-ride.js','./assets/contract-ride.js','./src/horizon.js','./src/horizon-data.js','./src/horizon-ui.js','./src/horizon-trial.js','./assets/horizon.js','./src/exchange.js','./src/quick-menu.js','./src/beta-ui.js','./src/beta-nickname.js','./src/beta-admin.js','./src/beta-save.js','./src/mail-ui.js','./src/mail-admin.js','./src/mail-inbox.js','./src/mail-catalog.js','./src/mail-delivery.js','./src/starport-actors.js','./src/starport-link.js',
       './src/starport-ui.js','./src/hud.js','./assets/starport.js','./assets/assembly-icons.js','./assets/warehouse-icons.js','./assets/adam.js','./assets/adam-sprites.js','./assets/reaper-art.js','./assets/partner-art.js','./assets/partner-atlas.js','./assets/partner-fallback.js','./assets/partner-motion.js','./src/view.js','./src/motion.js','./assets/actors.js','./assets/rider-pose.js','./assets/blood-art.js','./assets/divine-doll.js','./assets/companion-icons.js','./assets/divine-art.js','./supabase/functions/shared/nickname.js']){
       await verify(imports[file],file);
     }
