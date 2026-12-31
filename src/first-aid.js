@@ -1,3 +1,4 @@
+import { fitsStock } from './warehouse.js';
 import { commissionPack, questMark } from './quest-record.js';
 import { afflict, immobile, groundedByIllness, lethalCondition } from './health.js';
 import { inCabin } from './survival.js';
@@ -52,7 +53,7 @@ export function aidOptions(s,now=Date.now()) {
     });
   }
   if(g.dirtyWater) {
-    add('boil','煮沸污染水 1 · 木材 1',!h.wood?'缺木材':h.water>=Number.MAX_SAFE_INTEGER?'已滿':'',()=>{
+    add('boil','煮沸污染水 1 · 木材 1',!h.wood?'缺木材':!fitsStock(h,{wood:-1,water:1})?'倉庫格已滿':'',()=>{
       h.wood--;g.dirtyWater--;h.water++;
     });
     add('risk','冒險喝污染水 · 必定中毒，1 小時後死亡',a.poison!==null?'已中毒':p.needs.drink>=100?'水分已滿':'',()=>{

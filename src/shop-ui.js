@@ -21,14 +21,14 @@ export function supplyShelf(s,page,review='',note='') {
       '" aria-label="確認購買'+name+'，花費 '+price+' 電梯幣">確認購買</button>':
       '<button data-act="shop-buy-'+id+'" aria-label="購買'+name+'，花費 '+price+' 電梯幣 '+reason+'"'+
       (reason?' disabled':'')+'>'+(reason||'購買')+'</button>';
-    return '<article class="supplyCard'+(checking?' checking':'')+'" style="--tint:'+color+'">'+
+    return '<article tabindex="0" class="supplyCard'+(checking?' checking':'')+'" data-tip="'+name+'" data-info="'+tip+'" style="--tint:'+color+'">'+
       '<canvas width="32" height="32" aria-hidden="true" data-supply="'+id+'"></canvas>'+
       '<div class="supplyText"><strong>'+name+'</strong><span>'+destination+' · 已有 '+count+'</span>'+
-      '<p>'+(checking?'買 1 份送到'+destination+'，餘下 '+(coins-price)+' 電梯幣。':tip)+'</p></div>'+
+      '<p class="'+(checking?'priceReview':'supplyHelp')+'">'+(checking?'買 1 份送到'+destination+'，餘下 '+(coins-price)+' 電梯幣。':tip)+'</p></div>'+
       '<div class="supplyPrice">'+price+' 電梯幣</div><div class="supplyActions">'+action+'</div></article>';
   }).join('');
   return '<div class="shopBalance"><b>電梯幣 × '+coins+'</b><span>'+
-    (page==='materials'?'電梯箱材料格 '+stored(h)+' / '+capacity(h)+'　·　':'')+'試玩單價</span></div>'+
+    (page==='materials' || page==='shop'?'倉庫格 '+stored(h)+' / '+capacity(h)+'　·　':'')+'試玩單價</span></div>'+
     '<div class="supplyShelf">'+cards+'</div><div class="shopNotice" role="status">'+
     (note || (review?'確認後才會扣除電梯幣。':'擊倒一般怪 +'+coinRewards.enemy+'、晶冠守衛或首領 +'+coinRewards.king+' 電梯幣。陣亡也會保留。'))+'</div>';
 }

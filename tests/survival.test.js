@@ -58,14 +58,14 @@ test('歸零才開始計失血時間，兩項空值不疊加，最低保留 1 �
   advanceNeeds(s,10,assert.fail);assert.equal(p.hp,1);
 });
 
-test('街上可拾水，離艙不能隔空飲用庫存。水不佔材料倉，返艙自動存回',()=>{
+test('街上可拾水，離艙不能隔空飲用庫存。無空格但同類未滿仍可存水',()=>{
   const s=outside(),p=s.hero,h=s.home;
   assert.equal(act(s,'use-water'),'');
   const water=s.floor.loot.find(o=>o.type==='water');
   p.x=water.x;p.y=BASE;
   step(s,{},STEP);
   assert.equal(p.water,1);
-  h.wood=capacity(h);p.x=140;deposit(s);
+  h.wood=(capacity(h)-stored(h)+1)*99;p.x=140;deposit(s);
   assert.equal(h.water,2);assert.equal(stored(h),capacity(h));
   assert.ok(act(s,'take-water'));deposit(s);
   assert.equal(p.water,1);

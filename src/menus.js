@@ -1,3 +1,4 @@
+import { roomFor, cargoKey } from './warehouse.js';
 import { assemblyPanel } from './assembly-ui.js';
 import { signalPanel } from './anomaly-ui.js';
 import { outpostPanel, atlasPanel, echoPanel } from './outpost-ui.js';
@@ -16,11 +17,10 @@ import { awaitingTrial } from './summon-data.js';
 import { shopAtHero } from './haven.js';
 import { havenMap, counterPanel } from './haven-ui.js';
 import { atHaven } from './haven-data.js';
-import { pantryText } from './pantry.js';
 import { homeDevices } from './domestic-data.js';
 import { domesticPanel, careSummary } from './domestic-ui.js';
 import { freshMeals } from './provision-data.js';
-import { inspectPanel, findsText } from './living-ui.js';
+import { inspectPanel } from './living-ui.js';
 import { kitchenPanel, provisionPanel } from './kitchen-ui.js';
 import { coinBalance } from './coins.js';
 import { farmPanel, farmSummary } from './farm-ui.js';
@@ -70,18 +70,18 @@ const action=(cmd,label,disabled=false,extra='')=>'<button type="button" data-ac
 const entry=(title,desc,button)=>'<div class="entry"><div><b>'+title+'</b><span>'+desc+'</span></div>'+button+'</div>';
 const meter=(v,max)=>'<div class="meter"><i style="width:'+Math.min(100,100*v/max)+'%"></i></div>';
 const stockSummary=h=>'<div class="stock">'+RESOURCES.filter(k=>(!Object.hasOwn(freshMeals,k) && !Object.hasOwn(snacks,k)) || h[k]).map(k=>'<span>'+MATERIALS[k]+' <b>'+h[k]+'</b></span>').join('')+'</div>';
-function inventory(s) {
-  const {hero:p,home:h}=s;
-  return carrying(s)+bagPanel(s,action)+
-    (p.finds?intro('採集物 · '+findsText(p)+'，返艙自動存放'):'')+(p.escort?intro('同行倖存者 · 返艙安置'):'')+
-    row('藥包',p.kits+' 份')+row('電梯幣 · 家園保留',coinBalance(h)+' 枚')+
-    (h.pantry?entry('壁爐食材',pantryText(s),action('tab-kitchen','查看料理')):'')+transport(s);
+function inventory(s,view) {
+  const p=s.hero,h=s.home;
+  return carrying(s)+bagPanel(s,action,view)+
+    (p.escort?intro('同行倖存者 · 返艙安置'):'')+
+    '<div class="bagFooter"><span>◈ '+coinBalance(h)+' 電梯幣</span>'+
+    (h.pantry?action('tab-kitchen','壁爐料理'):'')+action('recall','回程信標',!!recallReason(s))+'</div>';
 }
 function recipe(s,k) {
   const {name,desc,cap,cost,reason,sponsor}=quote(s,k);
   const label=name+(cap?'　'+(cabinUpgrade(k)?s.elevator:s.home)[k]+' / '+cap:'');
   const price=Object.entries(cost).map(([key,n])=>MATERIALS[key]+' × '+n).join('　');
-  return entry(label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':cap?'升級':'製作'),!!reason))+
+  return entry(label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':k==='store'?'擴倉 +12':'升級'),!!reason))+
     (reason.startsWith('缺')?materialHelp(s,cost,action):'');
 }
 function transport(s) {
@@ -91,13 +91,14 @@ function transport(s) {
 function carrying(s) {
   const item=s.hero.carry;
   if(!item) return '';
-  if(isSupplyCase(item)) return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro('搬回電梯自動入庫 '+caseSize+' 份。途中可按 F 放下。');
+  if(isSupplyCase(item)) return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro('回艙自動拆封 '+caseSize+' 份，空間不足時保留整箱。');
+  const full=!roomFor(s.home,cargoKey(item.type));
   const d=furnishings[item.type],preview=happinessPreview(s.elevator,item.type);
   return sectionTitle('搬運中　·　'+GOODS[item.type].name)+intro(placementBenefit(preview))+
     (homeDevices[item.type]?intro('安置後按 X · '+homeDevices[item.type]):d?intro('艙內安置後按 X · '+furnishingUse(d,preview?.mood)):'')+
     (inside(s.hero)?action('tab-build','拖曳擺放'):'')+
-    '<div class="quick">'+action('pack','收進電梯',!inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
-    intro('返回遊戲後，在地面空位按 F 放下。拆解會消耗手中物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));
+    '<div class="quick">'+action('pack',full?'倉庫已滿':'收進電梯',full || !inside(s.hero))+action('salvage','拆解為材料',false,'warn')+'</div>'+
+    intro('按 F 放下。拆解會消耗物件。'+(workshopMade(item)?'工坊家具只回收基礎材料。':''));
 }
 function elevator(s) {
   const h=s.home,c=s.elevator,p=s.hero;
@@ -108,14 +109,14 @@ function elevator(s) {
   return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
     cabinLinks(s)+carrying(s)+happinessPanel(s)+
     '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
-    '<div class="stockCompact">電梯箱　木材 '+h.wood+'　零件 '+h.gear+'　材料格 '+stored(h)+' / '+capacity(h)+'</div>'+
+    '<div class="stockCompact">電梯箱　木材 '+h.wood+'　零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
     ['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'首次擴建先安置一種家具，再備妥 2 木材、2 零件。')+
     transport(s)+sectionTitle('已安置')+
     row('家具',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     '<details class="cabinStock"><summary>查看箱內物資與生活狀態</summary>'+stockSummary(h)+row('生活設備',careSummary(s))+row('農牧場',farmSummary(h,c))+'</details>'+
     row('供電',hasDevice(c,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
-    sectionTitle('收納的家具')+packedList(s);
+    '<details class="cabinStock"><summary>收納家具 · '+h.packed.length+'</summary>'+packedList(s)+'</details>';
 }
 function packedList(s) {
   const hints=new Map();
@@ -137,7 +138,7 @@ function recreationPage(s) {
     sectionTitle('保留電梯 Lv.'+(s.elevator.tier+1)+'、電梯箱、家具、農牧進度與時裝衣櫃')+stockSummary(h)+
     intro('新角色從 '+f.n+' 樓的電梯出發，重新配點並抽天賦。搬回一件門外家具並換樓後，自選職業和玩法分支。樓層倒數、門板耐久和已領獎勵紀錄不變。')+
     '<h2 class="loss">永久放棄目前角色，無法復原</h2>'+
-    intro('等級、屬性點數、天賦、職業、技能、召喚物、分支進度、裝備與隨身物資都會失去。天賦結晶、進化卡及試煉次數也不繼承。')+
+    intro('失去角色成長、職業、天賦、技能、召喚物、試煉次數及分支進度。隨身與穿戴中的物品會失去，存入倉庫的物品可繼承。')+
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
 }
 function character(p) {
@@ -222,9 +223,9 @@ export function panel(s,page,message='',plan=null) {
     page==='course'?questPanel(s,plan):page==='help'?fieldGuidePage(s):page==='routes'?routesPage(s):page==='arts'?artsPage(p,plan):page==='build' || page==='shop' || page==='materials' || page==='studio' || page==='fashion' || page==='gear'?'':
     death?intro(escapeText(s.dead))+row('最後樓層',(s.deathFloor??f.n)+'F · '+stopName(s.deathWorld??f.world))+row('擊倒',p.kills)+
     sectionTitle('保留電梯箱　·　電梯 Lv.'+(s.elevator.tier+1))+stockSummary(h)+
-    intro('角色、屬性點數、裝備、成長及隨身物資消失。新角色繼承電梯、已入庫物資、家具、農牧進度與時裝衣櫃。'):
+    intro('失去角色成長、隨身和穿戴物品。電梯、倉庫內的裝備與物資、家具及衣櫃都會保留。'):
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
-    page==='inventory'?inventory(s):
+    page==='inventory'?inventory(s,plan):
     page==='aid'?aidPanel(s,action):page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='zero'?'':page==='signal'?signalPanel(s,!!plan,escapeText):

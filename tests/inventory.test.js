@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chestAction, commitChest } from '../src/inventory.js';
 import { bagPanel, setupBag } from '../src/inventory-ui.js';
 import { bagTrial } from '../src/living-trial.js';
-import { capacity, deposit, RESOURCES, transferAmount } from '../src/workshop.js';
+import { deposit, RESOURCES, transferAmount } from '../src/workshop.js';
 import { start, settleHealth, successor } from '../src/game.js';
 import { storage } from '../src/save.js';
 import { trialStore } from '../src/contract-trial.js';
@@ -26,10 +26,10 @@ test('正式新角色預設手動存放，散裝物資回艙保留，半組向�
   assert.equal(s.home.wood,0);
   assert.deepEqual(total(s),before);
 });
-test('全部存入只移動放得下的物資，材料滿仍可放食物與零件',()=>{
-  const s=bagTrial(),before=total(s);
-  s.home.wood=capacity(s.home)-s.home.herb-1;
-  before[RESOURCES.indexOf('wood')]=s.home.wood+s.hero.wood;
+test('全部存入依同類堆疊空間部分收納，無空格時不新增種類',()=>{
+  const s=bagTrial();
+  Object.assign(s.home,{burger:1,juice:1,sandwich:1,wood:98,water:99*3});
+  const before=total(s);
   assert.match(chestAction(s,'bag-store'),/空間不足/);
   assert.equal(s.hero.wood,4);assert.equal(s.hero.gem,1);
   assert.equal(s.hero.gear,0);assert.equal(s.hero.burger,0);

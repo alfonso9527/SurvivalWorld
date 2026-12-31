@@ -145,7 +145,7 @@ function goal(s,touch) {
   const guidance=fieldGuideText(s);
   if(guidance) return guidance;
   if(missionReady(s)) return inside(p)?'點右上「任務可領獎」領取獎勵':'目標已達成 · 回電梯領取分支獎勵';
-  if(inside(p) && stored(s.home)>=capacity(s.home)) return '電梯箱材料格已滿，可在電梯頁擴建';
+  if(inside(p) && stored(s.home)>=capacity(s.home)) return '倉庫無空格 · 可補同類或擴倉';
   if(p.carry) return inside(p)?'點「電梯 → 自由建造」調整位置':'帶著'+GOODS[p.carry.type].name+'往左回電梯';
   if(inside(p) && !s.elevator.tier && s.home.gear>=2 && s.home.wood>=2) return expansionGoal(s.elevator).missing?'安置一件家具，提升幸福度後擴建':'材料已足夠，點「電梯」擴建';
   if(inside(p) && s.elevator.decks.length && p.y<BASE-125) return '向下穿過樓板，回底層出門';

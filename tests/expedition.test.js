@@ -49,7 +49,7 @@ test('取得職業後實走第一段，取材擴建、走進新艙放下家具�
 });
 test('材料倉滿時溢出保留，擴建後入庫，提領不會立即存回',()=>{
   const s=employed(fresh()),p=s.hero,h=s.home;
-  h.wood=12;p.gear=9;p.herb=4;run(s);
+  h.wood=12;h.gem=99*10;p.gear=9;p.herb=4;run(s);
   assert.equal(p.herb,4);assert.equal(stored(h),12);assert.equal(h.gear,9);
   assert.ok(craft(s,'store'));assert.equal(h.herb,4);assert.equal(p.herb,0);
   assert.ok(transfer(s,'wood',true));run(s,{},40);assert.equal(p.wood,1);

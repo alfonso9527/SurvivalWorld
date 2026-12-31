@@ -317,8 +317,8 @@ test('缺料優先提示隨身庫存、容量與附近來源，背包足夠時�
   s.home.wood=0;s.hero.wood=2;
   const cost={wood:2};
   assert.deepEqual(materialGuide(s,cost)[0].links,['inventory']);
-  s.home.gem=12;
-  assert.match(materialHelp(s,cost,()=>''),/材料格已滿/);
+  s.home.gem=99*12;
+  assert.match(materialHelp(s,cost,()=>''),/倉庫空間不足/);
   s.home.gem=0;s.hero.wood=0;
   const [wood]=materialGuide(s,cost);
   assert.equal(wood.lack,2);

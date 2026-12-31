@@ -1,5 +1,6 @@
 import { assemblyBook, assemblyParts, assemblyMatch, assemblyLayout, assemblyKeys } from './assembly.js';
 import { MATERIALS, quote, hasDevice, EQUIP } from './workshop.js';
+import { itemDetails } from './item-tip.js';
 import { materialHelp } from './material-guide.js';
 import { canOpenChest } from './inventory.js';
 import { paintAssembly } from '../assets/assembly-icons.js';
@@ -38,12 +39,12 @@ function patternBook(s,model,selected){
   const groups=Object.keys(assemblyBook).map(label=>'<button data-act="group-'+label+'" aria-pressed="'+(model.category===label)+'">'+label+'</button>');
   const aboard=canOpenChest(s);
   const tiles=Object.keys(assemblyBook[model.category]).map(key=>{
-    const {name,reason:condition,sponsor}=quote(s,key);
+    const {name,desc,reason:condition,sponsor}=quote(s,key);
     const reason=aboard?condition:'回電梯製作';
     const flag=!reason?'ready':reason.startsWith('缺')?'short':'locked';
     const caption=reason.startsWith('缺')?'缺材料':reason==='需先安置工作台'?'需工作台':reason==='請先放下手中家具'?'搬運中':
       reason==='先解鎖壁爐'?'未解鎖':reason || (sponsor?'委託供料':'可製作');
-    return '<button type="button" class="formula '+flag+'" data-act="make-'+key+'" aria-pressed="'+(selected===key)+'">'+
+    return '<button type="button" class="formula '+flag+'" data-tip="'+name+'" data-info="'+desc+'" data-act="make-'+key+'" aria-pressed="'+(selected===key)+'">'+
       partIcon(key)+'<span>'+name+'<small>'+caption+'</small></span></button>';
   });
   return '<section class="patternBook" aria-label="配方簿"><div class="matHead"><strong>配方簿</strong><span>點選自動排料</span></div>'+
@@ -65,7 +66,7 @@ export function assemblyPanel(s,model){
     return '<button type="button" data-act="cell-'+i+'" data-square="'+i+'" aria-label="'+label+'" class="'+
       (k?'filled':'')+(lack?' missing':'')+'"'+(k?' data-piece-from="'+i+'"':'')+'>'+(k?partIcon(k):'')+'</button>';
   });
-  const materials=partTypes.map(k=>'<button data-act="part-'+k+'" data-piece-from="'+k+'" aria-pressed="'+(model.part===k)+'">'+
+  const materials=partTypes.map(k=>'<button data-act="part-'+k+'" data-tip="'+MATERIALS[k]+'" data-info="'+itemDetails(k)+'" data-piece-from="'+k+'" aria-pressed="'+(model.part===k)+'">'+
     partIcon(k)+'<span>'+MATERIALS[k]+'<b>×'+s.home[k]+'</b></span></button>');
   const cost=Object.entries(used).map(([id,n])=>'<span'+(n>(stock[id]??0)?' class="lack"':'')+'>'+MATERIALS[id]+' × '+n+'</span>').join('');
   const result=q?partIcon(key)+'<b>'+q.name+'</b>':'<span class="questionMark">?</span><b>'+(cost?'未匹配配方':'等待放料')+'</b>';
@@ -81,7 +82,7 @@ export function assemblyPanel(s,model){
     '<button type="button" class="takeProduct" data-act="assemble" data-product="'+key+'"'+(!q || reason?' disabled':'')+'>'+take+'</button>'+
     '<div class="matHead partHead"><strong>電梯箱</strong><button data-act="tab-inventory">整理背包 ›</button></div>'+
     '<div class="assemblyParts" role="group" aria-label="箱內材料">'+materials.join('')+'</div>'+
-    '<div class="matHint">拖曳或選材料後點格子，點已放的材料可取回。</div>'+
+    '<div class="matHint">拖入材料 · 點格取回</div>'+
     (reason?.startsWith('缺')?materialHelp(s,q.cost,action):'')+
     '</section>'+patternBook(s,model,key)+'</div>';
 }

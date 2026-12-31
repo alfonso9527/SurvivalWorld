@@ -6,7 +6,7 @@ import { lessons, nextLesson, markLesson, lessonAvailable, validLessons } from '
 import { fieldGuidePage } from '../src/field-guide-ui.js';
 import { storage } from '../src/save.js';
 import { menuCommand } from '../src/menus.js';
-import { transferAmount, transfer, deposit, capacity } from '../src/workshop.js';
+import { transferAmount, transfer, deposit, capacity, stored } from '../src/workshop.js';
 
 const rng=()=>.5;
 test('首趟不開放後續指南，就職後能依序閱讀，未實際閱讀不能標記',()=>{
@@ -48,12 +48,12 @@ test('生存指南提供實際入口與進度，不能建造時顯示返回電�
   markLesson(s,'arts','arts');assert.match(fieldGuidePage(s),/生存指南 1 \/ 14/);
 });
 test('批量移動物資依倉庫容量、已有保留量及原有艙內限制結算',()=>{
-  const s=employed(start(rng));s.home.wood=8;s.home.herb=3;s.hero.wood=5;s.hero.keep.wood=4;
-  assert.equal(transferAmount(s,'wood',false,100),1);assert.equal(s.home.wood+s.home.herb,capacity(s.home));
+  const s=employed(start(rng));s.home.wood=98;s.home.herb=99*11;s.hero.wood=5;s.hero.keep.wood=4;
+  assert.equal(transferAmount(s,'wood',false,100),1);assert.equal(stored(s.home),capacity(s.home));
   assert.equal(s.hero.keep.wood,3);assert.equal(s.hero.wood,4);
   assert.equal(transferAmount(s,'wood',false,100),0);
-  assert.equal(transferAmount(s,'wood',true,100),9);assert.equal(s.hero.keep.wood,12);
-  deposit(s);assert.equal(s.hero.wood,12);assert.equal(s.home.wood,1);
+  assert.equal(transferAmount(s,'wood',true,9),9);assert.equal(s.hero.keep.wood,12);
+  deposit(s);assert.equal(s.hero.wood,12);assert.equal(s.home.wood,91);
   assert.ok(transfer(s,'wood',true));assert.equal(s.hero.keep.wood,13);
   s.hero.x=600;assert.equal(transferAmount(s,'wood',false,100),0);
 });

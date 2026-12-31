@@ -46,6 +46,7 @@ test('向上和向左各擴建 30 次，材料逐次核扣，能在高層行走�
     assert.equal(s.home.gear+s.home.wood,0);
   }
   reload(s);
+  s.home.store=1;
   while(c.items.length) assert.ok(putAway(s,0));
   assert.equal(widths(c)[0],31);
   assert.equal(c.decks.length,30);
@@ -191,13 +192,13 @@ test('批次播種與養殖依格數和飼料扣款，滿倉不吞產出，重�
   assert.ok(reshape(s,[3,3]));
   advanceFarm(h);advanceFarm(h);advanceFarm(h);
   assert.ok(menuCommand(s,'farm-collect-fish'));assert.equal(h.food,4);
-  h.wood=11;
+  h.wood=99*11;
   assert.ok(!menuCommand(s,'farm-collect-mint'));
-  h.wood=8;
+  h.wood=99*10;h.herb=95;
   assert.ok(menuCommand(s,'farm-collect-mint'));
-  assert.equal(h.herb,4);assert.equal(h.farm.mint[0],2);
+  assert.equal(h.herb,99);assert.equal(h.farm.mint[0],2);
   h.wood=0;
-  assert.ok(menuCommand(s,'farm-collect-mint'));assert.equal(h.herb,8);
+  assert.ok(menuCommand(s,'farm-collect-mint'));assert.equal(h.herb,103);
   reload(s);
 });
 test('外出、旅行、死亡和首趟禁止操作，自動撤離與換角不催熟也不抹除',()=>{

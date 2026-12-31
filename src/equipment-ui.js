@@ -48,7 +48,7 @@ export function setupEquipment(s,write,onSuccess) {
       '<section class="gearTotals"><b>裝備加成</b>'+(stats||(raidStats(p).life?'套裝屬性見下方':'尚未穿戴裝備'))+'</section>'+raidWardrobe(p)+
       '<div role="status" class="gearMessage">'+(message||'每欄擇一。時裝可以蓋住裝備外觀，兩者加成各自生效。')+'</div>'+
       '<div class="quick"><button class="do" data-act="tab-craft">工坊與工作台</button><button class="do" data-act="tab-fashion">時裝商店</button></div>'+
-      '<p>打怪可撿裝備，安全層找鐵匠鋪購買，或在電梯安置工作台後製作。數值與配方供試玩。角色死亡或重新創角會失去裝備，永久衣櫃保留。</p>';
+      '<p>卸下後到背包存入倉庫，下一位角色可繼承。</p>';
     mannequin(document.getElementById('gearModel'),p,plain?makeLook():p.look);
     for(const canvas of content.querySelectorAll('[data-icon]')) {
       const k=canvas.dataset.icon;

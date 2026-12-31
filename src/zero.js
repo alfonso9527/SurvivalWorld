@@ -1,3 +1,4 @@
+import { deliverStock, occupiedSlots, rackCapacity } from './warehouse.js';
 import { zeroCores, zeroJobs, zeroGift, zeroTier, zeroOutcome } from './zero-data.js';
 import { GENES } from './talent-data.js';
 import { gridPower } from './grid.js';
@@ -95,6 +96,7 @@ export function zeroAction(s,cmd,write,run=null) {
       if(!Number.isSafeInteger(total) || total<0) return '請先整理電梯箱';
       h[key]=total;
     }
+    if(occupiedSlots(h)>rackCapacity(h))return '請先整理電梯箱';
     msg=zeroOutcome(i,choice,zeroTrust(z))+' '+zeroGift(loot)+(zeroTier(z)>before?' · 核心進化！':'');
   } else return '';
   return zeroCommit(s,next,write,msg);
@@ -110,7 +112,7 @@ export function zeroArrival(s,fresh,emit) {
   const c=s.elevator,z=c.zero,h=s.home;
   if(z) {
     const level=zeroTier(z);
-    const add=(k,v)=>{if(Number.isSafeInteger((h[k]??0)+v)) h[k]=(h[k]??0)+v;};
+    const add=(k,v)=>{if(k!=='research')deliverStock(s,k,v);else if(Number.isSafeInteger((h[k]??0)+v)) h[k]=(h[k]??0)+v;};
     if(z.kind==='leaf') {c.door=Math.min(100,c.door+4*level);add('herb',1);}
     else if(z.kind==='rune') {
       if(++z.charge>=4-level) {z.charge=0;c.grid.reserve=Math.min(6,c.grid.reserve+1);}

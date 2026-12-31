@@ -33,7 +33,7 @@ export function adventure() {
     look:makeLook(),color:0,skill:0,pulse:0,keep:{}};
 }
 export function baseCamp() {
-  return {...extras(),store:0,serial:0,crew:false,pet:false,packed:[],wardrobe:newWardrobe()};
+  return {...extras(),store:0,racks:1,serial:0,crew:false,pet:false,packed:[],wardrobe:newWardrobe()};
 }
 // 商街和普通樓層共用任務、天賦與空區域欄位，商街不生成戰鬥地圖。
 export function emptyStreet(f,entry) {

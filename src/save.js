@@ -1,3 +1,5 @@
+import { migrateRacks } from './warehouse.js';
+import { validLocker } from './locker.js';
 import { validClinicKit } from './clinic-kit.js';
 import { validRift } from './rift.js';
 import { validSigils } from './sigil.js';
@@ -197,7 +199,7 @@ function valid(s,version=SAVE_VERSION) {
     (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
     && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
     && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && h.store<=6 && p.color<DYES.length && p.rank>0
+    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && validLocker(h) && p.color<DYES.length && p.rank>0
     && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
     && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
     && (p.raidCards===undefined || count(p.raidCards)) && validStory(p) && validLessons(p) && validCourse(p) && validGear(p)
@@ -300,6 +302,7 @@ export function storage(getStore,notify) {
         if(!valid(data.state)) {stop('生存資料異常，已保留原檔。');return null;}
         // 舊角色可能已投入體質。只重算上限，避免讀檔反覆補血。
         if(martialHealth(data.state.hero)) rankLife(data.state.hero,false);
+        migrateRacks(data.state.home);
         adjustAdamWait(data.state.elevator.metropolis);
         settleHealth(data.state);
         return data.state;

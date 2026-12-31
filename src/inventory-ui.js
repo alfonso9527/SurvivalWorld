@@ -1,40 +1,82 @@
 import { activeQuest } from './quest-record.js';
-import { drawBagItem } from '../assets/bag-items.js';
-import { MATERIALS, RESOURCES, capacity, stored } from './workshop.js';
+import { drawWarehouseItem } from '../assets/warehouse-icons.js';
+import { RESOURCES, capacity, stored, quote } from './workshop.js';
 import { canOpenChest, chestSpace } from './inventory.js';
+import { carriedCounts, lockerItem, receiveLimit } from './locker.js';
+import { stackLimit, stackCount, rackSize, warehouseCounts } from './warehouse.js';
+import { itemDetails, expiryTip } from './item-tip.js';
 import { provisions } from './provision-data.js';
 import { provisionReason } from './kitchen.js';
 import { inProfession } from './progression.js';
 
-function slotGrid(s,out,aboard) {
-  const bag=out?s.home:s.hero;
-  const items=RESOURCES.filter(k=>bag[k]>0);
-  const cells=items.map(k=>{
-    const n=bag[k],name=MATERIALS[k],dish=provisions[k];
-    const reason=aboard?(out?s.hero[k]>=Number.MAX_SAFE_INTEGER?'背包已滿':'':!chestSpace(s,k)?'箱內已滿':''):
-      dish?provisionReason(s,'use-'+k):'回艙存放';
+const bagSymbols={
+  pack:'M6 9V7a6 6 0 0 1 12 0v2M5 7h14l2 4v10H3V11zM7 21v-7h10v7M10 10h4',
+  chest:'M2 10V6l3-2h14l3 2v15H2V10h20M10 10v4h4v-4M6 4v6m12-6v6',
+  craft:'M2 7l5-5 10 10-5 5zM6 11 2 15l-1 5 5-1 4-4M14 5l5-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
+  provisions:'M2 12h20q-1 8-10 8T2 12M8 21h8M8 9q-3-3 0-6m5 6q-3-3 0-6m5 6q-3-3 0-6',
+  aid:'M3 6h18v15H3zM8 6V3h8v3M9 13h6m-3-3v6',
+  gear:'M3 6l5-3 4 4 4-4 5 3-1 6-3-1v10H7V11l-3 1z',
+  store:'M3 13v8h18v-8M12 2v13m-5-5 5 5 5-5',
+  auto:'M3 10a9 9 0 0 1 16-4l2 3M21 4v5h-5M21 14a9 9 0 0 1-16 4l-2-3M3 20v-5h5'
+};
+const bagIcon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+bagSymbols[k]+'"/></svg>';
+
+// 只產生當頁，避免大量存貨或空格拖慢選單。每一格獨立決定整組、半組的份數。
+export function stockPage(counts,page=0,capacity=0){
+  const used=[...counts.values()].reduce((v,n)=>v+stackCount(n),0);
+  const pages=Math.max(1,Math.ceil(Math.max(used,capacity)/rackSize));
+  page=Math.min(Math.max(0,Math.trunc(page)||0),pages-1);
+  const cells=[];
+  let skip=page*rackSize;
+  for(const [id,total] of counts){
+    const stacks=stackCount(total);
+    if(skip>=stacks){skip-=stacks;continue;}
+    for(let i=skip;i<stacks && cells.length<rackSize;i++)
+      cells.push({id,total,index:i,qty:Math.min(stackLimit,total-i*stackLimit)});
+    if(cells.length===rackSize)break;
+    skip=0;
+  }
+  return {cells,used,page,pages};
+}
+function slotGrid(s,out,aboard,view,stock) {
+  const bag=out?s.home:s.hero,side=out?'chest':'pack';
+  const {cells,used,page,pages}=stockPage(out?stock:carriedCounts(bag),view?.[side],out?capacity(bag):0);
+  if(view)view[side]=page;
+  const items=cells.map(({id:k,total,index,qty})=>{
+    const [name]=lockerItem(k),dish=provisions[k],limit=receiveLimit(s,k,out,stock);
+    const blocked=out?(k.startsWith('prop')?'請先放下手中物品':k.startsWith('seal')?'星印欄已滿':'請先整理同款物品'):'倉庫已滿，請擴倉';
+    const reason=aboard?(!limit?blocked:''):dish?provisionReason(s,'use-'+k):'回艙存放';
     const verb=reason || (aboard?out?'取出':'存入':dish.beverage || k==='water'?'飲用':'食用');
-    const cmd=aboard?(out?'out-':'in-')+k:'meal-use-'+k;
-    const label=verb+' '+name+'，現有 '+n;
-    return '<button type="button" class="bagSlot" data-item="'+k+'" title="'+label+'" aria-label="'+label+'" '+
-      (reason?'disabled':'data-act="'+cmd+'"'+(aboard?' data-movable':''))+'>'+
-      '<canvas width="32" height="32" aria-hidden="true"></canvas><b>'+name+'</b><span>×'+n+'</span></button>';
+    const cmd=aboard?(out?'out-':'in-')+k+(index?':'+index:''):'meal-use-'+k;
+    return '<button type="button" class="bagSlot" data-item="'+k+'" data-tip="'+name+'" data-info="'+itemDetails(k)+
+      '" data-expiry="'+expiryTip(bag,k)+'" data-qty="'+qty+'" data-total="'+total+'" data-limit="'+limit+'" data-op="'+verb+
+      '" aria-label="'+name+' × '+qty+'，'+verb+'" '+(reason?'aria-disabled="true"':'data-act="'+cmd+'"'+(aboard?' data-movable':''))+'>'+
+      '<canvas width="32" height="32" aria-hidden="true"></canvas><span>'+qty+'</span></button>';
   });
-  const empty='<i aria-hidden="true"></i>'.repeat(Math.max(0,8-cells.length));
-  const title=out?'電梯箱':'隨身物資';
-  return '<section class="bagSide" data-side="'+(out?'chest':'pack')+'" aria-label="'+title+'">'+
-    '<div class="bagHeading"><strong>'+title+'</strong><span>'+(out?'材料 '+stored(bag)+' / '+capacity(bag):items.length+' 種')+'</span></div>'+
-    '<div class="bagGrid">'+cells.join('')+empty+'</div><div class="bagNote">'+
-    (out?stored(bag)>=capacity(bag)?'材料格已滿，仍可放飲食和零件':'永久保留 · 只有木材、藥草、晶石占材料格':
-      items.length?'陣亡會失去隨身物資':'背包是空的，拾取物資後會放在這裡')+'</div></section>';
+  const empty='<i aria-hidden="true"></i>'.repeat(rackSize-cells.length);
+  const title=out?'電梯倉庫':'隨身物資';
+  const jump=(to,label,sign)=>'<button data-sheet="'+side+'" data-index="'+to+'" aria-label="'+label+'"'+(to<0 || to>=pages?' disabled':'')+'>'+sign+'</button>';
+  const counter=pages>5?'<input type="number" min="1" max="'+pages+'" value="'+(page+1)+'" data-jump="'+side+'" aria-label="前往頁數">':page+1;
+  const nav=pages>1?'<div class="stockNav">'+jump(page-1,'上一頁','‹')+'<span>'+counter+' / '+pages+'</span>'+jump(page+1,'下一頁','›')+'</div>':'';
+  return '<section class="bagSide" data-side="'+side+'" aria-label="'+title+'">'+
+    '<div class="bagHeading"><strong>'+bagIcon(side)+title+'</strong><span>'+used+(out?' / '+capacity(bag):'')+' 格</span></div>'+
+    '<div class="bagGrid">'+items.join('')+empty+'</div>'+nav+'</section>';
+}
+function rackOffer(s){
+  const q=quote(s,'store'),h=s.home;
+  const full=stored(h)>=capacity(h);
+  return '<details class="rackOffer"><summary><span>'+(full?'無空格 · 同類仍可補滿':'每格 99 件')+'</span><b>＋ 擴倉</b></summary>'+
+    '<div><span>木材 × '+q.cost.wood+'　零件 × '+q.cost.gear+'</span><button class="do" data-act="bag-expand"'+
+    (q.reason?' disabled':'')+'>'+(q.reason || '增加 '+rackSize+' 格')+'</button></div></details>';
 }
 
-export function bagPanel(s,action) {
-  const aboard=canOpenChest(s),n=s.hero.needs;
+export function bagPanel(s,action,view) {
+  const aboard=canOpenChest(s),stock=warehouseCounts(s.home);
   const canStore=RESOURCES.some(k=>s.hero[k] && chestSpace(s,k)>0);
   const options=aboard?'<div class="bagTools"><div class="bagSizes" role="group" aria-label="每次移動數量">'+
     [['one','單件'],['half','半組'],['all','整組']].map(([id,name])=>'<button type="button" data-size="'+id+'" aria-pressed="'+(id==='one')+'">'+name+'</button>').join('')+
-    '</div>'+action('bag-store','全部存入',!canStore)+action('bag-auto','回艙自動存入 '+(s.home.manualStorage?'關':'開'),false,s.home.manualStorage?'':'autoOn')+'</div>':'';
+    '</div><button class="do" data-act="bag-store" data-tip="收好散裝物資" data-info="一次存入背包裡的飲食與材料。"'+(!canStore?' disabled':'')+'>'+bagIcon('store')+'存物資</button>'+
+    '<button class="do" data-act="bag-auto" aria-pressed="'+!s.home.manualStorage+'" data-tip="回艙自動存入" data-info="適用散裝物資，保留手動提領的口糧。">'+bagIcon('auto')+'自動'+(s.home.manualStorage?'關':'開')+'</button></div>':'';
   const marks=activeQuest(s.hero)?.marks??[];
   const supplies=marks.includes('parcel')?['小禾的補給袋']:['food','water'].filter(k=>marks.includes(k)).map(k=>k==='food'?'任務罐頭':'任務飲用水');
   if(marks.includes('note')) supplies.push('家書');
@@ -44,17 +86,16 @@ export function bagPanel(s,action) {
   for(const [id,label] of Object.entries({violet:'紫色樣本',amber:'琥珀樣本',signal:'接收器',photo:'合照'}))
     if(marks.includes(id)) supplies.push(label);
   const ready=marks.includes('food') && marks.includes('water') && !marks.includes('parcel');
-  const satchel=supplies.length?'<div class="bagHint">委託物品　'+supplies.join('、')+'（限委託使用）'+(ready?action('quest-work-3-parcel','打包給小禾'):'')+'</div>':'';
-  const links=inProfession(s.hero)?'<div class="bagQuick">'+action('tab-craft','製作工坊')+action('tab-provisions','吃喝與備糧')+action('tab-aid','生存急救')+'</div>':'';
-  return links+satchel+options+'<div class="bagHint">'+(aboard?'點背包存入，點電梯箱取出。<span>拖到另一側或按住 Shift 點擊可移動整組。</span>':
-    (inProfession(s.hero)?'點餐飲直接吃喝。':'')+'回到電梯按 B 即可存取物資。')+'</div>'+
-    '<div class="bagPair">'+slotGrid(s,false,aboard)+(aboard?slotGrid(s,true,true):'')+'</div>'+
-    (inProfession(s.hero)?'<div class="bagLinks"><span>飽足 '+n.full+'　水分 '+n.drink+'　心情 '+n.mood+'</span>'+
-      '</div>':'');
+  const satchel=supplies.length?'<div class="bagHint">任務袋　'+supplies.join('、')+(ready?action('quest-work-3-parcel','打包給小禾'):'')+'</div>':'';
+  const links=inProfession(s.hero)?'<div class="bagQuick">'+
+    [['craft','製作','製作工坊'],['provisions','飲食','吃喝與備糧'],['aid','急救','生存急救'],['gear','裝備','裝備與星印']].map(([id,name,hint])=>
+      '<button class="do" data-act="tab-'+id+'" data-tip="'+hint+'">'+bagIcon(id)+name+'</button>').join('')+'</div>':'';
+  return links+satchel+options+'<div class="bagPair">'+slotGrid(s,false,aboard,view,stock)+(aboard?slotGrid(s,true,true,view,stock):'')+'</div>'+
+    (aboard?rackOffer(s):'')+'<div class="bagNote">'+(aboard?'電梯箱內物品可繼承':'回電梯存放')+'</div>';
 }
 
 export function paintBag(root,size) {
-  for(const slot of root.querySelectorAll('.bagSlot')) drawBagItem(slot.querySelector('canvas'),slot.dataset.item);
+  for(const slot of root.querySelectorAll('.bagSlot')) drawWarehouseItem(slot.querySelector('canvas'),slot.dataset.item);
   for(const b of root.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed',String(b.dataset.size===size));
 }
 
@@ -85,7 +126,7 @@ export function setupBag(root,move) {
       suppress=d.slot;
       d.label=root.ownerDocument.createElement('div');
       d.label.className='bagGhost';
-      d.label.textContent=d.slot.textContent;
+      d.label.textContent=d.slot.dataset.tip+' × '+d.slot.textContent;
       root.append(d.label);
     }
     d.label.style.left=e.clientX+'px';

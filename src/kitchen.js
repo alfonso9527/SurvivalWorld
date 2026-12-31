@@ -1,3 +1,4 @@
+import { fitsStock, occupiedSlots, rackCapacity } from './warehouse.js';
 import { commissionPack, questMark } from './quest-record.js';
 import { moveBatch } from './expiry.js';
 import { packPlan } from './survival-plan.js';
@@ -31,7 +32,7 @@ export function provisionReason(s,cmd) {
   if(!h.hearth) return '先添柴';
   if(id==='soup' && commissionPack(s,'soup')) return '';
   if(h[id]>=Number.MAX_SAFE_INTEGER) return '已達上限';
-  return missing(item.cost);
+  return missing(item.cost) || (fitsStock(h,{...Object.fromEntries(Object.entries(item.cost).map(([k,n])=>[k,-n])),[id]:1})?'':'倉庫格已滿');
 }
 
 // 一般進食與微波加熱共用扣貨、隨身保留量和罐頭治療。呼叫端先驗證，再於副本上結算。
@@ -85,6 +86,7 @@ export function provisionAction(s,cmd,write) {
       message=MATERIALS[id]+' × 1 已入庫'+(h.hearth?'':'，爐火已熄滅');
     }
   }
+  if(op==='unlock' && occupiedSlots(h)>rackCapacity(h))return '請先騰出位置安置壁爐';
   if(!write(next)) return '儲存失敗，未消耗物資';
   // 保留角色物件的身分，避免重設小機器人追蹤的路線。
   Object.assign(s.hero,p);

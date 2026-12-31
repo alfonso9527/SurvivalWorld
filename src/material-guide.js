@@ -1,6 +1,7 @@
+import { roomFor, batchSize } from './warehouse.js';
 import { BASE, GOODS } from './data.js';
 import { area } from './regions.js';
-import { MATERIALS, capacity, stored, usesMaterialSpace } from './workshop.js';
+import { MATERIALS } from './workshop.js';
 import { inCabin } from './survival.js';
 import { ingredients, stockOf } from './pantry.js';
 import { bearing } from './street-distance.js';
@@ -29,14 +30,14 @@ export function materialGuide(s,cost) {
   for(const [id,need] of Object.entries(cost)) {
     const owned=stockOf(h,id)??0,lack=need-owned;
     if(lack<=0) continue;
-    const name=ingredients[id]??MATERIALS[id],carry=p[id]??p.finds?.[id]??0;
-    const full=usesMaterialSpace(id) && stored(h)>=capacity(h);
+    const name=ingredients[id]??MATERIALS[id],carry=p[id]??((p.finds?.[id]??0)+batchSize(p.cargo?.[id]));
+    const full=roomFor(h,id)<lack;
     const hints=[],links=new Set();
     if(carry) {
       hints.push('隨身有 '+carry+'，'+(Object.hasOwn(ingredients,id)?'回艙自動入庫':(inCabin(s)?'':'回艙後')+'按 B 存入電梯箱'));
       links.add('inventory');
     }
-    if(full) {hints.push('材料格已滿，先取出其他材料');links.add('inventory');}
+    if(full) {hints.push('倉庫空間不足，可先取出物品或擴倉');links.add('inventory');}
     if(carry<lack) {
       const near=findMaterial(s,id);
       if(near) {

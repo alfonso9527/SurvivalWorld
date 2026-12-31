@@ -105,7 +105,7 @@ test('聊天買賣及以物易物，按實際數量結算，舊報價無法重�
   assert.deepEqual(db.read(),s);
 });
 test('資源不足、背包滿、超量、離場、換人、換樓及存檔失敗均保留原狀',()=>{
-  for(const modify of [s=>s.home.elevatorCoins=1,s=>s.home.wood+=capacity(s.home)-stored(s.home),
+  for(const modify of [s=>s.home.elevatorCoins=1,s=>s.home.wood=(capacity(s.home)-stored(s.home)+1)*99,
     s=>s.hero.guild.level=3,s=>s.hero.id++,s=>s.floor.n=21,s=>s.dead=true,s=>s.hero.guild.to=3]) {
     const s=plazaTrial(),q=buy(s,2);
     modify(s);

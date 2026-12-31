@@ -1,3 +1,4 @@
+import { occupiedSlots, rackCapacity } from './warehouse.js';
 import { signalFiles, signalPhases, signalPaths, signalGifts, signalNames, signalRoutes, signalJobs, firstSignals } from './anomaly-data.js';
 import { inside } from './physics.js';
 import { monster, BASE } from './data.js';
@@ -151,6 +152,7 @@ export function signalAction(s,key,write) {
       if(!Number.isSafeInteger(total)) return {message:'電梯箱容量不足，請整理後再試。'};
       h[k]=total;
     }
+    if(occupiedSlots(h)>rackCapacity(h))return {message:'倉庫空間不足，請整理後再試。'};
     if(Object.keys(items).length) text+=' '+signalNames(items);
     r.log.unshift({id,n,text});r.log.length=Math.min(8,r.log.length);r.live=null;
   }

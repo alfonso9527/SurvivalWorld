@@ -1,3 +1,4 @@
+import { occupiedSlots, rackCapacity } from './warehouse.js';
 import { unitInfo } from './grid.js';
 import { interiorModes, interiorPrices, interiorThemes, suiteSpec } from './interior-data.js';
 import { coinBalance, payCoins, validCoins } from './coins.js';
@@ -83,6 +84,7 @@ export function interiorQuote(s,mode,id,side='left') {
   else if(rows.length===2 && !c.tier) reason='豪華版需要兩間艙房';
   const layout=plan && !reason?arrangeSuite(s,rows,owned):null;
   if(layout?.reason) reason=layout.reason;
+  else if(layout && occupiedSlots({...h,packed:layout.packed})>rackCapacity(h)) reason='倉庫空格不足';
   if(!reason && (!validCoins(h) || coinBalance(h)<price)) reason='電梯幣不足';
   return {mode,id,side,price,owned,current,reason,rows,interior:d,layout};
 }

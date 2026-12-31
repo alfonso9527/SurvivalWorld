@@ -22,13 +22,13 @@ const cabinSymbols={
 export function cabinLinks(s){
   const h=s.home,c=s.elevator;
   const group=(title,links)=>'<section aria-label="'+title+'"><strong>'+title+'</strong><div>'+
-    links.map(([key,label,hint,locked])=>'<button data-act="tab-'+key+'" title="'+hint+'"'+(locked?' disabled':'')+'>'+
+    links.map(([key,label,hint,locked])=>'<button data-act="tab-'+key+'" data-tip="'+label+'" data-info="'+hint+'"'+(locked?' disabled':'')+'>'+
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+cabinSymbols[key]+'"/></svg>'+label+'</button>').join('')+'</div></section>';
   return '<div class="cabinLinks">'+
     group('建設',[
       ['craft','製作工坊','排列材料製作家具、設備與裝備'],
       ['build','自由建造','回電梯拖曳、擺放與調整樓層',!inCabin(s)],
-      ['inventory','電梯箱','整理背包 · 材料 '+stored(h)+' / '+capacity(h)],
+      ['inventory','倉庫','整理背包 · 倉庫格 '+stored(h)+' / '+capacity(h)],
       ['studio','電梯布置','更換背景、搭配掛飾與家具']])+
     group('日常',[
       ['domestic','生活設備',careSummary(s)],

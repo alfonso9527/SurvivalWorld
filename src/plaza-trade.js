@@ -70,7 +70,7 @@ export function portQuote(s,id,channel,op,qty=1,from='',to='') {
   const next={...h,[give]:left,[take]:right};
   if(!reason && (!Number.isSafeInteger(left) || left<0)) reason=portName(give)+'不足';
   if(!reason && (!Number.isSafeInteger(right) || right<0)) reason=portName(take)+'已達上限';
-  if(!reason && stored(next)>capacity(h) && stored(next)>stored(h)) reason='電梯箱材料格已滿';
+  if(!reason && stored(next)>capacity(h) && stored(next)>stored(h)) reason='倉庫格已滿';
   return {...q,give,take,pay,get,reason};
 }
 export function settlePort(s,order,write) {

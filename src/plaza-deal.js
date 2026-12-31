@@ -43,7 +43,7 @@ export function setupDeal(s,write,report,stop) {
     const [from,to]=gear?choice.value.split('/'):['',''];
     order=portQuote(s,who.id,channel,op,qty,from,to);
     const q=order;
-    find('.portBalance').textContent='電梯幣 '+coinBalance(h)+'　材料格 '+stored(h)+' / '+capacity(h)+'　'+portName(who.goods)+' '+h[who.goods];
+    find('.portBalance').textContent='電梯幣 '+coinBalance(h)+'　倉庫格 '+stored(h)+' / '+capacity(h)+'　'+portName(who.goods)+' '+h[who.goods];
     less.disabled=qty<=1;more.disabled=qty>=12 || qty>=(q?.limit??0);
     total.textContent='數量　'+qty+'　／　可交易 '+(q?.limit??0);
     const pair=find('.portPair');

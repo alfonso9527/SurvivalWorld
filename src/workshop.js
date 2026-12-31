@@ -1,9 +1,10 @@
+import { rackCapacity, rackSize, occupiedSlots, roomFor, cargoKey } from './warehouse.js';
 import { heroAttackPower } from './attack-power.js';
 import { commissionPack, questMark } from './quest-record.js';
 import { moveBatch } from './expiry.js';
 import { works } from './grid.js';
 import { expansionGoal } from './happiness.js';
-import { isSupplyCase, unloadCase, caseSize } from './supplies.js';
+import { isSupplyCase, unloadCase, caseSize, supplyCases } from './supplies.js';
 import { summonTierEnd, summonLevel } from './summon-data.js';
 import { depositFinds } from './pantry.js';
 import { provisions } from './provision-data.js';
@@ -19,13 +20,14 @@ import { ARMOR, GOODS, GATE } from './data.js';
 import { inside, leftEnd } from './physics.js';
 
 export const MATERIALS={...Object.fromEntries(Object.entries(provisions).map(([k,v])=>[k,v.name])),gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
-export const usesMaterialSpace=k=>k==='wood' || k==='herb' || k==='gem';
+// 製作後只補存原有三種採集物，零件等到回艙時再依自動存入設定處理。
+const refillAfterCraft=k=>k==='wood' || k==='herb' || k==='gem';
 export const RESOURCES=Object.keys(MATERIALS);
 export const EQUIP=Object.fromEntries(Object.entries(gearItems).map(([id,item])=>[id,item.name]));
 export const DYES=['琥珀','薄荷','星紫','櫻紅'];
 export const hasDevice=(h,type)=>h.items.some(o=>o.type===type && works(o));
-export const capacity=h=>12+12*h.store;
-export const stored=h=>h.wood+h.herb+h.gem;
+export const capacity=rackCapacity;
+export const stored=occupiedSlots;
 export const needed=p=>3+p.rank;
 export const attackPower=heroAttackPower;
 export const pulseRange=()=>114;
@@ -56,16 +58,17 @@ export function deposit(s,onlyMaterials=false) {
     if(p.x>GATE+12 && Object.keys(p.keep).length) p.keep={};
     return 0;
   }
-  if(!onlyMaterials && unloadCase(p,h)) total+=caseSize;
+  if(!onlyMaterials && isSupplyCase(p.carry) && roomFor(h,supplyCases[p.carry.type].foodId)>=caseSize && unloadCase(p,h)) total+=caseSize;
   if(!onlyMaterials && p.escort && (h.residents??0)<Number.MAX_SAFE_INTEGER) {
     h.residents=(h.residents??0)+1;
     delete p.escort;total++;
   }
   if(!onlyMaterials) total+=secureSamples(s)+depositFinds(p,h);
   if(!h.manualStorage) for(const k of RESOURCES) {
-    if(onlyMaterials && !usesMaterialSpace(k)) continue;
+    if(onlyMaterials && !refillAfterCraft(k)) continue;
     const available=p[k]-(p.keep[k] || 0);
-    const n=Math.min(available,Number.MAX_SAFE_INTEGER-h[k],usesMaterialSpace(k)?Math.max(0,capacity(h)-stored(h)):Infinity);
+    if(available<=0) continue;
+    const n=Math.min(available,roomFor(h,k));
     moveBatch(p,h,k,n);
     h[k]+=n;
     p[k]-=n;
@@ -77,9 +80,9 @@ export function deposit(s,onlyMaterials=false) {
 // 手動提領的物品保留到走出門口，避免下一幀立即存回。
 export function transferAmount(s,k,out,amount=1) {
   const p=s.hero,h=s.home;
-  if(!RESOURCES.includes(k) || s.floor.room!==-1 || s.duel || p.duel || !inside(p) || s.dead || s.travel || !Number.isSafeInteger(amount) || amount<1) return 0;
+  if(!RESOURCES.includes(k) || s.floor.room!==-1 || s.duel || p.duel || p.guild || !inside(p) || s.dead || s.travel || !Number.isSafeInteger(amount) || amount<1) return 0;
   const source=out?h:p,target=out?p:h;
-  const free=out || !usesMaterialSpace(k)?Number.MAX_SAFE_INTEGER:Math.max(0,capacity(h)-stored(h));
+  const free=out?Number.MAX_SAFE_INTEGER:roomFor(h,k);
   const n=Math.min(amount,source[k],free,Number.MAX_SAFE_INTEGER-target[k]);
   if(n<=0) return 0;
   moveBatch(source,target,k,n);
@@ -91,7 +94,7 @@ export function transferAmount(s,k,out,amount=1) {
 export function transfer(s,k,out) {return transferAmount(s,k,out)===1;}
 export const RECIPES={
   tier:['擴建電梯','向左增加一間可走入的艙房',{gear:2,wood:2}],
-  store:['擴建電梯箱','新增 12 格，罐頭與零件不限量',{gear:2,wood:2}],
+  store:['擴建電梯箱','新增 12 格，每格同種物品最多 99 件',{gear:2,wood:2}],
   armor:['強化門板','每階降低 '+ARMOR.reduction+' 點撞擊傷害',{gear:ARMOR.cost}],
   bench:['工作台','解鎖裝備、發電機與回程信標',{wood:2,gear:2}],
   generator:['發電機','木材發電、供電給信標，每次換樓修復 20 點耐久',{gear:3,gem:1},'bench'],
@@ -116,7 +119,7 @@ export function quote(s,key) {
   const tier=key==='tier', store=key==='store';
   const target=cabinUpgrade(key)?c:h;
   if(tier || store) cost.gear+=target[key];
-  const cap=store?6:key==='armor'?ARMOR.max:0;
+  const cap=key==='armor'?ARMOR.max:0;
   const supply=key==='tier'?'expand':key==='bench'?'bench':null;
   const sponsor=supply && commissionPack(s,supply)?supply:null;
   const gap=tier?expansionGoal(c).missing:0;
@@ -125,6 +128,7 @@ export function quote(s,key) {
   else if(!inProfession(p)) reason='完成首趟搬運並換樓後開放';
   else if(!inside(p)) reason='回電梯製作';
   else if(key==='stove' && h.hearth===undefined) reason='先解鎖壁爐';
+  else if(store && !Number.isSafeInteger(capacity(h)+rackSize)) reason='超出安全數量範圍';
   else if(tier && !Number.isSafeInteger((c.tier+2)*BAY)) reason='超出安全座標範圍';
   else if(gap) reason='幸福度還差 '+gap;
   else if(cap && target[key]>=cap) reason='已升滿';
@@ -132,8 +136,8 @@ export function quote(s,key) {
   else if(GOODS[key] && p.carry) reason='請先放下手中家具';
   else if(device && !hasDevice(c,device)) reason='需先安置'+GOODS[device].name;
   else if(['bench','generator','beacon'].includes(key) && hasDevice(c,key)) reason='已安置';
-  else if(!sponsor) reason=Object.entries(cost).filter(([k,n])=>h[k]<n)
-    .map(([k,n])=>'缺'+MATERIALS[k]+(n-h[k])).join('、');
+  else if(!sponsor) reason=Object.entries(cost).filter(([k,n])=>h[k]+(store?p[k]:0)<n)
+    .map(([k,n])=>'缺'+MATERIALS[k]+(n-h[k]-(store?p[k]:0))).join('、');
   return {name,desc,cost,cap,reason,sponsor};
 }
 // 配方和介面共用檢查條件。只有實際完成時才扣除庫存。
@@ -143,7 +147,12 @@ export function craft(s,key) {
   if(reason) return false;
   const h=s.home,p=s.hero;
   if(sponsor) questMark(p,sponsor);
-  else for(const [k,n] of Object.entries(cost)) h[k]-=n;
+  else for(const [k,n] of Object.entries(cost)) {
+    // 滿倉時也能用隨身材料擴倉，優先扣箱內存量。
+    const bag=key==='store'?Math.max(0,n-h[k]):0;
+    h[k]-=n-bag;
+    if(bag){p[k]-=bag;if(p.keep[k])p.keep[k]=Math.max(0,p.keep[k]-bag);}
+  }
   if(GOODS[key]) p.carry={type:key,id:'工坊-'+(++h.serial),x:GATE+1,crafted:true};
   else if(EQUIP[key]) {p.owned[key]=true;toggleGear(p,key);}
   else if(key==='kits') p.kits++;
@@ -172,7 +181,8 @@ export function salvage(s) {
 export function homeSize(h) { return Math.round((GATE-leftEnd(h)-20)/10); }
 export function pack(s) {
   const p=s.hero;
-  if(!inside(p) || s.dead || s.travel || !p.carry || isSupplyCase(p.carry)) return false;
+  if(s.duel || p.guild || s.floor.room!==-1 || !inside(p) || s.dead || s.travel || !p.carry || isSupplyCase(p.carry)) return false;
+  if(!roomFor(s.home,cargoKey(p.carry.type))) return false;
   s.home.packed.push(p.carry);
   finishDelivery(s,p.carry);
   p.carry=null;
@@ -180,7 +190,7 @@ export function pack(s) {
 }
 export function unpack(s,index) {
   const p=s.hero;
-  if(!inside(p) || s.dead || s.travel || p.carry || !Number.isInteger(index) || !s.home.packed[index]) return false;
+  if(s.duel || p.guild || s.floor.room!==-1 || !inside(p) || s.dead || s.travel || p.carry || !Number.isInteger(index) || !s.home.packed[index]) return false;
   p.carry={...s.home.packed.splice(index,1)[0],packed:true};
   return true;
 }

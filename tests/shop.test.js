@@ -30,7 +30,7 @@ test('商店四個分類互斥，道具與素材只顯示各自的品項和入�
   assert.match(items,/電梯幣 × 30/);
   assert.match(items,/罐頭.*電梯箱.*隨身藥包.*隨身背包/);
   assert.doesNotMatch(items,/shop-buy-(wood|herb|gem)/);
-  assert.match(materials,/電梯箱材料格 0 \/ 12.*木材.*藥草.*晶石/);
+  assert.match(materials,/倉庫格 0 \/ 12.*木材.*藥草.*晶石/);
   assert.doesNotMatch(materials,/shop-buy-(food|kits)/);
 });
 
@@ -58,7 +58,7 @@ test('道具、素材及時裝分開結算，重讀保留各自物品和餘額�
   }
   assert.deepEqual(s.hero,{...hero,kits:hero.kits+1});
   assert.deepEqual(s.floor,floor);
-  assert.equal(s.home.food,1);assert.equal(stored(s.home),3);
+  assert.equal(s.home.food,1);assert.equal(stored(s.home),4);
   assert.ok(saveFashion(s,purchaseFashion(s,outfits[0].id),save.write));
   assert.equal(s.home.elevatorCoins,0);assert.equal(s.home.wardrobe.tickets,5);
   assert.deepEqual(storage(()=>db,assert.fail).read(),s);
@@ -69,9 +69,9 @@ test('倉容、餘額與持有上限逐單驗證，不動用身上零件或試�
   s.hero.gear=100;s.home.gear=200;
   assert.equal(supplyQuote(s,'shop','food').reason,'電梯幣不足');
   assert.equal(buySupply(s,'shop','food',assert.fail),false);
-  s.home.elevatorCoins=20;s.home.wood=capacity(s.home)-1;
+  s.home.elevatorCoins=20;s.home.food=1;s.home.wood=(capacity(s.home)-5)*99;
   assert.ok(buySupply(s,'materials','herb',()=>true));
-  assert.equal(supplyQuote(s,'materials','gem').reason,'電梯箱材料格已滿');
+  assert.equal(supplyQuote(s,'materials','gem').reason,'倉庫格已滿');
   assert.equal(buySupply(s,'materials','gem',assert.fail),false);
   assert.ok(buySupply(s,'shop','food',()=>true));
   s.hero.kits=Number.MAX_SAFE_INTEGER;

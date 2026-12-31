@@ -1,3 +1,4 @@
+import { roomFor, cargoKey } from './warehouse.js';
 import { isSupplyCase } from './supplies.js';
 import { rearrangeFarm } from './farm-bays.js';
 import { startPractice } from './practice.js';
@@ -96,6 +97,7 @@ export function arrange(s,kind,index,x,rise) {
 }
 export function putAway(s,index) {
   if(!buildAllowed(s) || !sourceItem(s,'room',index)) return false;
+  if(!roomFor(s.home,cargoKey(s.elevator.items[index].type)))return false;
   s.home.packed.push(s.elevator.items.splice(index,1)[0]);
   return true;
 }

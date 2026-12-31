@@ -1,3 +1,4 @@
+import { roomFor } from './warehouse.js';
 import { deliverClinicKit, clinicLocation } from './clinic-kit.js';
 import { installedUnit, worn, applianceCost } from './grid.js';
 import { lifeRules } from './domestic-data.js';
@@ -55,7 +56,7 @@ export function careOptions(s,status=cabinStatus(s)) {
     u.tank--;enjoyMeal(p.needs,provisions.water);
     return '喝了飲用水 · 水分 +'+(p.needs.drink-before);
   });
-  add('cooler','bottle','取回電梯箱 1 份',!tank?'水箱空了':!Number.isSafeInteger(h.water+1)?'電梯箱已滿':'',()=>{
+  add('cooler','bottle','取回電梯箱 1 份',!tank?'水箱空了':!roomFor(h,'water')?'電梯箱已滿':'',()=>{
     u.tank--;h.water++;return '已取回 1 份飲用水';
   });
   add('climate','adjust','調至 '+r.climate+'°C · 電 '+cost('climate'),temp===r.climate?'已達設定溫度':noPower('climate'),()=>{

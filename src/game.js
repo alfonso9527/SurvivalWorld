@@ -281,6 +281,7 @@ function die(s, emit, cause) {
   for(const k of RESOURCES) p[k]=0;
   delete p.salvage;
   delete p.finds;
+  delete p.cargo;
   delete p.dated;
   delete p.escort;
   delete p.guild;

@@ -167,7 +167,7 @@ export function setupEditor(s,persist,farmLayout) {
         if(!pick || pick.src!==sourceItem(s,pick.kind,pick.index)) return;
         const placed=op==='store'?pick.kind==='room' && putAway(s,pick.index):
           arrange(s,pick.kind,pick.index,pick.x,draft().rise);
-        if(!placed) return;
+        if(!placed) return op==='store'?render('倉庫空間不足，請先整理或擴倉'):undefined;
         persist();pick=null;return render(op==='place'?'位置已保存':'已收納');
       }
       if(op==='level' || op==='goLevel') {

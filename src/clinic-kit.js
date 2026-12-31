@@ -1,3 +1,4 @@
+import { occupiedSlots, rackCapacity } from './warehouse.js';
 import { courseFor, pendingLesson } from './course-progress.js';
 import { GOODS } from './data.js';
 import { DECK, deckLeft, fitsCabin } from './building.js';
@@ -38,11 +39,15 @@ function clinicFurniture(c,h,type) {
 export function deliverClinicKit(s) {
   if(!clinicEligible(s)) return false;
   const {home:h,elevator:c}=s;
+  const room={...c,items:[...c.items]},home={...h,packed:[...h.packed]};
+  for(const type of ['shower','washer'])clinicFurniture(room,home,type);
+  if(occupiedSlots(home)>rackCapacity(home))return false;
+  c.items=room.items;h.packed=home.packed;
   h.clinicKit={clothes:true,body:true};
-  for(const type of ['shower','washer']) clinicFurniture(c,h,type);
   return true;
 }
 export function clinicLocation(s) {
+  if(!s.home.clinicKit)return '倉庫空間不足，騰出位置後可至生活設備補領。';
   const packed=s.home.packed.filter(o=>o.id==='白露-'+o.type).map(o=>GOODS[o.type].name);
   return packed.length?packed.join('、')+'已收納，回艙開「自由建造」擺放。':'洗衣機與淋浴間已安置。';
 }

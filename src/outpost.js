@@ -1,3 +1,4 @@
+import { roomFor } from './warehouse.js';
 import { inside } from './physics.js';
 import { soulSpec, soulSignature, soulBook } from './soul-index.js';
 
@@ -73,7 +74,7 @@ function campWork(h,o,cmd,slot) {
   if(cmd==='collect') {
     let sum=0;
     for(const key of Object.keys(campDuties)) {
-      const n=Math.min(o.stock[key],Number.MAX_SAFE_INTEGER-(h[key]??0));
+      const n=Math.min(o.stock[key],key==='research'?Number.MAX_SAFE_INTEGER-(h[key]??0):roomFor(h,key));
       if(!n) continue;
       h[key]=(h[key]??0)+n;o.stock[key]-=n;sum+=n;
     }

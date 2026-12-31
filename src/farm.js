@@ -1,11 +1,12 @@
+import { roomFor, fitsStock } from './warehouse.js';
 import { questMark, questHas } from './quest-record.js';
-import { stockOf, storeIngredient } from './pantry.js';
+import { storeIngredient } from './pantry.js';
 import { widths } from './building.js';
 import { validFarmBay } from './farm-bays.js';
 import { farmKinds, farmSites } from './farm-data.js';
 import { inProfession } from './progression.js';
 import { inside } from './physics.js';
-import { capacity, stored, MATERIALS } from './workshop.js';
+import { MATERIALS } from './workshop.js';
 
 // 同品種、同剩餘趟數合併一批。第零格已成熟，整座家園只需固定數量的計數格。
 export function farmSpace(home,group) {
@@ -52,9 +53,15 @@ export function farmOrder(s,id) {
   const free=Math.max(0,farmCapacity(h,spec.group)-farmSpace(h,spec.group));
   const amount=spec.feed?Math.min(free,Math.floor(h.food/spec.feed)):free;
   const ready=h.farm?.[id]?.[0]??0;
-  const room=spec.item==='herb'?capacity(h)-stored(h):Number.MAX_SAFE_INTEGER-h.food;
+  const room=spec.item?roomFor(h,spec.item):0;
   const harvest=spec.item?Math.min(ready,Math.floor(room/spec.yield)):0;
-  const fresh=spec.fresh?Math.min(ready,...Object.entries(spec.fresh).map(([k,n])=>Math.floor((Number.MAX_SAFE_INTEGER-stockOf(h,k))/n))):0;
+  // 一批可能同時產出兩種食材，按整批試算需要的空格。
+  let fresh=0,high=spec.fresh?ready:0;
+  while(fresh<high){
+    const mid=fresh+Math.ceil((high-fresh)/2);
+    if(fitsStock(h,Object.fromEntries(Object.entries(spec.fresh).map(([k,n])=>[k,n*mid]))))fresh=mid;
+    else high=mid-1;
+  }
   return {amount,ready,harvest,free,locked,fresh};
 }
 export function farmCommand(s,cmd) {

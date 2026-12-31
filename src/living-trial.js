@@ -173,9 +173,14 @@ export function assemblyTrial(){
   return s;
 }
 
-export function bagTrial() {
+export function bagTrial(stacks=false) {
   const s=kitchenTrial();
   Object.assign(s.home,{manualStorage:true,water:6,food:4,gear:8,cola:2,herb:2,noodles:3});
   Object.assign(s.hero,{wood:5,gear:3,burger:2,sandwich:3,juice:1,gem:1});
+  if(stacks){
+    Object.assign(s.home,{wood:98,gear:24,packed:[{type:'chair',id:'試演椅',x:55}],pantry:{carrot:[0,2,0,0,0,1]}});
+    Object.assign(s.hero,{wood:102,raidCards:2,sigils:{items:[{id:1,grade:1,family:0,main:0,sub:1,awake:true,level:2}],serial:1,on:0,dust:0}});
+    s.hero.owned.blade=true;
+  }
   return s;
 }

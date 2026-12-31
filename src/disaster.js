@@ -1,3 +1,4 @@
+import { deliverStock } from './warehouse.js';
 import { shiftOutpost } from './outpost.js';
 import { nextFloorNumber } from './floor-log.js';
 import { diving, routePosition } from './world-rooms.js';
@@ -38,9 +39,9 @@ export function travelBenefits(s,previous,manual) {
   const built=h.projects??[];
   if(built.includes('outbreak')) p.kits++;
   if(built.includes('fallout') && c.radar===2) c.power=Math.min(3,c.power+1);
-  if(built.includes('frost')) h.food++;
-  if(built.includes('dunes') && h.residents) h.food+=2;
-  if(h.residents && h.gear<Number.MAX_SAFE_INTEGER) h.gear++;
+  if(built.includes('frost')) deliverStock(s,'food',1);
+  if(built.includes('dunes') && h.residents) deliverStock(s,'food',2);
+  if(h.residents) deliverStock(s,'gear',1);
   shiftOutpost(h);
 }
 export function fieldCommand(s,cmd) {

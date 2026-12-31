@@ -1,3 +1,4 @@
+import { roomFor, batchSize } from './warehouse.js';
 import { cooling } from './expiry.js';
 // 生鮮按剩餘保鮮刻度分批，常溫每趟消耗兩格，安置冰箱只消耗一格。試玩值。
 export const ingredients={
@@ -11,12 +12,14 @@ export function validPantry(p,h) {
   const valid=(obj,check)=>obj===undefined || !!obj && typeof obj==='object' && !Array.isArray(obj) &&
     Object.entries(obj).every(([id,x])=>Object.hasOwn(ingredients,id) && check(x,id));
   const count=x=>Number.isSafeInteger(x) && x>=0;
-  return valid(p.finds,count) && valid(h.pantry,(batch,id)=>Array.isArray(batch) &&
-    batch.length===(perishable(id)?shelfLife:1) && batch.every(count) && count(stockOf(h,id))) &&
+  const batches=obj=>valid(obj,(batch,id)=>Array.isArray(batch) &&
+    batch.length===(perishable(id)?shelfLife:1) && batch.every(count) && count(batchSize(batch)));
+  return valid(p.finds,count) && batches(h.pantry) && batches(p.cargo) &&
+    Object.keys(ingredients).every(k=>count(batchSize(p.cargo?.[k])+(p.finds?.[k]??0))) &&
     (h.spoiled===undefined || count(h.spoiled));
 }
 export function storeIngredient(h,id,n) {
-  if(!Object.hasOwn(ingredients,id) || !Number.isSafeInteger(n) || n<=0 || !Number.isSafeInteger(stockOf(h,id)+n)) return false;
+  if(!Object.hasOwn(ingredients,id) || !Number.isSafeInteger(n) || n<=0 || roomFor(h,id)<n) return false;
   const batch=(h.pantry??={})[id]??=Array(perishable(id)?shelfLife:1).fill(0);
   batch[batch.length-1]+=n;
   return true;
@@ -32,8 +35,12 @@ export function spendIngredient(h,id,n) {
 export function depositFinds(p,h) {
   if(!p.finds) return 0;
   let total=0;
-  for(const [k,n] of Object.entries(p.finds)) if(storeIngredient(h,k,n)) {
-    total+=n;delete p.finds[k];
+  for(const [k,n] of Object.entries(p.finds)) {
+    const amount=Math.min(roomFor(h,k),n);
+    if(!amount || !storeIngredient(h,k,amount)) continue;
+    total+=amount;
+    if(n===amount)delete p.finds[k];
+    else p.finds[k]-=amount;
   }
   if(!Object.keys(p.finds).length) delete p.finds;
   return total;
@@ -41,9 +48,9 @@ export function depositFinds(p,h) {
 export function agePantry(s) {
   const loss=cooling(s).loss,h=s.home;
   let expired=0;
-  for(const [id,batch] of Object.entries(h.pantry??{})) {
+  for(const [stock,steps] of [[h.pantry,loss],[s.hero?.cargo,2]]) for(const [id,batch] of Object.entries(stock??{})) {
     if(!perishable(id)) continue;
-    for(let i=0;i<loss;i++) {expired+=batch.shift();batch.push(0);}
+    for(let i=0;i<steps;i++) {expired+=batch.shift();batch.push(0);}
   }
   if(expired) h.spoiled=Math.min(Number.MAX_SAFE_INTEGER,(h.spoiled??0)+expired);
   return expired;
