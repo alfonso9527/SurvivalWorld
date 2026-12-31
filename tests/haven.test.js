@@ -143,3 +143,23 @@ test('既有 11F 與已出發的舊行程保留原始目的地，安全層存檔
     assert.equal(storage(()=>db,()=>{}).write(bad),false);
   }
 });
+
+test('超市與醫院可指定份數，整批進背包，服務和單件裝備不接受批量訂單',()=>{
+  const s=havenTrial();
+  s.home.elevatorCoins=100;
+  for(const [place,id,unit] of [['mart','food',2],['mart','water',1],['clinic','kits',4]]) {
+    s.hero.x=havenShops.find(o=>o.id===place).x;
+    const before=structuredClone(s);
+    assert.equal(havenQuote(s,id,8).price,unit*8);
+    for(const n of ['2',-1,0,1.1,999])assert.equal(havenAction(s,id,assert.fail,n),'');
+    assert.equal(havenAction(s,id,()=>false,8),'');assert.deepEqual(s,before);
+    assert.ok(havenAction(s,id,()=>true,8));
+    assert.equal(s.hero[id],before.hero[id]+8);
+    assert.equal(s.home[id],before.home[id]);
+    assert.equal(s.home.elevatorCoins,before.home.elevatorCoins-unit*8);
+    reload(s);
+  }
+  assert.equal(havenAction(s,'treat',assert.fail,2),'');
+  s.hero.x=havenShops.find(o=>o.id==='forge').x;
+  assert.equal(havenAction(s,'repair',assert.fail,2),'');
+});

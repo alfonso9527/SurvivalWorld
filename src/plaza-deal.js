@@ -1,5 +1,6 @@
+import { enteredCount } from './order-ui.js';
 import { portDistricts } from './plaza-data.js';
-import { portMember, portQuote, portSpares, portName, settlePort } from './plaza-trade.js';
+import { portMember, portQuote, portMaximum, portStock, portSpares, portName, settlePort } from './plaza-trade.js';
 import { coinBalance } from './coins.js';
 import { stored, capacity } from './workshop.js';
 
@@ -9,14 +10,15 @@ export function setupDeal(s,write,report,stop) {
   modal.setAttribute('aria-labelledby','portPartner');
   modal.innerHTML='<div class="portHead"><strong id="portPartner"></strong><button aria-label="關閉交易">✕</button></div>'+
     '<div class="portBalance"></div><div class="portModes"></div><div class="portQty">'+
-    '<button aria-label="減少數量">−</button><b></b><button aria-label="增加數量">＋</button></div>'+
+    '<button aria-label="減少數量">−</button><input aria-label="交易數量" type="number" inputmode="numeric" min="1" step="1">'+
+    '<button aria-label="增加數量">＋</button><button>最多</button><small></small></div>'+
     '<select aria-label="交換備用裝備"></select><div class="portPair"></div>'+
     '<div class="portReason" role="status"></div><div class="portSubmit"><button>取消</button><button>確認交易</button></div>';
   document.body.append(modal);
   const find=q=>modal.querySelector(q);
   const [cancel,confirm]=find('.portSubmit').children;
   const modes=find('.portModes'),qtyBar=find('.portQty'),choice=find('select'),reason=find('.portReason');
-  const [less,total,more]=qtyBar.children;
+  const [less,input,more,all,total]=qtyBar.children;
   const actions={buy:'買入',sell:'賣出',swap:'換物',suit:'換裝'};
   let who,channel,op,qty,order;
   for(const [key,label] of Object.entries(actions)) {
@@ -33,8 +35,11 @@ export function setupDeal(s,write,report,stop) {
   }
   cancel.onclick=find('.portHead button').onclick=close;
   modal.addEventListener('cancel',()=>{order=null;});
-  less.onclick=()=>{qty--;refresh();};
+  less.onclick=()=>{qty=Math.max(1,qty-1);refresh();};
   more.onclick=()=>{qty++;refresh();};
+  all.onclick=()=>{qty=Number(input.max);refresh();};
+  input.onfocus=()=>input.select();
+  input.oninput=()=>{qty=enteredCount(input);refresh();};
   choice.onchange=refresh;
   function refresh() {
     const gear=op==='suit',h=s.home;
@@ -46,8 +51,14 @@ export function setupDeal(s,write,report,stop) {
     const buying=op==='buy';
     find('.portBalance').textContent='電梯幣 '+coinBalance(h)+'　'+(buying?'隨身背包':'倉庫格 '+stored(h)+' / '+capacity(h))+'　'+
       portName(who.goods)+' '+(buying?s.hero:h)[who.goods];
-    less.disabled=qty<=1;more.disabled=qty>=12 || qty>=(q?.limit??0);
-    total.textContent='數量　'+qty+'　／　可交易 '+(q?.limit??0);
+    if(!gear) {
+      const limit=portStock(s.floor,who.id,op),max=portMaximum(s,who.id,channel,op);
+      if(enteredCount(input)!==qty && qty>0)input.value=qty;
+      input.max=max;
+      less.disabled=qty<=1;more.disabled=qty>=max;all.disabled=!max;
+      total.textContent='限 '+limit+' 份';
+      input.setAttribute('aria-invalid',String(!q || !!q.reason));
+    }
     const pair=find('.portPair');
     pair.replaceChildren();
     if(q) {
@@ -57,11 +68,14 @@ export function setupDeal(s,write,report,stop) {
         block.append(label,item);pair.append(block);
       }
     }
-    reason.textContent=q?.reason || (gear?(q?'同階同部位，每位對象每座安全層限換一次。':'沒有可交換的備用副本裝備，已穿戴或已集齊的部位無法交換。'):buying?'買入後放進隨身背包。':'由電梯箱收付，確認後立即成交。');
+    if(q?.reason)reason.textContent=q.reason;
+    else if(gear)reason.textContent=q?'同階同部位，每位對象每座安全層限換一次。':'沒有可交換的備用副本裝備，已穿戴或已集齊的部位無法交換。';
+    else if(!q)reason.textContent=!qty?'請輸入正整數':'超過本層可交易數量';
+    else reason.textContent=buying?'放進隨身背包 · 餘額 '+(coinBalance(h)-q.pay)+' 幣':'由電梯箱收付，確認後立即成交。';
     confirm.disabled=!q || !!q.reason;
   }
   confirm.onclick=()=>{
-    if(!modal.open || !order || confirm.disabled) return;
+    if(!modal.open || !order || confirm.disabled || op!=='suit' && enteredCount(input)!==order.qty) return;
     confirm.disabled=true;
     const result=settlePort(s,order,write);
     if(result.error) {reason.textContent=result.error;order=null;return;}

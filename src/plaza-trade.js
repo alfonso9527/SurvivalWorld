@@ -76,6 +76,15 @@ export function portQuote(s,id,channel,op,qty=1,from='',to='') {
   }
   return {...q,give,take,pay,get,reason};
 }
+// 星港每筆最多十二份。換物可能需先交出整格才能放下新品，依實際報價由大往小核對。
+export function portMaximum(s,id,channel,op) {
+  if(!['buy','sell','swap'].includes(op))return 0;
+  for(let n=portStock(s.floor,id,op);n>0;n--){
+    const q=portQuote(s,id,channel,op,n);
+    if(q && !q.reason)return n;
+  }
+  return 0;
+}
 export function settlePort(s,order,write) {
   if(!order || !Number.isInteger(order.qty)) return {error:'請重新詢價'};
   const {id,channel,op,qty,from,to}=order;

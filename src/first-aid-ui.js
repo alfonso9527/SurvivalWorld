@@ -1,7 +1,8 @@
 import { materialHelp } from './material-guide.js';
 import { commissionPack } from './quest-record.js';
 import { radioOffer } from './life-events.js';
-import { aidOptions } from './first-aid.js';
+import { orderControls } from './order-ui.js';
+import { aidOptions, antidoteQuote } from './first-aid.js';
 import { ailmentNotes, ailmentText, walkFactor, bodyTemp } from './health.js';
 import { gridPower, deviceGrades, deviceLife, maxLife, installedUnit } from './grid.js';
 import { cooling, mealDates } from './expiry.js';
@@ -15,7 +16,10 @@ export function deviceTag(c,type) {
 export function aidPanel(s,action) {
   const {hero:p,elevator:c,home:h,floor:f}=s,a=p.health,g=c.grid;
   const ops=aidOptions(s),radio=radioOffer(s);
-  const row=op=>action('aid-'+op.id,op.label+(op.reason?' · '+op.reason:''),!!op.reason);
+  const row=op=>op.id==='buy' && !op.reason?
+    '<section class="cardOrder"><b>解毒劑 · '+antidoteQuote(s).unit+' 幣／劑</b>'+
+    orderControls('aid-buy','解毒劑購買數量',antidoteQuote(s))+action('aid-buy','購買解毒劑')+'</section>':
+    action('aid-'+op.id,op.label+(op.reason?' · '+op.reason:''),!!op.reason);
   const repair=ops.filter(o=>o.id.startsWith('fix-')),cold=cooling(s);
   const mobility=Math.round(walkFactor(s)*100);
   const air=inCabin(s)?'艙內':'外界';

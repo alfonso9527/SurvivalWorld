@@ -82,5 +82,47 @@ export async function checkAdam({db,call,create,as,scalar,result}){
       assert.equal(a.move[6],c.index===1);
     }
   }
-  console.log('全服亞當 · 跨樓共鬥、重試、尾刀、收據、重生與五階招式通過');
+  // 將兩人的貢獻、座標與測試時鐘固定，逐招和前端的五階段招式表對照。
+  await db.query('update sw_internal.adam_players set seen=1000000,pose=jsonb_build_array(case when num=$1 then 900 else 1400 end,264,1,1,0),attacking=num<>$1',[x.num]);
+  await db.query('update sw_internal.adam_scores set cycle=2,damage=case when num=$1 then 500 else 20 end',[x.num]);
+  const battle=()=>scalar('select to_jsonb(sw_internal.adam_battle(w,null::sw_internal.adam_players,1000000,0,true)) as res from sw_internal.adam_world w');
+  async function prepare(hp,stage,turn){
+    await db.query('update sw_internal.adam_world set active=true,x=1030,hp=$1,stage=$2,turn=$3,combat=2300,due=2300,stamp=999800,last_ms=1000000,move=null',[hp,stage,turn]);
+  }
+  for(const hp of [adamHP-520,220000000,150000000,110000000,50000000,20000000]){
+    for(let turn=0;turn<6;turn++){
+      const cast=adamCast(hp,turn,1030,900,372,1510);
+      await prepare(hp,cast.stage,turn);
+      const w=await battle();
+      assert.ok(w.x<1030,'移動追擊累積貢獻居首的玩家');
+      assert.equal(w.move[4],[2,5,8,10].includes(cast.index)?1400:900,'技能 '+cast.index);
+      assert.deepEqual((await battle()).move,w.move,'蓄力期間不重抽');
+    }
+  }
+  async function aim(turn=0){
+    await prepare(adamHP-520,0,turn);
+    return (await battle()).move[4];
+  }
+  await db.query('update sw_internal.adam_scores set damage=501 where num=$1',[y.num]);
+  assert.equal((await battle()).move[4],1400,'仇恨改變不改寫已公告的落點');
+  assert.equal(await aim(),1400,'累積輸出反超');
+  await db.query('update sw_internal.adam_players set seen=0 where num=$1',[y.num]);
+  assert.equal(await aim(),900,'離場後轉移');
+  assert.equal(await aim(2),900,'單人在場時仍可出招');
+  await db.query('update sw_internal.adam_players set seen=996000 where num=$1',[y.num]);
+  assert.equal(await aim(),900,'連線過期後轉移');
+  await db.query('update sw_internal.adam_players set seen=1000000 where num=$1',[y.num]);
+  await db.query('update sw_internal.adam_scores set cycle=1 where num=$1',[y.num]);
+  assert.equal(await aim(),900,'舊輪不帶入');
+  await db.query('update sw_internal.adam_scores set cycle=2,hero=hero+1 where num=$1',[y.num]);
+  assert.equal(await aim(),900,'前任角色不帶入');
+  await db.query('update sw_internal.adam_scores set hero=hero-1,damage=500 where num=$1',[y.num]);
+  assert.equal(await aim(),900,'同分依旅人編號');
+  await db.query('update sw_internal.adam_players set pose=jsonb_build_array(case when num=$1 then 500 else 1100 end,264,1,1,0)',[x.num]);
+  assert.equal(await aim(2),500,'穿心瞄準距離最遠者，即使他是第一名');
+  await prepare(220000000,1,2);
+  assert.equal((await battle()).move[4],1100,'孢子點名其他旅人');
+  await db.exec('update sw_internal.adam_scores set cycle=1');
+  assert.equal(await aim(),1100,'尚無傷害時優先接近已越過警戒線者');
+  console.log('全服亞當 · 跨樓共鬥、重試、尾刀、收據、重生、追擊換人、特殊點名與五階招式通過');
 }

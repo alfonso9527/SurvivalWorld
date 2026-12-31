@@ -64,7 +64,8 @@ import { setupPlaza } from './plaza-ui.js';
 import { plazaTrial, havenTrial, setupHavenBar, bazaarTrial, setupBazaarBar, returnTrial, setupReturnBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
 import { settleHealth } from './game.js';
-import { firstAid } from './first-aid.js';
+import { bindOrders, orderAmount } from './order-ui.js';
+import { firstAid, antidoteQuote } from './first-aid.js';
 import { refreshHealth } from './first-aid-ui.js';
 import { gridPower } from './grid.js';
 import { drawDevices, filterDevices } from './domestic-ui.js';
@@ -332,7 +333,8 @@ function refreshPanel(...args) {
       location.href=link.href;
     };
   }
-  if(page==='inspect') setupCardOrder(state,el('content'));
+  if(page==='inspect') setupCardOrder(state,root);
+  if(page==='aid' || page==='domestic')bindOrders(root,(_,n)=>antidoteQuote(state,n));
   if(page==='domestic' || page==='inspect') drawDevices(el('content'));
   if(page==='craft') paintAssembly(root);
   if(page==='inventory') paintBag(el('content'),bagSize);
@@ -872,7 +874,7 @@ modal.addEventListener('click',event=>{
   if(['aid','domestic'].includes(page) && cmd.startsWith('aid-')) {
     if(event.detail>1) return;
     if(cmd==='aid-mix' && work?.id==='mix' && page==='aid') return questCommand('quest-work-5-mix');
-    const message=firstAid(state,cmd.slice(4),save.write);
+    const message=firstAid(state,cmd.slice(4),save.write,Date.now(),orderAmount(el('content'),cmd));
     if(message) sound.play('bank');
     refreshPanel(page,message || '操作未完成，已保留原狀。');
     return;
@@ -1061,8 +1063,7 @@ modal.addEventListener('click',event=>{
   }
   if(cmd.startsWith('haven-')) {
     if(page!=='inspect' || event.detail>1) return;
-    const quantity=cmd==='haven-raidCard'?el('cardQuantity')?.valueAsNumber:1;
-    const message=havenAction(state,cmd.slice(6),save.write,quantity??0);
+    const message=havenAction(state,cmd.slice(6),save.write,orderAmount(el('content'),cmd));
     if(message) sound.play('bank');
     return refreshPanel(page,message || '服務未完成，原有進度已保留。');
   }

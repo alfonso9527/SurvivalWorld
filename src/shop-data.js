@@ -1,5 +1,5 @@
 // 商店以電梯幣計價，單價均為暫定試玩值。時裝另可使用原有試玩券兌換。
-export const purchaseHint='買入的道具與素材直接放進隨身背包。回艙按 B 可存入倉庫。';
+export const purchaseHint='購買時可直接輸入數量，或按「最多」再確認總價。買入的道具與素材直接放進隨身背包。回艙按 B 可存入倉庫。';
 export const outfitCoinPrice=20;
 export const shopSections={shop:'道具',fashion:'時裝',materials:'素材',studio:'電梯'};
 export const supplies={

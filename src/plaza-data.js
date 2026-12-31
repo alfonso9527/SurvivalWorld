@@ -1,4 +1,4 @@
-import { adamWaitMinutes, adamExperienceHint } from './adam-data.js';
+import { adamWaitMinutes, adamTargetHint, adamExperienceHint } from './adam-data.js';
 
 // 星港專用座標，角色與攤位共用四樓的地面與天橋。新報價和每座安全層的庫存為暫定試玩值。
 export const portGate=1154;
@@ -50,4 +50,4 @@ export function portTarget(p,t,base) {
   }
   return null;
 }
-export const metroHint='搭電梯到殭屍都市並踏出艙門記錄座標。在安全層公會四樓開啟外界之門，右行深入末日都市。回程信標越深入越慢，受傷會中斷。死亡失去角色與個人路線。病毒原點的亞當有五階段，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。雲端內測全服共用一隻，進入核心即可並肩戰鬥，點血條看貢獻榜，有效傷害可領獎。'+adamExperienceHint+'單機和試玩分開。死靈君王須由本人或軍團尾刀，預留 20,000 槽，原地按 1 呼喊三次內收服，同種限一隻。獨立試玩可選十王滿編，收服亞當成功才由試玩戰豬讓位。';
+export const metroHint='搭電梯到殭屍都市並踏出艙門記錄座標。在安全層公會四樓開啟外界之門，右行深入末日都市。回程信標越深入越慢，受傷會中斷。死亡失去角色與個人路線。病毒原點的亞當有五階段，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。雲端內測全服共用一隻，進入核心即可並肩戰鬥，點血條看貢獻榜，有效傷害可領獎。'+adamTargetHint+adamExperienceHint+'單機和試玩分開。死靈君王須由本人或軍團尾刀，預留 20,000 槽，原地按 1 呼喊三次內收服，同種限一隻。獨立試玩可選十王滿編，收服亞當成功才由試玩戰豬讓位。';

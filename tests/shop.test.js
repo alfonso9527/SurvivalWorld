@@ -1,3 +1,4 @@
+import { enteredCount } from '../src/order-ui.js';
 import { floorCourses } from '../src/course-data.js';
 import { errandStories } from '../src/errand-data.js';
 import { noteAction } from '../src/quest-notes.js';
@@ -120,7 +121,7 @@ test('存檔寫入失敗或其他分頁已消費，保留原狀且不覆蓋更�
 test('第九層教學、委託和任務簿都說明購物入包與手動存倉',()=>{
   const lesson=floorCourses[8].steps.find(t=>t.id==='store');
   for(const line of [errandStories[9].end,lesson.text,noteAction(shopper(),lesson).line])
-    assert.match(line,/放進隨身背包.*按 B 可存入倉庫/);
+    assert.match(line,/輸入數量.*最多.*放進隨身背包.*按 B 可存入倉庫/);
 });
 
 test('舊檔啟用自動入庫時，艙內購物跨過 99 件仍留在背包，付款失敗不改保留量',()=>{
@@ -133,4 +134,41 @@ test('舊檔啟用自動入庫時，艙內購物跨過 99 件仍留在背包，�
   assert.deepEqual([p.wood,p.keep.wood,s.home.wood],[99,99,1]);
   assert.ok(buySupply(s,'materials','wood',()=>true));
   assert.equal(deposit(s),0);assert.deepEqual([p.wood,p.keep.wood,s.home.wood],[100,100,1]);
+});
+
+test('輸入數量整批結帳，總價、最大可買量、保留量及重讀一致',()=>{
+  const s=shopper(501),db=trialStore(),save=storage(()=>db,assert.fail);
+  const q=supplyQuote(s,'materials','wood',201);
+  assert.deepEqual([q.unit,q.max,q.price,q.remaining],[2,250,402,99]);
+  let writes=0;
+  assert.ok(buySupply(s,'materials','wood',v=>{writes++;return save.write(v);},201));
+  assert.equal(writes,1);
+  assert.deepEqual([s.home.elevatorCoins,s.home.wood,s.hero.wood,s.hero.keep.wood],[99,0,201,201]);
+  assert.equal(deposit(s),0);
+  assert.deepEqual(storage(()=>db,assert.fail).read(),s);
+  assert.ok(buySupply(s,'shop','kits',save.write,24));
+  assert.equal(s.home.elevatorCoins,3);
+  assert.match(supplyShelf(s,'shop','water'),/data-order="shop-pay-water".*max="3".*最多/);
+});
+
+test('非法數量、超額、付款時餘額改變或寫入失敗都不能拆單扣款',()=>{
+  const s=shopper(20),before=structuredClone(s);
+  for(const n of ['',null,'10',false,0,-2,1.1,NaN,Infinity,11,Number.MAX_SAFE_INTEGER,Number.MAX_SAFE_INTEGER+1])
+    assert.equal(buySupply(s,'shop','food',assert.fail,n),false);
+  assert.equal(buySupply(s,'shop','food',()=>false,10),false);
+  assert.deepEqual(s,before);
+  assert.equal(supplyQuote(s,'shop','food',10).remaining,0);
+  s.home.elevatorCoins=19;
+  assert.equal(buySupply(s,'shop','food',assert.fail,10),false);
+  assert.equal(s.home.elevatorCoins,19);
+  s.hero.food=Number.MAX_SAFE_INTEGER-2;
+  assert.equal(supplyQuote(s,'shop','food').max,2);
+  assert.equal(buySupply(s,'shop','food',assert.fail,3),false);
+  assert.equal(s.hero.food,Number.MAX_SAFE_INTEGER-2);
+});
+
+test('數量框只接受十進位正整數，清空或輸入指數時不會默認為一份',()=>{
+  for(const value of ['', '0', '-1','+2','1.0','1e2',' 1','2a','9007199254740992'])
+    assert.equal(enteredCount({value}),0);
+  assert.equal(enteredCount({value:'0123'}),123);
 });

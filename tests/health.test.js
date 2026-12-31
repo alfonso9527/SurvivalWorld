@@ -271,3 +271,15 @@ test('僅停電時保留手搖復電入口，換樓、死亡或恢復正常時�
   refreshHealth(s,el,now,false);
   assert.equal(el('aidAlert').hidden,true);
 });
+
+test('安全層急救一次買多劑，付款失敗或數量不符保留持有數和電梯幣',()=>{
+  const s=havenTrial();s.hero.x=140;
+  const before=structuredClone(s);
+  for(const n of [0,-1,1.2,9,'2',Number.MAX_SAFE_INTEGER])
+    assert.equal(firstAid(s,'buy',assert.fail,Date.now(),n),'');
+  assert.equal(firstAid(s,'buy',()=>false,Date.now(),5),'');
+  assert.deepEqual(s,before);
+  assert.ok(firstAid(s,'buy',ok,Date.now(),8));
+  assert.equal(s.hero.health.antidotes,before.hero.health.antidotes+8);
+  assert.equal(s.home.elevatorCoins,1);reload(s);
+});

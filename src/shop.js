@@ -1,4 +1,4 @@
-import { coinBalance, payCoins, validCoins } from './coins.js';
+import { payCoins, purchaseQuote } from './coins.js';
 import { supplies } from './shop-data.js';
 import { inProfession } from './progression.js';
 import { MATERIALS, RECIPES } from './workshop.js';
@@ -12,25 +12,24 @@ export function purchasedBag(p,id,n=1) {
   return next;
 }
 
-export function supplyQuote(s,page,id) {
+export function supplyQuote(s,page,id,quantity=1) {
   if(!Object.hasOwn(supplies,id) || supplies[id].page!==page) return null;
   const item=supplies[id],h=s.home;
   const name=id==='kits'?RECIPES.kits[0]:MATERIALS[id];
   const count=s.hero[id],destination='隨身背包';
-  let reason='';
+  const q=purchaseQuote(h,count,item.price,quantity);
+  let reason=q.reason;
   if(s.dead || s.travel) reason='暫時無法購買';
   else if(!inProfession(s.hero)) reason='就職後開放';
-  else if(!Number.isSafeInteger(count) || count<0 || count>=Number.MAX_SAFE_INTEGER) reason='數量已達上限';
-  else if(!validCoins(h) || coinBalance(h)<item.price) reason='電梯幣不足';
-  return {...item,name,count,destination,reason};
+  return {...item,...q,name,count,destination,reason};
 }
 
 // 確認時重查單價、餘額及角色持有量。交易不計入探索入庫量。
-export function buySupply(s,page,id,write) {
-  const item=supplyQuote(s,page,id);
+export function buySupply(s,page,id,write,quantity=1) {
+  const item=supplyQuote(s,page,id,quantity);
   if(!item || item.reason) return false;
   const home=payCoins(s.home,item.price);
-  const hero=purchasedBag(s.hero,id);
+  const hero=purchasedBag(s.hero,id,quantity);
   if(!home || !hero || !write({...s,home,hero})) return false;
   s.home=home;
   Object.assign(s.hero,hero);

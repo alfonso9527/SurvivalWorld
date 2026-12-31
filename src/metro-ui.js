@@ -4,7 +4,7 @@ import { godTraits } from './divine-traits.js';
 import { masks, godForms } from './divine-data.js';
 import { VERSION } from './data.js';
 import { adamSessions, metroRoute, metroZone, metroNames, metroBoss, metroClock, metroRanking, metroRecall } from './metro.js';
-import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, adamWaitMinutes, adamExperienceHint, autoPact, practicePact, trialLoan } from './adam-data.js';
+import { adamHP, adamId, adamMoves, adamPhase, adamForms, adamFury, adamWaitMinutes, adamTargetHint, adamExperienceHint, autoPact, practicePact, trialLoan } from './adam-data.js';
 import { metroSelection, metroJobs, metroDemos } from './metro-trial.js';
 import { atPort } from './plaza-data.js';
 
@@ -153,7 +153,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       };
       updateBoard();
       para('病毒原點切換分頁、開啟選單或查看戰報時仍會受傷。暫離前請先用回程信標撤離。','metroTip');
-      para('全服共用一隻。有效傷害可領討伐寶箱，最後一擊另有獎勵。'+adamExperienceHint+'脫戰一分鐘後每分鐘回復 0.1%，擊殺後 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
+      para('全服共用一隻。有效傷害可領討伐寶箱，最後一擊另有獎勵。'+adamTargetHint+adamExperienceHint+'脫戰一分鐘後每分鐘回復 0.1%，擊殺後 '+adamWaitMinutes+' 分鐘重生，離線也計時。');
       para('死靈君王須由本人或軍團尾刀，留在原地呼喊。每次 0.1%，最多三次，占 20,000 槽，同種限一隻。');
       return;
     }

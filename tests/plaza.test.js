@@ -12,7 +12,7 @@ import { exchangeFloor } from '../src/floor-log.js';
 import { guildTarget, useGuild } from '../src/guild.js';
 import { guildDesk, guildStairs } from '../src/guild-data.js';
 import { portGate, portBots, portPosition, portGates, portStart, portPads, atPort } from '../src/plaza-data.js';
-import { portReady, portQuote, portMember, portSpares, portStock, settlePort, validPort } from '../src/plaza-trade.js';
+import { portReady, portQuote, portMaximum, portMember, portSpares, portStock, settlePort, validPort } from '../src/plaza-trade.js';
 import { portConversation } from '../src/plaza-chat.js';
 import { raidStats, raidPools, raidSets } from '../src/raid-gear.js';
 import { saveGear, capacity, stored } from '../src/workshop.js';
@@ -188,4 +188,17 @@ test('星港滿倉仍能買入隨身物資，重讀保留原倉庫與數量',()=
   assert.match(settlePort(s,ticket,db.write).message,/隨身背包/);
   assert.equal(s.hero.wood,3);assert.equal(s.home.wood,wood);
   assert.equal(s.home.elevatorCoins,114);assert.deepEqual(db.read(),s);
+});
+
+test('星港最多只填可成交數量，依餘額、庫存及每人剩餘額度決定',()=>{
+  const s=plazaTrial(),max=op=>portMaximum(s,'walk0','chat',op);
+  s.home.elevatorCoins=9;
+  const before=structuredClone(s);
+  assert.equal(max('buy'),4);assert.equal(max('sell'),s.home.wood);assert.equal(max('swap'),s.home.herb);
+  assert.deepEqual(s,before);
+  s.home.elevatorCoins=1000;
+  assert.equal(max('buy'),12);
+  assert.ok(settlePort(s,buy(s,11),()=>true).message);
+  assert.equal(max('buy'),1);
+  assert.ok(settlePort(s,buy(s),()=>true).message);assert.equal(max('buy'),0);
 });

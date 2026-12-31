@@ -6,7 +6,7 @@ import { metroZone, metroNames } from './metro.js';
 import { atPort, portDistricts, portGates, portPeople, portPosition } from './plaza-data.js';
 import { guildLanding, guildHalls, guildTitle, guildDesk } from './guild-data.js';
 import { havenShops } from './haven-data.js';
-import { raidCardPrice, raidCardCount } from './raid-data.js';
+import { orderControls, bindOrders } from './order-ui.js';
 import { havenQuote, havenOffers } from './haven.js';
 import { coinBalance } from './coins.js';
 import { GATE } from './data.js';
@@ -41,7 +41,11 @@ export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
     havenOffers(s,shop).map(id=>{
       const q=havenQuote(s,id);
       const price=q.price?'　−'+q.price+' 幣':q.gain?'　+'+q.gain+' 幣':'';
-      if(id==='raidCard' && !q.reason) return cardOrder(s,q,action);
+      if((id==='raidCard' || q.supply) && !q.reason) {
+        const cmd='haven-'+id,card=id==='raidCard';
+        return '<section class="cardOrder"><b>'+(card?q.label:q.name+' · '+q.unit+' 幣／份')+'</b><p>'+q.detail+'</p>'+
+          orderControls(cmd,card?'體驗卡張數':q.name+'購買數量',q)+action(cmd,card?'購買體驗卡':q.label)+'</section>';
+      }
       return entry(q.label,q.detail,action('haven-'+id,q.reason || q.label+price,!!q.reason));
     }).join('')+
     (shop.id==='forge'?forgeShelf(s,{action,sectionTitle}):'')+
@@ -72,32 +76,6 @@ export function havenMap(s,{sectionTitle,row,intro}) {
       row((i+1)+'　'+shop.name+' · '+shop.host,distance(shop.x))).join('');
 }
 
-// 張數可直接輸入。最多只填入張數，仍要按購買才會結帳。
-function cardOrder(s,q,action) {
-  const max=Math.min(Math.floor(coinBalance(s.home)/raidCardPrice),Number.MAX_SAFE_INTEGER-raidCardCount(s.hero));
-  return '<section class="cardOrder"><b>'+q.label+'</b><p>'+q.detail+'</p><div class="cardAmount">'+
-    '<button type="button" class="do" data-count="-1" aria-label="減少一張">−</button>'+
-    '<input id="cardQuantity" aria-label="體驗卡張數" type="number" inputmode="numeric" min="1" max="'+max+'" value="1">'+
-    '<button type="button" class="do" data-count="1" aria-label="增加一張">＋</button>'+
-    '<button type="button" class="do" data-count="max">最多</button></div>'+
-    action('haven-raidCard','購買 1 張　−'+q.price+' 幣')+'</section>';
-}
 export function setupCardOrder(s,root) {
-  const input=root.querySelector('#cardQuantity');
-  if(!input) return;
-  const buy=root.querySelector('[data-act="haven-raidCard"]'),max=Number(input.max);
-  const adjust=root.querySelectorAll('.cardAmount button');
-  const update=()=>{
-    const n=input.valueAsNumber,q=havenQuote(s,'raidCard',n);
-    buy.disabled=!q || !!q.reason;
-    buy.textContent=buy.disabled?(q?.reason || '無法購買'):'購買 '+n+' 張　−'+q.price+' 幣';
-    for(const b of adjust) b.disabled=b.dataset.count==='-1'?n<=1:n>=max;
-  };
-  input.oninput=update;
-  for(const b of adjust) b.onclick=()=>{
-    const n=Math.floor(input.valueAsNumber || 0);
-    input.value=b.dataset.count==='max'?max:Math.max(1,Math.min(max,n+Number(b.dataset.count)));
-    update();
-  };
-  update();
+  bindOrders(root,(cmd,n)=>havenQuote(s,cmd.slice(6),n));
 }

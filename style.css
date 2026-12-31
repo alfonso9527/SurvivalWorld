@@ -1948,9 +1948,30 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 .stopTip strong{color:var(--gold)}
 .cardAmount{display:grid;grid-template-columns:2.9em minmax(0,1fr) 2.9em 4.1em;gap:.36em;margin:.7em 0 .45em}
 .cardAmount .do{min-width:0;padding:.45em 0;min-height:38px}
-#cardQuantity{border:1px solid #45768a;background:#091c2b;color:white;border-radius:.35em;min-width:0;font-size:16px;text-align:center}
+.orderControls input,.portQty input{border:1px solid #45768a;background:#091c2b;color:white;border-radius:.35em;min-width:0;font-size:16px;text-align:center}
 .cardOrder>.do{width:100%;border-color:var(--mint);white-space:normal;overflow-wrap:anywhere}
 .cardOrder>.do:disabled{border-color:#314455}
+.orderControls{width:100%;min-width:0}
+.orderControls input,.portQty input{appearance:textfield;font-variant-numeric:tabular-nums}
+.orderControls input::-webkit-inner-spin-button,.portQty input::-webkit-inner-spin-button{appearance:none}
+.orderControls input:focus,.portQty input:focus{outline:2px solid var(--mint);outline-offset:1px}
+.orderControls output{display:block;font-size:.9em;line-height:1.5;color:#a6efdf;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.orderControls:has([aria-invalid=true]) output{color:#ffc388}
+.orderControls .cardAmount{grid-template-columns:2.45em minmax(0,1fr) 2.45em 3.2em;gap:.26em}
+.orderControls .do{margin:0}
+.supplyCard .orderControls{grid-column:1/-1}
+.aidActions .cardOrder{flex:1 0 100%;min-width:0;margin:0}
+.cardOrder .orderControls{margin-bottom:.45em}
+@media(max-width:680px),(max-height:500px){
+  .supplyCard.checking{grid-template-columns:3.6em 1fr auto}
+  .checking .supplyActions{grid-column:1/-1}
+  .orderControls .cardAmount{margin:.15em 0 .25em}
+}
+@media(min-width:511px) and (max-width:680px),(min-width:511px) and (max-height:500px){
+  .supplyCard.checking{grid-template-columns:3.6em 1fr auto 10em}
+  .checking .orderControls{grid-column:1/4}
+  .checking .supplyActions{grid-column:4}
+}
 /* 噬血者的獻血與回流常駐，換掉五個技能也能調節血池。 */
 .resource.bloodGauge{color:#ffd5dc;gap:.3em}
 .resource.bloodGauge i{background:linear-gradient(#fff2c7,#ff4a72 48%,#a50043)}
@@ -2244,8 +2265,11 @@ dialog[open][data-page=inventory]{width:min(95vw,900px)}
 #portDeal .portHead{margin:-.84em -.84em .7em;padding:.6em .9em;font-size:1em}
 #portDeal button{min-height:2.55em}
 .portBalance{color:#ffd585;text-align:center;margin-bottom:.85em}
-.portModes button,.portSubmit button,.portQty b,.portPair>div{flex:1;text-align:center}
+.portModes button,.portSubmit button,.portPair>div{flex:1;text-align:center}
 .portQty,#portDeal select{width:100%;margin-top:.75em}
+.portQty input{flex:1;width:0;height:2.35em}
+.portQty small{color:#bbd5df}
+#portDeal .portQty button{padding:.3em .54em}
 #portDeal select{padding:.6em .25em;font-size:.92em}
 #portDeal button:disabled{opacity:.44;cursor:default}
 .portPair{align-items:stretch;margin-top:.75em}

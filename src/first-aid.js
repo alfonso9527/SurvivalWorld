@@ -7,12 +7,14 @@ import { maxLife, deviceLife, deviceGrades, gridPower } from './grid.js';
 import { homeDevices } from './domestic-data.js';
 import { GOODS, BASE } from './data.js';
 import { collapsing } from './world.js';
-import { coinBalance } from './coins.js';
+import { purchaseQuote } from './coins.js';
 import { campOptions } from './life-events.js';
 import { regroupPack } from './contract.js';
 
+export const antidoteQuote=(s,quantity=1)=>purchaseQuote(s.home,s.hero.health.antidotes,3,quantity);
+
 // 急救不依賴已安置的設備。每次執行都重查期限、位置與庫存。
-export function aidOptions(s,now=Date.now()) {
+export function aidOptions(s,now=Date.now(),quantity=1) {
   const {hero:p,floor:f,elevator:c,home:h}=s,a=p.health,g=c.grid;
   const ops=[],home=inCabin(s),safe=atHaven(f);
   const add=(id,label,reason,run)=>ops.push({id,label,reason,run});
@@ -42,9 +44,12 @@ export function aidOptions(s,now=Date.now()) {
   add(packageReady?'mix-self':'mix',(packageReady?'自用 · ':'')+'調製解毒劑 · 藥草 2 ＋ 水 1',h.herb<2 || !h.water?'材料不足':a.antidotes>=Number.MAX_SAFE_INTEGER?'已滿':'',()=>{
     h.herb-=2;h.water--;a.antidotes++;
   });
-  if(safe) add('buy','購買解毒劑 · 3 電梯幣',coinBalance(h)<3?'餘額不足':a.antidotes>=Number.MAX_SAFE_INTEGER?'已滿':'',()=>{
-    h.elevatorCoins-=3;a.antidotes++;
-  });
+  if(safe) {
+    const q=antidoteQuote(s,quantity);
+    add('buy','購買解毒劑 × '+quantity+' · '+q.price+' 電梯幣',q.reason,()=>{
+      h.elevatorCoins-=q.price;a.antidotes+=quantity;
+    });
+  }
   add('auto',(g.auto?'停用':'啟用')+'抵達時自動發電、儲電與補水','',()=>{g.auto=!g.auto;});
   if((f.disaster || f.world.id==='twilight' && !f.exploration?.step) && !f.protectedTrip) {
     const kit={twilight:'頭燈',outbreak:'防疫面罩',fallout:'防護服',frost:'保暖包',dunes:'降溫水袋',flood:'浮力背心'}[f.world.id];
@@ -68,8 +73,9 @@ export function aidOptions(s,now=Date.now()) {
   });
   return ops;
 }
-export function firstAid(s,id,write,now=Date.now()) {
-  const next=structuredClone(s),op=aidOptions(next,now).find(item=>item.id===id);
+export function firstAid(s,id,write,now=Date.now(),quantity=1) {
+  if(id!=='buy' && quantity!==1)return '';
+  const next=structuredClone(s),op=aidOptions(next,now,quantity).find(item=>item.id===id);
   if(!op || op.reason) return '';
   op.run();
   if(!write(next)) return '';

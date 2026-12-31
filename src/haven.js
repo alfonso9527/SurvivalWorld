@@ -4,7 +4,7 @@ import { gearItems, gearText } from './equipment.js';
 import { guildDesk, guildEntrance } from './guild-data.js';
 import { atHaven, havenNumber, nearbyShop } from './haven-data.js';
 import { inProfession } from './progression.js';
-import { coinBalance, payCoins } from './coins.js';
+import { coinBalance, payCoins, purchaseQuote } from './coins.js';
 import { enjoyMeal, moodGain } from './survival.js';
 import { needRules, dinerMeal } from './provision-data.js';
 import { supplyQuote, buySupply } from './shop.js';
@@ -34,15 +34,13 @@ export function havenQuote(s,id,quantity=1) {
   if(!shop || !havenOffers(s,shop).includes(id)) return null;
   if(id==='raidCard') {
     const cards=raidCardCount(p);
-    const price=Number.isSafeInteger(quantity)?quantity*raidCardPrice:0;
-    const reason=!hasRaidSkills(p)?'此職業沒有九階技能':
-      !Number.isSafeInteger(quantity) || quantity<1 || !Number.isSafeInteger(price)?'張數無效':
-      !Number.isSafeInteger(cards+quantity)?'持有已滿':coinBalance(h)<price?'電梯幣不足':'';
-    return {label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',price,reason};
+    const q=purchaseQuote(h,cards,raidCardPrice,quantity);
+    const reason=hasRaidSkills(p)?q.reason:'此職業沒有九階技能';
+    return {...q,label:'九階體驗卡',detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',reason};
   }
   if(['food','water','kits'].includes(id)) {
-    const q=supplyQuote(s,'shop',id);
-    return {label:'購買'+q.name,detail:q.destination+' × '+q.count,price:q.price,reason:q.reason,supply:true};
+    const q=supplyQuote(s,'shop',id,quantity);
+    return {...q,label:'購買'+q.name,detail:q.destination+' × '+q.count,supply:true};
   }
   const full=n=>!Number.isSafeInteger((n??0)+1);
   const joy=moodGain(p.needs,dinerMeal);
@@ -61,15 +59,14 @@ export function havenQuote(s,id,quantity=1) {
 }
 // 重新核對交易與餘額，先存再生效，保留引導機追蹤的角色身分。
 export function havenAction(s,id,write,quantity=1) {
-  if(id!=='raidCard' && quantity!==1) return '';
   const q=havenQuote(s,id,quantity);
-  if(!q || q.reason) return '';
+  if(!q || q.reason || (id!=='raidCard' && !q.supply && quantity!==1)) return '';
   const next={...s,hero:{...s.hero,needs:{...s.hero.needs}},home:{...s.home},floor:{...s.floor},elevator:{...s.elevator}};
   const {hero:p,home:h,elevator:c,floor:f}=next;
   let received='';
   if(q.supply) {
-    if(!buySupply(next,'shop',id,write)) return '';
-    received=q.label+' · 已放入隨身背包';
+    if(!buySupply(next,'shop',id,write,quantity)) return '';
+    received=q.label+' × '+quantity+' · 已放入隨身背包';
   } else {
     if(q.price) {
       const paid=payCoins(h,q.price);

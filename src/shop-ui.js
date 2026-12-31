@@ -1,6 +1,7 @@
 import { coinBalance, coinRewards } from './coins.js';
 import { supplies, shopSections } from './shop-data.js';
 import { supplyQuote, buySupply } from './shop.js';
+import { bindOrders, orderControls, orderAmount } from './order-ui.js';
 import { drawSupply } from '../assets/shop.js';
 
 export function shopTabs(page) {
@@ -20,11 +21,14 @@ export function supplyShelf(s,page,review='',note='') {
       '" aria-label="確認購買'+name+'，花費 '+price+' 電梯幣">確認購買</button>':
       '<button data-act="shop-buy-'+id+'" aria-label="購買'+name+'，花費 '+price+' 電梯幣 '+reason+'"'+
       (reason?' disabled':'')+'>'+(reason||'購買')+'</button>';
-    return '<article tabindex="0" class="supplyCard'+(checking?' checking':'')+'" data-tip="'+name+'" data-info="'+tip+'" style="--tint:'+color+'">'+
+    const info=checking?'':' data-tip="'+name+'" data-info="'+tip+'"';
+    return '<article tabindex="0" class="supplyCard'+(checking?' checking':'')+'"'+info+' style="--tint:'+color+'">'+
       '<canvas width="32" height="32" aria-hidden="true" data-supply="'+id+'"></canvas>'+
       '<div class="supplyText"><strong>'+name+'</strong><span>'+destination+' · 已有 '+count+'</span>'+
-      '<p class="'+(checking?'priceReview':'supplyHelp')+'">'+(checking?'買 1 份送到'+destination+'，餘下 '+(coins-price)+' 電梯幣。':tip)+'</p></div>'+
-      '<div class="supplyPrice">'+price+' 電梯幣</div><div class="supplyActions">'+action+'</div></article>';
+      (checking?'':'<p class="supplyHelp">'+tip+'</p>')+'</div>'+
+      '<div class="supplyPrice">'+price+' 幣／份</div>'+
+      (checking?orderControls('shop-pay-'+id,name+'購買數量',item):'')+
+      '<div class="supplyActions">'+action+'</div></article>';
   }).join('');
   return '<div class="shopBalance"><b>電梯幣 × '+coins+'</b><span>試玩單價</span></div>'+
     '<div class="supplyShelf">'+cards+'</div><div class="shopNotice" role="status">'+
@@ -38,7 +42,14 @@ export function setupSupplyShop(s,page,root,write,onSuccess) {
     const y=root.scrollTop;
     root.innerHTML=supplyShelf(s,page,review,note);
     for(const canvas of root.querySelectorAll('[data-supply]')) drawSupply(canvas,canvas.dataset.supply);
+    bindOrders(root,(cmd,n)=>supplyQuote(s,page,cmd.slice(9),n));
     root.scrollTop=y;
+    const input=root.querySelector('.checking input');
+    if(input) {
+      input.closest('.supplyCard').scrollIntoView({block:'nearest'});
+      if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
+      return;
+    }
     if(focus) root.querySelector('[data-act="shop-'+focus+'"]')?.focus({preventScroll:true});
   }
   render();
@@ -55,8 +66,9 @@ export function setupSupplyShop(s,page,root,write,onSuccess) {
     if(review!==id || (op!=='pay' && op!=='cancel')) return;
     review='';
     if(op==='cancel') return render('','buy-'+id);
-    if(!buySupply(s,page,id,write)) return render(item.reason || '儲存失敗，未扣除電梯幣。');
+    const n=orderAmount(root,cmd),q=supplyQuote(s,page,id,n);
+    if(q.reason || !buySupply(s,page,id,write,n))return render(q.reason || '儲存失敗，未扣除電梯幣。');
     onSuccess();
-    render(item.name+' × 1 已送到'+item.destination+'。','buy-'+id);
+    render(item.name+' × '+n+' 已送到'+item.destination+'。','buy-'+id);
   };
 }
