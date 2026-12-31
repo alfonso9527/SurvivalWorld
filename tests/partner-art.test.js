@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { partnerSheets, partnerFrame, partnerSeats } from '../assets/partner-atlas.js';
 import { drawPartners, paintPartner } from '../assets/partner-art.js';
-import { dragonFlightLift, dragonBend, soarDragon, stridePartner } from '../assets/partner-motion.js';
+import { dragonFlightLift, dragonPose, soarDragon, stridePartner } from '../assets/partner-motion.js';
 import { petBook, mountBook } from '../src/partner-data.js';
 import { newPartners } from '../src/partners.js';
 
@@ -91,7 +91,7 @@ test('蒼穹神龍待機、前進、轉向、跳躍與獨立助戰皆浮空，�
     }
   }
 });
-test('神龍待機也有連續龍身波動與四爪飛行動作；缺圖仍維持浮空',t=>{
+test('神龍保留頭頸和四爪完整比例，尾穗隨尾根轉動；缺圖仍維持浮空',t=>{
   const before=globalThis.document;
   const previous=globalThis.Image;
   t.after(()=>{if(before===undefined)delete globalThis.document;else globalThis.document=before;
@@ -100,19 +100,18 @@ test('神龍待機也有連續龍身波動與四爪飛行動作；缺圖仍維�
   globalThis.document={createElement:()=>{const layer=partnerCanvas();layers.push(layer);return layer;}};
   const img={},f=partnerFrame('w5'),first=partnerCanvas(),second=partnerCanvas();
   soarDragon(first.getContext(),img,f,0);
-  const [pose,wave]=layers.slice(-2);
-  assert.equal(first.draws.length,1);
-  assert.equal(first.draws[0][0],wave);
-  assert.deepEqual(first.draws[0].slice(1),[0,-50]);
-  assert.equal(pose.draws.length,5);
-  assert.equal(pose.rotations.length,4);
-  assert.ok(pose.rotations.every(a=>Math.abs(a)<.26));
-  assert.equal(wave.draws.length,40);
-  const angles=[...pose.rotations],transforms=[...wave.transforms];
+  const count=layers.length;
   soarDragon(second.getContext(),img,f,.5);
-  assert.notDeepEqual(angles,pose.rotations.slice(4));
-  assert.notDeepEqual(transforms,wave.transforms.slice(40));
-  assert.equal(pose.depth(),0);assert.equal(wave.depth(),0);
+  assert.equal(layers.length,count,'各部位只分層一次');
+  assert.equal(first.draws.length,8);
+  assert.equal(new Set(first.draws.map(([part])=>part)).size,8);
+  assert.ok(first.draws.every(([,x,y,...crop])=>x===0 && y===0 && !crop.length));
+  assert.equal(first.transforms.length,0,'不再分條剪切龍身');
+  assert.deepEqual(first.translations.slice(0,2),[[165,100],[-165,-100]]);
+  const pose=dragonPose(0);
+  assert.deepEqual(first.rotations,[pose.pitch,.14+pose.tuck,.22+pose.tuck,pose.tail,pose.plume,pose.neck,.14+pose.tuck,.22+pose.tuck]);
+  assert.notDeepEqual(first.rotations,second.rotations);
+  assert.ok(layers.every(layer=>layer.depth()===0));
   assert.equal(first.depth(),0);assert.equal(second.depth(),0);
   const stride=partnerCanvas();
   stridePartner(stride.getContext(),img,f,'w5',12,1,true);
@@ -124,16 +123,36 @@ test('神龍待機也有連續龍身波動與四爪飛行動作；缺圖仍維�
   assert.equal(c.depth(),0);assert.equal(c.draws.length,0);
 });
 
-test('神龍龍頭和尾巴有足夠擺幅與相位差，鞍座中心完全固定',()=>{
-  const times=Array.from({length:65},(_,i)=>i/64*2*Math.PI/6.5);
-  for(const stride of [0,1]){
-    for(const t of times)for(const x of [142,150,165,180,188])assert.ok(dragonBend(x,t,stride)===0);
-    for(const x of [30,285]){
-      const positions=times.map(t=>dragonBend(x,t,stride));
-      assert.ok(Math.max(...positions)-Math.min(...positions)>50);
+test('神龍兩秒一輪，抬頭、尾根及尾穗依序起伏，跨週期連續',()=>{
+  const samples=Array.from({length:120},(_,i)=>dragonPose(i/60));
+  const peak=k=>samples.findIndex(p=>p[k]===Math.max(...samples.map(q=>q[k])));
+  assert.ok(peak('neck')<peak('pitch') && peak('pitch')<peak('tail') && peak('tail')<peak('plume'));
+  for(const [i,pose] of samples.entries()){
+    const next=samples[(i+1)%samples.length];
+    for(const k of Object.keys(pose)){
+      assert.ok(Math.abs(pose[k]-next[k])<.014);
+      assert.ok(Math.abs(pose[k]-dragonPose(i/60+2)[k])<1e-8);
     }
-    const differing=times.some(t=>dragonBend(30,t,stride)*dragonBend(285,t,stride)<-50);
-    assert.ok(differing,'龍頭和龍尾須獨立波動，而非整張圖抬高');
+    assert.ok(Math.abs(pose.neck)<.14 && Math.abs(pose.pitch)<.05);
   }
-  assert.ok(times.some(t=>Math.abs(dragonBend(30,t,1))>Math.abs(dragonBend(30,t,0))));
+});
+
+test('十一種坐騎按身形放大，直向場景神龍可帶三寵左右轉向',t=>{
+  const previous=globalThis.Image;
+  t.after(()=>{if(previous)globalThis.Image=previous;else delete globalThis.Image;});
+  globalThis.Image=class {naturalWidth=640;};
+  const oldWidths=[106,99,114,116,112,136,120,116,126,129,125];
+  for(const [i,m] of mountBook.entries()){
+    const width=partnerSeats[m.id][3];
+    assert.ok(width>=oldWidths[i]*1.28 && width<=oldWidths[i]*1.39);
+  }
+  for(const dir of [1,-1]){
+    const p={x:138,y:185,dir,grounded:true,partners:newPartners()};
+    Object.assign(p.partners,{active:'w5',slots:['p00','p11','p23'],riding:true,mounts:{w5:{hp:1}}});
+    const c=partnerCanvas();
+    drawPartners(c.getContext(),{},p,0,0,0,0,320);
+    const positions=c.translations.filter(([x,y])=>y>140 && x!==p.x && x>0);
+    assert.equal(positions.length,3);
+    assert.ok(positions.every(([x])=>x>=19 && x<=301));
+  }
 });

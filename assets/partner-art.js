@@ -83,13 +83,15 @@ function mountPortrait(c,m,x,y,t,dir,stride,gait,jump,flash){
   const height=(feet-top)*z+drift;
   if(!jump)companionShade(c,x,y,width*.32);
   c.save();c.translate(x,y-drift);c.scale(dir,1);
-  if(dragon)dragonWake(c,t);
+  if(dragon){
+    c.save();c.scale(width/136,1);dragonWake(c,t);c.restore();
+  }
   if(id==='t4'){
-    c.save();c.translate(-31,-44);c.rotate(t*.45);c.globalAlpha*=.86;
+    c.save();c.scale(width/125,width/125);c.translate(-31,-44);c.rotate(t*.45);c.globalAlpha*=.86;
     c.scale(.42,.42);c.translate(-160,-106);stampPartner(c,img,partnerFrame('clock'));c.restore();
   }
   c.save();c.scale(z,z);c.translate(-seat,-feet);
-  if(dragon)soarDragon(c,img,f,t,stride);
+  if(dragon)soarDragon(c,img,f,t);
   else stridePartner(c,img,f,id,gait,stride,jump);
   c.restore();
   if(m.group===4 || m.i>=2){
@@ -117,7 +119,8 @@ export function drawPartners(c,s,p,t,stride,gait=t*13,cam=0,width=Infinity){
     const pet=petOf(p,g);
     if(!pet)continue;
     const v=poses?.[g],aim=v?.target && !p.guild && !s.duel;
-    const lead=back+19>behind && ahead+19<=width-behind;
+    // 兩側都不足時選擇可見空間較大的一邊，避免較長的坐騎把第三隻寵物推出畫面。
+    const lead=back+19>behind && (width-behind-ahead>behind-back);
     const x=aim?v.x:p.x+(lead?ahead:-back)*p.dir;
     if(!aim){if(lead)ahead+=gap;else back+=gap;}
     petPortrait(c,pet,x,aim?BASE:p.y,t+g,aim?Math.sign(x-p.x)||1:p.dir,aim?1:stride,

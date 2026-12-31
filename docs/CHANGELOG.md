@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.96.4 | 接續 [43fff94](https://github.com/alfonso9527/SurvivalWorld/commit/43fff9475659faeb40bf62d555817d50a7f5bb02)。放大 11 款坐騎，修正神龍頭尾扭曲與爪尖碎影。 | 建置、1,296 項回歸、隔離 PostgreSQL 及 Canvas 渲染通過。未測瀏覽器、實機與正式帳號。 |
 | 2026-12-31 | v0.96.3 | 接續 [203a2ff](https://github.com/alfonso9527/SurvivalWorld/commit/203a2ff213e8b02e5d9e6352d19a12c200ddb4bc)。蒼穹神龍加入明顯連續飛行動畫，固定鞍位。 | 單檔建置、1,295 項回歸、隔離 PostgreSQL 與六個連續待機相位 Canvas 渲染通過。未測瀏覽器／實機／正式帳號。 |
 | 2026-12-31 | v0.96.2 | 接續 [80dde8c](https://github.com/alfonso9527/SurvivalWorld/commit/80dde8c0feeb3c90433f9b24bb9d229f66002423)。蒼穹神龍改為騰空飛行演出，騎乘和獨立助戰皆浮空。 | 單檔建置、1,294 項回歸、隔離 PostgreSQL 及六種姿態 Canvas 渲染通過。未測實機／正式帳號。 |
 | 2026-12-31 | v0.96.1 | 接續 [43807db](https://github.com/alfonso9527/SurvivalWorld/commit/43807db02db2ff6a45ed4e1f5a7bdb954e213a76)。十一款坐騎的角色改為盤腿坐姿，含降神本體。 | 單檔建置、1,292 項回歸、隔離 PostgreSQL、11 種坐騎與五神 Canvas 渲染通過。未測實機與正式玩家帳號。 |

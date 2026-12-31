@@ -1,4 +1,4 @@
-import { stampPartner } from './partner-atlas.js';
+import { stampPartner, partnerSeats } from './partner-atlas.js';
 
 // 各腿從大腿或肩甲下緣分層。記錄切線高度、切線與足底的五道分界。
 // 路徑避開垂尾、披風、鈴鐺和鬃毛，關節留出重疊區。玩家的鞍座不隨腿旋轉。
@@ -8,7 +8,6 @@ const partnerJoints={
   w2:[122,[65,114,175,233,257],[27,104,183,254,315]],
   w3:[148,[55,101,156,217,257],[39,106,160,228,302]],
   w4:[144,[88,125,166,221,253],[64,114,164,221,275]],
-  w5:[153,[86,120,179,233,269],[58,119,177,266,312]],
   t0:[139,[106,136,181,210,241],[82,131,176,213,250]],
   t1:[153,[107,144,183,222,248],[99,142,183,225,274]],
   t2:[141,[125,157,200,235,251],[104,159,202,239,279]],
@@ -58,54 +57,90 @@ export function stridePartner(c,img,f,id,gait,stride,jump){
   }
 }
 
-// 神龍的飛行波由龍首傳向尾巴，鞍座附近保持不變，乘客不會被龍身甩離。
-export const dragonFlightLift=t=>26+4*Math.sin(t*3);
-export function dragonBend(x,t,stride=0){
-  const fromSeat=x-165,left=fromSeat<0;
-  const u=Math.min(1,Math.max(0,(Math.abs(fromSeat)-23)/(left?142:132)));
-  const envelope=u*u*(3-2*u);
-  const amplitude=(left?40:31)*(1+.2*Math.min(1,Math.max(0,stride)));
-  return amplitude*envelope*Math.sin(t*6.5+x*.027);
-}
-let dragonBuffers;
-function dragonLayers(f){
-  const layer=(height)=>{
-    const a=document.createElement('canvas');
-    a.width=f.w;a.height=height;
-    return a.getContext('2d');
+// 神龍共用一個呼吸週期。龍首領先背脊，尾根與尾穗依序跟上。
+const flightPhase=t=>t*Math.PI;
+export const dragonFlightLift=t=>26+4*Math.sin(flightPhase(t));
+export function dragonPose(t){
+  const phase=flightPhase(t);
+  return {
+    pitch:-.045*Math.cos(phase),
+    neck:.02-.11*Math.cos(phase+.35),
+    tail:.025-.24*Math.cos(phase-.72),
+    plume:-.23*Math.cos(phase-1.58),
+    tuck:.04+.05*Math.sin(phase-.45)
   };
-  return {pose:layer(f.h),wave:layer(f.h+100)};
 }
-export function soarDragon(c,img,f,t,stride=0){
-  if(typeof document==='undefined'){stampPartner(c,img,f);return;}
-  const {torso,limbs}=partnerLimbs.get('w5')??cutPartnerLegs(img,f,'w5');
-  const {pose,wave}=dragonBuffers??=dragonLayers(f);
-  pose.clearRect(0,0,f.w,f.h);
-  // 四爪收攏後交錯擺動；不以地面移動速度驅動踏步。
-  for(const front of [false,true]){
-    for(let i=0;i<4;i++){
-      const leg=limbs[i];
-      if(leg.front!==front)continue;
-      const drift=Math.sin(t*6.5+i*.95);
-      const rise=10+drift*3,angle=(i<2?-.18:.18)+drift*.07;
-      pose.save();pose.translate(leg.x,leg.y-rise);pose.rotate(angle);
-      pose.translate(-leg.x,-leg.y);pose.drawImage(leg.part,0,0);pose.restore();
+
+// 在頸根、尾根與尾穗交界保留一小段重疊。頭、角、鬚和嘴一起轉動，
+// 尾穗跟著尾根的座標轉動，四爪不再受同一列龍首或尾巴的位移牽引。
+function cutDragon(img,f){
+  function layer(){
+    const canvas=document.createElement('canvas');
+    canvas.width=f.w;canvas.height=f.h;
+    return canvas.getContext('2d');
+  }
+  const body=layer();
+  stampPartner(body,img,f);
+  // 輪廓沿透明區走線，只把關節兩側的切線錯開，避免帶走相鄰鱗片或爪尖。
+  function separate(source,outline,join,edge){
+    const part=layer();
+    function path(c,end){
+      c.beginPath();c.moveTo(outline[0],outline[1]);
+      for(const pts of [outline,end]){
+        for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+      }
+      c.closePath();
     }
-    if(!front)pose.drawImage(torso,0,0);
+    path(part,join);part.clip();part.drawImage(source.canvas,0,0);
+    source.save();source.globalCompositeOperation='destination-out';
+    path(source,edge);source.fill();source.restore();
+    return part;
   }
-  // 在原圖解析度逐段剪切變形，避免下採樣時龍身出現縫隙。
-  // 每段左右邊界使用同一條連續波形；額外的透明邊保留上下擺動空間。
-  const pad=50;
-  wave.clearRect(0,0,f.w,f.h+pad*2);
-  wave.imageSmoothingEnabled=false;
-  for(let x=0;x<f.w;x+=8){
-    const width=Math.min(8,f.w-x);
-    const y=dragonBend(x,t,stride),slope=(dragonBend(x+width,t,stride)-y)/width;
-    wave.save();wave.transform(1,slope,0,1,0,pad+y-slope*x);
-    wave.drawImage(pose.canvas,x,0,width,f.h,x,0,width,f.h);
-    wave.restore();
+  const neck=separate(body,[160,79,160,0,320,0,320,145,272,145,267,116,260,114,257,108],
+    [255,108,222,110,204,100,199,96,190,86,183,84],
+    [251,98,216,103,204,100,199,96,190,86,183,84]);
+  const tail=separate(body,[106,104,107,60,0,60,0,180,67,180,76,163],
+    [82,153,100,139,109,112],[76,150,94,133,103,111]);
+  const plume=separate(tail,[9,135,0,133,0,60,108,60,106,104,87,121,68,125,41,134],
+    [37,144,22,143,19,136],[38,136,22,135]);
+  const legs=[
+    [100,155,[75,163,67,197,120,200,119,158]],
+    [136,156,[119,158,120,200,174,200,173,147]],
+    [204,155,[172,147,173,200,244,201,244,176,233,164,221,158]],
+    [246,156,[221,158,233,164,244,176,244,201,300,201,300,150,264,150]]
+  ];
+  const limbs=legs.map(([x,y,outline],i)=>{
+    const part=separate(body,outline,[x+9,y-8,x-9,y-8],[x+9,y+3,x-9,y+3]);
+    return {part:part.canvas,x,y,front:i%2===0};
+  });
+  return {torso:body.canvas,limbs,neck:neck.canvas,tail:tail.canvas,plume:plume.canvas};
+}
+let dragonParts;
+export function soarDragon(c,img,f,t){
+  if(typeof document==='undefined'){stampPartner(c,img,f);return;}
+  const {torso,limbs,neck,tail,plume}=dragonParts??=cutDragon(img,f);
+  const pose=dragonPose(t);
+  function pivot(x,y,angle){
+    c.translate(x,y);c.rotate(angle);c.translate(-x,-y);
   }
-  c.drawImage(wave.canvas,0,-pad);
+  function claws(front){
+    for(const [i,leg] of limbs.entries()){
+      if(leg.front!==front)continue;
+      c.save();c.translate(0,-7);
+      pivot(leg.x,leg.y,(i<2 ? .14 : .22)+pose.tuck);
+      c.drawImage(leg.part,0,0);c.restore();
+    }
+  }
+  const [seat,top]=partnerSeats.w5;
+  c.save();pivot(seat,top,pose.pitch);
+  claws(false);
+  c.save();pivot(96,137,pose.tail);
+  c.drawImage(tail,0,0);
+  pivot(34,138,pose.plume);c.drawImage(plume,0,0);c.restore();
+  c.save();pivot(235,105,pose.neck);c.drawImage(neck,0,0);c.restore();
+  c.drawImage(torso,0,0);
+  claws(true);
+  c.restore();
 }
 
 // 翅根、振幅與翼緣路徑，翅膀繞肩關節擺動，軀幹及攜帶物保持原比例。
