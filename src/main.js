@@ -141,12 +141,14 @@ import { input, audio } from './controls.js';
 import { panel, menuCommand, titles } from './menus.js';
 import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
 import { hud, el, refreshCalendar } from './hud.js';
-import { launchBeta } from './beta-ui.js';
+import { launchBeta, paintBetaCity } from './beta-ui.js';
+import { openBetaPassword } from './beta-password.js';
 
-// 內測只有在伺服器完成資格與存檔檢查後才會啟動遊戲。既有單機與試演不發出登入請求。
-const entryQuery=new URLSearchParams(location.search);
-if(entryQuery.get('beta')==='1' && !entryQuery.has('training') && location.protocol!=='file:') launchBeta(startAdventure);
-else startAdventure();
+// 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
+export const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
+  launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
+    try{startAdventure(cloud);}catch{onFailure('START');}
+  })};
 
 function startAdventure(cloud=null) {
 const ui=hud(avatar,cloud);

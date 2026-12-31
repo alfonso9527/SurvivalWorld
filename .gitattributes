@@ -1,0 +1,5 @@
+# 瀏覽器會核對下載位元組，跨平台建置與發佈需維持相同換行。
+assets/play.js text eol=lf linguist-generated=true
+assets/vendor/*.js -text -diff linguist-vendored=true
+style.css text eol=lf
+index.html text eol=lf

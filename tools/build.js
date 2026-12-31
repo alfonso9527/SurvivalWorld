@@ -1,53 +1,70 @@
-// 將專案的具名 ES 模組依相依順序包入單一試玩檔，不需要外部套件或連線。
+// 將具名 ES 模組依相依順序合併。公開站的登入入口和遊戲本體分開，離線檔另內嵌所有圖集。
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { resolve, dirname, relative, sep } from 'node:path';
+import { resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { VERSION } from '../src/data.js';
-const read=path=>readFileSync(path,'utf8');
-const seen=new Set();
-const modules=[];
-function visit(path) {
-  if(seen.has(path)) return;
-  seen.add(path);
-  const source=read(path).replace(/^import \{[^}]+\} from '([^']+)';\s*$/gm,(_,url)=>{
-    // 離線版移除匯入陳述，別名會變成未宣告變數或誤讀其他模組的同名資料。
-    if(/\bas\b/.test(_.slice(0,_.indexOf('}')))) throw Error('單檔建置不支援匯入別名，請使用原名 '+path);
-    visit(resolve(dirname(path),url));
-    return '';
-  }).replace(/^export (?=function |const )/gm,'');
-  // 單檔版內嵌透明圖集與座標，離線讀取不會對網站發出請求。
-  modules.push(source.replace(/'(assets\/(?:royal|spirits|partners|enemies|outbreak|enemies\/raids|world\/raids)\/[a-z]+\.(webp|png|json))\?v=\d+'/g,(_,file,ext)=>{
-    const mime=ext==='json'?'application/json':'image/'+ext;
-    return "'data:"+mime+";base64,"+readFileSync(file).toString('base64')+"'";
-  }));
+import { betaLibrary, betaIntegrity } from '../src/beta-client.js';
+const read=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n');
+function bundle(entry){
+  const seen=new Set(),modules=[];
+  function visit(path){
+    if(seen.has(path))return;
+    seen.add(path);
+    const source=read(path).replace(/^import \{[^}]+\} from '([^']+)';\s*$/gm,(_,url)=>{
+      if(/\bas\b/.test(_.slice(0,_.indexOf('}'))))throw Error('不支援匯入別名 '+path);
+      visit(resolve(dirname(path),url));
+      return '';
+    }).replace(/^export (?=function |const |async function )/gm,'');
+    modules.push(source);
+  }
+  visit(resolve(entry));
+  return modules.join('\n');
 }
-visit(resolve('src/main.js'));
-const script='(()=>{\n"use strict";\n'+modules.join('\n')+'\n})();';
-new Script(script);
-if(JSON.parse(read('package.json')).version!==VERSION) throw Error('版本不一致');
-// 公開站的入口、樣式及間接載入的模組各用內容雜湊更新快取。單檔版仍內嵌全部程式。
+const runtime=bundle('src/main.js');
+const boot=bundle('src/boot.js');
+const wrap=body=>'(()=>{\n"use strict";\n'+body+'\n})();\n';
+const game=wrap(runtime+'\ndocument.currentScript.gameRuntime=gameRuntime;');
+new Script(game);
+const css=read('style.css');
 const index=read('index.html');
-const cssTag=/<link rel="stylesheet" href="style\.css(?:\?v=[a-f0-9]+)?">/;
-const jsTag=/(?:<script type="importmap">[\s\S]*?<\/script>\s*)?<script type="module" src="src\/main\.js(?:\?v=[a-f0-9]+)?"><\/script>/;
-if(!cssTag.test(index) || !jsTag.test(index) || !index.includes('v'+VERSION+'</title>')) throw Error('請核對網頁入口及版本');
-const urlFor=path=>path+'?v='+createHash('sha256').update(read(path).replaceAll('\r\n','\n')).digest('hex').slice(0,12);
-const imports={};
-for(const file of [...seen].map(p=>relative('.',p).split(sep).join('/')).sort()) {
-  if(file!=='src/main.js') imports['./'+file]=urlFor('./'+file);
+const head=/<!-- start:head -->[\s\S]*?<!-- end:head -->/;
+const screen=/<!-- start:screen -->[\s\S]*?<!-- end:screen -->/;
+const code=/<!-- start:script -->[\s\S]*?<!-- end:script -->/;
+if(!head.test(index)||!screen.test(index)||!code.test(index)||!index.includes('v'+VERSION+'</title>') ||
+  JSON.parse(read('package.json')).version!==VERSION)throw Error('請核對入口及版本');
+const integrity=body=>'sha384-'+createHash('sha384').update(body).digest('base64');
+if(integrity(readFileSync(betaLibrary))!==betaIntegrity)throw Error('登入元件內容不符');
+const spec=(path,body,title,code)=>({
+  url:path+'?v='+createHash('sha256').update(body).digest('hex').slice(0,12),integrity:integrity(body),title,code
+});
+const config={version:VERSION,css:spec('style.css',css,'介面','CSS'),game:spec('assets/play.js',game,'遊戲','GAME')};
+// 首頁直接帶入登入表單的必要樣式，完整樣式表下載時不會露出空白 HUD。
+const base=css.slice(0,css.indexOf('#game,#scene,#screen'));
+const gate=css.slice(css.indexOf('#betaGate,#betaGate *'),css.indexOf('#clearAccount.betaMenu'));
+if(!base.includes(':root')||!gate.includes('.betaSheet')||boot.length>48000)throw Error('請檢查首屏大小和必要樣式');
+const critical=base+gate+read('tools/boot.css');
+function page(style,script){
+  new Script(script);
+  if(/<\/script/i.test(script))throw Error('程式包含未跳脫的 script 結尾');
+  return index.replace(head,()=>'<!-- start:head --><style>\n'+style+'</style><!-- end:head -->')
+    .replace(screen,()=>'<!-- start:screen -->\n'+read('tools/boot.html')+'<!-- end:screen -->')
+    .replace(code,()=>'<!-- start:script --><script>\n'+script+'</script><!-- end:script -->');
 }
-const mapTag='<script type="importmap">'+JSON.stringify({imports},null,2)+'</script>';
-const online=index.replace(cssTag,'<link rel="stylesheet" href="'+urlFor('style.css')+'">')
-  .replace(jsTag,mapTag+'\n  <script type="module" src="'+urlFor('src/main.js')+'"></script>');
-const html=online.replace(cssTag,()=>'<style>\n'+read('style.css')+'</style>')
-  .replace(jsTag,()=>'<script>\n'+script+'\n</script>');
-// 試演僅切換同一份 HTML 的查詢參數，仍可完全離線使用。
-if(/src="(?!data:)|href="(?!data:|\?training=)/.test(html)) throw Error('仍有外部依賴');
-if(online!==index) {
-  writeFileSync('index.html',online);
-  console.log('已同步 index.html 的公開站資源網址，請一併提交。');
+const online=page(critical,wrap(boot+'\nbootGame('+JSON.stringify(config)+');'));
+const embedded=runtime.replace(/'(assets\/(?:royal|spirits|partners|enemies|outbreak|enemies\/raids|world\/raids)\/[a-z]+\.(webp|png|json))\?v=\d+'/g,(_,file,ext)=>{
+  const mime=ext==='json'?'application/json':'image/'+ext;
+  return "'data:"+mime+";base64,"+readFileSync(file).toString('base64')+"'";
+});
+const html=page(css+read('tools/boot.css'),wrap(embedded+'\ndocument.getElementById("game").hidden=false;gameRuntime.startAdventure();document.getElementById("boot").hidden=true;'));
+if(/src="(?!data:)|href="(?!data:|\?training=|")/.test(html))throw Error('仍有外部依賴');
+if(process.argv.includes('--check') || process.env.GITHUB_ACTIONS==='true'){
+  if(online!==index || read('assets/play.js')!==game)throw Error('公開版未同步，請先執行 npm run build');
+}else{
+  writeFileSync('assets/play.js',game);
+  if(online!==index)writeFileSync('index.html',online);
 }
 mkdirSync('dist',{recursive:true});
 const path='dist/SurvivalWorld-v'+VERSION+'.html';
 writeFileSync(path,html);
-console.log('已建立單檔試玩版 '+path);
+console.log('已建置公開入口、遊戲主程式與單檔 '+path);

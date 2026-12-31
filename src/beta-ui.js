@@ -2,8 +2,6 @@ import { exchangeCall } from './exchange.js';
 import { mailboxControl } from './mail-inbox.js';
 import { receiveLetter } from './mail-delivery.js';
 import { nicknameControl } from './beta-nickname.js';
-import { validNickname, nicknameHint } from '../supabase/functions/shared/nickname.js';
-import { betaCredentials, betaLoginProblem, betaPasswordHint, cleanAccount, connectBeta } from './beta-client.js';
 import { betaStore, betaDraftKey } from './beta-save.js';
 import { awaitBetaLogin } from './beta-handoff.js';
 import { watchBetaLogin } from './beta-login.js';
@@ -11,14 +9,7 @@ import { betaCheckpoints } from './beta-save.js';
 import { openBetaPassword, syncBeforePassword } from './beta-password.js';
 import { betaAdmin } from './beta-admin.js';
 import { skyline, district } from '../assets/city.js';
-import { VERSION } from './data.js';
 
-const betaStage=`<div class="betaColumn">
-  <div class="betaLift" aria-hidden="true"><i></i><b>▲ 01</b><i></i></div>
-  <strong>電梯求生</strong><small>SURVIVALWORLD　/　封閉內測</small>
-  <div class="betaSheet"></div>
-  <p class="betaFooter">v${VERSION}　·　雲端角色與單機進度分開保存</p>
-</div>`;
 const betaMessages={
   replaced:'帳號已在其他裝置登入。',pending:'已暫存，換樓時自動同步',saving:'同步中',saved:'已同步',offline:'連線中斷，請重試，暫勿關閉分頁。',
   invalid:'存檔驗證失敗。已停止同步，請聯絡管理員。',storage:'暫存空間不足，請保留本分頁。',
@@ -28,20 +19,20 @@ function betaTime(value){
   return value?new Date(value).toLocaleString('zh-TW',{hour12:false}):'尚無存檔';
 }
 
-export function launchBeta(startGame) {
-  const game=document.getElementById('game');
-  game.hidden=true;
-  const host=document.createElement('main');
-  host.id='betaGate';host.innerHTML=betaStage;
+export function paintBetaCity(host){
   const art=document.createElement('canvas');
   art.width=720;art.height=348;art.setAttribute('aria-hidden','true');
   const city=art.getContext('2d');
   city.drawImage(skyline(2),0,0);
   city.drawImage(district(0,{id:'beta',name:'廢棄超市',regions:['倖存者公會']},1),0,0);
   host.prepend(art);
-  document.body.append(host);
+}
+
+// 已登入或有工作階段時才恢復角色。換機、停權與存檔驗證仍經過原本的伺服器檢查。
+export function launchBeta(api,host,welcome,startGame) {
+  const game=document.getElementById('game');
   const box=host.querySelector('.betaSheet'),pick=s=>box.querySelector(s);
-  let api,cloud,stopWatch;
+  let cloud,stopWatch;
   const say=msg=>{pick('[role=status]').textContent=msg;};
   const leave=async()=>{
     try {await api.logout();location.replace('?beta=1');}
@@ -54,55 +45,6 @@ export function launchBeta(startGame) {
         sessionStorage.setItem('sw-beta-notice','密碼已變更，所有裝置已登出。請用新密碼登入。');
         location.replace('?beta=1');
       }});
-  }
-  function welcome(register=false,account='',message=''){
-    box.innerHTML=`<nav aria-label="帳號"><button id="betaLogin">登入</button><button id="betaJoin">邀請註冊</button></nav>
-      <form autocomplete="on">
-        <label>帳號<input name="account" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="英文字母開頭，3～20 字" required></label>
-        ${register?'<label>公開暱稱（選填）<input name="nickname" autocomplete="off" spellcheck="false" placeholder="中英文、數字或底線，1～8 字"></label><small>聊天室會顯示此名稱，請避開個資。留空會用旅人編號，進入遊戲後也能改名。</small>':''}
-        <label>密碼<input name="password" type="password" autocomplete="${register?'new-password':'current-password'}" placeholder="至少 6 個字元" required></label>
-        ${register?`<label>確認密碼<input type="password" name="again" autocomplete="new-password" required></label>
-          <label>一次性邀請碼<input name="invite" placeholder="SW-…" maxlength="48" autocomplete="off" spellcheck="false" required></label>
-          <small>帳號不分大小寫，可加數字和底線。${betaPasswordHint}忘記密碼請用原 Discord 帳號私訊管理員。</small>`:''}
-        <p role="status" aria-live="polite"></p>
-        <button class="betaGo" type="submit">${register?'建立內測帳號':'登入電梯'}</button>
-      </form>
-      ${register?'':'<button class="betaForgot" type="button">忘記密碼</button>'}
-      <button class="betaBack" type="button">返回單機試玩</button>`;
-    const form=pick('form'),inputs=form.elements;
-    inputs.account.value=account;
-    pick(register?'#betaJoin':'#betaLogin').setAttribute('aria-current','page');
-    pick('#betaLogin').onclick=()=>welcome(false,inputs.account.value);
-    pick('#betaJoin').onclick=()=>welcome(true,inputs.account.value);
-    pick('.betaBack').onclick=()=>location.assign(location.pathname);
-    if(!register)pick('.betaForgot').onclick=()=>openBetaPassword(api,{account:inputs.account.value,
-      finish:name=>welcome(false,name,'密碼已重設，所有裝置已登出。請用新密碼登入。')});
-    say(message);host.scrollTop=0;
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const name=cleanAccount(inputs.account.value),password=inputs.password.value;
-      const nickname=register?inputs.nickname.value.trim():'';
-      if(nickname && !validNickname(nickname))return say('公開暱稱'+nicknameHint);
-      const code=register?inputs.invite.value:null;
-      const why=register?betaCredentials(name,password,code):betaLoginProblem(name,password);
-      if(why) return say(why);
-      if(register && password!==inputs.again.value) return say('兩次輸入的密碼不同。');
-      const buttons=box.querySelectorAll('button');
-      buttons.forEach(b=>b.disabled=true);
-      try {
-        if(register){
-          say('正在驗證邀請碼…');
-          const error=await api.register(name,password,code,nickname);
-          if(error) return say(error);
-          return welcome(false,name,'註冊成功！請用剛設定的密碼登入。');
-        }
-        say('正在確認帳號…');
-        const error=await api.login(name,password);
-        if(error) return say(error);
-        await accountPage().catch(failed);
-      } catch {say('無法連線。若剛才註冊時中斷，請先嘗試登入。');}
-      finally {buttons.forEach(b=>b.disabled=false);}
-    };
   }
   async function accountPage(){
     const p=await awaitBetaLogin(api,box,await api.current(),betaTime);
@@ -162,8 +104,7 @@ export function launchBeta(startGame) {
     pick('.betaGo').onclick=()=>location.reload();
     pick('.betaBack').onclick=()=>location.assign(location.pathname);
   }
-  box.textContent='連接內測伺服器…';
-  connectBeta().then(c=>{api=c;return accountPage();}).catch(failed);
+  return accountPage().catch(failed);
 }
 
 function betaSession(api,p,remote,changePassword) {

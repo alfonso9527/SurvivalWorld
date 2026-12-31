@@ -4,12 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.101.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.101.1</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=a1ca7f1d0897">
+  <!-- start:head --><style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{color-scheme:dark;--gold:#ffd071;--mint:#70f1d6;--edge:#40556a;--ink:#0b1625ed;--unit:clamp(12px,1.18vw,21px);font:700 var(--unit)/1.35 "Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;color:#f2f5f7}
+body{margin:0;overflow:hidden;background:#050d1b}
+button{font:inherit;color:inherit;border:0;padding:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold)}
+button:active,button.pressed{transform:translateY(2px);color:var(--gold)!important}
+[hidden]{display:none!important}
+#betaGate,#betaGate *, .betaSheet *{touch-action:manipulation}
+#betaGate{position:fixed;inset:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;background:#071020;color:#f3eddf;isolation:isolate;font-size:16px}
+#betaGate canvas{position:fixed;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+#betaGate:before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,#060c2170,#08112732 48%,#030915b8),linear-gradient(90deg,#0408150d,#040b207d,#0408150d);z-index:-1}
+.betaColumn{width:min(424px,94vw);margin:auto;padding:clamp(14px,3vh,36px) 0;text-align:center}
+.betaColumn>strong{font-size:clamp(32px,6vh,50px);letter-spacing:.14em;padding-left:.14em;color:#fff2d5;text-shadow:0 4px #442e32,0 6px 12px #020712}
+.betaColumn>small{display:block;letter-spacing:.19em;font-size:11px;color:#ffcf85;margin:2px 0 20px;text-shadow:0 2px 3px #080e20}
+.betaLift{display:flex;align-items:center;justify-content:center;gap:9px}
+.betaLift b{font:bold 14px monospace;color:#8dffdc;background:#0c1924;box-shadow:0 0 0 2px #476174,0 0 0 4px #081320;padding:3px 12px;letter-spacing:.12em}
+.betaLift i{width:36px;height:6px;background:repeating-linear-gradient(-55deg,#ffd071 0 5px,#0b1226 5px 10px)}
+.betaSheet:not(dialog),dialog.betaSheet[open]{font-size:15px;width:100%;text-align:left;display:flex;flex-direction:column;gap:14px;padding:clamp(17px,3.6vw,26px);background:#0b1727f7;border:1px solid #6092a8;border-top:3px solid #76ebce;border-radius:10px;box-shadow:0 0 0 4px #07101fbd,0 18px 60px #020616b3;color:#f4f4eb}
+dialog.betaSheet[open]{width:min(410px,93vw)}
+.betaSheet h1{margin:0;color:#ffdb94;font-size:24px;overflow-wrap:anywhere}
+.betaSheet nav,.betaSheet .betaRow,.betaRoster>div{display:flex;gap:8px}
+.betaSheet nav{padding:4px;background:#06101e;border-radius:7px}
+.betaSheet form,.betaSheet section{display:grid;gap:12px}
+.betaSheet small,.betaSheet p,.betaFooter{margin:0;color:#bdcfdd;font-size:13px;font-weight:500;line-height:1.55;overflow-wrap:anywhere}
+.betaSheet p{color:#ffd894}
+.betaSheet p:empty{display:none}
+.betaFooter{margin-top:18px;color:#e1ebf3;text-shadow:0 1px 4px #000}
+.betaSheet label{font-size:14px;color:#d1dfeb;display:grid;gap:5px}
+.betaSheet input,.betaSheet textarea{user-select:text;-webkit-user-select:text;touch-action:auto;box-sizing:border-box;width:100%;min-width:0;padding:11px 12px;background:#07111f;color:#f0f6ff;outline-offset:1px;border:1px solid #435c71;border-radius:6px;font:500 16px/1.3 system-ui}
+.betaSheet input::placeholder{font-size:14px;color:#8ea4b8}
+.betaSheet input:focus,.betaSheet textarea:focus{outline:2px solid #6ff6db}
+.betaSheet button,.betaEntry{border-radius:6px;padding:10px 14px;color:#b6cce0;background:#213749;min-height:42px}
+.betaSheet nav button{flex:1;background:none;letter-spacing:.08em}
+.betaSheet button[aria-current]{color:#81f5de;background:#1c3746}
+.betaSheet .betaGo{background:linear-gradient(#ffde92,#eeb558);color:#302315;box-shadow:inset 0 -3px #bb8040;letter-spacing:.05em;font-size:16px;min-height:46px}
+.betaSheet button:hover{filter:brightness(1.12)}
+.betaSheet button:disabled{opacity:.6}
+.betaSheet .betaBack{background:transparent;min-height:32px;padding:4px;color:#a5c4d9}
+.betaSheet .betaRow{align-items:flex-end}.betaRow label{flex:1;min-width:0}
+.betaRoster>div{border-top:1px solid #395163;align-items:center;justify-content:space-between;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
+.betaRoster button{flex:none}
+.betaEntry{padding:3px 6px;font-size:1em;white-space:nowrap;color:#86ebdc;text-decoration:none}
+#betaWarning{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);color:#ffdfa5;background:#342334;padding:.5em;z-index:100}
+@media(max-height:530px){.betaColumn>strong{font-size:25px}.betaLift,.betaColumn>small,.betaFooter{display:none}.betaColumn{padding:8px 0}.betaSheet{margin-top:6px;padding:14px;gap:9px}.betaSheet form{gap:8px}}
+[hidden]{display:none!important}
+#boot,#betaGate{background-color:#071020}
+#boot{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:auto;text-align:center;
+ background:repeating-linear-gradient(90deg,#6fcbde09 0 1px,transparent 1px 52px),radial-gradient(ellipse at 50% 90%,#1b4661,transparent 70%),#060f1c}
+#boot section{width:min(92vw,390px);padding:32px 22px;border:1px solid #4e758a;border-top:3px solid #efbd6a;background:#091827f2;border-radius:11px;box-shadow:0 16px 64px #0007}
+#boot h1{margin:18px 0 8px;font-size:38px;letter-spacing:.16em;color:#ffe7b7}
+#bootNote{font:500 15px/1.65 sans-serif;color:#dbeaf7;margin:10px 0}
+#bootStatus{margin:14px auto 0;display:grid;gap:8px;color:#add5e7;font-size:13px;text-align:center;max-width:340px}
+#bootStatus progress{width:100%;height:7px;accent-color:#63e6cd;border:none;background:#203d53;border-radius:6px;overflow:hidden}
+#bootStatus progress::-webkit-progress-bar{background:#203d53}
+#bootStatus progress::-webkit-progress-value{background:#63e6cd}
+#bootCode{display:block;color:#8ed4e7;font:14px monospace;user-select:text}
+#bootRetry{display:block;border-radius:6px;padding:12px;margin:18px auto 0;background:#ffcf82;color:#1e1c19;text-decoration:none;font-size:16px;touch-action:manipulation}
+</style><!-- end:head -->
 </head>
 <body>
-  <main id="game" aria-label="SurvivalWorld 電梯求生">
+  <!-- start:screen -->
+<div id="boot" aria-live="polite">
+  <section>
+    <div class="betaLift" aria-hidden="true"><i></i><b>▲ 01</b><i></i></div>
+    <h1>電梯求生</h1>
+    <p id="bootNote">電梯正在啟動</p>
+    <div id="bootStatus" role="status"><progress aria-label="啟動進度"></progress><span>正在準備遊戲…</span></div>
+    <small id="bootCode"></small>
+    <a id="bootRetry" hidden href="">重新載入</a>
+    <noscript>請啟用 JavaScript 後重新載入。</noscript>
+  </section>
+</div>
+<!-- end:screen -->
+  <main hidden id="game" aria-label="SurvivalWorld 電梯求生">
     <div id="scene">
       <canvas id="screen" tabindex="-1" aria-label="橫向卷軸電梯求生遊戲"></canvas>
 
@@ -200,444 +271,340 @@
     <p id="clearedNote">重新開始時，你會從第 1 層建立新角色。</p>
     <footer><button type="button" id="restartGame">重新開始</button></footer>
   </dialog>
-  <script type="importmap">{
-  "imports": {
-    "./assets/abyss.js": "./assets/abyss.js?v=cab1663ebce4",
-    "./assets/accessories.js": "./assets/accessories.js?v=a919acce5b7d",
-    "./assets/actors.js": "./assets/actors.js?v=c702f8cc9d96",
-    "./assets/adam-sprites.js": "./assets/adam-sprites.js?v=076eef030862",
-    "./assets/adam.js": "./assets/adam.js?v=594895c82308",
-    "./assets/anomaly-art.js": "./assets/anomaly-art.js?v=45fb592fdd9b",
-    "./assets/archery.js": "./assets/archery.js?v=f53eaaf653b8",
-    "./assets/assembly-icons.js": "./assets/assembly-icons.js?v=f1f9fc95f8ba",
-    "./assets/attack-motion.js": "./assets/attack-motion.js?v=13d57bf64bc4",
-    "./assets/bag-items.js": "./assets/bag-items.js?v=cb27f707f55b",
-    "./assets/blade-dimension.js": "./assets/blade-dimension.js?v=3505b5fbf2bb",
-    "./assets/blade-end.js": "./assets/blade-end.js?v=ac24c150037d",
-    "./assets/blood-art.js": "./assets/blood-art.js?v=c95a2bfb6c5f",
-    "./assets/blood-audio.js": "./assets/blood-audio.js?v=35b2b1ba3db2",
-    "./assets/blood-doll.js": "./assets/blood-doll.js?v=5ff2e14537e9",
-    "./assets/blood-flow.js": "./assets/blood-flow.js?v=cb4f4cbb80e2",
-    "./assets/blood-moon.js": "./assets/blood-moon.js?v=475221cc7017",
-    "./assets/blood-motion.js": "./assets/blood-motion.js?v=bc53f2b62d0a",
-    "./assets/blood-throne.js": "./assets/blood-throne.js?v=25efd6172810",
-    "./assets/bow-hunt.js": "./assets/bow-hunt.js?v=821c237b02d5",
-    "./assets/city.js": "./assets/city.js?v=9bafc93060c0",
-    "./assets/clocktower.js": "./assets/clocktower.js?v=0ecdb3a880af",
-    "./assets/companion-icons.js": "./assets/companion-icons.js?v=db233ded777c",
-    "./assets/contact.js": "./assets/contact.js?v=4f73ce5dbce8",
-    "./assets/contract-effects.js": "./assets/contract-effects.js?v=f1dd3704b73a",
-    "./assets/contract-ride.js": "./assets/contract-ride.js?v=dfefa2283186",
-    "./assets/court-domain.js": "./assets/court-domain.js?v=587c74f44667",
-    "./assets/court-sheet.js": "./assets/court-sheet.js?v=7c24018ae021",
-    "./assets/damage.js": "./assets/damage.js?v=bfbb7a4a2f3c",
-    "./assets/disaster.js": "./assets/disaster.js?v=8e476c078bee",
-    "./assets/divine-art.js": "./assets/divine-art.js?v=81a8663f105e",
-    "./assets/divine-audio.js": "./assets/divine-audio.js?v=3f48170abf14",
-    "./assets/divine-chain-art.js": "./assets/divine-chain-art.js?v=62db554eaeaf",
-    "./assets/divine-doll.js": "./assets/divine-doll.js?v=b7dedbb70a6b",
-    "./assets/divine-finish.js": "./assets/divine-finish.js?v=1b592f63a101",
-    "./assets/divine-ink.js": "./assets/divine-ink.js?v=921a2d847100",
-    "./assets/divine-motion.js": "./assets/divine-motion.js?v=ac3544494dd6",
-    "./assets/divine-sheet.js": "./assets/divine-sheet.js?v=775d84c55f50",
-    "./assets/divine-strikes.js": "./assets/divine-strikes.js?v=aa51b5cfe7c3",
-    "./assets/doll.js": "./assets/doll.js?v=afbcec7d2985",
-    "./assets/enemy-strides.js": "./assets/enemy-strides.js?v=99bd591494fb",
-    "./assets/errand.js": "./assets/errand.js?v=f2e165b5640d",
-    "./assets/expedition.js": "./assets/expedition.js?v=e03da7067cef",
-    "./assets/farm-scene.js": "./assets/farm-scene.js?v=5268d48c4f2a",
-    "./assets/farm.js": "./assets/farm.js?v=144d7293a54a",
-    "./assets/fashion.js": "./assets/fashion.js?v=c4be5c03f1ef",
-    "./assets/furnishings.js": "./assets/furnishings.js?v=3e12330ecd65",
-    "./assets/gear-icons.js": "./assets/gear-icons.js?v=9615cd291c2a",
-    "./assets/guild.js": "./assets/guild.js?v=7fa2b85f17a6",
-    "./assets/haven-fronts.js": "./assets/haven-fronts.js?v=87ac2b19f708",
-    "./assets/haven.js": "./assets/haven.js?v=55746ef9823e",
-    "./assets/hearth.js": "./assets/hearth.js?v=e17c3d91141c",
-    "./assets/horizon.js": "./assets/horizon.js?v=65d26422b9cf",
-    "./assets/hounds.js": "./assets/hounds.js?v=6421324549b3",
-    "./assets/hunters.js": "./assets/hunters.js?v=041f8c9a5a81",
-    "./assets/interior.js": "./assets/interior.js?v=ae6f75a11881",
-    "./assets/job-cast.js": "./assets/job-cast.js?v=6f5cccf3283c",
-    "./assets/job-icons.js": "./assets/job-icons.js?v=967029f40c06",
-    "./assets/legend-arts.js": "./assets/legend-arts.js?v=77c4a3a25be1",
-    "./assets/legend-brush.js": "./assets/legend-brush.js?v=1c000578579e",
-    "./assets/living.js": "./assets/living.js?v=4e9a72c7f500",
-    "./assets/metro-landmarks.js": "./assets/metro-landmarks.js?v=3bf9be3e24d5",
-    "./assets/metro.js": "./assets/metro.js?v=3fa5e94820cb",
-    "./assets/navigation.js": "./assets/navigation.js?v=19703d54a4ed",
-    "./assets/observatory.js": "./assets/observatory.js?v=3722af6995fc",
-    "./assets/outbreak-cast.js": "./assets/outbreak-cast.js?v=32b81c75b1dd",
-    "./assets/outbreak.js": "./assets/outbreak.js?v=2c8e404f0d45",
-    "./assets/outpost-art.js": "./assets/outpost-art.js?v=04b278ce00b5",
-    "./assets/pact-cast.js": "./assets/pact-cast.js?v=744b72fcbc89",
-    "./assets/paint.js": "./assets/paint.js?v=c195f7361fc6",
-    "./assets/partner-art.js": "./assets/partner-art.js?v=cacae253aedf",
-    "./assets/partner-atlas.js": "./assets/partner-atlas.js?v=b196e0ab18f7",
-    "./assets/partner-fallback.js": "./assets/partner-fallback.js?v=9fd1756588d6",
-    "./assets/partner-motion.js": "./assets/partner-motion.js?v=f1ed55fb6378",
-    "./assets/plaza.js": "./assets/plaza.js?v=4af0aa7f6ae8",
-    "./assets/possession.js": "./assets/possession.js?v=cea28127c7e0",
-    "./assets/powers.js": "./assets/powers.js?v=b767b7528b43",
-    "./assets/props.js": "./assets/props.js?v=a0294ddff8ac",
-    "./assets/raid-actors.js": "./assets/raid-actors.js?v=c64e227ddba7",
-    "./assets/raid-animation.js": "./assets/raid-animation.js?v=270eea529ce3",
-    "./assets/raid-brush.js": "./assets/raid-brush.js?v=da371081534f",
-    "./assets/raid-creatures.js": "./assets/raid-creatures.js?v=25de03e46a76",
-    "./assets/raid-fx.js": "./assets/raid-fx.js?v=c9fc24f284be",
-    "./assets/raid-scenes.js": "./assets/raid-scenes.js?v=889ff5019665",
-    "./assets/raid-sheets.js": "./assets/raid-sheets.js?v=7b794b9f7b26",
-    "./assets/raid-stage.js": "./assets/raid-stage.js?v=bd5b292847e7",
-    "./assets/realm.js": "./assets/realm.js?v=b48bb25a48bc",
-    "./assets/reaper-art.js": "./assets/reaper-art.js?v=79700de8b0e8",
-    "./assets/reaper-aura.js": "./assets/reaper-aura.js?v=6c4d9ae189f3",
-    "./assets/reaper-regalia.js": "./assets/reaper-regalia.js?v=b772c556530e",
-    "./assets/regal-ride.js": "./assets/regal-ride.js?v=40b0a8294e43",
-    "./assets/rider-pose.js": "./assets/rider-pose.js?v=508efca8188a",
-    "./assets/rift-art.js": "./assets/rift-art.js?v=7e11c2b50d47",
-    "./assets/royal-arsenal.js": "./assets/royal-arsenal.js?v=c0360d5ad52a",
-    "./assets/shadow-art.js": "./assets/shadow-art.js?v=f264869b7673",
-    "./assets/shop.js": "./assets/shop.js?v=2500064fa0c5",
-    "./assets/skill-motion.js": "./assets/skill-motion.js?v=2f4f59a21517",
-    "./assets/spirit-atlas.js": "./assets/spirit-atlas.js?v=e8ab3e552ef7",
-    "./assets/spirit-cast.js": "./assets/spirit-cast.js?v=1cd994bb8c7e",
-    "./assets/spirit-demo.js": "./assets/spirit-demo.js?v=2450ce4b740f",
-    "./assets/spirit-effects.js": "./assets/spirit-effects.js?v=82de920d942a",
-    "./assets/spirit-forms.js": "./assets/spirit-forms.js?v=945067489c68",
-    "./assets/spirits.js": "./assets/spirits.js?v=5ea6b3be672c",
-    "./assets/starport.js": "./assets/starport.js?v=2abd653e5add",
-    "./assets/stat-icons.js": "./assets/stat-icons.js?v=bffb366bd06c",
-    "./assets/supplies.js": "./assets/supplies.js?v=8ca71a7ed8ce",
-    "./assets/sword-arts.js": "./assets/sword-arts.js?v=3a1e3256f387",
-    "./assets/sword.js": "./assets/sword.js?v=51266e1de010",
-    "./assets/warehouse-icons.js": "./assets/warehouse-icons.js?v=adfd875e97e5",
-    "./assets/world.js": "./assets/world.js?v=4aba0f46bb99",
-    "./assets/wukong-art.js": "./assets/wukong-art.js?v=e34e2c7bef26",
-    "./assets/zero-art.js": "./assets/zero-art.js?v=5a1336d808b7",
-    "./src/account-ui.js": "./src/account-ui.js?v=b915cc0e23b5",
-    "./src/adam-data.js": "./src/adam-data.js?v=405183cd23b6",
-    "./src/adam-spirit.js": "./src/adam-spirit.js?v=bbf0715f925e",
-    "./src/anomaly-data.js": "./src/anomaly-data.js?v=c1c15b65400b",
-    "./src/anomaly-ui.js": "./src/anomaly-ui.js?v=1390c44c1958",
-    "./src/anomaly.js": "./src/anomaly.js?v=d3b0f1cd6137",
-    "./src/assassin-combat.js": "./src/assassin-combat.js?v=3ed10b25b0bc",
-    "./src/assassin-data.js": "./src/assassin-data.js?v=039d2479d3ea",
-    "./src/assassin-duel.js": "./src/assassin-duel.js?v=754ab9115d76",
-    "./src/assassin-hits.js": "./src/assassin-hits.js?v=540f84e42cc5",
-    "./src/assassin-state.js": "./src/assassin-state.js?v=24aeec83d83b",
-    "./src/assassin-trial.js": "./src/assassin-trial.js?v=8b833f5241e6",
-    "./src/assassin-ui.js": "./src/assassin-ui.js?v=e9a117363a6d",
-    "./src/assembly-ui.js": "./src/assembly-ui.js?v=4945c9875cd3",
-    "./src/assembly.js": "./src/assembly.js?v=a4d7292ba6ac",
-    "./src/attack-power.js": "./src/attack-power.js?v=6afb76d3c761",
-    "./src/attribute-plan.js": "./src/attribute-plan.js?v=d06f54eaed65",
-    "./src/attribute-ui.js": "./src/attribute-ui.js?v=bfe0e2c0274f",
-    "./src/attributes.js": "./src/attributes.js?v=3fa1d8fb6205",
-    "./src/barriers.js": "./src/barriers.js?v=5c6182817793",
-    "./src/beta-admin-actions.js": "./src/beta-admin-actions.js?v=f66b2f2ff40a",
-    "./src/beta-admin.js": "./src/beta-admin.js?v=e57aed2df5a2",
-    "./src/beta-backups.js": "./src/beta-backups.js?v=b0f7f926dc79",
-    "./src/beta-client.js": "./src/beta-client.js?v=3dfd8b596e2c",
-    "./src/beta-handoff.js": "./src/beta-handoff.js?v=64f728f1c31b",
-    "./src/beta-login.js": "./src/beta-login.js?v=26623155fa0a",
-    "./src/beta-monitor.js": "./src/beta-monitor.js?v=190fd5f19f2e",
-    "./src/beta-nickname.js": "./src/beta-nickname.js?v=03577a3910e8",
-    "./src/beta-password.js": "./src/beta-password.js?v=e52aac73415b",
-    "./src/beta-rescue.js": "./src/beta-rescue.js?v=b4aa8517b17d",
-    "./src/beta-save.js": "./src/beta-save.js?v=8c8917f33305",
-    "./src/beta-ui.js": "./src/beta-ui.js?v=58c57be22480",
-    "./src/blade-combo.js": "./src/blade-combo.js?v=48c05dfcb957",
-    "./src/blade-dimension.js": "./src/blade-dimension.js?v=815c0e528981",
-    "./src/blade-echo.js": "./src/blade-echo.js?v=287902146ada",
-    "./src/blade-end.js": "./src/blade-end.js?v=00feae1b1a22",
-    "./src/blade-routes.js": "./src/blade-routes.js?v=6f17d43da55b",
-    "./src/blood-combat.js": "./src/blood-combat.js?v=2cce1b86775f",
-    "./src/blood-data.js": "./src/blood-data.js?v=61c985de598f",
-    "./src/blood-duel.js": "./src/blood-duel.js?v=f841478151cf",
-    "./src/blood-state.js": "./src/blood-state.js?v=2af2e55f01af",
-    "./src/blood-trial.js": "./src/blood-trial.js?v=92203a7af896",
-    "./src/blood-ui.js": "./src/blood-ui.js?v=639b4492b8c0",
-    "./src/bow-combat.js": "./src/bow-combat.js?v=ef3b76d1c33e",
-    "./src/bow-data.js": "./src/bow-data.js?v=9253ca53afc3",
-    "./src/bow-duel.js": "./src/bow-duel.js?v=0a043d204e47",
-    "./src/bow-resonance.js": "./src/bow-resonance.js?v=9909c32727b4",
-    "./src/bow-shot.js": "./src/bow-shot.js?v=7432cec8d185",
-    "./src/bow-state.js": "./src/bow-state.js?v=f67da5793896",
-    "./src/bow-sun.js": "./src/bow-sun.js?v=856166d16591",
-    "./src/bow-trial.js": "./src/bow-trial.js?v=6ea5dfc4089b",
-    "./src/bow-ui.js": "./src/bow-ui.js?v=259496ca6e82",
-    "./src/broker-ui.js": "./src/broker-ui.js?v=4388258af160",
-    "./src/building.js": "./src/building.js?v=68956ec200d7",
-    "./src/cabin-ui.js": "./src/cabin-ui.js?v=ecc341ff52c3",
-    "./src/calendar.js": "./src/calendar.js?v=93d582a37840",
-    "./src/careers.js": "./src/careers.js?v=48a6923cf939",
-    "./src/catalog.js": "./src/catalog.js?v=bd9849f991fe",
-    "./src/cavalry.js": "./src/cavalry.js?v=fc9e53784739",
-    "./src/clinic-kit.js": "./src/clinic-kit.js?v=bc8a9228b6f7",
-    "./src/coins.js": "./src/coins.js?v=648d5e5e2ee2",
-    "./src/combat-attributes.js": "./src/combat-attributes.js?v=a90fcee46556",
-    "./src/combat-feedback.js": "./src/combat-feedback.js?v=41dc33186455",
-    "./src/combat-lab-ui.js": "./src/combat-lab-ui.js?v=4bb90068d88e",
-    "./src/combat-lab.js": "./src/combat-lab.js?v=af24196af484",
-    "./src/companion-ui.js": "./src/companion-ui.js?v=e1ab4eb19876",
-    "./src/contract-cast.js": "./src/contract-cast.js?v=6c341d081077",
-    "./src/contract-data.js": "./src/contract-data.js?v=95d3be3df599",
-    "./src/contract-save.js": "./src/contract-save.js?v=b26af6152784",
-    "./src/contract-trial.js": "./src/contract-trial.js?v=ca2d8ccae79e",
-    "./src/contract-ui.js": "./src/contract-ui.js?v=5ac4f708dbbd",
-    "./src/contract.js": "./src/contract.js?v=8716c79e5d05",
-    "./src/controls.js": "./src/controls.js?v=4ac22e381890",
-    "./src/course-data.js": "./src/course-data.js?v=002e125d4d9c",
-    "./src/course-progress.js": "./src/course-progress.js?v=2f69d02aaf98",
-    "./src/course-trial.js": "./src/course-trial.js?v=770cdb179c55",
-    "./src/court-ui.js": "./src/court-ui.js?v=364ddd8052d3",
-    "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=807e401073ce",
-    "./src/death-list.js": "./src/death-list.js?v=b461d3f4757f",
-    "./src/destinations.js": "./src/destinations.js?v=74e0dca400c2",
-    "./src/disaster-data.js": "./src/disaster-data.js?v=2d4364dc58ce",
-    "./src/disaster-save.js": "./src/disaster-save.js?v=531123eb4f64",
-    "./src/disaster-trial.js": "./src/disaster-trial.js?v=8475e1078b87",
-    "./src/disaster-ui.js": "./src/disaster-ui.js?v=74e04b0836f3",
-    "./src/disaster.js": "./src/disaster.js?v=0e9cc5024c49",
-    "./src/divine-chain.js": "./src/divine-chain.js?v=2e390568acb9",
-    "./src/divine-combat.js": "./src/divine-combat.js?v=355583555fc2",
-    "./src/divine-data.js": "./src/divine-data.js?v=8e198b56243a",
-    "./src/divine-moves.js": "./src/divine-moves.js?v=33cd4ecbad56",
-    "./src/divine-rest.js": "./src/divine-rest.js?v=deba9a08d85f",
-    "./src/divine-state.js": "./src/divine-state.js?v=4c5d6566cb14",
-    "./src/divine-traits.js": "./src/divine-traits.js?v=5b593c1bbde1",
-    "./src/divine-ui.js": "./src/divine-ui.js?v=7c43382e9987",
-    "./src/domestic-data.js": "./src/domestic-data.js?v=77f23877c680",
-    "./src/domestic-ui.js": "./src/domestic-ui.js?v=d76d677a5cb1",
-    "./src/domestic.js": "./src/domestic.js?v=8fe4db863518",
-    "./src/echo.js": "./src/echo.js?v=061f5d707d75",
-    "./src/editor.js": "./src/editor.js?v=f2b7b0475150",
-    "./src/elevator.js": "./src/elevator.js?v=f49c9430670f",
-    "./src/enemy-motion.js": "./src/enemy-motion.js?v=236c51c8d7e0",
-    "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
-    "./src/equipment-ui.js": "./src/equipment-ui.js?v=97c3bb570332",
-    "./src/equipment.js": "./src/equipment.js?v=8ae0afdfbf61",
-    "./src/errand-data.js": "./src/errand-data.js?v=e9d4e8da13d9",
-    "./src/errand.js": "./src/errand.js?v=c2f08b8eae48",
-    "./src/exchange.js": "./src/exchange.js?v=755843710547",
-    "./src/expedition.js": "./src/expedition.js?v=e5847fe62306",
-    "./src/expiry.js": "./src/expiry.js?v=c5f6e3be1de0",
-    "./src/farm-bays.js": "./src/farm-bays.js?v=5db9f23e8bab",
-    "./src/farm-data.js": "./src/farm-data.js?v=5987a63d4082",
-    "./src/farm-scene.js": "./src/farm-scene.js?v=cf78d07519c4",
-    "./src/farm-trial.js": "./src/farm-trial.js?v=d5d81ba7b88e",
-    "./src/farm-ui.js": "./src/farm-ui.js?v=c62465059433",
-    "./src/farm.js": "./src/farm.js?v=12edf0b7227f",
-    "./src/fashion-info.js": "./src/fashion-info.js?v=c320d72ab6a0",
-    "./src/fashion-power.js": "./src/fashion-power.js?v=317736ef6fa7",
-    "./src/fashion-ui.js": "./src/fashion-ui.js?v=9c3e1993b7c6",
-    "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
-    "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
-    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=abace0c7f376",
-    "./src/field-guide.js": "./src/field-guide.js?v=a5c1cf0a75b8",
-    "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
-    "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=06f3da8cdbee",
-    "./src/first-aid.js": "./src/first-aid.js?v=f160687324e3",
-    "./src/floor-log-ui.js": "./src/floor-log-ui.js?v=2d40e46beb24",
-    "./src/floor-log.js": "./src/floor-log.js?v=78240ebab6aa",
-    "./src/furnishings.js": "./src/furnishings.js?v=d3e4094edf33",
-    "./src/game.js": "./src/game.js?v=90eabb9e44f3",
-    "./src/gear-loot.js": "./src/gear-loot.js?v=2b4fb750ff2d",
-    "./src/grid.js": "./src/grid.js?v=bf93c49be41d",
-    "./src/ground-gear.js": "./src/ground-gear.js?v=2de9423f17cd",
-    "./src/guide-talk.js": "./src/guide-talk.js?v=0b723459bf27",
-    "./src/guide.js": "./src/guide.js?v=53f6b23cbb2a",
-    "./src/guild-data.js": "./src/guild-data.js?v=bc582a58b8ea",
-    "./src/guild.js": "./src/guild.js?v=d995b41567b7",
-    "./src/handling.js": "./src/handling.js?v=28e036627144",
-    "./src/happiness-ui.js": "./src/happiness-ui.js?v=6afb7f85a82f",
-    "./src/happiness.js": "./src/happiness.js?v=99c4975c8761",
-    "./src/haven-data.js": "./src/haven-data.js?v=cd3612032ebe",
-    "./src/haven-trial.js": "./src/haven-trial.js?v=1f2c8db5e271",
-    "./src/haven-ui.js": "./src/haven-ui.js?v=c72ba2e7c2f5",
-    "./src/haven.js": "./src/haven.js?v=ecfa7ffae204",
-    "./src/health.js": "./src/health.js?v=7bf750350092",
-    "./src/hero-life.js": "./src/hero-life.js?v=4fc8091d8ce4",
-    "./src/horizon-data.js": "./src/horizon-data.js?v=c8017ec37717",
-    "./src/horizon-trial.js": "./src/horizon-trial.js?v=8be1f0b99773",
-    "./src/horizon-ui.js": "./src/horizon-ui.js?v=67c63e82ac00",
-    "./src/horizon.js": "./src/horizon.js?v=28633c9b27f9",
-    "./src/hud.js": "./src/hud.js?v=4f838da4a404",
-    "./src/hunter-ai.js": "./src/hunter-ai.js?v=9901b9816727",
-    "./src/hunter-trial.js": "./src/hunter-trial.js?v=a17fe8ee4d4e",
-    "./src/interior-data.js": "./src/interior-data.js?v=3805f1c2dc22",
-    "./src/interior-ui.js": "./src/interior-ui.js?v=4bd72af5b4ff",
-    "./src/interior.js": "./src/interior.js?v=1dec5936b441",
-    "./src/inventory-ui.js": "./src/inventory-ui.js?v=ee11d7533407",
-    "./src/inventory.js": "./src/inventory.js?v=22916d153d7c",
-    "./src/item-tip.js": "./src/item-tip.js?v=cb53d68d2ce9",
-    "./src/job-combat.js": "./src/job-combat.js?v=1d012c2d5294",
-    "./src/journey.js": "./src/journey.js?v=7a2bd13f487f",
-    "./src/kitchen-trial.js": "./src/kitchen-trial.js?v=6f1f18bdaad1",
-    "./src/kitchen-ui.js": "./src/kitchen-ui.js?v=55e0c968e227",
-    "./src/kitchen.js": "./src/kitchen.js?v=b2c09c76a9b7",
-    "./src/lab-options.js": "./src/lab-options.js?v=e0552b0cfb5a",
-    "./src/legion-battle.js": "./src/legion-battle.js?v=6d7420f25b75",
-    "./src/legion-formation.js": "./src/legion-formation.js?v=c94b36baaf52",
-    "./src/legion-pursuit.js": "./src/legion-pursuit.js?v=f8b37a4c1ba3",
-    "./src/legion.js": "./src/legion.js?v=2f10cef63b11",
-    "./src/lesson-combat.js": "./src/lesson-combat.js?v=dc09754c3702",
-    "./src/lesson-route.js": "./src/lesson-route.js?v=745d99ecad21",
-    "./src/life-events.js": "./src/life-events.js?v=8c641e41af82",
-    "./src/living-data.js": "./src/living-data.js?v=f9eefa5f86c7",
-    "./src/living-trial.js": "./src/living-trial.js?v=abb9ecdc8140",
-    "./src/living-ui.js": "./src/living-ui.js?v=cdd04f2f1e6b",
-    "./src/living.js": "./src/living.js?v=9573dc8edc9b",
-    "./src/locker.js": "./src/locker.js?v=cd83ac71ebb5",
-    "./src/luck.js": "./src/luck.js?v=aad50d1eb85c",
-    "./src/mail-admin.js": "./src/mail-admin.js?v=6b4b6b3960eb",
-    "./src/mail-catalog.js": "./src/mail-catalog.js?v=3626a5926c5e",
-    "./src/mail-delivery.js": "./src/mail-delivery.js?v=9f2d49507010",
-    "./src/mail-inbox.js": "./src/mail-inbox.js?v=cbab487e2434",
-    "./src/mail-ui.js": "./src/mail-ui.js?v=a0095f451aa6",
-    "./src/material-guide.js": "./src/material-guide.js?v=1940a73ca1fc",
-    "./src/menus.js": "./src/menus.js?v=cfdb70ecbbf8",
-    "./src/metro-combat.js": "./src/metro-combat.js?v=231344beb77e",
-    "./src/metro-trial.js": "./src/metro-trial.js?v=6fcb05d5e3eb",
-    "./src/metro-ui.js": "./src/metro-ui.js?v=8ed446e0f413",
-    "./src/metro.js": "./src/metro.js?v=2b29e9ab007a",
-    "./src/mission-guide.js": "./src/mission-guide.js?v=f5803c18953a",
-    "./src/monster-packs.js": "./src/monster-packs.js?v=7d8bad4d1c7c",
-    "./src/motion.js": "./src/motion.js?v=fd8a1fab8d90",
-    "./src/mount-battle.js": "./src/mount-battle.js?v=c47610e04523",
-    "./src/mount-travel.js": "./src/mount-travel.js?v=29d6fdd59c5d",
-    "./src/navigation.js": "./src/navigation.js?v=f531f7abd834",
-    "./src/order-ui.js": "./src/order-ui.js?v=1b422d008a13",
-    "./src/outbreak.js": "./src/outbreak.js?v=495c4f9bd31c",
-    "./src/outpost-hint.js": "./src/outpost-hint.js?v=cf3748780887",
-    "./src/outpost-ui.js": "./src/outpost-ui.js?v=71a90d4a5d0c",
-    "./src/outpost.js": "./src/outpost.js?v=02764b1a5ce6",
-    "./src/pack-defense.js": "./src/pack-defense.js?v=bc88bca91e28",
-    "./src/pantry.js": "./src/pantry.js?v=7936a7534b26",
-    "./src/partner-data.js": "./src/partner-data.js?v=b35002938d81",
-    "./src/partner-ui.js": "./src/partner-ui.js?v=85c630d869f8",
-    "./src/partners.js": "./src/partners.js?v=54f5d3cc16db",
-    "./src/patrol.js": "./src/patrol.js?v=4f3e15518d89",
-    "./src/pet-loot.js": "./src/pet-loot.js?v=524579d8e691",
-    "./src/pet-work.js": "./src/pet-work.js?v=f7f768ec4b5f",
-    "./src/physics.js": "./src/physics.js?v=a11b7733df74",
-    "./src/plaza-chat.js": "./src/plaza-chat.js?v=ee9b12d1ecf0",
-    "./src/plaza-data.js": "./src/plaza-data.js?v=7a8c9cb15cd7",
-    "./src/plaza-deal.js": "./src/plaza-deal.js?v=e31a21952292",
-    "./src/plaza-trade.js": "./src/plaza-trade.js?v=52345f9833a6",
-    "./src/plaza-ui.js": "./src/plaza-ui.js?v=d92b3ba4c895",
-    "./src/possession.js": "./src/possession.js?v=e88681434d30",
-    "./src/practice.js": "./src/practice.js?v=46ae880d5fd1",
-    "./src/progression.js": "./src/progression.js?v=bcc1c1855bf8",
-    "./src/promotion-combat.js": "./src/promotion-combat.js?v=311027d32ba3",
-    "./src/promotion-data.js": "./src/promotion-data.js?v=d621467b2be1",
-    "./src/promotion-trial.js": "./src/promotion-trial.js?v=b37c66999dfe",
-    "./src/promotion-ui.js": "./src/promotion-ui.js?v=1c6a0a21e276",
-    "./src/promotion.js": "./src/promotion.js?v=17e8f3a51428",
-    "./src/provision-data.js": "./src/provision-data.js?v=3ccbc1e50476",
-    "./src/quest-contact.js": "./src/quest-contact.js?v=7f2e5eeb40d7",
-    "./src/quest-field.js": "./src/quest-field.js?v=242565cc6512",
-    "./src/quest-lines.js": "./src/quest-lines.js?v=3d3122baeae3",
-    "./src/quest-notes.js": "./src/quest-notes.js?v=6b9533665731",
-    "./src/quest-puzzles.js": "./src/quest-puzzles.js?v=df9e5ac7cf2d",
-    "./src/quest-record.js": "./src/quest-record.js?v=0ffda19a7836",
-    "./src/quest-route.js": "./src/quest-route.js?v=2a25bf307523",
-    "./src/quest-ui.js": "./src/quest-ui.js?v=6eeb43a5c3d9",
-    "./src/quest-work.js": "./src/quest-work.js?v=14038fd9df1e",
-    "./src/quick-menu.js": "./src/quick-menu.js?v=30173f1d9a61",
-    "./src/raid-card.js": "./src/raid-card.js?v=53a70402327d",
-    "./src/raid-data.js": "./src/raid-data.js?v=1970a407161d",
-    "./src/raid-gear.js": "./src/raid-gear.js?v=67e16ad681f1",
-    "./src/raid-rooms.js": "./src/raid-rooms.js?v=6bf5fd4295c9",
-    "./src/raid-rules.js": "./src/raid-rules.js?v=5cd2c21abbd1",
-    "./src/raid-ui.js": "./src/raid-ui.js?v=1674889ddb5f",
-    "./src/raid.js": "./src/raid.js?v=9ca9500a3fdb",
-    "./src/reaper-combat.js": "./src/reaper-combat.js?v=1df7cad9e9cd",
-    "./src/reaper-controls.js": "./src/reaper-controls.js?v=1aecdf541aa5",
-    "./src/reaper-data.js": "./src/reaper-data.js?v=440e150d28d0",
-    "./src/reaper-duel.js": "./src/reaper-duel.js?v=f0db809d4800",
-    "./src/reaper-trial.js": "./src/reaper-trial.js?v=d5d03bab71ec",
-    "./src/reaper-ui.js": "./src/reaper-ui.js?v=6d639d1d6d7d",
-    "./src/recycling.js": "./src/recycling.js?v=c0a842e887ef",
-    "./src/regions.js": "./src/regions.js?v=147347540433",
-    "./src/revival-data.js": "./src/revival-data.js?v=76fd94199b4a",
-    "./src/revival-ui.js": "./src/revival-ui.js?v=122768ac4ba6",
-    "./src/revival.js": "./src/revival.js?v=70ea8bb9d97e",
-    "./src/rift-trial.js": "./src/rift-trial.js?v=7a1876e70ad3",
-    "./src/rift.js": "./src/rift.js?v=c4ecaa26c542",
-    "./src/role-ui.js": "./src/role-ui.js?v=c99d0693fa98",
-    "./src/routes.js": "./src/routes.js?v=8562e1221e32",
-    "./src/royal-weapons.js": "./src/royal-weapons.js?v=7cefbd2529e0",
-    "./src/save.js": "./src/save.js?v=5e1c350f5ca2",
-    "./src/shared-play.js": "./src/shared-play.js?v=bb05af68db7a",
-    "./src/shop-data.js": "./src/shop-data.js?v=122388fd9231",
-    "./src/shop-ui.js": "./src/shop-ui.js?v=f2d4399b5617",
-    "./src/shop.js": "./src/shop.js?v=1d307b57b1a7",
-    "./src/sigil-ui.js": "./src/sigil-ui.js?v=47f075adbd49",
-    "./src/sigil.js": "./src/sigil.js?v=3576be8a9fdf",
-    "./src/skill-bar.js": "./src/skill-bar.js?v=3efae577580f",
-    "./src/skill-points.js": "./src/skill-points.js?v=29b54f571421",
-    "./src/skill-tiers.js": "./src/skill-tiers.js?v=efef7de77f40",
-    "./src/soul-index.js": "./src/soul-index.js?v=6485a861f491",
-    "./src/sovereign.js": "./src/sovereign.js?v=93e578fc9fbe",
-    "./src/spirit-ai.js": "./src/spirit-ai.js?v=763b55942ef4",
-    "./src/spirit-motion.js": "./src/spirit-motion.js?v=19119411d109",
-    "./src/star-armor.js": "./src/star-armor.js?v=d0b6b0731047",
-    "./src/starport-actors.js": "./src/starport-actors.js?v=0591d0919b7d",
-    "./src/starport-link.js": "./src/starport-link.js?v=1f47732d8a39",
-    "./src/starport-ui.js": "./src/starport-ui.js?v=71a60637efaa",
-    "./src/stop-storage.js": "./src/stop-storage.js?v=3da3037d84c7",
-    "./src/story-data.js": "./src/story-data.js?v=a7bfbd23df9d",
-    "./src/story-ui.js": "./src/story-ui.js?v=85fed3aa88c5",
-    "./src/story.js": "./src/story.js?v=1bab63459afb",
-    "./src/street-distance.js": "./src/street-distance.js?v=10adebacec0e",
-    "./src/summon-data.js": "./src/summon-data.js?v=793af82e5fab",
-    "./src/summon-ui.js": "./src/summon-ui.js?v=3effffbd10f2",
-    "./src/summons.js": "./src/summons.js?v=81d1413b23a6",
-    "./src/supplies.js": "./src/supplies.js?v=df71efb30f05",
-    "./src/survival-plan.js": "./src/survival-plan.js?v=3c7318e86007",
-    "./src/survival-ui.js": "./src/survival-ui.js?v=61b4f31ad2f3",
-    "./src/survival.js": "./src/survival.js?v=508f7d267fa9",
-    "./src/sword-action.js": "./src/sword-action.js?v=9c5b04ed9e51",
-    "./src/sword-combat.js": "./src/sword-combat.js?v=35969b629653",
-    "./src/sword-data.js": "./src/sword-data.js?v=4e84c94d9afb",
-    "./src/sword-duel.js": "./src/sword-duel.js?v=79e338211768",
-    "./src/sword-focus.js": "./src/sword-focus.js?v=47f4c729e67f",
-    "./src/sword-tree-ui.js": "./src/sword-tree-ui.js?v=e47bd81fe466",
-    "./src/sword-tree.js": "./src/sword-tree.js?v=1c77ed71fa94",
-    "./src/sword-trial.js": "./src/sword-trial.js?v=1294078aeea3",
-    "./src/sword-ui.js": "./src/sword-ui.js?v=97902cf15daa",
-    "./src/sword.js": "./src/sword.js?v=df98b3fe5fd9",
-    "./src/talent-actions.js": "./src/talent-actions.js?v=c2d69bb365f0",
-    "./src/talent-data.js": "./src/talent-data.js?v=0bfc5dfc5ecc",
-    "./src/talent-events.js": "./src/talent-events.js?v=29f7dc079d06",
-    "./src/talent-state.js": "./src/talent-state.js?v=42b43fa2c7e2",
-    "./src/talent-ui.js": "./src/talent-ui.js?v=d0644403c777",
-    "./src/talents.js": "./src/talents.js?v=12c49738ac5c",
-    "./src/trial-ui.js": "./src/trial-ui.js?v=b04889a18a04",
-    "./src/view.js": "./src/view.js?v=faca6fecd925",
-    "./src/vitals.js": "./src/vitals.js?v=65487050d0b9",
-    "./src/voyage-ui.js": "./src/voyage-ui.js?v=9f155d10c3df",
-    "./src/voyage.js": "./src/voyage.js?v=9243a43e2971",
-    "./src/warehouse.js": "./src/warehouse.js?v=a25c5f9d41c3",
-    "./src/wellness.js": "./src/wellness.js?v=ca72eec04f39",
-    "./src/workshop.js": "./src/workshop.js?v=f933b076ac43",
-    "./src/world-actions.js": "./src/world-actions.js?v=921ae0c76f49",
-    "./src/world-adam.js": "./src/world-adam.js?v=5eefe56838df",
-    "./src/world-rooms.js": "./src/world-rooms.js?v=b0812e746eef",
-    "./src/world.js": "./src/world.js?v=8e3a9e038e3a",
-    "./src/wukong-data.js": "./src/wukong-data.js?v=ec3b64337aad",
-    "./src/wukong.js": "./src/wukong.js?v=3ce49da91d35",
-    "./src/zero-control.js": "./src/zero-control.js?v=450941e2d04f",
-    "./src/zero-data.js": "./src/zero-data.js?v=958919290e97",
-    "./src/zero-field.js": "./src/zero-field.js?v=28b4b8f4ce1f",
-    "./src/zero-ui.js": "./src/zero-ui.js?v=4bfdd539c384",
-    "./src/zero.js": "./src/zero.js?v=2a602a48da1e",
-    "./supabase/functions/shared/credentials.js": "./supabase/functions/shared/credentials.js?v=cb14d9f8d447",
-    "./supabase/functions/shared/nickname.js": "./supabase/functions/shared/nickname.js?v=df4e91c15671"
+  <!-- start:script --><script>
+(()=>{
+"use strict";
+// 網頁與註冊服務共用。範圍需與資料庫的 nickname 欄位一致。
+const nicknameHint='限 1～8 字，可用中文、英文字母、數字或底線。';
+const validNickname=value=>typeof value==='string' && /^[\u3400-\u4dbf\u4e00-\u9fffA-Za-z0-9_]{1,8}$/.test(value);
+
+// 網頁與兩個內測函式共用同一套格式規則。帳號由呼叫端去除前後空白並轉為小寫。
+const betaAccountAllowed=name=>typeof name==='string' && /^[a-z][a-z0-9_]{2,19}$/.test(name);
+
+// 半形可見字元從驚嘆號到波浪號，包含英文字母、數字和標點符號。密碼不做任何轉換。
+const betaNewPasswordAllowed=value=>typeof value==='string' && /^[!-~]{6,72}$/.test(value);
+
+// 舊版允許非半形字元及空格。僅登入和核對原密碼時相容，仍由 Auth 驗證原文。
+function betaExistingPasswordAllowed(value){
+  return betaNewPasswordAllowed(value) || (typeof value==='string' && value.length>=10 &&
+    value.length<=72 && !!value.trim() && new TextEncoder().encode(value).length<=72);
+}
+
+
+// 網頁只持有公開金鑰。管理權限、邀請碼驗證與帳號建立都在伺服器。
+const betaUrl='https://vhydrzmocwljtzqhxkwe.supabase.co';
+const betaKey='sb_publishable_5F7_n9drgfUcSQBYkm3ZDA_6QTg4dpa';
+const cleanAccount=name=>name.trim().toLowerCase();
+const cleanInvitation=value=>value.trim().toUpperCase().replace(/[- ]/g,'');
+const betaAccountProblem='帳號限 3～20 字，以英文字母開頭，可加數字與底線。';
+const betaPasswordHint='密碼限 6～72 字，可用半形英文字母、數字和符號，不含空格。';
+function betaLoginProblem(name,password){
+  if(!betaAccountAllowed(cleanAccount(name))) return betaAccountProblem;
+  return betaExistingPasswordAllowed(password)?'':'請輸入原密碼，至少 6 個字元。';
+}
+function betaCredentials(name,password,invite=null) {
+  if(!betaAccountAllowed(cleanAccount(name))) return betaAccountProblem;
+  if(!betaNewPasswordAllowed(password)) return betaPasswordHint;
+  if(invite!==null && !/^SW[0-9A-F]{20}$/.test(cleanInvitation(invite))) return '請輸入完整的 SW 邀請碼。';
+  return '';
+}
+const betaSessionKey='sw-beta-auth-v1';
+const betaLibrary='assets/vendor/supabase-2.121.0.js';
+const betaIntegrity='sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
+function betaSdk(url) {
+  return new Promise((resolve,reject)=>{
+    const tag=document.createElement('script');
+    const fail=()=>{
+      clearTimeout(timer);tag.onload=tag.onerror=null;tag.remove?.();
+      reject(new Error('無法載入登入元件'));
+    };
+    const timer=setTimeout(fail,14000);
+    tag.src=url;tag.crossOrigin='anonymous';tag.integrity=betaIntegrity;
+    tag.onload=()=>{
+      if(!window.supabase?.createClient)return fail();
+      clearTimeout(timer);resolve(window.supabase);
+    };
+    tag.onerror=fail;
+    document.head.append(tag);
+  });
+}
+const connectBeta=async(onFallback)=>{
+  // 僅重試靜態檔。登入、註冊、接管與遊戲寫入都不在重試範圍。
+  const sdk=await betaSdk(betaLibrary).catch(()=>{
+    onFallback?.();
+    return betaSdk('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js');
+  });
+  const client=sdk.createClient(betaUrl,betaKey,{auth:{
+    storage:window.sessionStorage,storageKey:betaSessionKey,detectSessionInUrl:false,
+    autoRefreshToken:true,persistSession:true
+  }});
+  const pageId=crypto.randomUUID();
+  let replaced=()=>{},access='',changing=false,portWake=()=>{},linked=false,mailWake=()=>{};
+  // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
+  client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
+  const rpc=async(action,args={})=>{
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange)_/.test(action)) args={...args,pageId};
+    const exchange=action.startsWith('exchange_');
+    const {data,error}=await client.rpc(exchange?'sw_exchange':'sw_beta',{action:exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
+    if(error || !data) throw Error('連線中斷，請重試。');
+    if(data.result==='replaced' && !changing) replaced(data.reason);
+    return data;
+  };
+  return {
+    rpc,
+    onMail(fn){mailWake=fn;},
+    refreshRoster(){portWake();},
+    starport:{request:rpc,signal(fn){portWake=fn;},connected:()=>linked},
+    onReplaced(fn){replaced=fn;},
+    leavePage(){
+      if(!access) return;
+      // 只送出離開訊號。即使瀏覽器來不及送出，也不會登出或清除任何草稿。
+      void fetch(betaUrl+'/rest/v1/rpc/sw_beta',{
+        method:'POST',keepalive:true,redirect:'error',
+        headers:{apikey:betaKey,Authorization:'Bearer '+access,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'leave_page',args:{pageId}})
+      }).catch(()=>{});
+    },
+    listen(uid,check,ready){
+      const channel=client.channel('sw-login:'+uid,{config:{private:true}});
+      channel.on('broadcast',{event:'check'},check);
+      channel.on('broadcast',{event:'mail'},()=>mailWake());
+      channel.on('broadcast',{event:'port'},()=>portWake());
+      client.realtime.setAuth().then(()=>channel.subscribe(status=>{
+        linked=status==='SUBSCRIBED';ready(linked);if(linked)portWake();
+      }))
+        .catch(()=>ready(false));
+      return ()=>{void client.removeChannel(channel);};
+    },
+    async current(){
+      const {data,error}=await client.auth.getSession();
+      if(error) throw Error('登入逾時');
+      return data.session?rpc('claim'):null;
+    },
+    async login(account,password){
+      const {error}=await client.auth.signInWithPassword({email:cleanAccount(account)+'@sw-beta.invalid',password});
+      if(error) return error.status===429?'登入次數過多，請稍後再試。':'登入失敗，請確認帳號及密碼。';
+      return '';
+    },
+    async password(body){
+      const headers={apikey:betaKey,'Content-Type':'application/json'};
+      changing=body.mode==='change';
+      try{
+        if(changing){
+          const {data,error}=await client.auth.getSession();
+          if(error || !data.session)return 'session';
+          headers.Authorization='Bearer '+data.session.access_token;
+        }
+        const response=await fetch(betaUrl+'/functions/v1/sw-password',{method:'POST',redirect:'error',
+          signal:AbortSignal.timeout(35000),headers,body:JSON.stringify(body)});
+        const r=await response.json();
+        return response.ok && r.result==='ok'?'ok':r.result==='ok'?'offline':r.result;
+      }finally{changing=false;}
+    },
+    async register(account,password,code,nickname=''){
+      const response=await fetch(betaUrl+'/functions/v1/sw-register',{method:'POST',redirect:'error',
+        headers:{'Content-Type':'application/json',apikey:betaKey},signal:AbortSignal.timeout(25000),
+        body:JSON.stringify({account:cleanAccount(account),password,code:cleanInvitation(code),nickname})});
+      const {result}=await response.json();
+      if(response.ok && result==='ok') return '';
+      if(result==='nickname') return '請檢查公開暱稱的格式。';
+      if(result==='taken') return '這個帳號已被使用。請另取帳號，邀請碼仍然有效。';
+      if(result==='weak') return '密碼強度不足，請更換密碼。';
+      if(response.status===409) return '帳號可能已被使用，請換個帳號或重新確認邀請碼。';
+      if(result==='unavailable') return '邀請碼無效、已用過或已撤銷。若多次輸入錯誤，請稍後再試。';
+      return '註冊未完成，請檢查輸入並稍後重試。';
+    },
+    forget(){access='';sessionStorage.removeItem(betaSessionKey);},
+    async logout(){
+      const {error}=await client.auth.signOut({scope:'local'});
+      if(error) throw Error('無法登出');
+    }
+  };
+};
+
+
+
+const betaStage=version=>`<div class="betaColumn">
+  <div class="betaLift" aria-hidden="true"><i></i><b>▲ 01</b><i></i></div>
+  <strong>電梯求生</strong><small>SURVIVALWORLD　/　封閉內測</small>
+  <div class="betaSheet"></div>
+  <p class="betaFooter">v${version}　·　雲端角色與單機進度分開保存</p>
+</div>`;
+
+// 登入與註冊只依賴格式檢查和驗證服務。遊戲尚未載完也能填寫、切換分頁與驗證。
+function betaEntry(version,ready,showError,progress) {
+  const hasSession=!!sessionStorage.getItem(betaSessionKey);
+  const notice=hasSession?'':sessionStorage.getItem('sw-beta-notice')||'';
+  if(notice)sessionStorage.removeItem('sw-beta-notice');
+  const host=document.createElement('main');
+  host.id='betaGate';host.innerHTML=betaStage(version);
+  host.querySelector('.betaFooter').before(progress);
+  document.body.append(host);
+  const box=host.querySelector('.betaSheet'),pick=s=>box.querySelector(s);
+  const say=msg=>{pick('[role=status]').textContent=msg;};
+  const connection=connectBeta(()=>{progress.querySelector('span').textContent='改用備援登入服務…';});
+  ready.then(runtime=>{if(host.isConnected)runtime.paintBetaCity(host);}).catch(()=>{});
+  const accountPage=async()=>{
+    box.textContent='正在準備內測帳號…';
+    const [api,runtime]=await Promise.all([connection,ready]);
+    await runtime.launchBeta(api,host,welcome,showError);
+  };
+  function welcome(register=false,account='',message=''){
+    box.innerHTML=`<nav aria-label="帳號"><button id="betaLogin">登入</button><button id="betaJoin">邀請註冊</button></nav>
+      <form autocomplete="on">
+        <label>帳號<input name="account" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="英文字母開頭，3～20 字" required></label>
+        ${register?'<label>公開暱稱（選填）<input name="nickname" autocomplete="off" spellcheck="false" placeholder="中英文、數字或底線，1～8 字"></label><small>聊天室會顯示此名稱，請避開個資。留空會用旅人編號，進入遊戲後也能改名。</small>':''}
+        <label>密碼<input name="password" type="password" autocomplete="${register?'new-password':'current-password'}" placeholder="至少 6 個字元" required></label>
+        ${register?`<label>確認密碼<input type="password" name="again" autocomplete="new-password" required></label>
+          <label>一次性邀請碼<input name="invite" placeholder="SW-…" maxlength="48" autocomplete="off" spellcheck="false" required></label>
+          <small>帳號不分大小寫，可加數字和底線。${betaPasswordHint}忘記密碼請用原 Discord 帳號私訊管理員。</small>`:''}
+        <p role="status" aria-live="polite"></p>
+        <button class="betaGo" type="submit">${register?'建立內測帳號':'登入電梯'}</button>
+      </form>
+      ${register?'':'<button class="betaForgot" type="button">忘記密碼</button>'}
+      <button class="betaBack" type="button">返回單機試玩</button>`;
+    const form=pick('form'),inputs=form.elements;
+    inputs.account.value=account;
+    pick(register?'#betaJoin':'#betaLogin').setAttribute('aria-current','page');
+    pick('#betaLogin').onclick=()=>welcome(false,inputs.account.value);
+    pick('#betaJoin').onclick=()=>welcome(true,inputs.account.value);
+    pick('.betaBack').onclick=()=>location.assign(location.pathname);
+    if(!register)pick('.betaForgot').onclick=async()=>{
+      say('正在準備密碼重設…');
+      try{
+        const [api,runtime]=await Promise.all([connection,ready]);
+        if(!form.isConnected || pick('.betaGo').disabled)return;
+        say('');
+        runtime.openBetaPassword(api,{account:inputs.account.value,
+          finish:name=>welcome(false,name,'密碼已重設，所有裝置已登出。請用新密碼登入。')});
+      }catch{showError('AUTH');}
+    };
+    say(message);host.scrollTop=0;
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(pick('.betaGo').disabled)return;
+      const name=cleanAccount(inputs.account.value),password=inputs.password.value;
+      const nickname=register?inputs.nickname.value.trim():'';
+      if(nickname && !validNickname(nickname))return say('公開暱稱'+nicknameHint);
+      const code=register?inputs.invite.value:null;
+      const why=register?betaCredentials(name,password,code):betaLoginProblem(name,password);
+      if(why) return say(why);
+      if(register && password!==inputs.again.value) return say('兩次輸入的密碼不同。');
+      const buttons=box.querySelectorAll('button');
+      buttons.forEach(b=>b.disabled=true);
+      try {
+        say('正在連接登入服務…');
+        const api=await connection;
+        if(register){
+          say('正在驗證邀請碼…');
+          const error=await api.register(name,password,code,nickname);
+          if(error) return say(error);
+          return welcome(false,name,'註冊成功！請用剛設定的密碼登入。');
+        }
+        say('正在確認帳號…');
+        const error=await api.login(name,password);
+        if(error) return say(error);
+        await accountPage().catch(()=>showError('AUTH'));
+      } catch {if(form.isConnected)say('無法連線。若剛才註冊時中斷，請先嘗試登入。');}
+      finally {buttons.forEach(b=>b.disabled=false);}
+    };
   }
-}</script>
-  <script type="module" src="src/main.js?v=ccd304f245b0"></script>
+
+  // 有工作階段才走恢復流程，避免下載完成後清掉已輸入的帳號。
+  if(hasSession)accountPage().catch(()=>showError('AUTH'));
+  else welcome(false,'',notice);
+  return connection;
+}
+
+
+// 資源下載完成只回傳尚未啟動的程式。逾時的舊請求即使晚到，也不會再開一份遊戲。
+function bootAsset(spec,again=false,timeout=30000){
+  return new Promise((resolve,reject)=>{
+    const css=spec.code==='CSS';
+    const tag=document.createElement(css?'link':'script');
+    const url=spec.url+(again?'&retry='+Date.now():'');
+    let done=false;
+    const finish=ok=>{
+      if(done)return;
+      done=true;clearTimeout(timer);
+      tag.onload=tag.onerror=null;
+      if(ok)resolve(css?true:tag.gameRuntime);
+      else {tag.remove();reject(new Error(spec.code));}
+    };
+    const timer=setTimeout(()=>finish(false),timeout);
+    tag.onload=()=>finish(css || typeof tag.gameRuntime?.startAdventure==='function');
+    tag.onerror=()=>finish(false);
+    tag.integrity=spec.integrity;
+    if(css){tag.rel='stylesheet';tag.href=url;}
+    else {tag.async=true;tag.src=url;}
+    document.head.append(tag);
+  });
+}
+async function bootDownload(spec,notify,load=bootAsset){
+  try{return await load(spec);}
+  catch{
+    notify(spec.title+'下載中斷，正在重試…');
+    return load(spec,true);
+  }
+}
+function isBetaEntry(location){
+  const params=new URLSearchParams(location.search);
+  return params.get('beta')==='1' && !params.has('training') && location.protocol!=='file:';
+}
+function bootGame(config){
+  const panel=document.getElementById('boot');
+  const game=document.getElementById('game');
+  const status=document.getElementById('bootStatus');
+  const text=status.querySelector('span'),meter=status.querySelector('progress');
+  const beta=isBetaEntry(location);
+  let failed=false;
+  const showError=code=>{
+    if(failed)return;
+    failed=true;
+    const reasons={
+      AUTH:'登入元件無法使用，請檢查網路與瀏覽器的儲存權限。',
+      CSS:'遊戲介面下載失敗，請確認連線後重試。',
+      GAME:'遊戲程式未能載入，請重新整理或使用最新版瀏覽器。',
+      START:'遊戲啟動失敗，請重新整理。若仍無法進入，請回報下方錯誤碼。'
+    };
+    document.getElementById('bootNote').textContent=reasons[code]||reasons.START;
+    document.getElementById('bootCode').textContent='SW-'+(reasons[code]?code:'START')+' · v'+config.version;
+    panel.querySelector('section').append(status);
+    status.hidden=true;panel.hidden=false;
+    document.getElementById('bootRetry').hidden=false;
+    document.getElementById('betaGate')?.setAttribute('inert','');
+  };
+  const notify=msg=>{if(!failed)text.textContent=msg;};
+  const pending=new Set(beta?['介面','遊戲','登入元件']:['介面','遊戲']);
+  meter.max=pending.size;
+  function mark(name){
+    if(name)pending.delete(name);
+    meter.value=meter.max-pending.size;
+    notify(pending.size?'正在載入'+[...pending].join('、')+'　'+meter.value+' / '+meter.max:'準備完成');
+    if(!pending.size)status.hidden=true;
+  }
+  mark();
+  const get=spec=>bootDownload(spec,notify).then(result=>{mark(spec.title);return result;});
+  const ready=Promise.all([get(config.css),get(config.game)]).then(([,runtime])=>runtime);
+  ready.catch(error=>showError(error.message==='CSS'?'CSS':'GAME'));
+  if(beta){
+    try{
+      const login=betaEntry(config.version,ready,showError,status);
+      panel.hidden=true;
+      login.then(()=>mark('登入元件'),()=>showError('AUTH'));
+    }catch{showError('AUTH');}
+  }else{
+    ready.then(runtime=>{
+      if(failed)return;
+      game.hidden=false;
+      runtime.startAdventure();
+      panel.hidden=true;
+    }).catch(()=>showError('START'));
+  }
+}
+
+bootGame({"version":"0.101.1","css":{"url":"style.css?v=a1ca7f1d0897","integrity":"sha384-8KbjkXbniQxbxeFrqqsKSV6NcwzlSGTAGuod73MiscZTEHo576dmvKVecPJ5SALc","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=810e6572f6bc","integrity":"sha384-tRpYbAga/AtJv83TLduoCPV9fP4L+5HkVXDDNdReu70urhBrijeeWEp1keo8DoCo","title":"遊戲","code":"GAME"}});
+})();
+</script><!-- end:script -->
 </body>
 </html>

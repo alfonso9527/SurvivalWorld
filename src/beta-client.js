@@ -17,21 +17,34 @@ export function betaCredentials(name,password,invite=null) {
   if(invite!==null && !/^SW[0-9A-F]{20}$/.test(cleanInvitation(invite))) return '請輸入完整的 SW 邀請碼。';
   return '';
 }
-function betaSdk() {
+export const betaSessionKey='sw-beta-auth-v1';
+export const betaLibrary='assets/vendor/supabase-2.121.0.js';
+export const betaIntegrity='sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
+function betaSdk(url) {
   return new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
-    tag.crossOrigin='anonymous';
-    tag.integrity='sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
-    tag.onload=()=>resolve(window.supabase);
-    tag.onerror=()=>reject(new Error('無法載入登入元件'));
+    const fail=()=>{
+      clearTimeout(timer);tag.onload=tag.onerror=null;tag.remove?.();
+      reject(new Error('無法載入登入元件'));
+    };
+    const timer=setTimeout(fail,14000);
+    tag.src=url;tag.crossOrigin='anonymous';tag.integrity=betaIntegrity;
+    tag.onload=()=>{
+      if(!window.supabase?.createClient)return fail();
+      clearTimeout(timer);resolve(window.supabase);
+    };
+    tag.onerror=fail;
     document.head.append(tag);
   });
 }
-export const connectBeta=async()=>{
-  const sdk=await betaSdk();
+export const connectBeta=async(onFallback)=>{
+  // 僅重試靜態檔。登入、註冊、接管與遊戲寫入都不在重試範圍。
+  const sdk=await betaSdk(betaLibrary).catch(()=>{
+    onFallback?.();
+    return betaSdk('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js');
+  });
   const client=sdk.createClient(betaUrl,betaKey,{auth:{
-    storage:window.sessionStorage,storageKey:'sw-beta-auth-v1',detectSessionInUrl:false,
+    storage:window.sessionStorage,storageKey:betaSessionKey,detectSessionInUrl:false,
     autoRefreshToken:true,persistSession:true
   }});
   const pageId=crypto.randomUUID();
@@ -110,7 +123,7 @@ export const connectBeta=async()=>{
       if(result==='unavailable') return '邀請碼無效、已用過或已撤銷。若多次輸入錯誤，請稍後再試。';
       return '註冊未完成，請檢查輸入並稍後重試。';
     },
-    forget(){access='';sessionStorage.removeItem('sw-beta-auth-v1');},
+    forget(){access='';sessionStorage.removeItem(betaSessionKey);},
     async logout(){
       const {error}=await client.auth.signOut({scope:'local'});
       if(error) throw Error('無法登出');

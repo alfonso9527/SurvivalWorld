@@ -1,5 +1,10 @@
 # 美術資源與串接規範
 
+## v0.101.1 網頁啟動資源
+
+- `assets/play.js` 是由 `tools/build.js` 產生的遊戲程式，隨 Pages 發布，圖集仍依原本路徑載入。
+- `assets/vendor/supabase-2.121.0.js` 沿用內測原有的 [Supabase JS 2.121.0 UMD](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js)，保留原檔與同目錄的 `supabase-LICENSE.txt`（MIT）。網站及備援檔使用相同 SHA-384 完整性驗證。
+
 ## v0.101.0 請神使五神造型與普攻
 
 - 原創透明圖集 `assets/royal/deities.webp` 為 800 × 640，五欄依序對應孫悟空、楊戩、哪吒、關羽與刑天。每欄分成頭像、胸甲及神兵三格，高度分別為 160、160、320。單檔版內嵌，公開站比對檔案內容。

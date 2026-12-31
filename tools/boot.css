@@ -1,0 +1,13 @@
+[hidden]{display:none!important}
+#boot,#betaGate{background-color:#071020}
+#boot{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:auto;text-align:center;
+ background:repeating-linear-gradient(90deg,#6fcbde09 0 1px,transparent 1px 52px),radial-gradient(ellipse at 50% 90%,#1b4661,transparent 70%),#060f1c}
+#boot section{width:min(92vw,390px);padding:32px 22px;border:1px solid #4e758a;border-top:3px solid #efbd6a;background:#091827f2;border-radius:11px;box-shadow:0 16px 64px #0007}
+#boot h1{margin:18px 0 8px;font-size:38px;letter-spacing:.16em;color:#ffe7b7}
+#bootNote{font:500 15px/1.65 sans-serif;color:#dbeaf7;margin:10px 0}
+#bootStatus{margin:14px auto 0;display:grid;gap:8px;color:#add5e7;font-size:13px;text-align:center;max-width:340px}
+#bootStatus progress{width:100%;height:7px;accent-color:#63e6cd;border:none;background:#203d53;border-radius:6px;overflow:hidden}
+#bootStatus progress::-webkit-progress-bar{background:#203d53}
+#bootStatus progress::-webkit-progress-value{background:#63e6cd}
+#bootCode{display:block;color:#8ed4e7;font:14px monospace;user-select:text}
+#bootRetry{display:block;border-radius:6px;padding:12px;margin:18px auto 0;background:#ffcf82;color:#1e1c19;text-decoration:none;font-size:16px;touch-action:manipulation}
