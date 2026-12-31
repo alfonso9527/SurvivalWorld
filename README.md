@@ -1,10 +1,16 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.100.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.101.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.101.0 請神使五神造型與普攻
+
+[孫悟空](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=medium&mode=boss&god=wukong&form=3&v=0.101.0) · [楊戩](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=medium&mode=boss&god=yang&form=3&v=0.101.0) · [哪吒](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=medium&mode=boss&god=nezha&form=3&v=0.101.0) · [關羽](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=medium&mode=boss&god=guan&form=3&v=0.101.0) · [刑天](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=medium&mode=boss&god=xing&form=3&v=0.101.0)
+
+五個入口皆以成神姿態試打亞當。按住 **J** 看普攻連段，關羽可蓄力後放開 **J**。要單看終結技，請重新開啟試玩後直接按 **O**，避免亞當先被擊倒。
 
 ### v0.100.0 七職技能演出與君王虛影
 

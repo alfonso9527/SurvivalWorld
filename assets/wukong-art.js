@@ -1,3 +1,4 @@
+import { divineSheet } from './divine-sheet.js';
 import { glow, rect, poly, textAt, surface } from './paint.js';
 import { inkBurst, inkBeam, inkCrater, inkStar, inkStroke, inkSweep, godFire, godClamp, godOut } from './divine-ink.js';
 import { deityDoll, godArm } from './divine-doll.js';
@@ -9,10 +10,10 @@ const sageGold=godFire.wukong,seaJade=['#045278','#22dfe0','#ddffff'];
 const sageFrames=new Map();
 function sageFrame(form,index,action) {
   if(typeof document==='undefined') return null;
-  const key=(form*2+Number(action))*12+index;
+  const key=(form*2+Number(action))*12+index+(divineSheet()?100:0);
   if(!sageFrames.has(key)) {
-    const g=surface(148,132),t=index/12;
-    g.translate(74,98);
+    const g=surface(192,144),t=index/12;
+    g.translate(96,108);
     const actions=action?[{at:0,life:1,basic:true,combo:0,period:1}]:[];
     deityDoll(g,'wukong',t,{actions,t,sage:form},Math.sin(t*Math.PI*2)*.6);
     sageFrames.set(key,g.canvas);
@@ -31,7 +32,7 @@ export function sageArmy(c,p,m,field,t) {
     const sign=i%2===0?-1:1,row=Math.floor(i/12),slot=Math.floor(i%12/2);
     const phase=slot*.54+row*.7+t*2.7,foe=foes.length?foes[Math.floor(i/2)%foes.length]:null;
     const x=foe?.x??p.x,y=foe?.y??p.y;
-    const depth=row/5,k=(.48-.14*depth)*(1-.33*gather);
+    const depth=row/5,k=(.43-.14*depth)*(1-.33*gather);
     const approach=slam*(.65-.25*depth);
     const reach=56+slot*(29-6*depth)+row*6;
     let dx=x+sign*(reach*(1-approach)+Math.cos(phase)*2);
@@ -43,10 +44,11 @@ export function sageArmy(c,p,m,field,t) {
       dx+=(last.x-dx)*move;dy+=(last.y-178-dy)*move;
     }
     c.save();c.translate(dx,dy);c.scale(-sign*k,k);
-    c.globalAlpha*=(.93-.55*depth)*(foe?1:.55)*(1-.55*gather);
+    const nearHero=Math.abs(dx-p.x)<64 && Math.abs(dy-p.y)<80;
+    c.globalAlpha*=(.79-.54*depth)*(foe?1:.55)*(1-.55*gather)*(nearHero?.33:1);
     // 前鋒展開多臂，後隊收棍列陣，在狹窄畫面保留臉與頭冠的輪廓。
     const pic=sageFrame(i<2 || slam>.35?m.sage:1,Math.floor((hit<1?hit*11:t*8+i*3)%12),hit<1);
-    if(pic) c.drawImage(pic,-74,-98);
+    if(pic) c.drawImage(pic,-96,-108);
     else if(i<4) deityDoll(c,'wukong',t,m);
     if(slam>.35 && i<8) inkSweep(c,5,-25,49,-2.5+hit*2,2.7,4,sageGold,0,.54);
     c.restore();

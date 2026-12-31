@@ -65,7 +65,8 @@ export function companionPose(s,x,y,cam,w,lift) {
   const p=s.hero;
   if(!inProfession(p) || p.fieldTraining?.muted || s.dead || s.travel || s.floor.tutorial) return null;
   const tx=s.floor.arena || s.floor.gifts.trial==='active'?undefined:guidePoint(s);
-  const side=x-cam>84?-1:1;
+  // 化神與成神時法相站在背後，讓引導機避開面具和肩甲。
+  const side=p.divine?.form>=2?p.dir:x-cam>84?-1:1;
   return {x:bound(x+side*54,cam+20,cam+w-20),y:Math.max(64-lift,y-68),
     heading:tx==null?null:Math.abs(tx-x)<26?0:Math.sign(x-tx)};
 }

@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.101.0 | 接續 [07b2f33](https://github.com/alfonso9527/SurvivalWorld/commit/07b2f331e9e5feacb4da91378593497aa885f231)。重繪請神使五神、兵器與甲冑，更新十四段普攻、法相和分身呈現。 | 新增四項回歸測試，桌面及手機尺寸試演完成。部署狀態見 GitHub Actions。 |
 | 2026-12-31 | v0.100.0 | 接續 [61e266d](https://github.com/alfonso9527/SurvivalWorld/commit/61e266d296d0ee3446d751e204a8e46dfe07bea3)。修正下座後背景君王造型和冥門重影，更新七職施術動作、九階大招與五神終結技。 | 新增 5 項測試，已以 Chromium 檢查桌面與手機尺寸。部署狀態見 GitHub Actions。 |
 | 2026-12-31 | v0.99.0 | 接續 [55f30e5](https://github.com/alfonso9527/SurvivalWorld/commit/55f30e502edb16522227ac2f0da7c3c13355ca1f)。四種御座七武列陣和出擊回位，重繪骸骨抬轎、浮空王座、君王真身及噬血者王座，更新七職出手與命中。 | 本機 1,337 項測試通過，沿用原戰鬥數值與存檔。 |
 | 2026-12-31 | v0.98.1 | 接續 [7026bca](https://github.com/alfonso9527/SurvivalWorld/commit/7026bca5745d1099207d0762076147fe10f99e6f)。四種御座改為空手端坐，普攻與技能從扶手晶石發射，飛行時可攻擊地面敵人，下座恢復手持。 | 新增五項測試，無新 SQL。 |

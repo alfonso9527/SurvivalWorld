@@ -6,40 +6,52 @@ import { godClamp, godOut, godFire, inkStar, inkBeam, inkSweep, inkStroke, inkRi
 import { jadeDragon, heavenEye, shrineFinal } from './divine-finish.js';
 
 function shrineSwing(c,v,s,colors) {
-  const r=s/v.life,u=godOut(s/v.period),j=v.staffStep??v.combo%3,id=v.weapon;
+  const r=s/v.life,phase=s/v.period,j=v.staffStep??v.combo%3,id=v.weapon;
   const range=Math.max(54,Math.min(130,Math.abs(v.x-v.from)+18));
+  const u=godOut((phase-.12)*2.25);
+  if(u<=0)return;
   c.save();c.translate(v.from,v.fy-18);c.scale(v.dir,1);c.globalAlpha*=1-r*r;
-  if(id==='yang' || id==='nezha') {
-    for(let i=0;i<3;i++) {
-      const f=godOut((r-i*.105)*2);
-      if(f<=0) continue;
-      const dy=(i-1)*16*(j%2?-1:1);
-      inkBeam(c,5+21*r,-dy*.4,range*f,dy-8,4.5-i*.65,colors);
-      inkStar(c,range*f,dy-8,6*(1-r),colors[2],.53);
+  if(id==='yang'){
+    // 同軸的槍尖與兩側短刃。回鉤由下往上，雙刺分開起落。
+    if(j===1)inkSweep(c,8,3,range,.54,-1.78*u,5,colors,0,.68);
+    else for(const offset of j===2?[0,.38]:[0]){
+      const q=godOut((phase-.12-offset)*4.5);
+      if(q<=0)continue;
+      const x=28+(range-28)*q,y=j===2 && !offset?-23:-8;
+      inkBeam(c,17,-3,x,y,4,colors);
+      for(const sign of [-1,1])inkBeam(c,x-27,y,x-7,y+sign*7,1.8,colors);
+      inkStar(c,x,y,7*(1-r),colors[2],.53);
     }
-    if(id==='nezha' && j===2) inkSweep(c,6,0,range,-2.6+u*2.1,3.5,5,colors,-.11,.31);
-  } else if(id==='wukong') {
-    if(j===3) {
-      inkSweep(c,4,9,range,-2.5+u*1.9,2.27,8,colors,0,1.1);
-      inkCrater(c,range,15,(r-.28)/.65,colors,.74);
-    } else if(j===2) {
-      for(let sign of [-1,1]) inkSweep(c,0,-6,range+15,(1+sign)*1.57+u*3,2.7,7,colors,.1,.28);
-    } else {
-      inkSweep(c,2,-3,range,-2.36+u,2.36,6,colors,-.03,j===1?-.74:.74);
-      inkBeam(c,14,-4,range*u,-6+(j?1:-1)*Math.cos(u*3)*14,3,colors);
+  }else if(id==='nezha'){
+    if(j===2){
+      for(const d of [0,Math.PI])inkSweep(c,14,-11,range*.78,d+u*2.5,2.6,6,colors,-.29,.48);
+    }else{
+      const x=range*u,y=j===0?6-47*u:-36+37*u;
+      inkRibbon(c,[[10,-11],[x*.45,y*.42-6],[x*.82,y],[x,y]],5,colors);
+      for(let i=0;i<5;i++){
+        const a=i*1.257+phase*3;
+        inkBeam(c,x,y,x+Math.cos(a)*17*(1-r),y+Math.sin(a)*17*(1-r),2.6,colors);
+      }
     }
-  } else if(id==='guan') {
-    const charge=v.charge/.85;
-    inkSweep(c,14+u*range*.52,-9,76+charge*50, -2.1+u*.55,2.24,7+charge*9,colors,.06,v.combo%2?-1:1);
-    if(charge>.35) inkBeam(c,-46,18,range+120,-60,8*charge,colors);
-  } else {
-    if(v.combo%2) {
-      inkSweep(c,5,-6,range,-2.36+u*2,3.2,7,colors,.1,.37);
-      inkBeam(c,0,0,range,0,6,colors);
-    } else {
-      inkSweep(c,6,0,range,-2.8+u,2.4,8,colors);
-      inkCrater(c,range-24,18,r,colors,.61);
+  }else if(id==='wukong'){
+    if(j===3){
+      inkSweep(c,4,8,range,-2.1,2.2*u,8,colors,0,.85);
+      inkCrater(c,range,15,(s-.44*v.period)/(v.life-.44*v.period),colors,.74);
+    }else if(j===2){
+      for(const d of [0,Math.PI])inkSweep(c,0,-6,range+15,d+u*3,2.7,7,colors,.1,.28);
+    }else{
+      inkSweep(c,2,-3,range,j?.38:-2.32,(j?-1.96:2.5)*u,6,colors,-.03,j?.76:.43);
     }
+  }else if(id==='guan'){
+    const charge=godClamp(v.charge/.85),rise=v.combo%2;
+    inkSweep(c,14+u*range*.52,-9,76+charge*50,rise?.59:-2.15,(rise?-2.46:2.49)*u,7+charge*9,colors,.06,.87);
+    if(charge>.35 && phase>.35)inkBeam(c,17,rise?6:-52,range+120,rise?-60:14,8*charge,colors);
+  }else if(v.combo%2){
+    inkSweep(c,30,0,27*u,-1.52,3.04,4,colors,0,.87);
+    if(phase>.51)inkSweep(c,5,-6,range,-2.36,2.56*godOut((phase-.5)*4),7,colors,.1,.37);
+  }else if(phase>.3){
+    inkSweep(c,6,0,range,-2.25,2.35*godOut((phase-.3)*5),8,colors);
+    inkCrater(c,range-24,18,(s-.47*v.period)/(v.life-.47*v.period),colors,.74);
   }
   c.restore();
 }

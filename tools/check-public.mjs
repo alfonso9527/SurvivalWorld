@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { adamSheets } from '../assets/adam-sprites.js';
+import { deityAtlas } from '../assets/divine-sheet.js';
 import { legendAtlas } from '../assets/legend-brush.js';
 import { courtAtlas, garnetAtlas } from '../assets/court-sheet.js';
 import { partnerSheets } from '../assets/partner-atlas.js';
@@ -27,14 +28,14 @@ for(let i=0;i<14;i++){
       const file='./src/'+name+'.js';
       await verify(imports[file],file);
     }
-    for(const file of ['./assets/legend-brush.js','./assets/legend-arts.js','./assets/skill-motion.js','./assets/blade-end.js',
+    for(const file of ['./src/navigation.js','./assets/divine-sheet.js','./assets/divine-motion.js','./assets/divine-strikes.js','./assets/wukong-art.js','./assets/legend-brush.js','./assets/legend-arts.js','./assets/skill-motion.js','./assets/blade-end.js',
       './assets/blade-dimension.js','./assets/blood-flow.js','./assets/blood-moon.js','./assets/pact-cast.js','./src/combat-feedback.js',
       './assets/reaper-aura.js','./assets/reaper-regalia.js','./assets/sword-arts.js','./assets/attack-motion.js','./assets/shadow-art.js','./assets/spirit-cast.js','./assets/sword.js','./assets/archery.js','./assets/divine-motion.js','./assets/blood-doll.js','./assets/blood-motion.js','./assets/contact.js','./src/royal-weapons.js',
       './assets/royal-arsenal.js','./assets/court-sheet.js','./assets/court-domain.js','./assets/blood-throne.js','./src/contract-data.js','./src/reaper-combat.js','./src/reaper-data.js','./src/legion-battle.js','./src/reaper-controls.js','./src/cavalry.js','./src/sovereign.js','./src/court-ui.js','./assets/regal-ride.js','./assets/contract-ride.js','./src/horizon.js','./src/horizon-data.js','./src/horizon-ui.js','./src/horizon-trial.js','./assets/horizon.js','./src/exchange.js','./src/quick-menu.js','./src/beta-ui.js','./src/beta-nickname.js','./src/beta-admin.js','./src/beta-save.js','./src/mail-ui.js','./src/mail-admin.js','./src/mail-inbox.js','./src/mail-catalog.js','./src/mail-delivery.js','./src/starport-actors.js','./src/starport-link.js',
       './src/starport-ui.js','./src/hud.js','./assets/starport.js','./assets/assembly-icons.js','./assets/warehouse-icons.js','./assets/adam.js','./assets/adam-sprites.js','./assets/reaper-art.js','./assets/partner-art.js','./assets/partner-atlas.js','./assets/partner-fallback.js','./assets/partner-motion.js','./src/view.js','./src/motion.js','./assets/actors.js','./assets/rider-pose.js','./assets/blood-art.js','./assets/divine-doll.js','./assets/companion-icons.js','./assets/divine-art.js','./supabase/functions/shared/nickname.js']){
       await verify(imports[file],file);
     }
-    for(const url of [legendAtlas,courtAtlas,garnetAtlas,...Object.values(partnerSheets),...adamSheets]){
+    for(const url of [deityAtlas,legendAtlas,courtAtlas,garnetAtlas,...Object.values(partnerSheets),...adamSheets]){
       const path=url.split('?')[0];
       const response=await fetch(new URL(url,root),{signal:AbortSignal.timeout(15000),cache:'no-store'});
       if(!response.ok || !readFileSync(path).equals(new Uint8Array(await response.arrayBuffer())))throw Error(path+' 尚未同步');

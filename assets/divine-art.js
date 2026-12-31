@@ -80,7 +80,7 @@ export function godBack(c,s,p,field,t) {
   if(!m) return;
   const x=p.x,y=p.y,f=a.form,asc=f===3,h=g.color,colors=godFire[g.id],age=m.t-m.change;
   const final=m.actions.findLast(v=>v.ultimate);
-  const born=godOut(age*2.7);
+  const born=m.actions.length?1:godOut(age*2.7);
   if(final) {
     heavenStage(c,final,m.t-final.at);
     const r=(m.t-final.at)/final.life;
@@ -89,6 +89,7 @@ export function godBack(c,s,p,field,t) {
     glow(c,final.x,final.y-38,152,colors[0]+'91');
     c.restore();
   }
+  sageArmy(c,p,m,field,t);
   if(f) {
     glow(c,x,y-29,65,h+'44');
     divineRing(c,x,y-2,32+f*5,h,t,.22);
@@ -112,8 +113,11 @@ export function godBack(c,s,p,field,t) {
     traitAura(c,p,m,t);
     if(f>=2 || m.b.giant) {
       const pose=shrinePose(m,g.id,t,.065),pulse=Math.sin(pose.progress*Math.PI);
-      const scale=(asc || m.b.giant?2.65:1.97)*(.74+.26*born);
-      c.save();c.translate(x-p.dir*((asc?65:49)-pulse*8),y-22+Math.sin(t*3)*4+(1-born)*34);c.scale(p.dir,1);
+      // 直向窄螢幕讓法相升至肩後，預留盾緣、後擺刀尖和六臂的寬度。
+      const compact=c.canvas?.width<445;
+      const scale=(asc || m.b.giant?2.65:1.97)*(.74+.26*born)*(compact?.82:1);
+      const rear=compact?23:asc?65:49;
+      c.save();c.translate(x-p.dir*(rear-pulse*8),y-(compact?48:22)+Math.sin(t*3)*4+(1-born)*34);c.scale(p.dir,1);
       c.globalAlpha*=born;
       glow(c,0,-72,128,colors[0]+'85');
       divineRing(c,0,-scale*28,scale*22,h+'c9',-t*.34);
@@ -121,9 +125,9 @@ export function godBack(c,s,p,field,t) {
         const theta=t*.45+i*Math.PI/4;
         inkStar(c,Math.cos(theta)*scale*22,-scale*28+Math.sin(theta)*scale*22,4+i%2*3,colors[2],theta);
       }
-      if(g.id==='yang' && asc) heavenEye(c,0,-145,38,t);
+      if(g.id==='yang' && asc) heavenEye(c,0,-scale*64,scale*13,t);
       if(g.id==='guan' && (m.b.dragon || m.charge>.3)) jadeDragon(c,54,-112,t,.68);
-      if(pulse>.15) {
+      if(pulse>.15 && !pose.v?.basic) {
         c.save();c.globalAlpha*=.68*pulse;
         inkSweep(c,12,-48,121,-2.2+pose.progress,2.65,9,colors,.03,pose.step==='rise'?-.67:.61);
         c.restore();
@@ -133,7 +137,6 @@ export function godBack(c,s,p,field,t) {
       c.restore();
     }
   }
-  sageArmy(c,p,m,field,t);
   sageStaff(c,m);
   const foe=field.enemies.find(o=>o.hp>0);
   if((f && g.id==='yang') || m.b.hound) {
@@ -223,7 +226,7 @@ export function godFront(c,p,field,t) {
   if(!m) return;
   if(m.t-m.change<.7 && (p.divine.form || m.depart)) {
     const r=(m.t-m.change)/.7;
-    c.save();c.globalAlpha=1-r;
+    c.save();c.globalAlpha=(1-r)*(m.actions.length?.32:1);
     const colors=godFire[g.id];
     divineRing(c,p.x,p.y-10-90*r,22+40*r,h,t,.35);
     inkBurst(c,p.x,p.y-18,r,colors,1.45,20);
