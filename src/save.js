@@ -217,6 +217,8 @@ function valid(s,version=SAVE_VERSION) {
     && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
     && list(f.sites,knownSite) && validLiving(f) && validCity(origin) && validRift(origin) && validExploration(origin,worldById(f.world?.id));
 }
+// 領信時先核對完整的候選進度，不觸發讀檔補值或計時。
+export const validMailSave=doc=>doc?.version===SAVE_VERSION && valid(doc.state);
 // 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
 function expandDoll(p) {
   for(const field of ['owned','wear']) {

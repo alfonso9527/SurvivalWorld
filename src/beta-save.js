@@ -65,7 +65,14 @@ export function betaStore(uid,remote,cache,send,notice) {
     }
     return !dirty;
   }
-  return {store,flush,get halted(){return halt;},get pending(){return dirty;},get revision(){return rev;}};
+  // 領信已由伺服器原子寫入。同步本機序號，期間若有其他變化則留在下一次存檔。
+  function acceptMail(receipt,expected){
+    if(halt || busy || unsent || receipt.revision!==rev+1)throw Error('conflict');
+    rev=receipt.revision;last=receipt.savedAt;dirty=current!==expected;
+    journal();report(dirty?'pending':'saved');
+  }
+  function mailConflict(){halt='conflict';report(halt);}
+  return {store,flush,acceptMail,mailConflict,get halted(){return halt;},get pending(){return dirty;},get revision(){return rev;}};
 }
 
 // 完成抵達後才擷取進度。普通移動、同樓戰鬥和畫面重繪只更新分頁草稿。

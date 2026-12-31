@@ -1,3 +1,4 @@
+import { checkMail } from './check-mail.mjs';
 // 獨立的 PostgreSQL 權限與兌換測試。只在記憶體建立測試身分，不連線到線上專案。
 import { checkAdam } from './check-adam.mjs';
 import { checkStarport } from './check-starport.mjs';
@@ -50,6 +51,7 @@ ${readFileSync('supabase/migrations/20261230161256_beta_nicknames.sql','utf8')}
 ${readFileSync('supabase/migrations/20261231040108_beta_adam_damage_and_chat_resume.sql','utf8')}
 ${readFileSync('supabase/migrations/20261231043516_beta_chat_across_worlds.sql','utf8')}
 ${readFileSync('supabase/migrations/20261231045135_beta_adam_threat.sql','utf8')}
+${readFileSync('supabase/migrations/20261231084927_beta_mail.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){
@@ -365,5 +367,6 @@ assert.equal(await scalar("select sw_internal.reserve($1,'short_account') as res
 await checkBackups({db,call,session,create,login,as,scalar,result});
 await checkStarport({db,call,session,create,login,as,scalar,result});
 await checkAdam({db,call,create,as,scalar,result});
+await checkMail({db,call,create,as,scalar,result});
 await db.close();
 console.log('通過 PostgreSQL 實測。涵蓋邀請、權限、存檔、停復權、過期工作階段、刪除確認、同名重建、副本清除、單一登入、交接、分頁離開、斷線重連、離線接管、舊裝置阻擋、監控權限、上線判斷、存檔去重與跨月統計。');

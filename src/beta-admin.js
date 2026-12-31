@@ -1,3 +1,4 @@
+import { composeMail } from './mail-admin.js';
 import { betaBackups } from './beta-backups.js';
 import { editBetaContact, betaRecovery } from './beta-rescue.js';
 import { betaMonitorData, betaMonitorWarning, drawBetaMonitor } from './beta-monitor.js';
@@ -15,7 +16,7 @@ export function betaRosterGroups(tickets){
   return {available,players,history};
 }
 export function betaAdmin(root,api,profile,back,changePassword) {
-  root.innerHTML=`<div class="betaAdminTitle"><h1>內測管理</h1><button class="betaMyBackups betaAssist" type="button">我的備份</button><button class="betaChange" type="button">變更密碼</button><button class="betaRefresh" type="button">重新整理</button></div>
+  root.innerHTML=`<div class="betaAdminTitle"><h1>內測管理</h1><button class="betaMailOpen" type="button">贈送禮物</button><button class="betaMyBackups betaAssist" type="button">我的備份</button><button class="betaChange" type="button">變更密碼</button><button class="betaRefresh" type="button">重新整理</button></div>
     <nav aria-label="管理分類"><button data-group="available"></button><button data-group="players"></button><button data-group="history"></button><button data-group="monitor"></button></nav>
     <p class="betaLimit" role="alert" hidden></p>
     <section class="betaIssue">
@@ -70,6 +71,7 @@ export function betaAdmin(root,api,profile,back,changePassword) {
         const id=document.createElement('small');id.textContent='UID　'+t.uid;
         info.append(title,desc,id);
         if(t.uid!==profile.uid){
+          if(t.enabled)addButton(buttons,'送禮',()=>composeMail(api,profile,t.uid),'betaAssist');
           addButton(buttons,'存檔備份',()=>betaBackups(t,api,update),'betaAssist');
           addButton(buttons,'密碼救援',()=>betaRecovery(t,api),'betaAssist');
           const label=t.enabled?'停用':'恢復';
@@ -134,6 +136,7 @@ export function betaAdmin(root,api,profile,back,changePassword) {
     } finally {working=false;root.removeAttribute('aria-busy');}
   }
   pick('.betaBack').onclick=()=>{if(!working){clearTimeout(timer);back();}};
+  pick('.betaMailOpen').onclick=()=>{if(!working)composeMail(api,profile);};
   pick('.betaMyBackups').onclick=()=>{if(!working)betaBackups(profile,api,update,true);};
   pick('.betaChange').onclick=()=>{if(!working)changePassword();};
   pick('.betaRefresh').onclick=()=>selected==='monitor'?refresh():update();

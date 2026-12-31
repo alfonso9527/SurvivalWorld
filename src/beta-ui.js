@@ -1,3 +1,5 @@
+import { mailboxControl } from './mail-inbox.js';
+import { receiveLetter } from './mail-delivery.js';
 import { nicknameControl } from './beta-nickname.js';
 import { validNickname, nicknameHint } from '../supabase/functions/shared/nickname.js';
 import { betaCredentials, betaLoginProblem, betaPasswordHint, cleanAccount, connectBeta } from './beta-client.js';
@@ -125,9 +127,13 @@ export function launchBeta(startGame) {
     const change=document.createElement('button');
     change.className='betaChange';change.textContent='變更密碼';
     change.onclick=()=>{if(!go.disabled)changePassword(p);};
-    out.before(change);
+    out.before(mailboxControl(api,async id=>{
+      const r=await receiveLetter(api,p,id);
+      if(r.result==='ok')say('上次儲存　'+betaTime(p.savedAt));
+      return r;
+    },()=>!go.disabled),change);
     if(p.manager){
-      const button=document.createElement('button');button.textContent='管理邀請碼與玩家';
+      const button=document.createElement('button');button.textContent='內測管理 · 送禮與玩家';
       button.onclick=()=>{if(!go.disabled)betaAdmin(box,api,p,()=>accountPage().catch(failed),()=>changePassword(p));};
       out.before(button);
     }
@@ -198,7 +204,17 @@ function betaSession(api,p,remote,changePassword) {
   dialog.onkeydown=e=>e.stopPropagation();
   dialog.oncancel=e=>{if(closing || queue.halted)e.preventDefault();};
   dialog.querySelector('.betaBack').onclick=()=>{if(!closing)dialog.close();};
-  const drain=async()=>snapshot() && await queue.flush(true)?queue.revision:false;
+  let receiving=null,liveState;
+  const drain=async()=>{
+    if(receiving)await receiving.catch(()=>{});
+    return snapshot() && await queue.flush(true)?queue.revision:false;
+  };
+  const ready=()=>!!liveState && !closing && !frozen && !receiving && !queue.halted;
+  sync.after(mailboxControl(api,id=>{
+    if(!ready())return {result:'busy'};
+    receiving=receiveLetter(api,p,id,{snapshot,queue,state:liveState}).finally(()=>{receiving=null;});
+    return receiving;
+  },ready));
   sync.onclick=async()=>{await drain();};
   dialog.querySelector(':scope > .betaChange').onclick=()=>{if(!closing && !queue.halted)changePassword();};
   leave.onclick=async()=>{
@@ -214,15 +230,15 @@ function betaSession(api,p,remote,changePassword) {
     } catch {label.textContent='無法完成登出，請稍後再試。';}
     finally {closing=false;leave.disabled=false;}
   };
-  const flush=()=>{if(!closing && !frozen && !queue.halted)void queue.flush();};
+  const flush=()=>{if(!closing && !frozen && !receiving && !queue.halted)void queue.flush();};
   window.addEventListener('online',flush);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)queueMicrotask(flush);});
   window.addEventListener('beforeunload',e=>{if(queue.pending && !closing && !frozen && !queue.halted){e.preventDefault();e.returnValue='';}});
-  return {store:queue.store,get nickname(){return p.nickname;},starport:{...api.starport,save:drain},get suspended(){return frozen || closing || !!queue.halted;},
+  return {store:queue.store,get nickname(){return p.nickname;},starport:{...api.starport,save:drain},get suspended(){return frozen || closing || !!receiving || !!queue.halted;},
     get locked(){return this.suspended || dialog.open;},
     freeze(value){frozen=value;},drain,
     attach(write,state){
-      snapshot=write;
+      snapshot=write;liveState=state;
       checkpoint=betaCheckpoints(state,()=>{if(snapshot())flush();});
       if(!remote.revision || sessionDraft) flush();
     },
