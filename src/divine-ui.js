@@ -1,9 +1,9 @@
 import { traitBook } from './divine-traits.js';
 import { traitRead } from './divine-chain.js';
-import { godScene, refreshGod } from './divine-combat.js';
+import { godScene, refreshGod, lightIncense } from './divine-combat.js';
 import { sageBook, sageFocus } from './wukong-data.js';
-import { masks, godById, godOf, godForms, godPrice, godDrain, godRest, incenseRate, restHint, divineArts } from './divine-data.js';
-import { restQuote, spendIncense } from './divine-rest.js';
+import { masks, godById, godOf, godForms, godPrice, godDrain, godRest, incenseRate, prayerName, restHint, divineArts } from './divine-data.js';
+import { restQuote, spendIncense, prayerQuote, pray } from './divine-rest.js';
 import { maskTrials, godOfferings, changeWeapon, giveOffering, godSwitch } from './divine-state.js';
 
 const godButton=(cmd,text,on=false,off=false)=>'<button type="button" data-act="god-'+cmd+'" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+text+'</button>';
@@ -14,11 +14,13 @@ export function incensePanel(p) {
   const choice=(arg,n,label)=>'<button type="button" data-act="god-cut-'+arg+'"'+(limit<n?' disabled':'')+'>'+
     label+'<small>'+n*incenseRate+' 香火</small></button>';
   const all=limit===due;
+  const prayer=a.form?'':'<button type="button" data-act="god-pray" data-tip="'+prayerName+' · 0" data-info="清除五神共用的請神冷卻。"'+
+    (all?'':' disabled')+'>'+prayerName+'<small>'+prayerQuote(a).cost+' 香火</small></button>';
   const caution=limit && a.incense-limit*incenseRate<godPrice?'若抵 '+limit+' 秒，剩餘香火將不足以再次請神。':'';
   return '<section class="incensePanel" aria-label="香火抵扣"><div><b>'+godForms[a.recast.peak]+'冷卻　'+due+' 秒</b><span>持有 '+a.incense+' 香火</span></div>'+
     '<progress max="'+godRest[a.recast.peak]+'" value="'+a.rest+'" aria-label="剩餘冷卻"></progress>'+
     '<div class="incenseChoices">'+(due>1?choice(1,1,'減 1 秒'):'')+(due>10 && limit!==10?choice(10,10,'減 10 秒'):'')+
-    (all?choice('max',due,'清除冷卻'):limit>1?choice('max',limit,'減 '+limit+' 秒'):'')+'</div>'+
+    (all?(prayer || choice('max',due,'清除冷卻')):(limit>1?choice('max',limit,'減 '+limit+' 秒'):'')+prayer)+'</div>'+
     '<p>'+(limit?'每秒 '+incenseRate+' 香火，未滿 1 秒以 1 秒計。'+caution:'香火不足，擊殺敵人或在萬神錄供奉祭品。')+'</p></section>';
 }
 export function maskSelector(p,lab=false) {
@@ -64,13 +66,15 @@ export function maskCommand(s,cmd,lab,write,battle=null) {
   const p=battle?.hero??s.hero;
   if(!p.divine || p.career.stage!=='play' || s.dead || s.travel || battle?.duel?.result) return '目前無法請神';
   const [op,arg]=cmd.split('-'),a=p.divine;
-  if(op==='cut' && (lab || !/^cut-(1|10|max)$/.test(cmd) || (battle && a!==s.hero.divine))) return '目前無法抵扣';
-  if(!['form','pick','kit','weapon','gift','cut'].includes(op)) return '無效操作';
+  if(op==='cut' || op==='pray') {
+    if(lab || !/^(pray|cut-(1|10|max))$/.test(cmd) || (battle && (!battle.duel?.raid || a!==s.hero.divine)))return '目前無法抵扣';
+  }
+  if(!['form','pick','kit','weapon','gift','cut','pray'].includes(op)) return '無效操作';
   const id=op==='pick'?arg:a.god,form=op==='form'?Number(arg):a.form;
   if(lab && ['form','pick'].includes(op)) return labMask(p,id,form)?'':'無法切換';
   const hero=structuredClone(s.hero);
-  if(op==='cut') {
-    const error=spendIncense(hero.divine,arg);
+  if(op==='cut' || op==='pray') {
+    const error=op==='pray'?pray(hero.divine):spendIncense(hero.divine,arg);
     if(error) return error;
   } else if(op==='form' || op==='pick') {
     const error=godSwitch(hero,id,form);
@@ -82,14 +86,19 @@ export function maskCommand(s,cmd,lab,write,battle=null) {
     Object.assign(a,hero.divine);
     Object.assign(s.hero,hero,{divine:a});
   }
+  if(op==='pray') lightIncense(p,battle?.floor??s.floor);
   if(op==='pick' || op==='form') refreshGod(p);
   return '';
 }
 export function setupGodBar(bar,active,blocked,lab,command) {
-  let stamp='';
+  let stamp='',priceTag='';
   window.addEventListener('keydown',e=>{
-    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || !/^Digit[1-9]$/.test(e.code) || blocked() || !active().hero.divine) return;
+    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target?.closest?.('input,textarea,[contenteditable=true]') || !/^Digit[0-9]$/.test(e.code) || blocked() || !active().hero.divine) return;
     const n=Number(e.code.slice(5));
+    if(n===0){
+      if(lab || active().hero.divine.form)return;
+      e.preventDefault();e.stopImmediatePropagation();command('pray');return;
+    }
     if(n<6 && (!lab || !masks[n-1])) return;
     e.preventDefault();e.stopImmediatePropagation();
     command(n<6?'pick-'+masks[n-1].id:'form-'+(n===9?0:n-5));
@@ -97,7 +106,7 @@ export function setupGodBar(bar,active,blocked,lab,command) {
   bar.addEventListener('change',e=>{command('pick-'+e.target.value);e.target.blur();});
   bar.addEventListener('click',e=>{
     const b=e.target.closest('button');
-    if(b) {command('form-'+b.value);b.blur();}
+    if(b && !b.disabled && !blocked() && e.detail<=1) {command(b.value==='pray'?'pray':'form-'+b.value);b.blur();}
   });
   return ()=>{
     const p=active().hero,a=p.divine;
@@ -105,15 +114,25 @@ export function setupGodBar(bar,active,blocked,lab,command) {
     if(bar.hidden) return;
     const g=godOf(p),tag=a.owned.join()+':'+a.form+':'+g.id;
     if(stamp!==tag) {
-      stamp=tag;
+      stamp=tag;priceTag='';
       bar.style.setProperty('--gem',g.color);
       bar.innerHTML='<span class="godRead"></span><span class="godKeys"><select aria-label="切換神明"'+(!lab && a.form?' disabled':'')+'>'+
         masks.filter(o=>a.owned.includes(o.id)).map(d=>'<option value="'+d.id+'"'+(d===g?' selected':'')+'>'+d.name+'</option>').join('')+
-        '</select>'+[1,2,3,0].map(n=>'<button type="button" value="'+n+'" aria-pressed="'+(n===a.form)+'">'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
+        '</select>'+[1,2,3,0].map(n=>!n && !lab && !a.form?
+          '<button type="button" class="godPray" value="pray">'+prayerName+'</button>':'<button type="button" value="'+n+'" aria-pressed="'+(n===a.form)+'">'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
+    }
+    const prayer=!lab && !a.form?prayerQuote(a):null;
+    if(prayer && priceTag!==prayer.cost+'-'+a.incense){
+      const b=bar.querySelector('.godPray');
+      priceTag=prayer.cost+'-'+a.incense;
+      b.disabled=!!prayer.reason;
+      b.title=prayerName+' (0) · '+(prayer.reason || '消耗 '+prayer.cost+' 香火，清除請神冷卻');
+      b.setAttribute('aria-label',b.title);
     }
     const extra=!a.form?'':g.id==='wukong'?'分身'+(a.wu?.count??0)+' 鬥戰'+sageFocus(a):traitRead(a,godScene(p));
     const line=a.form?godForms[a.form]+' '+Math.ceil(a.left/godDrain[a.form])+'秒 '+extra+
-      (!lab && a.rest?' 冷卻'+Math.ceil(a.rest)+'秒':''):'凡人 · '+(lab?'試打 · 自由切換':'香火 '+a.incense+(a.rest?' · 冷卻 '+Math.ceil(a.rest)+' 秒':''));
+      (!lab && a.rest?' 冷卻'+Math.ceil(a.rest)+'秒':''):lab?'凡人 · 試打 · 自由切換':a.rest?
+      '香火 '+a.incense+' · '+prayer.due+' 秒 · 需 '+prayer.cost:'凡人 · 香火 '+a.incense+(a.incense>=godPrice?' · 可請神':'');
     if(bar.firstChild.textContent!==line) bar.firstChild.textContent=line;
   };
 }

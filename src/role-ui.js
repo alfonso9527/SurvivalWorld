@@ -29,7 +29,7 @@ import { missionReward } from './routes.js';
 function identity(p) {
   if(p.divine) {
     const g=godOf(p);
-    return '<div class="vocation" style="--glint:'+g.color+'"><i>神</i><div><strong>請神使 · 首張面具　'+g.name+'</strong><span>'+g.blessing+'</span><span>V 萬神錄 · 6 演神 · 7 化神 · 8 成神 · 9 送神</span></div></div>';
+    return '<div class="vocation" style="--glint:'+g.color+'"><i>神</i><div><strong>請神使 · 首張面具　'+g.name+'</strong><span>'+g.blessing+'</span><span>V 萬神錄 · 6 演神 · 7 化神 · 8 成神 · 9 送神 · 0 燒香拜佛</span></div></div>';
   }
   const job=JOBS[p.career.job],spec=ART[job.skill] || {name:'無主動技能',desc:'職業技能欄留空',color:'#a7c8da'};
   return '<div class="vocation" style="--glint:'+spec.color+'"><i>'+job.mark+'</i><div><strong>'+job.name+

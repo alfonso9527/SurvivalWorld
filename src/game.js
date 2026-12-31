@@ -6,7 +6,7 @@ import { zeroArrival } from './zero.js';
 import { tuneRadio, radioTravel, radioArrival, radioStep } from './anomaly.js';
 import { godContext, godUpdate, divineGuard } from './divine-combat.js';
 import { wearingGod } from './divine-data.js';
-import { divineWin, lotusSave } from './divine-state.js';
+import { divineClock, divineWin, lotusSave } from './divine-state.js';
 import { stepEcho } from './echo.js';
 import { sighting, rememberLife } from './outpost.js';
 import { reaperContext, reaperUpdate } from './reaper-combat.js';
@@ -815,7 +815,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(!exploring(p)) return;
   const shared=adamSessions.get(s),core=shared && metroZone(f);
   if(core?.sector===10 && !shared.ready(core)) {
-    // 尚未取得全服戰況時不得攻擊本機副本，仍允許用信標撤回。
+    // 分頁恢復後先等伺服器更新亞當，不重演攻擊。個人的請神時間及冷卻照常推進。
+    if(p.divine)divineClock(p,dt,emit);
     if(i.next) metroRecall(s);
     if(core.signal>0 && (core.signal-=dt)<=0) {metroLeave(s);emit('gate','回程完成 · 回到原樓層電梯');}
     return;

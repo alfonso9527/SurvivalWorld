@@ -8,6 +8,8 @@ import { connectAdam } from '../src/world-adam.js';
 import { adamHP } from '../src/adam-data.js';
 import { metroZone, metroLeave } from '../src/metro.js';
 import { step } from '../src/game.js';
+import { riftTrial } from '../src/rift-trial.js';
+import { maskCommand } from '../src/divine-ui.js';
 import { floorCourses } from '../src/course-data.js';
 import { noteAction } from '../src/quest-notes.js';
 import { errandStories } from '../src/errand-data.js';
@@ -38,27 +40,69 @@ test('只有內測星港和病毒原點維持多人運作，獨立試打與帶�
   assert.ok(core.elevator.guildChat && !sharedWorld(core,cloud));
 });
 
-test('失焦放開操作，切頁只啟動一次背景更新，返回校時，離頁停止',t=>{
-  const hide=tab(t),pulses=[],timers=new Set();
-  let live=true,released=0,paused=0,resumed=0,now=100;
+function background(t,active,advance){
+  const hide=tab(t),timers=new Set(),jobs=new Set();
+  let released=0,resumed=0,now=100;
   t.mock.method(performance,'now',()=>now);
   t.mock.method(globalThis,'setInterval',f=>{timers.add(f);return f;});
   t.mock.method(globalThis,'clearInterval',f=>timers.delete(f));
-  bindWorldFocus({live:()=>live,release:()=>released++,pause:()=>paused++,advance:dt=>pulses.push(dt),resume:()=>resumed++});
+  t.mock.method(globalThis,'setTimeout',f=>{jobs.add(f);return f;});
+  t.mock.method(globalThis,'clearTimeout',f=>jobs.delete(f));
+  const busy=bindWorldFocus({active,release:()=>released++,advance,resume:()=>resumed++});
+  return {hide,busy,timers,jobs,get released(){return released;},get resumed(){return resumed;},
+    wait(ms){now+=ms;},pulse(){for(const f of timers)f();},
+    flush(){while(jobs.size){const f=[...jobs][0];jobs.delete(f);f();}}};
+}
+
+test('切換分頁和失焦不觸發暫停，重複事件不加速，手動暫停與離頁不偷跑',t=>{
+  let playing=true,dt=0;
+  const b=background(t,()=>playing,n=>dt+=n);
   window.dispatchEvent(new Event('blur'));
-  assert.ok(released && !paused && !timers.size);
-  hide(true);hide(true);assert.equal(timers.size,1);
-  now+=500;for(const pulse of timers)pulse();
-  now+=60000;hide(false);
-  assert.deepEqual(pulses,[.5,1]);
-  assert.ok(!timers.size && !paused && resumed===1);
-  live=false;hide(true);assert.ok(paused && !timers.size);
-  hide(false);live=true;hide(true);
+  assert.ok(b.released && !b.timers.size && !b.busy());
+  b.hide(true);b.wait(250);b.hide(true);assert.equal(b.timers.size,1);
+  b.wait(250);b.pulse();assert.equal(dt,.5);
+  b.wait(60000);b.hide(false);b.hide(false);
+  assert.equal(dt,60.5);assert.ok(!b.timers.size && !b.busy() && b.resumed===1);
+  playing=false;b.hide(true);assert.ok(!b.timers.size);
+  b.wait(5000);b.hide(false);assert.equal(dt,60.5);
+  playing=true;b.hide(true);
   window.dispatchEvent(new Event('pagehide'));
-  assert.equal(timers.size,0);
-  hide(false);assert.equal(resumed,1);
+  assert.equal(b.timers.size,0);
+  b.wait(10000);b.hide(false);assert.equal(b.resumed,2);
   window.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
-  assert.equal(resumed,2);
+  assert.equal(b.resumed,3);assert.equal(dt,60.5);assert.ok(!b.busy());
+});
+test('節流時分批推進，返回不重算，結算、登出或停權時丟棄未執行時間',t=>{
+  const updates=[];
+  let playing=true;
+  const b=background(t,()=>playing,dt=>{updates.push(dt);b.wait(13);});
+  b.hide(true);b.wait(4250);b.hide(false);
+  assert.ok(b.busy());assert.equal(b.jobs.size,1);
+  b.flush();assert.ok(!b.busy());assert.deepEqual(updates,[1,1,1,1,.25]);
+  b.hide(true);b.wait(4800);b.pulse();playing=false;b.flush();b.hide(false);
+  assert.deepEqual(updates,[1,1,1,1,.25,1]);assert.equal(b.timers.size,0);
+});
+test('背景沿用實際遊戲步進，最低停留、崩塌與請神冷卻都推進',t=>{
+  const s=riftTrial(new URLSearchParams('job=medium&start=incense')),p=s.hero;
+  const f=s.floor;
+  assert.equal(maskCommand(s,'form-3',false,()=>true),'');
+  const elapsed=f.elapsed,stay=f.stay.elapsed;
+  const b=background(t,()=>!s.dead,dt=>{
+    for(let i=0;i<Math.round(dt*60);i++)step(s,{},1/60);
+  });
+  b.hide(true);b.wait(2600);b.pulse();b.wait(900);b.hide(false);
+  assert.ok(Math.abs(f.elapsed-elapsed-3.5)<1e-6);
+  assert.ok(Math.abs(f.stay.elapsed-stay-3.5)<1e-6);
+  assert.ok(Math.abs(p.divine.rest-176.5)<1e-6 && Math.abs(p.divine.left-159)<1e-6);
+  assert.equal(p.divine.incense,2900);
+});
+test('第一層交代切頁風險，第二層教學與回顧說明凡人燒香',()=>{
+  const s=riftTrial(new URLSearchParams('job=medium&start=incense'));
+  const lesson=(n,id)=>floorCourses[n-1].steps.find(o=>o.id===id);
+  for(const text of [errandStories[1].ask,lesson(1,'departure').text,noteAction(s,lesson(1,'departure')).line])
+    assert.match(text,/切換分頁不會暫停/);
+  for(const text of [errandStories[2].ask,lesson(2,'role').text,noteAction(s,lesson(2,'keys')).line])
+    assert.match(text,/凡人按 0「燒香拜佛」.*香火不足不扣/);
 });
 
 test('切換分頁保留星港與核心通訊，不重新入場或漏收訊息，真正離開才退場',async t=>{
@@ -113,4 +157,14 @@ test('第十層公會交件、課程和回顧都有多人切頁風險',()=>{
   for(const line of [lesson.text,errandStories[10].end,noteAction(plazaTrial(true),lesson).line]){
     assert.match(line,/星港和病毒原點.*切換分頁.*不會暫停.*仍會受傷/);
   }
+});
+test('切回病毒原點尚在等候全服戰況時，請神計時不會被凍結，也不會對亞當補打傷害',()=>{
+  const s=metroTrial(new URLSearchParams('mode=boss&job=medium&god=yang&form=0'));
+  const link=connectAdam(s,{request:assert.fail,save:assert.fail},()=>{});
+  assert.equal(maskCommand(s,'form-3',false,()=>true),'');
+  assert.equal(link.ready(metroZone(s.floor)),false);
+  for(let i=0;i<300;i++)step(s,{attack:true},1/60);
+  assert.ok(Math.abs(s.hero.divine.left-150)<1e-6);
+  assert.equal(s.hero.divine.rest,175);
+  assert.equal(s.elevator.metropolis.hp,adamHP);
 });

@@ -1,7 +1,7 @@
 import { signalBadge } from './anomaly-ui.js';
 import { signalAction } from './anomaly.js';
 import { paintRadio } from '../assets/anomaly-art.js';
-import { MEDIUM } from './divine-data.js';
+import { MEDIUM, prayerName } from './divine-data.js';
 import { setupGodBar, maskCommand, labMask, incensePanel } from './divine-ui.js';
 import { paintMasks } from '../assets/divine-art.js';
 import { drawPost } from '../assets/outpost-art.js';
@@ -771,14 +771,16 @@ modal.addEventListener('click',event=>{
     const msg=page==='outpost'?campAction(state,cmd.slice(5),postSlot,save.write):echoAction(state,cmd.slice(5),save.write);
     return refreshPanel(page,msg || '操作未完成，請確認值班需求、物資或儲存狀態。');
   }
-  const raidCut=page==='duelPause' && match?.battle.duel.raid && !lab && cmd.startsWith('god-cut-');
+  const incenseAction=cmd.startsWith('god-cut-') || cmd==='god-pray';
+  const raidCut=page==='duelPause' && match?.battle.duel.raid && !lab && incenseAction;
   if(raidCut || cmd.startsWith('god-') && !match && (page==='arts' || lab && page==='raid')) {
     if(event.detail>1 || checkDeadline()) return;
     const y=el('content').scrollTop;
     const prev=state.hero.divine?.incense;
     const message=maskCommand(state,cmd.slice(4),!!lab,save.write,match?.battle);
     const a=state.hero.divine;
-    refreshPanel(page,message || (cmd.startsWith('god-cut-')?'已用 '+(prev-a.incense)+' 香火，'+(a.rest?'剩 '+Math.ceil(a.rest)+' 秒':'請神冷卻已結束'):'萬神錄已更新'));
+    const spent=!message && incenseAction?'已用 '+(prev-a.incense)+' 香火，'+(a.rest?'剩 '+Math.ceil(a.rest)+' 秒':'請神冷卻已結束'):'萬神錄已更新';
+    refreshPanel(page,message || (cmd==='god-pray'?prayerName+' · ':'')+spent);
     el('content').scrollTop=y;return;
   }
   if(lab && !match && page==='raid' && cmd.startsWith('lab-')) {
@@ -1285,9 +1287,12 @@ const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),cloud?.starport);
 const syncGod=setupGodBar(el('godBar'),activeState,()=>!!(page || story.open || state.dead || state.travel ||
   state.hero.career.stage!=='play' || match?.battle.duel.result || el('accountDialog').open),!!lab,cmd=>{
+  if(save.retired || cloud?.locked || checkDeadline())return;
+  const before=state.hero.divine?.incense;
   const message=maskCommand(state,cmd,!!lab,save.write,match?.battle);
-  if(message) ui.note(message);
-  else sound.play('arrive');
+  if(message) return ui.note(message);
+  if(cmd==='pray')ui.note(prayerName+' · 消耗 '+(before-state.hero.divine.incense)+' 香火，請神冷卻歸零');
+  sound.play('arrive');
 });
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
   write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide(),note:text=>ui.note(text)});
@@ -1335,35 +1340,40 @@ function idleWorld(dt,background){
   else if(!liveWorld()){tick=0;persist();}
   else if(performance.now()-lastSave>=1200){persist();lastSave=performance.now();}
 }
-function backgroundWorld(dt){
-  if(save.retired || cloud?.suspended)return;
-  sharedAdam.tick();
-  if(!checkDeadline())idleWorld(dt,true);
-  if(!liveWorld())sharedAdam.tick();
-  plaza.presence();
-  cloud.checkpoint(state);
+// 單人保留玩家手動開啟的選單與劇情。公會星港和病毒原點由多人流程繼續同步。
+function backgroundActive(){
+  if(save.retired || cloud?.suspended || state.dead)return false;
+  if(liveWorld())return true;
+  if(cloud?.locked || story.open || plaza.busy() || cityUI.busy())return false;
+  return page==='zero'?zeroUI.running():!page;
 }
-function frame(now) {
-  if(save.retired) return;
-  const live=liveWorld();
-  syncWorldMenu(live);
-  if(cloud?.suspended || cloud?.locked && !live || live && document.hidden) {
-    prev=now;controls.clear();requestAnimationFrame(frame);return;
-  }
-  sharedAdam?.tick();
-  checkDeadline();
-  const dt=Math.max(0,Math.min((now-prev)/1000,.1));prev=now;
-  if(page==='zero') zeroUI.frame(dt);
+function backgroundWorld(dt){
+  if(!backgroundActive() || checkDeadline())return;
+  if(page==='zero')zeroUI.frame(dt,true);
+  if(liveWorld()){
+    sharedAdam?.tick();
+    idleWorld(dt,true);
+    if(!liveWorld())sharedAdam?.tick();
+    plaza.presence();
+  }else if(page!=='zero')runScene(dt,performance.now(),false,true);
+  cloud?.checkpoint(state);
+}
+// 兩種更新都走原本的固定步進、勝負與存檔流程。背景不讀輸入，也不累積繪圖特效。
+function runScene(dt,now,live,background){
+  const notify=background?(kind,...args)=>{
+    if(['contract','raid','promotion','portTrade','metroGate'].includes(kind))emit(kind,...args);
+    else if(kind!=='jump' && kind!=='swing' && kind!=='note')dirty=true;
+  }:emit;
   const talking=syncStory();
   if(page || talking || plaza.busy() || cityUI.busy() || cloud?.locked) {
-    if(live)idleWorld(dt,false);
+    if(live)idleWorld(dt,background);
   }else{
     if(!timeStop(activeState().hero)) time+=dt;
     tick+=dt;
     while(tick>=STEP && !state.dead && !plaza.busy() && !cityUI.busy()) {
-      const guide=playerGuide();
+      const guide=background?null:playerGuide();
       const stopped=timeStop(activeState().hero);
-      const pressed=controls.poll();
+      const pressed=background?{}:controls.poll();
       if(!stopped && !match) trialBar?.perform?.(pressed,STEP);
       if(stopped) walkingTo=null;
       const raw=stopped?{}:pressed;
@@ -1382,11 +1392,11 @@ function frame(now) {
         if(primary) {meetErrand(primary===host);break;}
       }
       if(match) {
-        const result=match.battle.duel.raid?advanceRaid(match,inputFrame,emit):advancePromotion(match,inputFrame,emit);
+        const result=match.battle.duel.raid?advanceRaid(match,inputFrame,notify):advancePromotion(match,inputFrame,notify);
         const timed=lab && recordLabFrame(lab,match.battle);
         const verdictNow=lab?match.battle.duel.result:result;
         if(verdictNow || timed) {finishBattle(verdictNow || 'timed');break;}
-        if(!stopped) view.advance(match.battle);
+        if(!stopped && !background) view.advance(match.battle);
         tick-=STEP;
         if(contractRequest) {
           if(contractRequest==='summon') contractRequest='';
@@ -1397,13 +1407,13 @@ function frame(now) {
       if(inputFrame.door && shopAtHero(state)) {
         tick=0;display('inspect');break;
       }
-      step(state,inputFrame,STEP,emit);
+      step(state,inputFrame,STEP,notify);
       if(hallRequest) {
         tick=0;display(hallRequest);hallRequest='';break;
       }
       // 試演準備期不讓高耗魔夥伴因等待而被收回。
       if(trial && !state.floor.started && state.hero.pack) state.hero.pack.mp=maxMana(state.hero);
-      if(!stopped) view.advance(state);
+      if(!stopped && !background) view.advance(state);
       tick-=STEP;
       if(contractRequest && !state.dead && !state.travel) {
         if(contractRequest==='summon') contractRequest='';
@@ -1415,6 +1425,20 @@ function frame(now) {
     if(state.dead) {tick=0;display('dead');}
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
+}
+function frame(now) {
+  if(save.retired) return;
+  const live=liveWorld();
+  syncWorldMenu(live);
+  if(cloud?.suspended || cloud?.locked && !live || backgroundBusy()) {
+    if(cloud?.locked)controls.clear();
+    prev=now;requestAnimationFrame(frame);return;
+  }
+  sharedAdam?.tick();
+  checkDeadline();
+  const dt=Math.max(0,Math.min((now-prev)/1000,.1));prev=now;
+  if(page==='zero') zeroUI.frame(dt);
+  runScene(dt,now,live,false);
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
@@ -1462,7 +1486,7 @@ else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點�
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(returnDemo) display('stops');
 else if(riftDemo) {
-  if(state.hero.divine && params.get('start')==='incense') display('arts','獨立試演 · 五神與 3,000 香火，按境界請神，再試抵扣。關閉選單後開始倒數。');
+  if(state.hero.divine && params.get('start')==='incense') display('arts','試演 · 3,000 香火。關閉選單，按 8 成神、9 送神、0 燒香拜佛。');
   else display(params.get('go')==='1'?'':'pause');
 }
 else if(zeroDemo) display('zero');
@@ -1483,18 +1507,17 @@ else if(survivalDemo) display('provisions','出艙後水分只夠 8 秒。備糧
 else if(kitchenDemo) display('kitchen','獨立試演 · 材料已備妥，不讀寫正式進度');
 else if(!state.dead && !state.travel && !exploring(state.hero)) display('arrival');
 else if(!havenDemo && !reaperDemo && !bloodDemo && !shadowDemo && !bowDemo && !swordDemo && state.floor.started && !state.dead && !state.travel && !syncStory()) display('pause');
-bindWorldFocus({
-  live:liveWorld,
+const backgroundBusy=bindWorldFocus({
+  active:backgroundActive,
   release(){
     walkingTo=null;controls.clear();
     if(!save.retired && !cloud?.suspended)persist();
   },
-  pause(){
-    if(!save.retired && !cloud?.locked && !page && !story.open && state.floor.started)display('pause');
-  },
   advance:backgroundWorld,
   resume(){
-    prev=performance.now();view.sync(state);sharedAdam.refresh();
+    prev=performance.now();controls.clear();
+    if(save.retired || cloud?.suspended)return;
+    view.sync(activeState());sharedAdam?.refresh();
   }
 });
 requestAnimationFrame(frame);

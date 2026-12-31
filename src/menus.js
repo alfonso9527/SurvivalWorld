@@ -189,7 +189,7 @@ function chart(s) {
 function directions(s) {
   const f=s.floor;
   if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
-    intro('點「！」或靠近小叮按 E 接任務。跟著閃爍的金色圖示操作。每次只開放目前的目標，暫停時不計時。')+
+    intro('點「！」或靠近小叮按 E 接任務。跟著閃爍的金色圖示操作。切換分頁不會暫停，暫離前先回到安全處。')+
     row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
     row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+

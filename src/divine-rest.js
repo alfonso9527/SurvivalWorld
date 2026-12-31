@@ -44,6 +44,20 @@ export function restQuote(a) {
   const due=Math.ceil(a.rest);
   return {due,limit:Math.min(due,Math.floor(a.incense/incenseRate))};
 }
+// 凡人技必須付足剩餘秒數，與萬神錄可部分抵扣的「最大」分開處理。
+export function prayerQuote(a) {
+  const {due,limit}=restQuote(a),cost=due*incenseRate;
+  const reason=a.form?'請先送神':!a.recast || !due?'請神冷卻已結束':
+    limit<due?'香火不足，還缺 '+(cost-a.incense)+' 香火':'';
+  return {due,cost,reason};
+}
+export function pray(a) {
+  const {reason,cost}=prayerQuote(a);
+  if(reason)return reason;
+  a.incense-=cost;
+  advanceGodRest(a,a.rest);
+  return '';
+}
 export function spendIncense(a,arg) {
   if(!a.recast || !a.rest) return '請神冷卻已結束';
   const {limit}=restQuote(a);

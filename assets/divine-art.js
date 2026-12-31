@@ -175,6 +175,34 @@ export function godDoll(c,s,p,t,walk,regular,drawAbyss,drawRaidActor) {
   else godArm(c,g.id,pose[5],pose[3]*.88,pose[4],pose[7]*.88,!!p.swing);
   c.restore();
 }
+// 三炷香在腳邊升起，餘燼與金煙只在本次祈願期間繪製。
+function incenseGlow(c,p,age) {
+  if(!(age>=0 && age<1.15))return;
+  const r=age/1.15;
+  c.save();c.translate(p.x,p.y-4);
+  c.globalAlpha=Math.min(1,age*12,(1-r)*3);
+  divineRing(c,0,0,20+30*r,'#f7bc52',age,.23);
+  c.translate(p.dir*21,-4-9*r);
+  glow(c,0,-18,30,'#ffae3875',1.3);
+  for(const n of [-1,0,1]){
+    const x=n*5,y=-30+Math.abs(n)*4;
+    line(c,n*3,-6,x,y,'#772832',2);
+    line(c,x,y,x,y+9,'#efbe63');
+    rect(c,x,y-2,2,3,'#ff673b');rect(c,x,y-2,2,1,'#ffffcd');
+    for(let i=0;i<24;i++){
+      const f=(i/24+r)%1;
+      const drift=n*f*7+Math.sin(10*f+n+7*r)*(1+f*4);
+      rect(c,x+drift,y-3-f*(20+23*r),2,2,f>.7?'#ffe9ac52':'#fff2bfaa');
+    }
+  }
+  for(const d of [-1,1]){
+    rect(c,d*5-1,-1,3,3,'#ac5d30');
+    rect(c,d*10-1,-9,3,5,'#d38d3d');
+  }
+  rect(c,-8,-7,17,7,'#83302b');rect(c,-10,-9,21,3,'#ffcc68');
+  rect(c,-6,-2,13,2,'#d58a37');rect(c,-2,-6,5,4,'#ffde79');
+  c.restore();
+}
 export function godFront(c,p,field,t) {
   const m=godScene(p),g=godWeapon(p),h=g.color;
   for(const o of field.enemies) if(o.hp>0) {
@@ -199,6 +227,7 @@ export function godFront(c,p,field,t) {
     c.restore();
   }
   divineStrikes(c,m,g.id);
+  if(!p.divine.form)incenseGlow(c,p,m.t-m.prayer);
 }
 export function godCaption(c,p,w,zoom,inset) {
   const m=godScene(p),v=m?.actions.findLast(o=>o.ultimate || o.staff);

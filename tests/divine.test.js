@@ -329,3 +329,57 @@ test('不接受超額倒數、矛盾的境界記錄或負的抵扣時間',()=>{
   for(const bad of [{rest:181},{rest:179},{recast:null},{recast:{passed:-5,peak:3}},{recast:{passed:20,peak:2}},{recast:{passed:Infinity,peak:3}}])
     assert.equal(validDivine({...p,divine:{...p.divine,...bad}}),false);
 });
+
+test('凡人燒香拜佛按剩餘秒數整筆支付，三境共用，保留借招與個別技能冷卻',()=>{
+  for(const [form,seconds] of [[1,30],[2,60],[3,180]]){
+    const s=startMedium(),p=s.hero,a=p.divine,db=memory();
+    a.incense=3000;
+    const cast=cmd=>maskCommand(s,cmd,false,db.write);
+    assert.equal(cast('form-'+form),'');
+    assert.match(maskCommand(s,'pray',false,assert.fail),/先送神/);
+    divineClock(p,5.4,quiet);
+    assert.equal(cast('form-0'),'');
+    p.career.timers.gdGiant=6;
+    const before=structuredClone(p.career);
+    assert.match(maskBook(p),/data-act="god-pray"/);
+    assert.equal(cast('pray'),'');
+    assert.equal(a.incense,2900-(seconds-5)*10);
+    assert.equal(a.rest,0);assert.equal(a.recast,null);assert.equal(a.form,0);assert.equal(a.left,0);
+    assert.deepEqual(p.career,before);
+    assert.deepEqual(db.read().hero.divine,a);
+    assert.match(maskCommand(s,'pray',false,assert.fail),/已結束/);
+    assert.equal(cast('form-2'),'');
+    assert.equal(a.rest,60);assert.equal(a.incense,2800-(seconds-5)*10);
+  }
+});
+test('燒香拜佛不足不扣、失敗回滾，保留原有按秒抵扣並處理最後不足一秒',()=>{
+  const s=startMedium(),a=s.hero.divine,db=memory();
+  a.incense=399;
+  for(const cmd of ['form-1','form-0'])assert.equal(maskCommand(s,cmd,false,db.write),'');
+  for(const cmd of ['pray','pray-max','pray-1','pray-'])assert.ok(maskCommand(s,cmd,false,assert.fail));
+  assert.equal(a.incense,299);assert.equal(a.rest,30);
+  assert.match(maskBook(s.hero),/data-act="god-pray"[^>]* disabled/);
+  assert.equal(maskCommand(s,'cut-10',false,db.write),'');
+  divineClock(s.hero,19.85,quiet);
+  const before=structuredClone(a);
+  assert.ok(maskCommand(s,'pray',true,assert.fail));
+  assert.match(maskCommand(s,'pray',false,()=>false),/儲存失敗/);
+  assert.deepEqual(a,before);
+  assert.equal(maskCommand(s,'pray',false,db.write),'');
+  assert.equal(a.rest,0);assert.equal(a.incense,189);
+});
+test('星門凡人技共用本人香火，免冷卻分身、已結束的戰鬥和其他職業不能代扣',()=>{
+  const s=mediumLab(),db=memory(),a=s.hero.divine;
+  godSwitch(s.hero,a.god,0);a.incense=700;
+  const m=beginRaid(s,{tier:1},db.write);
+  for(const cmd of ['form-2','form-0'])assert.equal(maskCommand(s,cmd,false,db.write,m.battle),'');
+  assert.ok(maskCommand(s,'pray',false,assert.fail,structuredClone(m.battle)));
+  assert.ok(maskCommand(s,'pray',true,assert.fail,m.battle));
+  m.battle.duel.result='lost';
+  assert.ok(maskCommand(s,'pray',false,assert.fail,m.battle));
+  m.battle.duel.result='';
+  assert.equal(maskCommand(s,'pray',false,db.write,m.battle),'');
+  assert.equal(m.battle.hero.divine,a);assert.equal(a.rest,0);assert.equal(a.incense,0);
+  assert.deepEqual(db.read().hero.divine,a);
+  assert.ok(maskCommand(courseTrial(1),'pray',false,assert.fail));
+});

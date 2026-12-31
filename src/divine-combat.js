@@ -37,6 +37,11 @@ function godField(p,field) {
   }
   return m;
 }
+// 燒香特效沿用當前戰場時鐘，不改借招、武器或攻擊判定。
+export function lightIncense(p,floor) {
+  const m=godField(p,area(floor));
+  m.prayer=m.t;
+}
 // 試打待機只準備畫面，開戰前不扣時間或觸發追擊。
 export function previewGod(p,field) {
   if(!p.divine?.form) return;

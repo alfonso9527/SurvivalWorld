@@ -37,8 +37,9 @@ export function setupZero(s,active,write,trial,el,sound) {
     else wait=true;
     show(msg||zeroFailure);
   }
-  function frame(dt) {
-    if(!canvas || document.hidden) return;
+  function running(){return !!(canvas && r?.started && !wait && !r.lost);}
+  function frame(dt,background=false) {
+    if(!canvas || background && !running())return;
     time+=dt;
     if(!r) {
       const z=s.elevator.zero;
@@ -48,13 +49,14 @@ export function setupZero(s,active,write,trial,el,sound) {
       acc+=dt;
       while(acc>=1/60) {
         const n=r.step,h=r.hearts;
-        zeroStep(r,down,1/60);acc-=1/60;
-        if(h>r.hearts) sound.play('hurt');
-        if(n!==r.step) sound.play('pickup');
+        zeroStep(r,background?{}:down,1/60);acc-=1/60;
+        if(!background && h>r.hearts) sound.play('hurt');
+        if(!background && n!==r.step) sound.play('pickup');
         if(r.lost) {show('訊號中斷，可免費重試。');break;}
         if(!zeroTarget(r)) return dock();
       }
     }
+    if(background)return;
     const w=Math.min(608,Math.max(308,Math.floor(root.clientWidth)));
     if(canvas.width!==w) canvas.width=w;
     paintZeroRun(canvas,r,s.hero,time);
@@ -105,5 +107,5 @@ export function setupZero(s,active,write,trial,el,sound) {
   });
   window.addEventListener('blur',clear);
   document.addEventListener('visibilitychange',clear);
-  return {reset,show,back,frame};
+  return {reset,show,back,frame,running};
 }
