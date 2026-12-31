@@ -26,7 +26,7 @@ export function havenTrial(startAtGuild=false,startAtForge=false) {
 }
 // 試演只提供購卡金與移動捷徑。購買、驗卡、開戰和結算都走正式流程。
 const marketRoles=[['summoner','召喚師',SUMMONER],['blade','刀客',SWORDSMAN],['archer','弓箭手',ARCHER],['assassin','刺客',ASSASSIN],['blood','噬血者',BLOOD]];
-export function bazaarTrial(job) {
+export function bazaarTrial(job,revive=false) {
   const role=marketRoles.find(row=>row[0]===job)??marketRoles[1];
   const rng=()=>.31,s=start(rng);
   s.floor=floorState(2,rng);
@@ -34,11 +34,11 @@ export function bazaarTrial(job) {
   for(const cmd of ['job-'+role[2],'route-0','start']) newArrival(s,cmd,rng);
   s.floor=floorState(11,rng);
   Object.assign(s.floor,{open:true,started:true,aperture:1});
-  s.home.elevatorCoins=2*raidCardPrice;
+  s.home.elevatorCoins=revive?3000:2*raidCardPrice;
   s.hero.x=havenShops.find(shop=>shop.id==='bazaar').x;
   return s;
 }
-export function setupBazaarBar(s,open,available) {
+export function setupBazaarBar(s,open,available,lethal=null) {
   const bar=document.createElement('section');
   bar.id='trialBar';bar.className='farmTrial';
   bar.innerHTML='<strong>購卡試演<small>不存檔</small></strong><select aria-label="重開職業">'+
@@ -46,7 +46,10 @@ export function setupBazaarBar(s,open,available) {
     '</select><button>直達星門</button><button>重播</button>';
   const [gate,replay]=bar.querySelectorAll('button');
   bar.querySelector('select').onchange=e=>location.search='?training=haven&start=bazaar&job='+e.target.value;
-  gate.onclick=()=>{
+  if(lethal){
+    gate.textContent='模擬死亡';gate.onclick=lethal;
+    bar.querySelector('select').remove();
+  }else gate.onclick=()=>{
     if(!available()) return;
     Object.assign(s.hero,{guild:{level:3},x:guildDesk,vx:0,vy:0});
     open();
@@ -54,7 +57,7 @@ export function setupBazaarBar(s,open,available) {
   const retry=()=>location.reload();
   replay.onclick=retry;
   document.body.prepend(bar);
-  return {retry,sync:()=>{gate.disabled=!available();}};
+  return {retry,sync:()=>{gate.disabled=lethal?!!s.dead:!available();}};
 }
 export function setupHavenBar(open) {
   const bar=document.createElement('section');

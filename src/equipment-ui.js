@@ -1,3 +1,4 @@
+import { companionSlots, equipmentSections, companionPreview, paintSections } from './companion-ui.js';
 import { sigilPanel } from './sigil-ui.js';
 import { sigilChange } from './sigil.js';
 import { raidWardrobe } from './raid-ui.js';
@@ -19,8 +20,13 @@ function raidChoices(p,slot) {
 }
 export function setupEquipment(s,write,onSuccess) {
   const content=document.getElementById('content');
-  let slot='weapon',plain=false,confirmId=0;
+  let section='body',slot='weapon',plain=false,confirmId=0;
   function render(message='') {
+    const nav=equipmentSections(section);
+    if(section!=='body'){
+      content.innerHTML=nav+companionPreview(section);
+      return paintSections(content);
+    }
     const p=s.hero;
     const slots=Object.entries(gearSlots).map(([k,label])=>{
       const key=equippedItem(p,k);
@@ -41,7 +47,7 @@ export function setupEquipment(s,write,onSuccess) {
       const value=gearBonus(p,key);
       return value?'<span>'+label+' <b>+'+value+'</b></span>':'';
     }).join('');
-    content.innerHTML=(p.divine?'<p class="portGearNote">請神使 · 已取得的 0～9 階裝備皆可穿戴，六個部位可跨階混搭。</p>':'')+sigilPanel(p,confirmId)+'<div class="gearGrid"><div class="gearDisplay"><canvas id="gearModel" width="104" height="96"></canvas>'+
+    content.innerHTML=nav+(p.divine?'<p class="portGearNote">請神使 · 已取得的 0～9 階裝備皆可穿戴，六個部位可跨階混搭。</p>':'')+sigilPanel(p,confirmId)+'<div class="gearGrid"><div class="gearDisplay"><canvas id="gearModel" width="104" height="96"></canvas>'+
       '<div><b>倖存者 '+p.id+'</b><small>'+(plain?'預覽裝備原貌':'顯示目前穿搭')+'</small>'+
       '<button class="do" data-act="gear-plain">'+(plain?'顯示時裝':'隱藏時裝預覽')+'</button></div></div>'+
       '<div><div class="gearSlots">'+slots+'</div><div class="gearChoices">'+choices+'</div></div></div>'+
@@ -49,6 +55,7 @@ export function setupEquipment(s,write,onSuccess) {
       '<div role="status" class="gearMessage">'+(message||'每欄擇一。時裝可以蓋住裝備外觀，兩者加成各自生效。')+'</div>'+
       '<div class="quick"><button class="do" data-act="tab-craft">工坊與工作台</button><button class="do" data-act="tab-fashion">時裝商店</button></div>'+
       '<p>卸下後到背包存入倉庫，下一位角色可繼承。</p>';
+    paintSections(content);
     mannequin(document.getElementById('gearModel'),p,plain?makeLook():p.look);
     for(const canvas of content.querySelectorAll('[data-icon]')) {
       const k=canvas.dataset.icon;
@@ -60,6 +67,11 @@ export function setupEquipment(s,write,onSuccess) {
     const [task,id,n]=command.split('-');
     const approved=confirmId;
     confirmId=0;
+    if(task==='preview' && (id==='body' || Object.hasOwn(companionSlots,id))){
+      section=id;content.scrollTop=0;
+      return render();
+    }
+    if(section!=='body')return;
     if(task==='sigil') {
       if(id==='ask') confirmId=Number(n);
       if(id==='scrap' && approved!==Number(n)) return;

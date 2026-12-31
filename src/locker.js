@@ -1,15 +1,17 @@
+import { revivalSeconds } from './revival-data.js';
 import { stackLimit, rackCapacity, roomFor, cargoKey, batchSize, warehouseCounts } from './warehouse.js';
 import { gearItems, gearText } from './equipment.js';
 import { raidItems, raidItemText } from './raid-gear.js';
 import { sigilName, sigilText, sigilLimit } from './sigil.js';
 import { ingredients, perishable, shelfLife } from './pantry.js';
-import { GOODS } from './data.js';
+import { GATE, GOODS } from './data.js';
 import { MATERIALS, RESOURCES, transferAmount, pack, unpack } from './workshop.js';
 import { isSupplyCase } from './supplies.js';
 
 export const pocketItems={
   kits:['隨身藥包','隨身補血，也能在急救頁治感冒。'],
   antidotes:['解毒劑','在急救頁解除感染或中毒。','health'],
+  reviveCards:['復活卡','隨身攜帶，死亡自動消耗 1 張，'+revivalSeconds+' 秒後在電梯復活。存入倉庫後不會觸發。'],
   raidCards:['九階體驗卡','公會三樓副本大廳使用，每場一張。'],
   cards:['天賦進化卡','提升一項天賦的階級。','talent'],
   crystals:['天賦結晶','在天賦融合時使用。','talent'],
@@ -23,6 +25,12 @@ export function unpackSeal(k){
   return main===sub?null:{family,grade,main,sub,level,awake:!!awake};
 }
 const lockerKey=k=>Object.hasOwn(pocketItems,k) || Object.hasOwn(gearItems,k) || Object.hasOwn(raidItems,k) || !!unpackSeal(k);
+export function validParcels(p) {
+  const v=p.parcels;
+  return v===undefined || !!v && typeof v==='object' && !Array.isArray(v) &&
+    Object.entries(v).every(([type,n])=>Object.hasOwn(GOODS,type) && !isSupplyCase({type}) &&
+      Number.isSafeInteger(n) && n>0 && Number.isSafeInteger(n+Number(p.carry?.type===type)));
+}
 export function validLocker(h){
   if(h.racks!==undefined && h.racks!==1 || !Number.isSafeInteger(rackCapacity(h)))return false;
   const v=h.locker;
@@ -52,6 +60,7 @@ export function carriedCounts(p){
   for(const k of Object.keys(gearItems))if(p.owned[k] && !p.wear[k])add(k,1);
   for(const k of p.raidGear?.owned??[])if(p.raidGear.wear[raidItems[k].slot]!==k)add(k,1);
   for(const a of p.sigils?.items??[])if(p.sigils.on!==a.id)add(sealKey(a),1);
+  for(const [type,n] of Object.entries(p.parcels??{}))add(cargoKey(type),n);
   if(p.carry && !isSupplyCase(p.carry))add(cargoKey(p.carry.type),1);
   return result;
 }
@@ -118,7 +127,19 @@ export function moveStack(s,k,out,size,index=0){
     if(transferAmount(s,k,out,n)!==n)return '';
   }else if(Object.hasOwn(ingredients,k))moveFresh(p,h,k,out,n);
   else if(k.startsWith('prop')){
-    if(!(out?unpack(s,h.packed.findIndex(o=>cargoKey(o.type)===k)):pack(s)))return '';
+    if(out){
+      if(!unpack(s,h.packed.findIndex(o=>cargoKey(o.type)===k)))return '';
+    }else{
+      const type=k.slice(4),held=p.carry?.type===type;
+      const boxes=n-Number(held);
+      if(boxes>(p.parcels?.[type]??0) || !Number.isSafeInteger(h.serial+boxes))return '';
+      if(held && !pack(s))return '';
+      if(boxes){
+        for(let i=0;i<boxes;i++)h.packed.push({type,id:'商城-'+(++h.serial),x:GATE+1,crafted:true,searched:true});
+        p.parcels[type]-=boxes;
+        if(!p.parcels[type])delete p.parcels[type];
+      }
+    }
   }else if(lockerKey(k))moveSpecial(p,h,k,out,n);
   else return '';
   return (out?'已取出':'已存入')+lockerItem(k)[0]+' × '+n+(amount>n?'，其餘留在原處':'');

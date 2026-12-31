@@ -55,7 +55,7 @@ export function planDestination(s,random,forceChange=false,policy=drawDestinatio
   const profile=havenNumber(nextFloorNumber(s))?havenProfile:policy({floorNumber:nextFloorNumber(s)-1,previousWorld,forceChange,random,elevator:s.elevator,home:s.home,hero:s.hero});
   const stop={...nextStop(previousWorld,profile),packVersion,seed:Math.floor(random()*4294967296)};
   if(stop.id==='outbreak') stop.cityVersion=cityLayoutVersion;
-  if(profile!==havenProfile && ['loaded','play'].includes(s.hero.career.stage) && !s.dead) {
+  if(profile!==havenProfile && ['loaded','play'].includes(s.hero.career.stage) && (!s.dead || s.reviveAt)) {
     stop.ticket=voyageTicket(stop.seed,summonLevel(s.hero.rank).tier,s.hero.career.stage==='loaded');
   }
   return stop;

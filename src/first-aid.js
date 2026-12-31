@@ -1,3 +1,4 @@
+import { antidotePrice } from './shop-data.js';
 import { fitsStock } from './warehouse.js';
 import { commissionPack, questMark } from './quest-record.js';
 import { afflict, immobile, groundedByIllness, lethalCondition } from './health.js';
@@ -11,7 +12,7 @@ import { purchaseQuote } from './coins.js';
 import { campOptions } from './life-events.js';
 import { regroupPack } from './contract.js';
 
-export const antidoteQuote=(s,quantity=1)=>purchaseQuote(s.home,s.hero.health.antidotes,3,quantity);
+export const antidoteQuote=(s,quantity=1)=>purchaseQuote(s.home,s.hero.health.antidotes,antidotePrice,quantity);
 
 // 急救不依賴已安置的設備。每次執行都重查期限、位置與庫存。
 export function aidOptions(s,now=Date.now(),quantity=1) {

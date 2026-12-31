@@ -1,5 +1,5 @@
 import { migrateRacks } from './warehouse.js';
-import { validLocker } from './locker.js';
+import { validLocker, validParcels } from './locker.js';
 import { validClinicKit } from './clinic-kit.js';
 import { validRift } from './rift.js';
 import { validSigils } from './sigil.js';
@@ -25,6 +25,7 @@ import { validGrid, validUnit, newGrid } from './grid.js';
 import { freshHealth } from './domestic-data.js';
 import { validHealth } from './health.js';
 import { validBatches } from './expiry.js';
+import { validRevival, finishRevival } from './revival.js';
 import { settleHealth } from './game.js';
 import { upgradeCondition, validCondition } from './wellness.js';
 import { validInterior } from './interior.js';
@@ -185,6 +186,7 @@ function valid(s,version=SAVE_VERSION) {
   if(typeof s.home.manualStorage!=='boolean' || !validClinicKit(s.home) || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
+  if(!validRevival(s) || !validParcels(p))return false;
   if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
     (!!p.health.zombie && !s.dead))) return false;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
@@ -305,6 +307,7 @@ export function storage(getStore,notify) {
         migrateRacks(data.state.home);
         adjustAdamWait(data.state.elevator.metropolis);
         settleHealth(data.state);
+        finishRevival(data.state);
         return data.state;
       }
       stop('存檔格式不同，已保留原檔。本次僅暫存。');

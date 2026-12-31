@@ -17,6 +17,7 @@ const cargoSprites={
   raw:['...aa...','...gb...','..ggga..','.ggagga.','.gwagga.','.gaagga.','.agggga.','..aaaa..'],
   antidotes:['..oooo..','..yyyy..','...aw...','..awwa..','.agggga.','.wgggga.','.agggga.','..aaaa..'],
   cards:['.yyyyyy.','.yggggy.','.ygwwgy.','.ygwwgy.','.yggggy.','.ywwwwy.','.yggggy.','.yyyyyy.'],
+  reviveCards:['.yyyyyy.','.yrrrwy.','.yrwwry.','.ywwwwy.','.ywwwwy.','.yrwwry.','.ywrrry.','.yyyyyy.'],
   raidCards:['.yyyyyy.','.yppppy.','.ypwwpy.','.ypwwpy.','.yppwpy.','.ypwwpy.','.yppppy.','.yyyyyy.'],
   dust:['....y...','...ywy..','.y..y...','.....y..','..y.yy..','.yywwwy.','yywwyyyo','.oooooo.'],
   crystals:['.....p..','..w.ppp.','.pwppwp.','.ppppwp.','.ppappa.','..papa..','..pap...','...p....'],

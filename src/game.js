@@ -1,3 +1,4 @@
+import { startRevival, finishRevival } from './revival.js';
 import { adamSessions, metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery, metroClock } from './metro.js';
 import { metroCredit, metroFinish, metroTick } from './metro-combat.js';
 import { riftHere, riftTick } from './rift.js';
@@ -239,7 +240,8 @@ function nextFloor(s,random,tutorial,intruders=[]) {
 }
 function arrive(s, random, emit) {
   const f=s.floor;
-  const tutorial=s.hero.career.stage==='haul' || !!s.dead;
+  const continuing=!s.dead || !!s.reviveAt;
+  const tutorial=s.hero.career.stage==='haul' || !continuing;
   const intruders=f.enemies.filter(m=>!m.practice && inside(m));
   const returning=s.destination?.returnFloor!==undefined;
   s.floor=nextFloor(s,random,tutorial,intruders);
@@ -247,7 +249,7 @@ function arrive(s, random, emit) {
   if(s.hero.bow) s.hero.bow.intent=0;
   if(s.hero.assassin) s.hero.assassin.intent=0;
   const spoiled=s.home.spoiled??0;
-  travelBenefits(s,f.world.id,!returning && !s.dead && !collapsed(f));
+  travelBenefits(s,f.world.id,!returning && continuing && !collapsed(f));
   const lost=(s.home.spoiled??0)-spoiled;
   if(s.hero.pack && f.world.visit!==s.floor.world.visit) s.hero.pack.devour=0;
   for(const m of intruders) delete m.patrol;
@@ -257,7 +259,7 @@ function arrive(s, random, emit) {
   if(tutorial && intruders.length) s.floor=practiceFloor(s.floor);
   if(!returning) s.elevator.door=Math.min(100,s.elevator.door+(hasDevice(s.elevator,'generator')?20:0));
   s.travel=0;
-  if(!s.dead) arriveForJob(s.hero);
+  if(continuing) arriveForJob(s.hero);
   prepareQuestFloor(s);
   regroupPack(s.hero);
   s.hero.x=140;
@@ -266,19 +268,21 @@ function arrive(s, random, emit) {
   s.hero.swing=0;
   emit('arrive',(!tutorial && intruders.length?'警告！電梯內有怪物':'抵達 '+s.floor.n+'F · '+stopName(s.floor.world))+
     (lost?' · 食物腐敗 '+lost+' 份':'')+(!gridPower(s.elevator)?' · 停電，請手搖復電':''));
-  const fresh=!returning && !s.dead && !collapsed(f);
+  const fresh=!returning && continuing && !collapsed(f);
   radioArrival(s,fresh,emit);
   zeroArrival(s,fresh,emit);
 }
-function die(s, emit, cause) {
+function die(s, emit, cause, now=Date.now()) {
   if(s.dead) return;
   if(metroZone(s.floor)) metroLeave(s,false);
+  if(startRevival(s,now)) {emit('dead');return;}
   if(!s.duel) rememberLife(s);
   const p=s.hero;
   const dest=carryDestination(s.elevator,p.carry);
   if(dest) (dest==='items'?s.elevator:s.home)[dest].push(p.carry);
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
+  delete p.parcels;
   delete p.salvage;
   delete p.finds;
   delete p.cargo;
@@ -298,11 +302,11 @@ export function settleHealth(s,now=Date.now(),emit=()=>{}) {
   if(!cause) return false;
   if(s.travel) {s.travel=0;delete s.destination;}
   if(cause==='infection') s.hero.health.zombie=true;
-  die(s,emit,cause==='infection'?'感染已滿一小時，角色已屍變為喪屍，永久死亡':'中毒一小時未解毒，角色永久死亡');
+  die(s,emit,cause==='infection'?'感染已滿一小時，角色已屍變為喪屍，永久死亡':'中毒一小時未解毒，角色永久死亡',s.hero.health[cause]);
   return true;
 }
 export function successor(s,random=Math.random,interactive=false) {
-  if(!s.dead) return;
+  if(!s.dead || s.reviveAt) return;
   s.hero=newHero(s.hero.id+1,random,interactive);
   if(!s.deathFloor) {
     recordVisit(s.elevator,s.floor.world.id);
@@ -804,7 +808,8 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   return art;
 }
 export function step(s,i,dt,emit=()=>{},random=Math.random) {
-  if(s.dead || settleHealth(s,Date.now(),emit) || !s.hero.traits.length) return;
+  if(s.dead){finishRevival(s);return;}
+  if(settleHealth(s,Date.now(),emit) || !s.hero.traits.length) return;
   if(s.travel>0) {
     s.travel-=dt;
     radioTravel(s,emit);

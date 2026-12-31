@@ -5,7 +5,7 @@ import { MATERIALS } from './workshop.js';
 import { inCabin } from './survival.js';
 import { ingredients, stockOf } from './pantry.js';
 import { bearing } from './street-distance.js';
-import { supplies } from './shop-data.js';
+import { marketCatalog, shopGroups } from './catalog.js';
 import { farmKinds } from './farm-data.js';
 import { coinBalance } from './coins.js';
 
@@ -34,7 +34,7 @@ export function materialGuide(s,cost) {
     const full=roomFor(h,id)<lack;
     const hints=[],links=new Set();
     if(carry) {
-      hints.push('隨身有 '+carry+'，'+(Object.hasOwn(ingredients,id)?'回艙自動入庫':(inCabin(s)?'':'回艙後')+'按 B 存入電梯箱'));
+      hints.push('隨身有 '+carry+'，'+(Object.hasOwn(ingredients,id) && !batchSize(p.cargo?.[id])?'回艙自動入庫':(inCabin(s)?'':'回艙後')+'按 B 存入電梯箱'));
       links.add('inventory');
     }
     if(full) {hints.push('倉庫空間不足，可先取出物品或擴倉');links.add('inventory');}
@@ -50,10 +50,10 @@ export function materialGuide(s,cost) {
         if(farm || id==='herb') links.add('farm');
         if(id==='raw') links.add('craft');
       }
-      const shop=supplies[id];
+      const shop=marketCatalog[id];
       if(shop) {
         const price=shop.price*(lack-carry);
-        hints.push('補齊需 '+price+' 電梯幣'+(price>coinBalance(h)?'，可擊倒怪物賺取':'')+'。買入後回艙按 B 存入倉庫');
+        hints.push((shop.page==='shop'?'道具 → '+shopGroups[shop.group]+'，':'')+'補齊需 '+price+' 電梯幣'+(price>coinBalance(h)?'，可擊倒怪物賺取':'')+'。買入後回艙按 B 存入倉庫');
         links.add(shop.page);
       }
     }

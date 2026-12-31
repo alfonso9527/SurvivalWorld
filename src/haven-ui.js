@@ -41,10 +41,10 @@ export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
     havenOffers(s,shop).map(id=>{
       const q=havenQuote(s,id);
       const price=q.price?'　−'+q.price+' 幣':q.gain?'　+'+q.gain+' 幣':'';
-      if((id==='raidCard' || q.supply) && !q.reason) {
-        const cmd='haven-'+id,card=id==='raidCard';
+      if((q.card || q.supply) && !q.reason) {
+        const cmd='haven-'+id,card=q.card;
         return '<section class="cardOrder"><b>'+(card?q.label:q.name+' · '+q.unit+' 幣／份')+'</b><p>'+q.detail+'</p>'+
-          orderControls(cmd,card?'體驗卡張數':q.name+'購買數量',q)+action(cmd,card?'購買體驗卡':q.label)+'</section>';
+          orderControls(cmd,id==='reviveCards'?'復活卡張數':card?'體驗卡張數':q.name+'購買數量',q)+action(cmd,id==='reviveCards'?'購買復活卡':card?'購買體驗卡':q.label)+'</section>';
       }
       return entry(q.label,q.detail,action('haven-'+id,q.reason || q.label+price,!!q.reason));
     }).join('')+
