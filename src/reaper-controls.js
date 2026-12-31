@@ -74,7 +74,7 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
       const cap=Math.min(6,reaperTier(p));
       const next=cmd==='switch'?(a.weapon+1)%(cap+1):id;
       if(next<0 || next>cap || !Number.isInteger(next)) return;
-      a.weapon=next;message='武裝 · '+reaperWeapons[next][0];
+      a.weapon=next;message=(a.court?.seat?'御座武裝 · ':'武裝 · ')+reaperWeapons[next][0];
     } else {
       if(cmd==='free' && !window.confirm('永久解除'+(id?'所選數量的契約':Number(team?.value)?'這隊所有未鎖定的契約':'全部未鎖定的契約')+'？此操作無法復原。')) return;
       message=legionOrder(p,cmd,id,qty,Number(team?.value||0));

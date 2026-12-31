@@ -1,6 +1,7 @@
+import { readReaper } from './legion-battle.js';
 import { regalRide } from '../assets/regal-ride.js';
 import { contractRide } from '../assets/contract-ride.js';
-import { courtSeat } from './sovereign.js';
+import { courtSeat, courtRig } from './sovereign.js';
 import { drawFrontier } from '../assets/horizon.js';
 import { drawPartners } from '../assets/partner-art.js';
 import { paintAdam } from '../assets/adam.js';
@@ -332,7 +333,8 @@ export function makeView(canvas) {
     if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
-      c.save(); c.translate(p.x,p.y-20);c.scale(1,.68);
+      const origin=royal?courtRig(p,readReaper(p)).lift:0;
+      c.save(); c.translate(p.x,p.y-origin-20);c.scale(1,.68);
       glow(c,0,0,radius,'#78f4ff55');
       c.globalAlpha=p.pulse*2.4;
       for(const d of [0,6]) {
@@ -390,9 +392,10 @@ export function makeView(canvas) {
     }
     else if(!stop && !vanished) hero(c,p,t,s.dead,ridePose?0:walk,ridePose?0:stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
+    if(royal && !stop && !vanished)artEffect(c,p,t);
     p.y+=saddle;
     if(p.legion && !s.dead) metroOath(c,p,t);
-    if(!stop && !vanished) artEffect(c,p,t);
+    if(!royal && !stop && !vanished) artEffect(c,p,t);
     if(archer) {
       archeryFront(c,p,t,visible);
       if(s.duel && !s.duel.raid) archeryFront(c,a.enemies[0],t,visible);

@@ -1,3 +1,4 @@
+import { courtSeat } from '../src/sovereign.js';
 import { adamId } from '../src/adam-data.js';
 import { paintAdam, adamWarning } from './adam.js';
 import { adamNameHeight } from './adam-sprites.js';
@@ -83,12 +84,17 @@ function iceBlade(c,n) {
   rect(c,6,-2,5,5,dark);rect(c,7,-1,3,3,lit);
 }
 export function graveArms(c,p,t,hand) {
-  const m=readReaper(p),cast=m?.cast,age=cast?m.t-cast.at:1;
-  const n=age<.28?cast.weapon:p.legion.weapon;
-  const angle=age<.25?(-1.8+2.6*Math.sin(age*8))*(p.combo?1:-1):-.73+.08*Math.sin(t*3);
-  c.save();c.translate(12,-14);c.rotate(n===5?0:angle);iceBlade(c,n);c.restore();
-  if(n===0) {c.save();c.translate(-10,-12);c.scale(-.8,.8);c.rotate(-angle*.65);iceBlade(c,0);c.restore();}
-  hand(11,-14);hand(-10,-12);
+  if(courtSeat(p)){
+    // 雙手留在扶手內側，攻擊、切換武裝和分身都不抽出手持武器。
+    hand(-14,-13);hand(14,-13);
+  }else{
+    const m=readReaper(p),cast=m?.cast,age=cast?m.t-cast.at:1;
+    const n=age<.28?cast.weapon:p.legion.weapon;
+    const angle=age<.25?(-1.8+2.6*Math.sin(age*8))*(p.combo?1:-1):-.73+.08*Math.sin(t*3);
+    c.save();c.translate(12,-14);c.rotate(n===5?0:angle);iceBlade(c,n);c.restore();
+    if(n===0) {c.save();c.translate(-10,-12);c.scale(-.8,.8);c.rotate(-angle*.65);iceBlade(c,0);c.restore();}
+    hand(11,-14);hand(-10,-12);
+  }
   if(!royalHeart(p)) return;
   if(wearsDeathCrown(p)) return deathDiadem(c,p,t);
   const y=-54+Math.round(1.6*Math.sin(3*t));
@@ -148,7 +154,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     poly(c,[[x-4,y],[x+2,y-12],[x+4,y+2],[x,y+6]],spiritBlue);
     rect(c,x-1,y-3,3,6,'#bfffff');
   }
-  if(m.b.nrClone && !p.carry) for(let j=1;j<=3;j++) {
+  if(m.b.nrClone && !p.carry && !courtSeat(p)) for(let j=1;j<=3;j++) {
     c.save();c.globalAlpha=.48-j*.08;
     c.translate(-j*23*p.dir,-j*4+Math.sin(t*4+j)*4);
     drawHero(c,p,t,false,Math.sin(t*10+j),.5);
@@ -211,11 +217,32 @@ export function graveAura(c,p,aura) {
   sovereignBack(c,p,aura);
   sovereignWards(c,p,aura,iceBlade);
 }
+export const throneColors=['#81faff','#b599ff','#ffd783','#54dcff','#c18cff','#a5ffda','#76a9ff'];
+// 射向敵人的能量束只從晶石往外伸，沒有穿過君王身體的長劍尾端。
+function throneRay(c,v,f){
+  const dx=v.to-v.x,dy=v.ty-v.y,d=Math.hypot(dx,dy);
+  const col=throneColors[v.weapon]||'#8effff',tip=d*Math.min(1,f*5+.14);
+  const tail=Math.max(0,tip-52,Math.min(d,d*(f-.18)*1.6));
+  c.save();c.translate(v.x,v.y);c.rotate(Math.atan2(dy,dx));
+  c.globalAlpha*=1-f;
+  line(c,0,0,tip,0,col+'75',2);
+  poly(c,[[tail,0],[tip-6,-4],[tip+2,0],[tip-6,4]],col);
+  line(c,tail,0,tip,0,'#f0ffff',1.6);
+  glow(c,tip,0,14,col+'d8');
+  if(f>.18){
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+.48,r=5+16*f;
+      line(c,d+Math.cos(a)*r*.3,Math.sin(a)*r*.3,d+Math.cos(a)*r,Math.sin(a)*r,col,1.6);
+    }
+  }
+  c.restore();
+}
 export function graveFront(c,p,cam,w) {
   const m=readReaper(p);
   if(!m || p.guild) return;
   for(const v of m.shots) {
     const f=(m.t-v.time)/.31,x=v.x+(v.to-v.x)*Math.min(1,f*2.7),y=v.y+(v.ty-v.y)*Math.min(1,f*2.7);
+    if(v.seat){throneRay(c,v,f);continue;}
     c.save();c.globalAlpha=.85*(1-f);
     c.translate(x,y);
     c.rotate(v.weapon===3 || v.weapon===5?Math.atan2(v.ty-v.y,v.to-v.x):v.weapon*.65+f*1.5);

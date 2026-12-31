@@ -32,6 +32,7 @@ export const reaperWeapons=[
 ];
 export function reaperBasic(p) {
   const [name,range,scale,tempo,desc]=reaperWeapons[p?.legion?.weapon||0];
+  if(p?.legion?.court?.seat && !p.carry)return {name:'御座'+name.slice(2),range,scale,tempo,desc:'御座代行 · '+desc,color:'#6bd9ff'};
   return {name,range,scale,tempo,desc,color:'#6bd9ff'};
 }
 export const reaperKit={basic:reaperBasic(),arts:['nrCut','nrBlink','nrMark','nrDrain','nrDive']};

@@ -1,4 +1,5 @@
-import { courtSeat, courtStats } from '../src/sovereign.js';
+import { throneColors } from './reaper-art.js';
+import { courtSeat, courtStats, courtGem, courtRig } from '../src/sovereign.js';
 import { readReaper } from '../src/legion-battle.js';
 import { rect, poly, glow, line, textAt } from './paint.js';
 import { maskedSovereign } from './reaper-regalia.js';
@@ -16,6 +17,30 @@ function sealRing(c,x,y,r,tilt,t,tint){
     if(j%4===0)line(c,0,r*.84,0,r*.67,tint,2);
   }
   c.restore();
+}
+function throneGems(c,p,m,t){
+  const cast=m?.throne,age=cast?.seat===courtSeat(p)?m.t-cast.at:1;
+  const power=Math.max(0,1-age/.34);
+  const color=throneColors[power?cast.weapon:p.legion.weapon]||iceLight;
+  for(const side of [-1,1]){
+    const facing=side===p.dir?1:2;
+    const flash=power && (!cast.sides || (cast.sides&facing))?power:0;
+    const x=courtGem.x*side,y=courtGem.y;
+    c.save();c.translate(x,y);c.scale(side,1);
+    glow(c,0,0,8+flash*19,color+'bd');
+    poly(c,[[0,-5],[3,0],[0,5],[-3,0]],color);
+    if(flash){
+      c.globalAlpha*=flash;
+      line(c,0,0,11,0,color,3);
+      sealRing(c,13,0,11+6*(1-flash),1,t*6,color);
+      line(c,8,0,21,0,'#e8ffff',2);
+    }
+    c.restore();
+  }
+  if(m?.b.nrClone)for(let j=-1;j<=1;j++){
+    const x=j*32,y=-68+Math.abs(j)*12+2*Math.sin(3*t+j);
+    glow(c,x,y,12,color+'9a');sealRing(c,x,y,7,1,j+2*t,color);
+  }
 }
 function boneChair(c){
   poly(c,[[-23,4],[-25,-52],[-13,-41],[0,-61],[14,-41],[25,-52],[23,4]],bronze);
@@ -121,9 +146,9 @@ export function regalRide(c,p,t,stride,gait,preview=false){
   c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
   if(m && broken<1)royalDebris(c,t,broken);
   if(!seat){c.restore();return;}
-  const bob=Math.sin(t*3)*2;
-  let lift=seat===1?37:seat===2?34:41+bob;
-  if(seat===1){carriers(c,t,stride);lift+=Math.sin(t*13)*stride;}
+  const clock=m?.t??t,bob=Math.sin(clock*3)*2;
+  const rig=courtRig(p,m,clock,stride),lift=rig.lift;
+  if(seat===1)carriers(c,t,stride);
   else if(seat===2){
     for(let i=0;i<4;i++){
       c.save();c.translate(38+38*(i%2)+11*Math.floor(i/2),i<2?-10:0);
@@ -142,9 +167,7 @@ export function regalRide(c,p,t,stride,gait,preview=false){
     sealRing(c,0,-18+bob,50,.26,t,iceLight);
     sealRing(c,0,-11+bob,34,.25,-t,royalEdge);
   }else{
-    const v=courtStats(p.legion),rise=m?.raised==null?1:Math.min(1,(m.t-m.raised)/m.riseTime);
-    const kneel=Math.sin(Math.PI*rise),height=Math.min(1.1,.85+v.stage*.034);
-    const k=height;
+    const {stats:v,rise,kneel,scale:k}=rig;
     c.scale(k,k);
     const swing=m?(m.t-m.sword)/.44:2;
     const power=swing>=0 && swing<1?Math.sin(Math.PI*swing):0;
@@ -152,15 +175,15 @@ export function regalRide(c,p,t,stride,gait,preview=false){
     c.save();c.globalAlpha*=Math.min(1,rise*3);
     c.translate(0,65*(1-rise));c.scale(1,.65+rise*.35);
     armoredKing(c,t,v,power,kneel,power>0 && m.swordDir!==p.dir);c.restore();
-    lift=26+56*rise**2+bob-3*kneel;
+    const palm=lift/k;
     if(rise<1)sealRing(c,-43,-168*rise,74,.19,t*3,bronze);
-    poly(c,[[-27,-lift+4],[28,-lift+4],[13,-lift+20],[-14,-lift+26]],royalEdge);
+    poly(c,[[-27,-palm+4],[28,-palm+4],[13,-palm+20],[-14,-palm+26]],royalEdge);
     for(let i=0;i<5;i++){
       const x=-23+i*10;
-      rect(c,x,-lift+3,9,13,voidPlate);rect(c,x+1,-lift+4,7,7,royalEdge);rect(c,x+2,-lift+4,5,2,iceLight);
+      rect(c,x,-palm+3,9,13,voidPlate);rect(c,x+1,-palm+4,7,7,royalEdge);rect(c,x+2,-palm+4,5,2,iceLight);
     }
     if(m && m.t-m.impact<.2)glow(c,-39,-100,110,'#ff555577');
-    c.scale(1/k,1/k);lift*=k;
+    c.scale(1/k,1/k);
     if(!preview){
       rect(c,-67,5,134,14,voidPlate);rect(c,-66,6,132*v.hp/v.max,12,'#2c659b');
       c.save();c.scale(p.dir,1);
@@ -168,7 +191,7 @@ export function regalRide(c,p,t,stride,gait,preview=false){
       textAt(c,'真身 '+hp(v.hp)+' / '+hp(v.max),0,12,9,'#edffff');c.restore();
     }
   }
-  c.translate(0,-lift);boneChair(c);c.restore();
+  c.translate(0,-lift);boneChair(c);throneGems(c,p,m,t);c.restore();
   return {lift};
 }
 export function courtPreview(canvas,p,t){

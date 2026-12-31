@@ -22,9 +22,9 @@ export function graveField(p,field) {
   }
   return m;
 }
-export function spiritTrace(m,x,y,foe,weapon,label='') {
+export function spiritTrace(m,x,y,foe,weapon,label='',seat=0) {
   if(m.shots.length>=36) m.shots.shift();
-  m.shots.push({x,y,to:foe.x,ty:foe.y-25,weapon,label,time:m.t});
+  m.shots.push({x,y,to:foe.x,ty:foe.y-25,weapon,label,time:m.t,seat});
 }
 export function necroMP(p,amount) {
   p.legion.mp=Math.min(reaperMana(p),p.legion.mp+amount);

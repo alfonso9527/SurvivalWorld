@@ -130,4 +130,4 @@ export function evolution(p,base) {
 export function evolved(p,base,fallback) {
   return evolution(p,base)?.name??fallback;
 }
-export const ridingHint='召喚師從契約卡選已出戰的夥伴騎乘，5 快速上下騎。鳳凰、應龍和浮空御座按住跳躍上升，按下方向鍵下降。死靈君王七階按 H 選御座，九階可融合，5 上下座。真身破碎會永久失去投入的普通與精英，首領須復活再融合。';
+export const ridingHint='召喚師從契約卡選已出戰的夥伴騎乘，5 快速上下騎。鳳凰、應龍和浮空御座按住跳躍上升，按下方向鍵下降。死靈君王七階按 H 選御座，九階可融合，5 上下座。上座後君王空手，御座代行普攻與施法，按 4 切換御座武裝。真身破碎會永久失去投入的普通與精英，首領須復活再融合。';

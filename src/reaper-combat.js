@@ -1,4 +1,4 @@
-import { courtSeat, courtStats } from './sovereign.js';
+import { courtSeat, courtStats, courtRig, courtGem } from './sovereign.js';
 import { area } from './regions.js';
 import { edges, bound, obstacles, sealed, inside } from './physics.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
@@ -23,6 +23,18 @@ function reaperMove(ctx,x) {
   }
   if(l+31<r) {p.x=bound(x,l+22,r-9);p.vx=0;}
 }
+// 御座接管本人出招，兩側晶石各自瞄準。軍團與真身巨劍仍由自己的位置出手。
+function throneVolley(p,m,weapon){
+  const seat=courtSeat(p);
+  if(!seat)return null;
+  const y=p.y-courtRig(p,m).lift+courtGem.y,x=p.x;
+  const cast=m.throne={at:m.t,seat,weapon,sides:0};
+  return target=>{
+    const dir=Math.sign(target.x-x)||p.dir;
+    cast.sides|=dir>0?1:2;
+    spiritTrace(m,x+dir*courtGem.x,y,target,weapon,'',seat);
+  };
+}
 export function reaperContext(s,dt,emit,random,hit) {
   const p=s.hero,field=area(s.floor),a=p.legion,m=graveField(p,field),sp=a.sp;
   m.t+=dt;
@@ -30,7 +42,8 @@ export function reaperContext(s,dt,emit,random,hit) {
   m.shots=m.shots.filter(v=>m.t-v.time<.31);
   if(!m.end) legionTick(p,dt,m.b.nrWorld,emit);
   const ctx={s,p,m,emit,hit,sp,random};
-  const targets=(range,vertical=115)=>{
+  ctx.throne=weapon=>throneVolley(p,m,weapon);
+  const targets=(range,vertical=courtSeat(p)>=3?180:115)=>{
     const walls=obstacles(s);
     return field.enemies.filter(o=>o.hp>0 && (s.duel || field!==s.floor || !sealed(s) || inside(p)===inside(o)) &&
       (range===Infinity || Math.abs(o.x-p.x)<=range && Math.abs(o.y-p.y)<vertical && !walls.some(w=>(w.x-o.x)*(w.x-p.x)<0)))
@@ -77,8 +90,9 @@ function reaperCast(ctx,k) {
     if(a.mp===before) return '復活所需 MP 不足';
   }
   a.mp-=d.mp;
-  m.cast={at:m.t,k,weapon:d.weapon};
+  m.cast=courtSeat(p)?null:{at:m.t,k,weapon:d.weapon};
   p.swing=.23;
+  if(!d.range || k==='nrDoom')ctx.throne(d.weapon);
   if(reignDuration[k]) b[k]=reignDuration[k]*(royalHeart(p) && d.tier<7?1.25:1);
   if(k==='nrEnd') {
     a.mp=0;m.end={start:m.t,wave:0,total:0};b.end=4.5;m.waves=[];return;
@@ -100,7 +114,11 @@ function reaperCast(ctx,k) {
 function reaperPulse(ctx,w) {
   const {p,m,sp,deal,random,s,emit}=ctx,{k,range,index}=w,b=m.b;
   const basic=k==='basic',awake=royalHeart(p),weapon=k==='nrForge'?(index===7?2:index%7):w.weapon;
-  if(!index) for(const wall of barrierTargets(p,obstacles(s),range,true)) damageBarrier(s,wall,emit);
+  const fire=ctx.throne(weapon);
+  if(!index) for(const wall of barrierTargets(p,obstacles(s),range,true)){
+    damageBarrier(s,wall,emit);
+    fire?.({x:wall.x,y:wall.y+25});
+  }
   if(missRate(p) && random()<missRate(p)) return;
   const foes=ctx.targets(range);
   if(!foes.length) return;
@@ -111,7 +129,8 @@ function reaperPulse(ctx,w) {
   for(const o of focused?foes.slice(0,1):foes) {
     const loss=deal(o,power*w.scale*(k==='nrHarvest'&&o.hp<o.max*.5?2:1)*(k==='nrForge'&&index===7?5:1),k);
     if(!loss) continue;
-    spiritTrace(m,p.x,p.y-17,o,weapon);
+    if(fire)fire(o);
+    else spiritTrace(m,p.x,p.y-17,o,weapon);
     if(k==='nrDrain' || weapon===1 && sp.nrReap) necroMP(p,k==='nrDrain'?reaperMana(p)*.06:4);
     if(k==='nrChain') p.hp=Math.min(p.max,p.hp+p.max*.008);
     if(s.duel || o.duel || o.kind==='king' || o.hp<=0) continue;
@@ -130,7 +149,8 @@ function advanceAbyss(ctx) {
   }
   if(age>=3.62 && !e.done) {
     e.done=true;
-    for(const o of ctx.targets(Infinity)) ctx.deal(o,e.total*10,'nrEnd');
+    const fire=ctx.throne(6);
+    for(const o of ctx.targets(Infinity))if(ctx.deal(o,e.total*10,'nrEnd'))fire?.(o);
     emit('break','萬界歸墟 · '+Math.round(e.total*10).toLocaleString('zh-TW'));
   }
   if(age>=4.5) {m.end=null;delete m.b.end;}
@@ -147,7 +167,7 @@ export function reaperUpdate(ctx,held,art) {
   if(!p.carry && held && !art && !p.swing) {
     const d=reaperBasic(p);
     p.swing=d.tempo/(martialTempo(p)*raidTempo(p));p.combo=1-p.combo;emit('swing');
-    m.cast={at:m.t,k:'basic',weapon:p.legion.weapon};
+    m.cast=courtSeat(p)?null:{at:m.t,k:'basic',weapon:p.legion.weapon};
     m.waves.push({k:'basic',weapon:p.legion.weapon,next:m.t,range:d.range,index:0,count:p.legion.weapon?1:2,scale:d.scale,interval:.068});
   }
   if(royalHeart(p) && !p.carry && m.t>=m.auto && ctx.targets(350).length) {

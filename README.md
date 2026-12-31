@@ -1,10 +1,16 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.98.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.98.1 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.98.1 御座代行攻擊
+
+[七階御座試戰](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=7&ride=3&fight=1&v=0.98.1) · [九階君王真身試戰](https://alfonso9527.github.io/SurvivalWorld/?training=reaper&tier=9&ride=4&fight=1&v=0.98.1)
+
+君王上座後空手端坐，左右扶手的晶石分別迎擊兩側敵人。按 J 普攻，按 4 切換御座武裝，按 5 下座恢復手持。可按 H 到「君王御座」切換外觀。
 
 ### v0.98.0 契約騎乘與君王真身
 

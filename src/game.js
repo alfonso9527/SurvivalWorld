@@ -399,6 +399,7 @@ function strike(s,emit,art,random,ctx,focus) {
   const cast=blade?{field:f,key:art,book:book?.key,gain:bladeGain(p.swordplay,art)}:null,marked=[];
   let connected=false;
   const pulse=art==='echo' || art==='frost';
+  const throneFire=p.legion && ctx.throne?.(p.legion.weapon);
   const radial=pulse || spec?.radial;
   const fire=art==='foxfire'?suitArts.foxfire:null;
   const elite=activeSuit(p)?.elite||0;
@@ -430,6 +431,7 @@ function strike(s,emit,art,random,ctx,focus) {
   }
   for(const target of barrierTargets(p,walls,range,radial)) {
     damageBarrier(s,target,emit);
+    if(throneFire)throneFire({x:target.x,y:target.y+25});
     if(target.block===blocker) shot.impact=true;
   }
   if(blade && dimensionMove(ctx?.dimension,book,art,spec)) return;
@@ -449,6 +451,7 @@ function strike(s,emit,art,random,ctx,focus) {
       dealt=stageBlade(p.swordplay,spec,m,dealt,critical,cast);
       if(!dealt) continue;
     }
+    if(throneFire)throneFire(m);
     const raw=dealt;
     if(blade && ctx?.dimension) dealt*=scarBoost(ctx.dimension.d,m);
     if(spirit) {
@@ -803,7 +806,10 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   }
   if(p.pack && !receive) a.enemies=a.enemies.filter(m=>m.hp>0);
   if(art==='echo' || art==='frost' || art==='wave' || art==='foxfire' || newJobArts[art]?.hit) strike(s,emit,art,random,ctx,focus);
-  if(art==='stasis' || art==='cyclone') suitField(s,art);
+  if(art==='stasis' || art==='cyclone'){
+    if(reaper)reaper.throne(p.legion.weapon);
+    suitField(s,art);
+  }
   if(bow) {
     bowUpdate(bow,i.attack && !customAttack,dt,[0,1,2,3,4,5].map(n=>equippedArt(p,n)));
     if(!s.duel) a.enemies=a.enemies.filter(o=>o.hp>0);

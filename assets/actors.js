@@ -145,8 +145,9 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     c.save();c.translate(-(cast?.lean||0),bob);
     foldedRiderLegs(c,fabric,shoes,p.wear.boots && !look.shoes);c.restore();
   } else if(pose?.sit) bloodLegs(c,pose,shoe,true);
-  const hx=p.swing>.18 && !pose?.royal?2:0;
-  const closed=dead || pose?.closed || (!p.swing && !pose?.moon && t%3.8>3.68);
+  const resting=seated && p.legion?.court?.seat;
+  const hx=p.swing>.18 && !resting && !pose?.royal?2:0;
+  const closed=dead || pose?.closed || ((resting || !p.swing) && !pose?.moon && t%3.8>3.68);
   const face=headFrame(p.color,look.hat,closed,look.hair,look.face,!!pose?.crown);
   const drawHead=()=>{
     if(pose?.royal) {
