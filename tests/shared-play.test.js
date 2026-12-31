@@ -102,7 +102,7 @@ test('第一層交代切頁風險，第二層教學與回顧說明凡人燒香',
   for(const text of [errandStories[1].ask,lesson(1,'departure').text,noteAction(s,lesson(1,'departure')).line])
     assert.match(text,/切換分頁不會暫停/);
   for(const text of [errandStories[2].ask,lesson(2,'role').text,noteAction(s,lesson(2,'keys')).line])
-    assert.match(text,/凡人按 0「燒香拜佛」.*香火不足不扣/);
+    assert.match(text,/凡人按 O「燒香拜佛」.*香火不足不扣/);
 });
 
 test('切換分頁保留星港與核心通訊，不重新入場或漏收訊息，真正離開才退場',async t=>{

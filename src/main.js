@@ -87,7 +87,7 @@ import { setupTrialBar, setupHunterBar } from './trial-ui.js';
 import { readyTrial, trialStore, replaceTrial } from './contract-trial.js';
 import { drawContractFaces } from './contract-ui.js';
 import { learnContract, summonAction, feedSpirit, maxMana } from './contract.js';
-import { beginArt, equippedArt } from './careers.js';
+import { beginArt, equippedArt, prayerSlot } from './careers.js';
 import { bindingKeys } from './skill-bar.js';
 import { drawSpiritDemo } from '../assets/spirit-demo.js';
 import { setupSpiritDemo } from './summon-ui.js';
@@ -211,7 +211,14 @@ const controls=input(toggleMenu,key=>{
   if(page || story.open || state.dead || state.travel) return false;
   const guide=playerGuide();
   return !guide || key===guide.control;
-},sound);
+},sound,key=>{
+  if(key!=='fifth' || !prayerSlot(activeState().hero,4))return false;
+  if(!godBlocked()){
+    sound.unlock();
+    godCommand('pray');
+  }
+  return true;
+});
 function persist() { const ok=save.write(state);dirty=false;return ok; }
 const courseEnabled=!trial || courseDemo;
 const study={unit:null,phase:''};
@@ -1285,15 +1292,19 @@ const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
 const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),cloud?.starport);
-const syncGod=setupGodBar(el('godBar'),activeState,()=>!!(page || story.open || state.dead || state.travel ||
-  state.hero.career.stage!=='play' || match?.battle.duel.result || el('accountDialog').open),!!lab,cmd=>{
+function godBlocked(){
+  return !!(page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
+    match?.battle.duel.result || el('accountDialog').open);
+}
+function godCommand(cmd){
   if(save.retired || cloud?.locked || checkDeadline())return;
   const before=state.hero.divine?.incense;
   const message=maskCommand(state,cmd,!!lab,save.write,match?.battle);
   if(message) return ui.note(message);
   if(cmd==='pray')ui.note(prayerName+' · 消耗 '+(before-state.hero.divine.incense)+' 香火，請神冷卻歸零');
   sound.play('arrive');
-});
+}
+const syncGod=setupGodBar(el('godBar'),activeState,godBlocked,!!lab,godCommand);
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
   write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide(),note:text=>ui.note(text)});
 const zeroUI=setupZero(state,()=>page==='zero' && !save.retired,save.write,zeroDemo,el,sound);
@@ -1486,7 +1497,7 @@ else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點�
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(returnDemo) display('stops');
 else if(riftDemo) {
-  if(state.hero.divine && params.get('start')==='incense') display('arts','試演 · 3,000 香火。關閉選單，按 8 成神、9 送神、0 燒香拜佛。');
+  if(state.hero.divine && params.get('start')==='incense') display('arts','試演 · 3,000 香火。關閉選單，按 8 成神、9 送神、O 燒香拜佛。');
   else display(params.get('go')==='1'?'':'pause');
 }
 else if(zeroDemo) display('zero');

@@ -1,5 +1,5 @@
 import { bindingKeys, bindingInputs } from './skill-bar.js';
-import { equippedArt } from './careers.js';
+import { equippedArt, prayerSlot } from './careers.js';
 import { godTraits } from './divine-traits.js';
 import { masks, godForms } from './divine-data.js';
 import { VERSION } from './data.js';
@@ -179,7 +179,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
   status.onclick=()=>atPort(s.hero)?gate():report();
   // 神格試打可直接按招式開戰。先手鍵交給原本的鍵盤或觸控處理，只解除試演等待。
   // 試打從零箭意與零留矢起跑，開戰前按缺資源的招式不讓首領先動。
-  const opener=slot=>slot>=0 && (!s.hero.bow || !['recallArrows','sunShot','heartVolley','bowLimit'].includes(equippedArt(s.hero,slot)));
+  const opener=slot=>slot>=0 && !prayerSlot(s.hero,slot) && (!s.hero.bow || !['recallArrows','sunShot','heartVolley','bowLimit'].includes(equippedArt(s.hero,slot)));
   const quickStart=()=>waiting && mode==='boss' && (s.hero.swordplay || s.hero.bow || s.hero.divine && (s.hero.divine.form>0 || params.get('god')===s.hero.divine.god)) && !modal.open && !blocked();
   if(demo && (job==='medium' || job==='blade' || job==='archer')) {
     window.addEventListener('keydown',e=>{

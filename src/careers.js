@@ -144,6 +144,10 @@ export function equippedArt(p,slot) {
   const a=p.career,style=a.styleSlots?.[slot];
   return style && known(p,style)?style:baseArt(a,slot);
 }
+// 和 J 的本職普攻一樣，凡人 O 的預設動作不寫入舊存檔，也不覆蓋自訂借招與時裝技能。
+export function prayerSlot(p,slot) {
+  return slot===4 && !!p.divine && !p.divine.form && !equippedArt(p,slot);
+}
 function stopUnequipped(p) {
   const keys=bindingKeys.map((_,i)=>equippedArt(p,i));
   if(p.swordplay?.stance && !keys.includes(p.swordplay.stance)) delete p.swordplay.stance;

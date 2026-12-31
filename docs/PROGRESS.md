@@ -1,10 +1,16 @@
 # 開發進度
 
-台灣時間 2026-12-31，v0.90.0 單機試玩與邀請制內測。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+台灣時間 2026-12-31，v0.90.1 單機試玩與邀請制內測。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+
+## v0.90.1 凡人 O 與送神
+
+- 接續 [c35a73e](https://github.com/alfonso9527/SurvivalWorld/commit/c35a73e8b2088e683672b790a8b62beaa16d4ad3)。凡人預設按字母 O 或點第五技能格燒香拜佛。降神時該格切換為大招。神明列固定保留「送神」，可點擊或按 9。數字 0 不再扣香火。
+- 自訂 O 配招與舊檔格式不變，按 V 卸下自訂招式即可恢復。同步第二層職業教學、回顧、技能配置、副本及[試演](https://alfonso9527.github.io/SurvivalWorld/?training=rift&job=medium&start=incense)提示。
+- 建置、1,228 項測試、隔離資料庫、47 份 v0.90.0 存檔及 14 種視窗通過。瀏覽器實測鍵盤、滑鼠與模擬觸控，未測實體手機。
 
 ## v0.90.0 燒香拜佛與切換分頁
 
-- 接續 [77ae3e2](https://github.com/alfonso9527/SurvivalWorld/commit/77ae3e2759292fc8229d7346dd74b0949d7b5122)。凡人按 0 或點神明列清除共用請神冷卻。原本的萬神錄按秒抵扣與七職試打保留。[獨立試演](https://alfonso9527.github.io/SurvivalWorld/?training=rift&job=medium&start=incense)提供五神及 3,000 香火。
+- 接續 [77ae3e2](https://github.com/alfonso9527/SurvivalWorld/commit/77ae3e2759292fc8229d7346dd74b0949d7b5122)。此版按 0 或點神明列清除請神冷卻，v0.90.1 已移至 O。原本的萬神錄按秒抵扣與七職試打保留。[獨立試演](https://alfonso9527.github.io/SurvivalWorld/?training=rift&job=medium&start=incense)提供五神及 3,000 香火。
 - 分頁失焦時放開操作，背景以原戰鬥步進處理冷卻、生存、崩塌、轉階及副本，回到前景補算節流時間。第一、二層教學和回顧已補上切頁風險及凡人招式。
 - 建置、1,225 項測試、隔離 PostgreSQL 及 47 份 v0.89.0 舊存檔讀寫通過。Chromium 檢查 14 種視窗、桌機與手機直橫向施放、模擬分頁切換及凍結恢復，涵蓋世界崩塌、手動暫停、星門、零號航線、星港及亞當受擊。未測實體手機、作業系統回收頁面或真實玩家帳號寫入。
 

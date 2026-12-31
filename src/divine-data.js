@@ -11,7 +11,7 @@ export const godDuration=180;
 export const godRest=[0,30,60,180];
 export const incenseRate=10;
 export const prayerName='燒香拜佛';
-export const prayerHint='凡人按 0「'+prayerName+'」，一次付清剩餘冷卻，香火不足不扣。';
+export const prayerHint='凡人按 O「'+prayerName+'」，一次付清剩餘冷卻，香火不足不扣。';
 export const restHint='五神共用冷卻，演神（扮演）'+godRest[1]+' 秒、化神 '+godRest[2]+' 秒、成神 '+godRest[3]/60+' 分鐘。從請神開始計時，同一次以用過的最高境界為準。按 V 開萬神錄，每 '+incenseRate+' 香火可抵 1 秒。'+prayerHint;
 export const divineArts={};
 function godMask(id,name,title,color,weapon,range,basic,blessing,passive,law,forms,moves) {

@@ -4,14 +4,16 @@ import assert from 'node:assert/strict';
 import { riftTrial } from '../src/rift-trial.js';
 import { masks, mortalKeys, godWeapon, divineArts } from '../src/divine-data.js';
 import { divineClock, divineWin, godSwitch, lotusSave, validDivine } from '../src/divine-state.js';
-import { maskCommand, labMask, maskBook, maskSelector } from '../src/divine-ui.js';
+import { maskCommand, labMask, maskBook, maskSelector, setupGodBar } from '../src/divine-ui.js';
 import { storage } from '../src/save.js';
 import { trialStore } from '../src/contract-trial.js';
 import { courseTrial } from '../src/course-trial.js';
 import { newArrival } from '../src/routes.js';
 import { applyExperience } from '../src/workshop.js';
-import { equipArt, equippedArt, known } from '../src/careers.js';
+import { equipArt, equippedArt, known, removeArt, prayerSlot } from '../src/careers.js';
 import { artInputs } from '../src/skill-bar.js';
+import { input } from '../src/controls.js';
+import { artsPage } from '../src/role-ui.js';
 import { combatLab, selectLabBuild, beginLabRun, recordLabFrame, finishLabRun } from '../src/combat-lab.js';
 import { beginRaid, advanceRaid, raidHit } from '../src/raid.js';
 
@@ -382,4 +384,72 @@ test('星門凡人技共用本人香火，免冷卻分身、已結束的戰鬥�
   assert.equal(m.battle.hero.divine,a);assert.equal(a.rest,0);assert.equal(a.incense,0);
   assert.deepEqual(db.read().hero.divine,a);
   assert.ok(maskCommand(courseTrial(1),'pray',false,assert.fail));
+});
+
+test('五神共用凡人 O 燒香拜佛，成神換成各自大招，送神與讀檔後復原',()=>{
+  for(const [i,g] of masks.entries()){
+    const s=startMedium(i),p=s.hero,db=memory();
+    p.divine.incense=2200;
+    const cast=cmd=>assert.equal(maskCommand(s,cmd,false,db.write),'');
+    assert.ok(prayerSlot(p,4));
+    assert.match(artsPage(p),/<kbd>O<\/kbd>燒香拜佛/);
+    cast('form-3');
+    assert.ok(!prayerSlot(p,4));
+    assert.equal(equippedArt(p,4),g.arts[4]);
+    cast('form-0');
+    assert.ok(prayerSlot(p,4));
+    assert.ok(prayerSlot(db.read().hero,4));
+    cast('pray');
+    assert.equal(p.divine.incense,300);
+    assert.equal(p.divine.rest,0);
+  }
+});
+test('凡人 O 尊重舊配招，卸下才恢復燒香拜佛，其他欄位與非請神使不套用',()=>{
+  const s=startMedium(),p=s.hero,db=memory(),key=masks[0].arts[0];
+  assert.ok(!prayerSlot(courseTrial(1).hero,4));
+  assert.ok(!prayerSlot(p,3));
+  assert.ok(equipArt(p,4,key));
+  assert.ok(!prayerSlot(p,4));
+  assert.equal(maskCommand(s,'form-1',false,db.write),'');
+  assert.equal(maskCommand(s,'form-0',false,db.write),'');
+  const hero=db.read().hero;
+  assert.equal(equippedArt(hero,4),key);
+  assert.ok(!prayerSlot(hero,4));
+  assert.ok(removeArt(hero,4));
+  assert.ok(prayerSlot(hero,4));
+});
+test('神明列常駐送神，數字 9 送神，數字 0 無作用，鍵盤 O 與觸控第五格各只施放一次',()=>{
+  const s=startMedium(),p=s.hero,db=memory(),calls=[];
+  p.divine.incense=3000;
+  const cmd=k=>{calls.push(k);assert.equal(maskCommand(s,k,false,db.write),'');};
+  const fifth=Object.assign(new EventTarget(),{dataset:{key:'fifth'},classList:{add:quiet,remove:quiet},setPointerCapture:quiet});
+  const bar=Object.assign(new EventTarget(),{style:{setProperty:quiet},firstChild:{}});
+  globalThis.window=new EventTarget();
+  globalThis.document={querySelectorAll:()=>[fifth]};
+  try{
+    const sync=setupGodBar(bar,()=>s,()=>false,false,cmd);
+    const controls=input(quiet,()=>true,{unlock:quiet},key=>{
+      if(key!=='fifth' || !prayerSlot(p,4))return false;
+      cmd('pray');return true;
+    });
+    const press=(code,repeat=false)=>window.dispatchEvent(Object.assign(new Event('keydown'),{code,repeat}));
+    sync();
+    assert.match(bar.innerHTML,/title="送神 \(9\)" disabled>送神/);
+    press('Digit8');sync();
+    assert.match(bar.innerHTML,/title="送神 \(9\)">送神/);
+    press('KeyO');assert.equal(controls.poll().fifth,true);
+    window.dispatchEvent(Object.assign(new Event('keyup'),{code:'KeyO'}));
+    press('Digit9');press('Digit0');sync();
+    assert.match(bar.innerHTML,/disabled>送神/);
+    assert.deepEqual(calls,['form-3','form-0']);
+    press('KeyO');press('KeyO',true);
+    assert.equal(controls.poll().fifth,undefined);
+    press('Digit6');press('Digit9');
+    fifth.dispatchEvent(Object.assign(new Event('pointerdown'),{button:0,pointerId:1}));
+    fifth.dispatchEvent(Object.assign(new Event('click'),{detail:1}));
+    assert.deepEqual(calls,['form-3','form-0','pray','form-1','form-0','pray']);
+    assert.equal(p.divine.incense,700);
+  }finally{
+    delete globalThis.document;delete globalThis.window;
+  }
 });

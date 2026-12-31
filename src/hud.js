@@ -34,7 +34,9 @@ import { coinBalance } from './coins.js';
 import { hazardLabel, fieldGuideText } from './disaster-ui.js';
 import { crownCue } from './crown.js';
 import { updateVitals } from './vitals.js';
-import { artTitle } from './careers.js';
+import { artTitle, prayerSlot } from './careers.js';
+import { prayerName } from './divine-data.js';
+import { prayerQuote } from './divine-rest.js';
 import { summonRoster } from './summon-data.js';
 import { basicAttack } from './job-combat.js';
 import { fieldUrgent } from './field-coach.js';
@@ -212,7 +214,8 @@ export function hud(avatar,cloud=null) {
       if(key.dataset.key==='attack') continue;
       const visible=skilled || !!starter && key.dataset.key==='skill';
       if(key.hidden===visible) key.hidden=!visible;
-      const empty=visible && !equippedArt(p,bindingInputs.indexOf(key.dataset.key));
+      const slot=bindingInputs.indexOf(key.dataset.key);
+      const empty=visible && !equippedArt(p,slot) && !prayerSlot(p,slot);
       if(key.dataset.empty!==String(empty)) key.dataset.empty=String(empty);
     }
     put('player',cloud?.nickname||'倖存者 '+p.id);
@@ -390,7 +393,8 @@ export function hud(avatar,cloud=null) {
       const normal=i===primarySlot && !k;
       const bowNeed=p.bow && k && !cd?bowCost(p,k,k==='allArrows'?bowEnemies(s,area(f)):undefined):'';
       const exchange=k==='secondScroll' && readMotion(p.swordplay)?.dimension?.left>0;
-      const name=exchange?'移形換影':normal?basic.name:artTitle(p,k);
+      const prayer=prayerSlot(p,i)?prayerQuote(p.divine):null;
+      const name=prayer?prayerName:exchange?'移形換影':normal?basic.name:artTitle(p,k);
       put(i===primarySlot?'basicAttackName':id,name || '空');label(id,name || bindingKeys[i]+'＋');
       for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
         const pack=k==='summon'?p.pack:null;
@@ -408,9 +412,11 @@ export function hud(avatar,cloud=null) {
         const active=readReaper(p)?.b[k] || readBlood(p.blood)?.buff[k] || (k==='bowRush' && readBow(p.bow)?.rush || k==='bowLimit' && readBow(p.bow)?.limit) || k && p.swordplay?.stance===k || pack?.active || p.pack&&['barrier','infuse'].includes(k)&&p.pack[k]?'yes':'';
         if(el.dataset.summoned!==active) el.dataset.summoned=active;
         if(el.dataset.cooldown!==cooldown) el.dataset.cooldown=cooldown;
-        const title=normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+bladeDescription(p,k,ART[k].desc):'配置技能';
+        const ready=prayer?(prayer.reason?'off':'ready'):'';
+        if(el.dataset.prayer!==ready)el.dataset.prayer=ready;
+        const title=prayer?prayerName+' (O) · '+(prayer.reason || '消耗 '+prayer.cost+' 香火，清除請神冷卻'):normal?basic.name+' · '+basic.desc:k==='summon' && p.pack?p.pack.tier+' 階 · '+summonRoster[p.pack.tier].name+' · '+ART[k].desc:name?name+' · '+bladeDescription(p,k,ART[k].desc):'配置技能';
         if(el.title!==title) el.title=title;
-        const aria=bindingKeys[i]+' '+(name??'配置技能')+(active?(p.legion || p.blood || p.assassin || p.swordplay || p.bow?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:missing && (p.legion || p.blood || p.assassin || p.bow)?' '+missing:missing && lack?' 需要 '+need+' 劍心，長按 J 普攻蓄心':missing?' 需要 '+mp+' MP':cooldown?' 冷卻 '+cooldown:'');
+        const aria=prayer?title:bindingKeys[i]+' '+(name??'配置技能')+(active?(p.legion || p.blood || p.assassin || p.swordplay || p.bow?' 已開啟':' 出戰中'):'')+(prompt?' '+prompt:missing && (p.legion || p.blood || p.assassin || p.bow)?' '+missing:missing && lack?' 需要 '+need+' 劍心，長按 J 普攻蓄心':missing?' 需要 '+mp+' MP':cooldown?' 冷卻 '+cooldown:'');
         if(el.getAttribute('aria-label')!==aria) el.setAttribute('aria-label',aria);
       }
     }

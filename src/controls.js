@@ -6,7 +6,7 @@ const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDo
 
 artKeys.forEach((k,i)=>keys['Key'+k]=artInputs[i]);
 
-export function input(menu,active,sound) {
+export function input(menu,active,sound,instant) {
   const held=new Map();
   let pressed={};
   function pressOnce(name){
@@ -14,14 +14,18 @@ export function input(menu,active,sound) {
     pressed[name]=true;
     if(name==='attack') pressed.attackStart=true;
   }
-  function press(id,name){ held.set(id,name);pressOnce(name); }
+  function press(id,name){
+    // 在按下當下依境界分流，避免送神與出招同幀時誤花香火。
+    if(instant?.(name))return;
+    held.set(id,name);pressOnce(name);
+  }
   function release(id) { held.delete(id); }
   function clear() {
     held.clear();pressed={};
     document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
   }
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey || e.altKey || e.metaKey) return;
+    if(e.ctrlKey || e.altKey || e.metaKey || (e.code==='KeyO' && e.target?.closest?.('input,textarea,[contenteditable=true]'))) return;
     if(e.code==='KeyY' || e.code==='KeyX' || e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN' || e.code==='KeyP') {
       e.preventDefault();
       if(!e.repeat) menu(({KeyY:'signal',KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[e.code] || 'pause');
@@ -42,6 +46,9 @@ export function input(menu,active,sound) {
       });
       continue;
     }
+    if(b.dataset.key==='fifth') b.addEventListener('click',e=>{
+      if(!e.detail && !b.disabled && active('fifth'))instant?.('fifth');
+    });
     if(b.dataset.key==='pickup') b.addEventListener('click',e=>{
       if(!e.detail && !b.disabled && active('pickup')) pressOnce('pickup');
     });

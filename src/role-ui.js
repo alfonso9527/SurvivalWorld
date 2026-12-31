@@ -1,4 +1,4 @@
-import { MEDIUM, godOf, divineArts, godRest } from './divine-data.js';
+import { prayerName, MEDIUM, godOf, divineArts, godRest } from './divine-data.js';
 import { maskBook } from './divine-ui.js';
 import { reaperSummary, reaperInvite } from './reaper-ui.js';
 import { reaperArts } from './reaper-data.js';
@@ -22,14 +22,14 @@ import { talentCards } from './talent-ui.js';
 import { evolution, contractArts } from './contract-data.js';
 import { artKeys, bindingKeys, primarySlot, firstTalentArt, hasTalentArt } from './skill-bar.js';
 import { suitArts } from './fashion-power.js';
-import { JOBS, selectableJobs, BRANCHES, ART, artTitle, known, equippedArt, remaining, recharge } from './careers.js';
+import { JOBS, selectableJobs, BRANCHES, ART, artTitle, known, equippedArt, prayerSlot, remaining, recharge } from './careers.js';
 import { inside } from './physics.js';
 import { missionReward } from './routes.js';
 
 function identity(p) {
   if(p.divine) {
     const g=godOf(p);
-    return '<div class="vocation" style="--glint:'+g.color+'"><i>神</i><div><strong>請神使 · 首張面具　'+g.name+'</strong><span>'+g.blessing+'</span><span>V 萬神錄 · 6 演神 · 7 化神 · 8 成神 · 9 送神 · 0 燒香拜佛</span></div></div>';
+    return '<div class="vocation" style="--glint:'+g.color+'"><i>神</i><div><strong>請神使 · 首張面具　'+g.name+'</strong><span>'+g.blessing+'</span><span>V 萬神錄 · 6 演神 · 7 化神 · 8 成神 · 9 送神 · O 燒香拜佛</span></div></div>';
   }
   const job=JOBS[p.career.job],spec=ART[job.skill] || {name:'無主動技能',desc:'職業技能欄留空',color:'#a7c8da'};
   return '<div class="vocation" style="--glint:'+spec.color+'"><i>'+job.mark+'</i><div><strong>'+job.name+
@@ -98,6 +98,7 @@ export function artsPage(p,selected) {
   const loadout=reaperInvite(p)+'<div class="loadout">'+order.map(i=>{
     const key=slots[i];
     if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'"><kbd>J</kbd>'+basic.name+'</button>';
+    if(prayerSlot(p,i))return '<button disabled style="--glint:#ffd386"><kbd>O</kbd>'+prayerName+'</button>';
     const spec=ART[key]&&{...ART[key],name:artTitle(p,key)};
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
       (spec?'aria-label="卸下 '+bindingKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+bindingKeys[i]+'</kbd>'+
@@ -127,7 +128,8 @@ export function artsPage(p,selected) {
   if(p.divine) {
     const g=godOf(p);
     if(p.divine.form) return maskBook(p)+'<h2>降神技能</h2>'+g.arts.map((k,i)=>'<div class="entry"><div><b>'+'KLUIO'[i]+' · '+ART[k].name+'</b><span>'+ART[k].desc+'</span></div></div>').join('');
-    return maskBook(p)+basicRow+loadout+help+available.filter(k=>!divineArts[k] || divineArts[k].god===g.id).map(k=>artRow(k)).join('');
+    const mortalHelp=prayerSlot(p,4)?'':'<p>卸下 O 的自訂技能，可恢復「'+prayerName+'」。</p>';
+    return maskBook(p)+basicRow+loadout+mortalHelp+help+available.filter(k=>!divineArts[k] || divineArts[k].god===g.id).map(k=>artRow(k)).join('');
   }
   if(!tiered) return basicRow+loadout+help+available.map(k=>artRow(k)).join('');
   // 進化技沿用原招式的頁次與鍵位。天賦、時裝與舊角色保留的技能不受分頁限制。
