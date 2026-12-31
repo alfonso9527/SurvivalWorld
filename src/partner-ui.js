@@ -65,7 +65,8 @@ export function setupPartners(s,root,write,notify,leave,initial=0){
         !owned?palButton('ask-'+id,'購買',false,money<o.price || !partnerAvailable(s)):
         v && !v.hp?palButton('revive-'+id,'復活',true,!b.cards)+palButton('ask-'+id,'放棄'):
         palButton('equip-'+id,on?'收回':'裝備',on)+(on && v?palButton('ride-'+id,b.riding?'下騎':'騎乘'):'');
-      return '<article class="palCard'+(on?' palOn':'')+'"><canvas width="84" height="64" data-pal="'+id+'" aria-hidden="true"></canvas><div><b>'+o.name+'</b> <em>'+
+      return '<article class="palCard'+(on?' palOn':'')+'"><button type="button" class="palPortrait" data-act="pal-look-'+id+'" aria-label="放大'+o.name+'外觀" aria-expanded="false" title="點圖放大，再點收合">'+
+        '<canvas width="304" height="216" data-pal="'+id+'" aria-hidden="true"></canvas></button><div><b>'+o.name+'</b> <em>'+
         (on?'已裝備':owned?'已擁有':o.price+' 幣')+status+'</em><small>'+partnerDetail(p,o)+'</small></div><aside>'+buttons+'</aside></article>';
     }).join('');
     root.innerHTML='<div class="partnerWrap"><div class="palHead"><b>電梯幣 '+money.toLocaleString('zh-TW')+'</b><span>寵物 '+b.slots.filter(Boolean).length+'/3　坐騎 '+(active?.name??'未裝備')+'</span></div>'+
@@ -97,6 +98,19 @@ export function setupPartners(s,root,write,notify,leave,initial=0){
   draw();
   return cmd=>{
     const [,op,key,n]=cmd.split('-'),pending=confirm,scroll=root.scrollTop;
+    if(op==='look'){
+      const target=root.querySelector('[data-act="pal-look-'+key+'"]');
+      if(!target)return;
+      const open=target.getAttribute('aria-expanded')!=='true';
+      for(const el of root.querySelectorAll('.palPortrait')){
+        const expanded=open && el===target,name=partnersById[el.querySelector('canvas').dataset.pal].name;
+        el.setAttribute('aria-expanded',String(expanded));
+        el.setAttribute('aria-label',(expanded?'收合':'放大')+name+'外觀');
+        el.closest('.palCard').classList.toggle('palShow',expanded);
+      }
+      target.scrollIntoView({block:'nearest'});
+      return;
+    }
     const folds=[...root.querySelectorAll('details')].map(d=>d.open);
     confirm='';
     if(op==='group' && /^[0-4]$/.test(key))group=Number(key);

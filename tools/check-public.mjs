@@ -1,6 +1,7 @@
 // 只讀取公開頁面與遊戲模組，不登入、不送出傷害、不接觸玩家存檔。
 import { readFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
+import { partnerSheets } from '../assets/partner-atlas.js';
 import { VERSION } from '../src/data.js';
 
 const root='https://alfonso9527.github.io/SurvivalWorld/';
@@ -24,11 +25,16 @@ for(let i=0;i<14;i++){
       await verify(imports[file],file);
     }
     for(const file of ['./src/beta-ui.js','./src/beta-nickname.js','./src/starport-actors.js','./src/starport-link.js',
-      './src/starport-ui.js','./src/hud.js','./assets/starport.js','./assets/assembly-icons.js','./assets/warehouse-icons.js','./assets/partner-art.js','./assets/actors.js','./assets/companion-icons.js','./assets/divine-art.js','./supabase/functions/shared/nickname.js']){
+      './src/starport-ui.js','./src/hud.js','./assets/starport.js','./assets/assembly-icons.js','./assets/warehouse-icons.js','./assets/partner-art.js','./assets/partner-atlas.js','./assets/partner-fallback.js','./assets/partner-motion.js','./src/view.js','./src/motion.js','./assets/actors.js','./assets/companion-icons.js','./assets/divine-art.js','./supabase/functions/shared/nickname.js']){
       await verify(imports[file],file);
     }
+    for(const url of Object.values(partnerSheets)){
+      const path=url.split('?')[0];
+      const response=await fetch(new URL(url,root),{signal:AbortSignal.timeout(15000),cache:'no-store'});
+      if(!response.ok || !readFileSync(path).equals(new Uint8Array(await response.arrayBuffer())))throw Error(path+' 尚未同步');
+    }
     await verify(index.match(/href="(style\.css\?v=[a-f0-9]+)"/)[1],'style.css');
-    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式與相關模組內容一致');
+    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式、夥伴圖集與相關模組內容一致');
     break;
   }catch(error){
     if(i===13)throw error;

@@ -42,7 +42,7 @@ export function makeMotion() {
     const x=cam+Math.round(mix('x')-camera),y=Math.round(mix('y'));
     const lift=x<GATE && s.elevator.decks.length?Math.max(0,BASE-y-40):0;
     const stride=mix('stride');
-    return {cam,lift,x,y,stride,walk:Math.sin(mix('phase'))*stride};
+    return {cam,lift,x,y,stride,gait:mix('phase'),walk:Math.sin(mix('phase'))*stride};
   }
   return {advance,sync,sample};
 }

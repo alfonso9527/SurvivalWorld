@@ -2816,12 +2816,24 @@ dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
 .palNav button,.palRule button{flex:auto}
 .palNav.primary{flex-wrap:nowrap}
 .palNav.primary button{padding:.5em .1em;flex:1;line-height:1.3}
-.palCard,.tradeRow{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:.6em;padding:.65em .8em;border:1px solid #304c61;border-radius:10px;background:linear-gradient(110deg,#192e43,#0f2234)}
+.palCard,.tradeRow{display:grid;grid-template-columns:116px minmax(0,1fr) auto;align-items:center;gap:.6em;padding:.65em .8em;border:1px solid #304c61;border-radius:10px;background:linear-gradient(110deg,#192e43,#0f2234)}
 .palCard.palOn{border-color:#4fb3a5;background:linear-gradient(110deg,#143e44,#0c242f)}
 .palCard em{color:#ffdb96;font-style:normal;font-size:.83em}
 .palCard aside{display:flex;gap:.35em;flex-wrap:wrap;max-width:12em}
 .palCard canvas,.tradeRow canvas{max-width:100%;height:auto;image-rendering:pixelated}
-.palCard canvas{border-radius:7px;background:radial-gradient(#406581,#14293e 74%)}
+.partnerWrap .palPortrait,.partnerWrap .palPortrait:enabled:hover{
+  display:grid;place-items:center;min-width:0;min-height:0;position:relative;align-self:center;
+  cursor:zoom-in;padding:0;overflow:hidden;border-radius:9px;
+  background:radial-gradient(ellipse at 48% 72%,#386078 0,#1c324a 54%,#0b182c 96%);
+}
+.partnerWrap .palPortrait:enabled:hover,.partnerWrap .palPortrait:focus-visible{border-color:#fbd37c}
+.palPortrait canvas{display:block;width:100%;max-width:304px;image-rendering:auto}
+.partnerWrap .palPortrait:after{content:"＋";position:absolute;bottom:0;right:0;background:#06152b99;
+  color:#fff3d0;border-radius:.5em 0 0 0;line-height:1.2;padding:.08em .18em;font-size:12px}
+.partnerWrap .palShow{grid-template-columns:minmax(0,1fr) auto}
+.partnerWrap .palShow .palPortrait{grid-column:1/-1;cursor:zoom-out}
+.partnerWrap .palShow .palPortrait:after{content:"−";font-size:16px}
+@media(max-width:610px){.partnerWrap .palShow{grid-template-columns:minmax(0,1fr)}}
 .palCard details,.palTools details{font-size:.9em;color:#c9dbeb;line-height:1.7}
 .palCard summary,.palTools summary{cursor:pointer;color:#85d8f3}
 .palTools{display:grid;gap:.46rem;padding:.72rem;border:1px solid #49838c;border-radius:10px;background:#112937;grid-template-columns:minmax(0,1fr)}
@@ -2838,7 +2850,7 @@ dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
 @media(max-width:610px){
   #shopTabs{gap:.15em}
   #shopTabs button{padding:0 .1em;letter-spacing:0}
-  .palCard{grid-template-columns:58px minmax(0,1fr);padding:.55em;gap:.4em}
+  .palCard{grid-template-columns:clamp(76px,23vw,104px) minmax(0,1fr);padding:.55em;gap:.4em}
   .palCard aside{grid-column:1/-1;max-width:none}
   .palCard aside button{flex:1}
   .palRevive{grid-template-columns:auto auto}

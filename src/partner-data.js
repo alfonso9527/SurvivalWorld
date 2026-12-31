@@ -44,7 +44,7 @@ export const gearGold=[1,3,5,10,20,30,50,75,100,150];
 export const gearParts=[1,2,3,5,8,12,18,25,35,50];
 export const gearGems=[0,0,0,1,2,3,5,8,12,20];
 export const petSwitches={get:'拾取物資',open:'開箱',search:'搜索家具',break:'破壞障礙',rooms:'探索室內',equipment:'拾取裝備',fresh:'只撿未收藏',transport:'搬運家具'};
-export const partnerHint='商店「夥伴」可買三類寵物、助戰或傳送坐騎。裝備頁每類寵物各帶一隻、坐騎共一隻。先鎖定要保留的裝備。電梯工作台能出售或拆解，安全層鐵匠和交易市場能批售裝備與物資。坐騎可下騎助戰或傳送到已探索的都市，陣亡要用坐騎復活卡。';
+export const partnerHint='商店「夥伴」可買三類寵物、助戰或傳送坐騎。點夥伴圖可放大，再點收合。裝備頁每類寵物各帶一隻、坐騎共一隻。先鎖定要保留的裝備。電梯工作台能出售或拆解，安全層鐵匠和交易市場能批售裝備與物資。坐騎可下騎助戰或傳送到已探索的都市，陣亡要用坐騎復活卡。';
 export const petOf=(p,g)=>partnersById[p.partners?.slots[g]];
 export const liveBeast=(p,id)=>p.partners?.mounts[id]?.hp>0;
 export function mountOf(p){

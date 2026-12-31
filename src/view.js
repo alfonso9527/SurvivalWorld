@@ -101,13 +101,23 @@ export function makeView(canvas) {
   const strikes=new WeakMap(),feedback=makeCombatFeedback();
   const r=seed(432);
   const rain=Array.from({length:290},()=>[r()*1200,r()*320,1+r()*4]);
+  let partnerInset=0;
+  const vitals=canvas.ownerDocument?.getElementById('vitals');
+  function measurePartners(){
+    partnerInset=0;
+    if(!vitals || canvas.width>440)return;
+    const scene=canvas.getBoundingClientRect(),bars=vitals.getBoundingClientRect();
+    if(scene.height && bars.height)partnerInset=Math.max(0,Math.min(56,BASE+12-(bars.top-scene.top)*360/scene.height));
+  }
   function resize() {
     const aspect=canvas.clientWidth/canvas.clientHeight;
     canvas.height=360;
     canvas.width=Math.round(360*aspect);
     c.imageSmoothingEnabled=false;
+    measurePartners();
   }
   new ResizeObserver(resize).observe(canvas);
+  if(vitals)new ResizeObserver(measurePartners).observe(vitals);
   resize();
   function effect(kind,x,y,cue,number) {
     if(number) feedback.hit(x,y,number);
@@ -145,9 +155,11 @@ export function makeView(canvas) {
     if(s.travel || s.dead) feedback.clear();
     shake=Math.max(0,shake-24*dt);
     const stop=!s.dead && !s.travel && timeStop(s.hero);
-    const {cam:baseCam,lift:cameraLift,x,y,walk,stride}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
-    // 直向小螢幕預留神明操作列。場景、指引與互動位置共用相同的垂直位移。
-    const inset=s.hero.divine && w<360 && canvas.clientHeight?Math.max(0,Math.min(56,(s.duel?274:249)*360/canvas.clientHeight-100)):0;
+    const {cam:baseCam,lift:cameraLift,x,y,walk,stride,gait}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
+    // 直向小螢幕預留神明操作列與夥伴腳下的血條，場景與互動提示同步抬高。
+    const pals=s.hero.partners;
+    const godInset=s.hero.divine && w<360 && canvas.clientHeight?Math.max(0,Math.min(56,(s.duel?274:249)*360/canvas.clientHeight-100)):0;
+    const inset=pals && (pals.active || pals.slots.some(Boolean))?Math.max(godInset,partnerInset):godInset;
     const lift=cameraLift-(s.duel?0:inset);
     const streetZone=metroZone(f),arenaBoss=metroBoss(streetZone);
     const core=streetZone?.sector===10;
@@ -331,7 +343,7 @@ export function makeView(canvas) {
       c.save();c.translate(p.x,p.y-cargo);
       c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
-    const saddle=drawPartners(c,s,p,t,stride);
+    const saddle=drawPartners(c,s,p,t,stride,gait,cam,w);
     p.y-=saddle;p.seated=!!saddle;
     if(!p.swing || s.travel || s.dead) shot=null;
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);

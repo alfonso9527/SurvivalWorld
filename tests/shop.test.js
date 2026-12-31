@@ -122,7 +122,7 @@ test('存檔寫入失敗或其他分頁已消費，保留原狀且不覆蓋更�
 test('第九層教學、委託和任務簿都說明購物入包與手動存倉',()=>{
   const lesson=floorCourses[8].steps.find(t=>t.id==='store');
   for(const line of [errandStories[9].end,lesson.text,noteAction(shopper(),lesson).line])
-    assert.match(line,/輸入數量.*最多.*放進隨身背包.*按 B 可存入倉庫.*寵物與坐騎.*助戰或傳送坐騎.*工作台.*鐵匠.*批售.*每座安全層的交易市場.*復活卡.*1000.*10 秒/);
+    assert.match(line,/輸入數量.*最多.*放進隨身背包.*按 B 可存入倉庫.*寵物與坐騎.*助戰或傳送坐騎.*點夥伴圖可放大.*工作台.*鐵匠.*批售.*每座安全層的交易市場.*復活卡.*1000.*10 秒/);
 });
 
 test('舊檔啟用自動入庫時，艙內購物跨過 99 件仍留在背包，付款失敗不改保留量',()=>{
