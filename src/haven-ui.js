@@ -32,7 +32,7 @@ export function drawForgeShelf(content) {
 
 export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
   const book=s.hero.quests,letter=book?.[10];
-  const greeting=shop.id==='bazaar'?'每座安全層都能買九階體驗卡。帶卡去公會三樓，進星門前就能換招。':shop.id==='guild' && letter?.done?
+  const greeting=shop.id==='bazaar'?'每座安全層都能買復活卡和九階體驗卡。復活卡要隨身帶，體驗卡帶到公會三樓的星門使用。':shop.id==='guild' && letter?.done?
     (letter.marks.includes('registered')?'歡迎回來。青岫一直替你留著燈。右邊樓梯上二樓看轉階水晶，再往左上三樓選副本。三樓右側上四樓，去星港市集和其他玩家打聲招呼吧。':'青岫的介紹信！最後一位隊員也回來了。過來登記吧。')+
     (book[3]?.marks.includes('note')?'小禾和哥哥在塔裡團聚了。':'')+
     (book[8]?.marks.includes('photo')?'謝謝你留下搜救隊唯一的合照。':''):shop.greeting;

@@ -19,7 +19,38 @@ function reload(s){
   return open().read();
 }
 
-test('只在 11 樓交易市場可用每張 1000 電梯幣購買，無購買或持有張數限制',()=>{
+test('每座安全層交易市場可批購復活卡，獨立於九階體驗卡，讀檔保留餘額及張數',()=>{
+  for(const floor of [11,21,31,41,101,1001]) {
+    const s=bazaarTrial('blade',true,floor);
+    assert.equal(s.floor.n,floor);
+    const offers=havenOffers(s,shopAtHero(s));
+    assert.equal(offers.filter(k=>k==='reviveCards').length,1);
+    assert.ok(offers.includes('raidCard'));
+    const q=havenQuote(s,'reviveCards',2);
+    assert.match(q.detail,/每座安全層/);
+    assert.deepEqual([q.price,q.max,q.remaining],[2000,3,1000]);
+    assert.ok(havenAction(s,'reviveCards',()=>true,2));
+    assert.ok(havenAction(s,'raidCard',()=>true,1));
+    const v=reload(s);
+    assert.deepEqual([v.floor.n,v.hero.reviveCards,v.hero.raidCards,v.home.elevatorCoins],[floor,2,1,900]);
+  }
+});
+
+test('離開安全層交易市場後即使持有先前的報價也不能結帳',()=>{
+  const s=bazaarTrial('blade',true,21);
+  assert.ok(havenQuote(s,'reviveCards'));
+  for(const n of [1,10,12,20,22,30,32]) {
+    s.floor.n=n;
+    assert.equal(havenQuote(s,'reviveCards'),null);
+    assert.equal(havenAction(s,'reviveCards',assert.fail),'');
+  }
+  s.floor.n=21;
+  s.hero.x=564;
+  assert.equal(havenQuote(s,'reviveCards'),null);
+  assert.equal(s.home.elevatorCoins,3000);
+});
+
+test('復活卡每張 1000 電梯幣，無購買或持有張數限制',()=>{
   const s=bazaarTrial(null,true),key='reviveCards';
   s.home.elevatorCoins=201000;
   assert.ok(havenOffers(s,shopAtHero(s)).includes(key));
@@ -31,11 +62,6 @@ test('只在 11 樓交易市場可用每張 1000 電梯幣購買，無購買或�
   assert.ok(havenAction(s,key,()=>true,1));
   assert.equal(s.home.elevatorCoins,0);
   assert.equal(reload(s).hero.reviveCards,201);
-  s.floor.n=21;
-  assert.equal(havenQuote(s,key),null);
-  assert.ok(havenQuote(s,'raidCard'));
-  s.floor.n=11;s.hero.x=564;
-  assert.equal(havenQuote(s,key),null);
   assert.equal(buySupply(s,'shop',key,()=>assert.fail()),false);
 });
 

@@ -11,7 +11,7 @@ import { raidCardPrice } from './raid-data.js';
 import { guildDesk, guildEntrance } from './guild-data.js';
 import { kitchenTrial } from './kitchen-trial.js';
 import { BASE, floorState } from './data.js';
-import { havenShops } from './haven-data.js';
+import { havenShops, havenNumber } from './haven-data.js';
 
 // 商街試演走正式安全層生成邏輯，只使用記憶體存檔。
 export function havenTrial(startAtGuild=false,startAtForge=false) {
@@ -26,13 +26,13 @@ export function havenTrial(startAtGuild=false,startAtForge=false) {
 }
 // 試演只提供購卡金與移動捷徑。購買、驗卡、開戰和結算都走正式流程。
 const marketRoles=[['summoner','召喚師',SUMMONER],['blade','刀客',SWORDSMAN],['archer','弓箭手',ARCHER],['assassin','刺客',ASSASSIN],['blood','噬血者',BLOOD]];
-export function bazaarTrial(job,revive=false) {
+export function bazaarTrial(job,revive=false,floor=11) {
   const role=marketRoles.find(row=>row[0]===job)??marketRoles[1];
   const rng=()=>.31,s=start(rng);
   s.floor=floorState(2,rng);
   s.hero.career.stage='job';
   for(const cmd of ['job-'+role[2],'route-0','start']) newArrival(s,cmd,rng);
-  s.floor=floorState(11,rng);
+  s.floor=floorState(havenNumber(floor)?floor:11,rng);
   Object.assign(s.floor,{open:true,started:true,aperture:1});
   s.home.elevatorCoins=revive?3000:2*raidCardPrice;
   s.hero.x=havenShops.find(shop=>shop.id==='bazaar').x;
