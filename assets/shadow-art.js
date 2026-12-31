@@ -1,3 +1,4 @@
+import { edgeRibbon } from './attack-motion.js';
 import { rect, poly, line, glow, textAt, surface, seed } from './paint.js';
 import { readShadows, shadeCount } from '../src/assassin-state.js';
 import { shadePosition } from '../src/assassin-combat.js';
@@ -15,15 +16,26 @@ function nightKnife(c,x,y,angle,red,hand) {
   rect(c,7,-1,6,1,'#824aa8');rect(c,-6,-1,2,2,tint);
   hand?.(0,0);c.restore();
 }
-export function twinKnives(c,p,t,hand) {
+export function twinKnives(c,p,t,hand,phase=1-Math.min(1,p.swing/.17)) {
   const q=readShadows(p.assassin)?.list;
-  const swing=Math.min(1,p.swing/.17),cut=Math.sin(swing*Math.PI),beat=p.combo?1:-1;
+  const swing=1-phase,cut=Math.sin(Math.PI*phase**.8),beat=p.combo?1:-1;
   const cross=q && q.age>=listTiming.impact-.38;
   const flick=q?.paid?Math.min(1,(q.age-listTiming.impact)*3):0;
-  const left=cross?-5-8*flick:-9+cut*15,right=cross?5+8*flick:10+cut*4;
+  const left=cross?-5-8*flick:-9+cut*21,right=cross?5+8*flick:10+cut*9;
+  if(!cross && p.swing){
+    for(const s of [-1,1]){
+      c.save();c.globalAlpha*=cut;
+      edgeRibbon(c,f=>{
+        const q=Math.min(1,Math.max(0,phase*1.75-(1-f)*.65-(s<0?.13:0)));
+        const x=9+36*Math.sin(q*Math.PI*.82);
+        return [x,-15+beat*s*(q-.5)*45,1,-s*beat*.37];
+      },s<0?'#cd9bff':'#ff4a7d',6);
+      c.restore();
+    }
+  }
   for(const side of [-1,1]) {
     const x=side<0?left:right,y=-13+(cross?0:Math.round(beat*side*cut*6+Math.sin(t*5)*1.3));
-    const angle=cross?(side<0?-.69-flick*2.1:3.85+flick*2.1):side<0?3.48+cut*2.6:.48+beat*swing*1.65;
+    const angle=cross?(side<0?-.69-flick*2.1:3.85+flick*2.1):side<0?3.48+cut*2.85-beat*cut*(phase-.42)*2:.48+beat*(swing*1.65-cut*1.8);
     line(c,side*5,-18,x,y,'#1a1233',4);line(c,side*5,-18,x,y,'#a673d8',2);
     nightKnife(c,x,y,angle,side>0,hand);
   }

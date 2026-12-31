@@ -10,7 +10,7 @@ export function courtPanel(s,button,offset){
   const num=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
   const seats=courtSeats.map((title,i)=>button('seat:'+i,title,i===seat || i===4 && !v.load || i && !!p.carry)).join('');
   const top='<section class="royalSeat"><canvas width="356" height="256" aria-label="御座預覽"></canvas><div><small>君王御座　／　5 上下座</small><h2>'+
-    (seat===4?name:courtSeats[seat])+'</h2><div class="graveTools">'+seats+'</div><p>君王空手端坐，御座代行普攻與施法。按 4 切換御座武裝，下座恢復手持。</p><p>抬轎步行，戰車加速。浮座與真身按住跳躍升空，方向下下降。</p></div></section>';
+    (seat===4?name:courtSeats[seat])+'</h2><div class="graveTools">'+seats+'</div><p>君王空手端坐，御座代行普攻與施法。七件武器浮在身後。按 J 依序飛出迎擊，按 4 切換先鋒，下座恢復手持。</p><p>抬轎步行，戰車加速。浮座與真身按住跳躍升空，方向下下降。</p></div></section>';
   if(tier<9)return top+'<p>九階解鎖真身。投入亡靈可騰出玩家槽，真身依投入槽數成長。</p>';
   const dead=a.rows.filter(r=>r.bound==='lost'),restored=a.rows.some(r=>r.bound==='restored');
   const total=dead.reduce((n,r)=>n+soulPrice(p,r.d,true)*r.n,0);

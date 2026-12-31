@@ -1,3 +1,4 @@
+import { edgeRibbon } from './attack-motion.js';
 import { line, poly, rect, glow } from './paint.js';
 
 export function bloodMantle(c,q,stride) {
@@ -45,6 +46,15 @@ export function bloodArms(c,q,hand) {
   const bend=11+raise*10+sit*2;
   sleeve(7,-17,bend,-12);sleeve(bend,-12,x-2,y+2);
   hand(x,y);
+  if(cast>.01){
+    c.save();c.globalAlpha*=cast;
+    for(let j=-1;j<=1;j++)edgeRibbon(c,f=>{
+      const v=-1.13+2.4*q.phase-(1-f)*1.2+j*.21;
+      const r=24+5*j,u=Math.cos(v),w=Math.sin(v);
+      return [x+u*r,y+w*r,u,w];
+    },j?'#ff254d':'#ffae73',4);
+    c.restore();
+  }
   const pointing=raise || cast || q.royal;
   if(!pointing) return;
   const fx=x+5+snap*2-raise*3,fy=y-2-raise*6+snap*5-cast*3;

@@ -43,7 +43,7 @@ function spiritFrame(d,n) {
   return c.canvas;
 }
 const spiritInk='#080d22',spiritBlue='#377dde',spiritEdge='#88f8ff';
-function iceBlade(c,n) {
+export function iceBlade(c,n) {
   const dark=spiritInk,blue=spiritBlue,lit=spiritEdge;
   const rod=[14,36,28,51,15,19,34][n];
   rect(c,-7,-2,rod+8,5,dark);rect(c,-6,-1,rod+6,2,'#425789');
@@ -90,10 +90,18 @@ export function graveArms(c,p,t,hand) {
   }else{
     const m=readReaper(p),cast=m?.cast,age=cast?m.t-cast.at:1;
     const n=age<.28?cast.weapon:p.legion.weapon;
-    const angle=age<.25?(-1.8+2.6*Math.sin(age*8))*(p.combo?1:-1):-.73+.08*Math.sin(t*3);
-    c.save();c.translate(12,-14);c.rotate(n===5?0:angle);iceBlade(c,n);c.restore();
+    const q=Math.min(1,age/.27),drive=Math.sin(Math.PI*q**.76);
+    const x=12+drive*(n===3?13:6),y=-14-drive*(n===6?14:4);
+    const idle=-.73+.08*Math.sin(t*3);
+    const angle=n===3?idle*(1-drive):idle+(p.combo?1:-1)*drive*(2.1-3.7*q);
+    c.save();c.translate(x,y);c.rotate(n===5?0:angle);
+    if(drive>.01){
+      glow(c,22,0,29,throneColors[n]+'9e');
+      for(let j=0;j<3;j++)rect(c,16+22*drive-j*8,Math.sin(j+q*6)*10,3,2,throneColors[n]);
+    }
+    iceBlade(c,n);c.restore();
     if(n===0) {c.save();c.translate(-10,-12);c.scale(-.8,.8);c.rotate(-angle*.65);iceBlade(c,0);c.restore();}
-    hand(11,-14);hand(-10,-12);
+    hand(x,y);hand(-10,-12);
   }
   if(!royalHeart(p)) return;
   if(wearsDeathCrown(p)) return deathDiadem(c,p,t);
@@ -218,31 +226,22 @@ export function graveAura(c,p,aura) {
   sovereignWards(c,p,aura,iceBlade);
 }
 export const throneColors=['#81faff','#b599ff','#ffd783','#54dcff','#c18cff','#a5ffda','#76a9ff'];
-// 射向敵人的能量束只從晶石往外伸，沒有穿過君王身體的長劍尾端。
-function throneRay(c,v,f){
-  const dx=v.to-v.x,dy=v.ty-v.y,d=Math.hypot(dx,dy);
-  const col=throneColors[v.weapon]||'#8effff',tip=d*Math.min(1,f*5+.14);
-  const tail=Math.max(0,tip-52,Math.min(d,d*(f-.18)*1.6));
-  c.save();c.translate(v.x,v.y);c.rotate(Math.atan2(dy,dx));
-  c.globalAlpha*=1-f;
-  line(c,0,0,tip,0,col+'75',2);
-  poly(c,[[tail,0],[tip-6,-4],[tip+2,0],[tip-6,4]],col);
-  line(c,tail,0,tip,0,'#f0ffff',1.6);
-  glow(c,tip,0,14,col+'d8');
-  if(f>.18){
-    for(let i=0;i<4;i++){
-      const a=i*Math.PI/2+.48,r=5+16*f;
-      line(c,d+Math.cos(a)*r*.3,Math.sin(a)*r*.3,d+Math.cos(a)*r,Math.sin(a)*r,col,1.6);
-    }
-  }
-  c.restore();
-}
 export function graveFront(c,p,cam,w) {
   const m=readReaper(p);
   if(!m || p.guild) return;
   for(const v of m.shots) {
     const f=(m.t-v.time)/.31,x=v.x+(v.to-v.x)*Math.min(1,f*2.7),y=v.y+(v.ty-v.y)*Math.min(1,f*2.7);
-    if(v.seat){throneRay(c,v,f);continue;}
+    if(v.seat){
+      const col=throneColors[v.weapon]||'#8effff';
+      c.save();c.translate(v.to,v.ty);c.rotate(.6+f);c.globalAlpha*=1-f;
+      glow(c,0,0,18,col);
+      for(let j=0;j<6;j++){
+        c.rotate(Math.PI/3);
+        const d=5+f*17;
+        poly(c,[[d,0],[d+4,-2],[d+11,0],[d+4,1]],j%2?col:'#f3ffff');
+      }
+      c.restore();continue;
+    }
     c.save();c.globalAlpha=.85*(1-f);
     c.translate(x,y);
     c.rotate(v.weapon===3 || v.weapon===5?Math.atan2(v.ty-v.y,v.to-v.x):v.weapon*.65+f*1.5);

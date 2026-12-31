@@ -1,3 +1,4 @@
+import { seatSprite } from './court-sheet.js';
 import { rect, poly, line, glow, surface, seed } from './paint.js';
 
 // 靠背與側塔共用靜態底圖。流光、寶石與崩解的液滴另行繪製。
@@ -56,10 +57,24 @@ export function bloodThrone(c,q) {
   const f=q.throne;
   if(!f) return;
   c.save();
-  const img=royalSeatImage(),h=Math.max(1,Math.round(f*136));
+  const h=Math.max(1,Math.round(f*152));
   // 座底先離開血海，王座自下而上凝固。起身時反向還原成血液。
   c.translate(0,Math.round(14*(1-f)));
-  c.drawImage(img,0,136-h,100,h,-50,20-h,100,h);
+  glow(c,0,-49,106,'#c60036'+Math.floor(f*151).toString(16).padStart(2,'0'));
+  const full=seatSprite(c,4,0,-130,148,152,f);
+  if(!full)c.drawImage(royalSeatImage(),0,136*(1-f),100,136*f,-50,20-136*f,100,136*f);
+  if(full && f>.78){
+    c.save();c.globalAlpha*=(f-.78)/.22;
+    const pulse=1+Math.sin(q.t*5)*.18;
+    glow(c,0,-101,25*pulse,'#ff1b41de');
+    poly(c,[[-3,-100],[0,-111],[3,-100],[0,-94]],'#ff7664');
+    for(let i=0;i<12;i++){
+      const a=q.t*.77+i*Math.PI/6,x=83*Math.cos(a),y=-45+Math.sin(a)*34;
+      const d=2+Math.cos(a)*.7;
+      poly(c,[[x,y-4*d],[x+d,y],[x,y+d],[x-d,y]],i%3?'#eb183b':'#ffb570');
+    }
+    c.restore();
+  }
   if(f<1) {
     glow(c,0,20-h,52,'#ff004f',.18);
     for(let i=0;i<38;i++) {
@@ -68,12 +83,12 @@ export function bloodThrone(c,q) {
     }
   }
   for(const side of [-1,1]) {
-    for(const [x,y] of [[32,-80],[43,-53],[34,-13],[0,-93]]) {
+    for(const [x,y] of [[44,-118],[53,-36],[39,-18],[0,-101]]) {
       if(20-h<y) glow(c,x*side,y,10+Math.sin(q.t*5+x)*3,'#ff1745ae');
     }
     for(let j=0;j<5;j++) {
       const y=-24-(j*11+q.t*17)%53;
-      if(20-h<y) rect(c,side*32,y,1,4,'#ff924f');
+      if(20-h<y) rect(c,side*51,y,1,4,'#ff924f');
     }
   }
   c.restore();

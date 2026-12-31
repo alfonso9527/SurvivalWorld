@@ -42,7 +42,7 @@ export function bloodPose(p,m) {
   const raise=moon?bloodEase((age-2.9)/.58)*(1-bloodEase((after-.11)/.33)):0;
   const snap=burst?1-bloodEase(after/.23):0;
   const x=14+sit*5,y=-13+sit*2+Math.sin(t*4);
-  const handX=x+(tx-x)*cast+raise*16+snap*3;
+  const handX=x+(tx-x)*cast+raise*16+snap*3+(key==='basic'?cast*(6-10*phase):0);
   const handY=y+(ty-y)*cast+arc*Math.sin(phase*Math.PI*2)*cast*.65-raise*22+snap*9;
   return {t,tier,royal,hover,rise,throne,sit,chin,realm,crown,mist,handX,handY,cast,phase,key,raise,snap,
     moon,age,burst,after,lift,lean:lean*cast*(1-sit),closed:(b.bnAncestor>29.77 || moon && age<.36),

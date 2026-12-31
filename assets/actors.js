@@ -1,3 +1,4 @@
+import { swingProgress, attackStance } from './attack-motion.js';
 import { wearsDeathCrown, deathMantle } from './reaper-regalia.js';
 import { graveArms } from './reaper-art.js';
 import { bloodMantle, bloodLegs, bloodArms } from './blood-doll.js';
@@ -67,6 +68,8 @@ function boot(c,x,y,wear,fabric) {
   if(wear) rect(c,x-3,y-2,7,2,'#60efcf');
 }
 export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
+  const progress=p.attackPhase??swingProgress(p);
+  const stance=!dead && attackStance(p,progress);
   const pose=p.bloodPose,seated=p.seated && !dead;
   const bob=seated || pose?.hover?0:p.grounded?Math.round(walk*walk+(1-stride)*Math.sin(t*3)*.75):0;
   // 副本裝備借用六欄原有紙娃娃輪廓，不改動裝備旗標或時裝優先順序。
@@ -78,7 +81,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   }
   const motion=readMotion(p.swordplay);
   const sheathe=!dead && !p.carry && (p.sheatheEnd!==undefined || motion?.hold || motion?.finale>.08 || motion?.draw?.age>.2);
-  const phase=Math.max(0,1-p.swing/.34);
+  const phase=p.pack || p.swordplay?progress:Math.max(0,1-p.swing/.34);
   const summoner=p.career?.job===SUMMONER;
   const caster=summoner && !dead && !p.carry;
   const cast=caster && p.swing?castPose(phase):null;
@@ -112,6 +115,9 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   else if(!seated) {
     shoe(-spread,-5-Math.max(0,walk*5));
     shoe(spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4));
+  }
+  if(stance && !sheathe){
+    c.translate(stance.reach,stance.drop-10);c.rotate(stance.lean);c.translate(0,10);
   }
   c.translate(cast?.lean||0,-bob);
   ponytail(c,look.hair,t,stride);
@@ -200,7 +206,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     if(pose && (pose.tier>=6 || pose.cast && pose.key!=='basic')) bloodArms(c,pose,hand);
     else bloodClaws(c,p,t,hand);
   } else if(p.assassin && !p.carry && !dead) {
-    twinKnives(c,p,t,(x,y)=>mitten(c,x,y,gloves));
+    twinKnives(c,p,t,(x,y)=>mitten(c,x,y,gloves),progress);
   } else if(p.bow && !p.carry && !dead) {
     drawHandBow(c,p,t,(x,y)=>mitten(c,x,y,gloves));
   } else if(cast) {
@@ -221,11 +227,11 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
     }
     c.restore();
     if(raised) drawHead();
-    mitten(c,9,-16,gloves);
+    mitten(c,2+9*Math.cos(angle),-17+9*Math.sin(angle),gloves);
     if(phase<.74) {
       c.globalAlpha=1-phase;
       const basic=basicAttack(p);
-      if(p.swordplay) swordCombo(c,p.swordplay,phase);
+      if(p.swordplay) swordCombo(c,p.swordplay,phase,p);
       else if(basic.limit===1) {
         const x=basic.range*Math.min(1,phase*2.2);
         line(c,12,-22,x,-22,basic.color,3);

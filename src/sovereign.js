@@ -7,15 +7,14 @@ export const courtStages=[[0,'初生虛影'],[1000,'君王虛影'],[5000,'骸骨
   [30000,'冥王降臨'],[50000,'六翼死靈君王'],[100000,'永恆君王'],[500000,'深淵主宰'],[1000000,'死亡之神']];
 export const courtRate=d=>[1,5,10,10,10,30][d.grade];
 export const courtSeat=p=>p?.carry?0:p?.legion?.court?.seat||0;
-// 戰鬥與繪圖共用座高，登座期間發射的術式也跟著手掌升起。
+// 戰鬥與繪圖共用座高，浮游武器隨掌中御座一起升起。
 export function courtRig(p,m,t=m?.t??0,stride=Math.min(1,Math.abs(p.vx||0)/120)){
   const seat=courtSeat(p),bob=Math.sin(t*3)*2;
-  if(seat!==4)return {lift:seat===1?37+Math.sin(t*13)*stride:seat===2?34:41+bob};
+  if(seat!==4)return {lift:seat===1?65+Math.sin(t*13)*stride:seat===2?36:54+bob};
   const stats=courtStats(p.legion),scale=Math.min(1.1,.85+stats.stage*.034);
   const rise=m?.raised==null?1:Math.min(1,(m.t-m.raised)/m.riseTime),kneel=Math.sin(Math.PI*rise);
   return {stats,scale,rise,kneel,lift:(26+56*rise**2+bob-3*kneel)*scale};
 }
-export const courtGem={x:20,y:-19};
 export const courtBase=()=>({seat:0,preferred:3,loss:0,formed:false,plan:[]});
 export function courtStats(a){
   const spells=new Map();

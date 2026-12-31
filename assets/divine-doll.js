@@ -1,3 +1,4 @@
+import { edgeRibbon } from './attack-motion.js';
 import { shrinePose } from './divine-motion.js';
 import { godFire, inkRibbon, inkStroke, inkStar } from './divine-ink.js';
 import { glow, line, poly, rect } from './paint.js';
@@ -163,11 +164,21 @@ function godShield(c,x,y,angle) {
 }
 export function deityDoll(c,id,t,m,walk=0,arms=false,lag=0,seated=false) {
   const paint=godPaint[id],[a,b,h]=paint,na=id==='nezha',axe=id==='xing',wu=id==='wukong',yu=id==='guan';
-  const {pose,progress,step}=shrinePose(m,id,t,lag);
+  const {pose,progress,step,v:action}=shrinePose(m,id,t,lag);
   const [px,py,turn,hx,hy,angle,spread,length]=pose;
   // 騎乘時腰部貼住鞍面，神兵及手臂仍沿用各招式的持兵點。
   const x=seated?px*.2:px,y=seated?0:py,tilt=seated?turn*.35:turn,hip=y-12;
   const pulse=Math.sin(progress*Math.PI),jump=Math.min(0,y+3);
+  if(action && progress>0 && progress<.84 && !lag){
+    const duration=action.basic?action.period:action.life;
+    c.save();c.globalAlpha*=Math.min(1,pulse*1.8);
+    edgeRibbon(c,f=>{
+      const arm=shrinePose(m,id,t,Math.min(.095,duration*.26)*(1-f)).pose;
+      const u=Math.sin(arm[5]),v=-Math.cos(arm[5]),d=(yu?50:40)*arm[7];
+      return [arm[3]+u*d,arm[4]+v*d,u,v];
+    },godFire[id][1],axe?14:9);
+    c.restore();
+  }
   const scarf=na?['#a40c47','#ff3359','#ffad87']:[b,a,yu?'#75ffd0':godGilt];
   for(const dir of [-1,1]) {
     const fabric=Array.from({length:18},(_,i)=>[x-3-i*(na?2.65:2.15),hip-10+dir*4+i*(na?0:.53)+Math.sin(t*5-i*.31+dir)*i*(na?.64:.29)-pulse*i*.54]);

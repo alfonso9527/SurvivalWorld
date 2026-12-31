@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { adamSheets } from '../assets/adam-sprites.js';
+import { courtAtlas, garnetAtlas } from '../assets/court-sheet.js';
 import { partnerSheets } from '../assets/partner-atlas.js';
 import { VERSION } from '../src/data.js';
 
@@ -25,17 +26,18 @@ for(let i=0;i<14;i++){
       const file='./src/'+name+'.js';
       await verify(imports[file],file);
     }
-    for(const file of ['./src/reaper-combat.js','./src/reaper-data.js','./src/legion-battle.js','./src/reaper-controls.js','./src/cavalry.js','./src/sovereign.js','./src/court-ui.js','./assets/regal-ride.js','./assets/contract-ride.js','./src/horizon.js','./src/horizon-data.js','./src/horizon-ui.js','./src/horizon-trial.js','./assets/horizon.js','./src/exchange.js','./src/quick-menu.js','./src/beta-ui.js','./src/beta-nickname.js','./src/beta-admin.js','./src/beta-save.js','./src/mail-ui.js','./src/mail-admin.js','./src/mail-inbox.js','./src/mail-catalog.js','./src/mail-delivery.js','./src/starport-actors.js','./src/starport-link.js',
+    for(const file of ['./assets/attack-motion.js','./assets/shadow-art.js','./assets/spirit-cast.js','./assets/sword.js','./assets/archery.js','./assets/divine-motion.js','./assets/blood-doll.js','./assets/blood-motion.js','./assets/contact.js','./src/royal-weapons.js',
+      './assets/royal-arsenal.js','./assets/court-sheet.js','./assets/court-domain.js','./assets/blood-throne.js','./src/contract-data.js','./src/reaper-combat.js','./src/reaper-data.js','./src/legion-battle.js','./src/reaper-controls.js','./src/cavalry.js','./src/sovereign.js','./src/court-ui.js','./assets/regal-ride.js','./assets/contract-ride.js','./src/horizon.js','./src/horizon-data.js','./src/horizon-ui.js','./src/horizon-trial.js','./assets/horizon.js','./src/exchange.js','./src/quick-menu.js','./src/beta-ui.js','./src/beta-nickname.js','./src/beta-admin.js','./src/beta-save.js','./src/mail-ui.js','./src/mail-admin.js','./src/mail-inbox.js','./src/mail-catalog.js','./src/mail-delivery.js','./src/starport-actors.js','./src/starport-link.js',
       './src/starport-ui.js','./src/hud.js','./assets/starport.js','./assets/assembly-icons.js','./assets/warehouse-icons.js','./assets/adam.js','./assets/adam-sprites.js','./assets/reaper-art.js','./assets/partner-art.js','./assets/partner-atlas.js','./assets/partner-fallback.js','./assets/partner-motion.js','./src/view.js','./src/motion.js','./assets/actors.js','./assets/rider-pose.js','./assets/blood-art.js','./assets/divine-doll.js','./assets/companion-icons.js','./assets/divine-art.js','./supabase/functions/shared/nickname.js']){
       await verify(imports[file],file);
     }
-    for(const url of [...Object.values(partnerSheets),...adamSheets]){
+    for(const url of [courtAtlas,garnetAtlas,...Object.values(partnerSheets),...adamSheets]){
       const path=url.split('?')[0];
       const response=await fetch(new URL(url,root),{signal:AbortSignal.timeout(15000),cache:'no-store'});
       if(!response.ok || !readFileSync(path).equals(new Uint8Array(await response.arrayBuffer())))throw Error(path+' 尚未同步');
     }
     await verify(index.match(/href="(style\.css\?v=[a-f0-9]+)"/)[1],'style.css');
-    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式、夥伴與亞當圖集及相關模組內容一致');
+    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式、夥伴、御座與亞當圖集及相關模組內容一致');
     break;
   }catch(error){
     if(i===13)throw error;

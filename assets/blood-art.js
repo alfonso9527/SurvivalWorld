@@ -14,6 +14,9 @@ export function bloodClaws(c,p,t,hand) {
     const reach=p.swing?Math.sin(Math.PI*Math.min(1,p.swing/.23))*(side===(p.combo?1:-1)?1:.28):0;
     const x=side*11+reach*13,y=-13+Math.sin(t*5+side)*1.5-reach*7;
     c.save();c.translate(x,y);c.rotate(side===1?.5-reach*1.1:2.14+reach);
+    if(reach>.15){
+      for(const d of [-4,0,4])poly(c,[[10,d+2],[20,d-4],[26+8*reach,d-9],[20,d]],'#fe345eaa');
+    }
     glow(c,5,0,12,'#fb0f509a');
     for(const j of [-1,0,1]) {
       const end=13+reach*6-Math.abs(j)*2;

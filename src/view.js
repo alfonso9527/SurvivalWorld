@@ -1,4 +1,6 @@
+import { swingProgress } from '../assets/attack-motion.js';
 import { readReaper } from './legion-battle.js';
+import { courtDomain } from '../assets/court-domain.js';
 import { regalRide } from '../assets/regal-ride.js';
 import { contractRide } from '../assets/contract-ride.js';
 import { courtSeat, courtRig } from './sovereign.js';
@@ -175,14 +177,14 @@ export function makeView(canvas) {
     const span=core?Math.max(445,Math.abs(gap)+(wings?494:formation?396:260)):w;
     // 騎乘時以地面為軸拉遠鏡頭，人物與坐騎維持等比例，避免高空撞到樓層標題。
     const royal=courtSeat(s.hero),pact=s.hero.pack?.riding && !s.hero.carry;
-    const clearance=royal===4?205:royal?116:pact?(s.hero.pack.saddle===10?174:128):0;
-    const aerial=clearance && !s.dead && !s.travel?Math.min(1,(316-(w<370?92:74))/Math.max(1,316-y-lift+clearance)):1;
+    const clearance=royal===4?251:royal?223:pact?(s.hero.pack.saddle===10?174:128):0;
+    const aerial=clearance && !s.dead && !s.travel?Math.min(1,royal===4?w/475:royal?w/327:1,(316-(w<370?92:74))/Math.max(1,316-y-lift+clearance)):1;
     const factor=Math.min(aerial,w/span),axisY=aerial<1?316:241;
     const cam=stop && core && stop.targets.length===1?endCamera(stop,(stop.targets[0].x+x-w)*.5,w,true):
       stop && !s.duel?endCamera(stop,baseCam,w):streetZone?.sector===10?
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
-    const p={...s.hero,x,y};
+    const p={...s.hero,x,y,attackPhase:swingProgress(s.hero)};
     const axisX=aerial<1 && !s.duel && !streetZone && a===f?Math.min(w/2,Math.max(0,cam)*factor/(1-factor)):w/2;
     const hudX=q=>(axisX+(q-cam-axisX)*factor)/w*100;
     const hudY=q=>(axisY+(q+lift-axisY)*factor)/360*100;
@@ -236,6 +238,8 @@ export function makeView(canvas) {
     if(aerial<1 && !s.duel)fade(c,cam-w,0,3*w,54,'#152a42','#152a4200');
     if(!streetZone && !s.duel && !p.guild && atHaven(f)) havenCrowd(c,cam,w,t,x);
     if(a===f) disasterScene(c,f,cam,w,t);
+    if(royal && !p.guild && !s.dead && !s.travel && !s.duel)
+      courtDomain(c,p,readReaper(p),t,cam-axisX*(1/factor-1),w/factor,BASE);
     if(a===f) drawFrontier(c,s,t,cam,w,lift);
     for(const o of a.sites) if(visible(o) && !passageClosed(f,o) && !hiddenEntrance(f,o)) {
       if(f.rift && o.type==='enter' && o.to===f.rift.room) {
@@ -354,7 +358,7 @@ export function makeView(canvas) {
     const crownSpace=frameBlood?.pose?frameBlood.pose.rise+
       (bloodFx.buff.bnGod?38:0)+(bloodFx.buff.bnRealm?54:bloodFx.buff.bnAncestor?19:0):0;
     const extra=p.legion && !p.carry?25:p.pack?.possession?Math.max(0,82-layout.cargo):0;
-    const cargo=layout.cargo+extra,hint=layout.hint+extra+crownSpace,scale=layout.scale;
+    const cargo=layout.cargo+extra,hint=royal?167:layout.hint+extra+crownSpace,scale=layout.scale;
     if(p.carry) {
       const item=placement(s);
       if(item) {
@@ -474,7 +478,7 @@ export function makeView(canvas) {
     }
     return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
-      x:hudX(p.x),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
+      x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
   return { sync,advance,draw,effect,farmLayout };
 }

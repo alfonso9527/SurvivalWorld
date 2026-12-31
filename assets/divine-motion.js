@@ -75,6 +75,12 @@ export function shrinePose(m,id,t,lag=0) {
     const [u,a]=path[n-1],[z,b]=path[n];
     pose=shrineBlend(shrineStance[a]||rest,shrineStance[b]||rest,(progress-u)/(z-u));
   }
+  // 重擊後的回彈在腳步回穩之前完成，持兵點和兵器一同回收。
+  if(['crush','down','smash','cut','poke','double','bash'].includes(step)){
+    const impact=step==='poke'?.21:step==='smash'?.34:step==='double'?.56:.39;
+    const bounce=Math.sin(Math.PI*Math.max(0,Math.min(1,(progress-impact)/.21)));
+    pose[2]-=.09*bounce;pose[3]-=4*bounce;pose[4]-=3*bounce;pose[5]-=.18*bounce;
+  }
   if(v.basic && id==='wukong') pose[7]*=1+Math.min(.9,v.combo*.07);
   return {pose,v,progress,step};
 }

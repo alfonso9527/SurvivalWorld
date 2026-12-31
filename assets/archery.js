@@ -31,15 +31,25 @@ function featherArrow(c,len,color) {
 }
 export function drawHandBow(c,p,t,hand) {
   const m=readBow(p.bow),held=m?.hold?.age||0,perfect=bowPerfect(held);
-  const pull=held?Math.min(14,held*24):p.swing?Math.min(12,p.swing*92):3;
+  const q=Math.max(0,1-p.swing/.13),kick=Math.sin(q*Math.PI);
+  const pull=held?Math.min(14,held*24):p.swing?3+10*(1-q)**5-3*Math.sin(q*11)*kick:3;
   c.save();c.translate(3,-17);c.rotate(p.swing || held?m?.angle||0:.4+.06*Math.sin(t*3));
   line(c,0,0,12,0,'#191b32',5);line(c,0,0,12,0,'#49b7a4',3);
-  c.translate(12,0);wingBow(c,pull,perfect);
+  c.translate(12-2*kick,0);wingBow(c,pull,perfect);
+  if(p.swing && !held){
+    c.save();c.globalAlpha*=1-q;
+    for(const s of [-1,1]){
+      const x=9+q*32;
+      poly(c,[[x,0],[x-9,s*6],[x-15,s*16],[x-8,s*13],[x+4,0]],'#6bfedd');
+      line(c,x-9,s*10,x+2,0,'#f4ffff');
+    }
+    c.restore();
+  }
   if(perfect) glow(c,4,0,21,'#ffbf29da');
-  if(held || p.swing) {
+  if(held || p.swing && q<.23) {
     c.save();c.translate(21-pull,0);featherArrow(c,26,perfect?'#ffa121':'#92edff');c.restore();
   }
-  hand(-5-pull,0);hand(0,1);c.restore();
+  hand(-5-pull-9*kick,-3*kick);hand(0,1);c.restore();
 }
 function haloDisc(c,x,y,r,time) {
   c.save();c.translate(x,y);c.scale(r/8,r/8);

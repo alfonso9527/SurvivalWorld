@@ -1,3 +1,4 @@
+import { edgeRibbon } from './attack-motion.js';
 import { rect, line, poly, glow } from './paint.js';
 import { BASE } from '../src/data.js';
 import { readMotion } from '../src/sword-focus.js';
@@ -28,13 +29,25 @@ function bladeArc(c,x,y,rx,ry,from,sweep,width,color) {
 // 收劍停在腰側，抬手與下劈交替，第三段沿水平方向掃過。
 export function swordAngle(p,phase) {
   const n=p.swordplay.chain,up=n===2 || p.career.fx==='moonCut' && p.career.flash>0;
-  const f=Math.min(1,phase*1.8);
-  if(n===3) return -.52+.66*Math.sin(Math.PI*f);
-  return (up?.22:-1.85)+(up?-2.07:2.07)*f;
+  const ease=q=>q*q*(3-2*q);
+  const cut=ease(Math.min(1,Math.max(0,(phase-.09)/.38)));
+  const recover=ease(Math.min(1,Math.max(0,(phase-.57)/.43)));
+  const angle=n===3?-.87+1.28*cut:up?.72-2.56*cut:-2.19+2.85*cut;
+  return angle+(-.75-angle)*recover;
 }
-export function swordCombo(c,a,phase) {
+export function swordCombo(c,a,phase,p) {
   const finish=a.chain===3;
+  if(p && phase<=.09)return;
   c.save();
+  if(p && phase>.09){
+    c.translate(2,-17);
+    edgeRibbon(c,f=>{
+      const v=swordAngle(p,Math.max(0,phase-(1-f)*.26)),x=Math.cos(v),y=Math.sin(v);
+      return [66*x,66*y,x,y];
+    },finish?'#ffc660':'#70faff',finish?14:9);
+    if(finish)bladeArc(c,0,0,78,20,-1.83+phase,2,7,'#ffd761');
+    c.restore();return;
+  }
   if(a.chain===2) c.scale(1,-1);
   const angle=-2.4+phase*1.65;
   bladeArc(c,0,a.chain===2?21:-21,71,finish?21:31,angle,1.8,finish?12:7,finish?'#ffc65f':'#55d5e5');

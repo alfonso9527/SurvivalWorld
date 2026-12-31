@@ -1,10 +1,11 @@
+import { royalRack, royalFlight, weaponTrip } from '../src/royal-weapons.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reaperTrial } from '../src/reaper-trial.js';
 import { graveField } from '../src/legion-battle.js';
 import { reaperContext, reaperUpdate } from '../src/reaper-combat.js';
 import { reaperBasic } from '../src/reaper-data.js';
-import { courtOrder, courtGem, courtRig } from '../src/sovereign.js';
+import { courtOrder, courtRig } from '../src/sovereign.js';
 import { graveArms } from '../assets/reaper-art.js';
 import { BASE, monster } from '../src/data.js';
 import { ridingHint } from '../src/contract-data.js';
@@ -44,7 +45,7 @@ test('四種御座待機及施法時都空手，手放在兩側扶手。下座�
     assert.equal(reaperBasic(p).name,'死亡權杖');
   }
 });
-test('左右敵人分別由同側晶石迎擊，七種武裝的傷害、段數和間隔與步行一致',()=>{
+test('左右敵人由身後武裝迎擊，七種武裝的傷害、段數和間隔與步行一致',()=>{
   for(const seat of [1,2,3,4]){
     const {p,m,tick,hits}=seatedBattle(seat);
     const plain=seatedBattle(seat===4?4:0);
@@ -57,8 +58,9 @@ test('左右敵人分別由同側晶石迎擊，七種武裝的傷害、段數�
       assert.equal(m.cast,null);assert.equal(plain.m.cast.weapon,weapon);
       for(const v of m.shots){
         assert.equal(v.seat,seat);assert.equal(v.weapon,weapon);
-        assert.equal(v.x,p.x+Math.sign(v.to-p.x)*courtGem.x);
-        assert.equal(v.y,p.y-courtRig(p,m).lift+courtGem.y);
+        const rack=royalRack(seat,weapon,m.t,p.dir);
+        assert.equal(v.x,p.x+rack.x);
+        assert.equal(v.y,p.y-courtRig(p,m).lift+rack.y);
       }
       tick(.07);plain.tick(.07);
       assert.deepEqual(hits,plain.hits);
@@ -90,5 +92,49 @@ test('真身獨立揮劍，萬兵歸宗八段從御座發出，切回步行恢�
 });
 test('御座頁與二樓教學都說明空手代行',()=>{
   const {s}=seatedBattle(1);
-  for(const text of [graveHall(s,'court'),ridingHint])assert.match(text,/空手.*御座代行普攻與施法/);
+  for(const text of [graveHall(s,'court'),ridingHint])assert.match(text,/空手.*御座代行普攻與施法.*七件武器.*按 J/);
+});
+test('七武依先鋒次序離座，多目標只派一組，原地連發不複製，移動後回到新座位',()=>{
+  for(const seat of [1,2,3,4]){
+    const {p,m,tick}=seatedBattle(seat);
+    p.legion.weapon=3;tick(.02,true);
+    assert.equal(m.flights.length,7);
+    const flights=structuredClone(m.flights);
+    assert.ok(flights.every(v=>v?.seat===seat));
+    assert.equal(new Set(flights.map(v=>v.x)).size,7);
+    for(let j=0;j<7;j++){
+      const n=(3+j)%7,f=flights[n];
+      assert.equal(f.at,m.t+j*.064);
+      const home={x:p.x+90,y:p.y-160,angle:1};
+      assert.equal(royalFlight(f,home,f.at-.01,n),null);
+      const start=royalFlight(f,home,f.at,n);
+      assert.equal(start.x,f.x);assert.equal(start.y,f.y);
+      assert.equal(royalFlight(f,home,f.at+weaponTrip*.55,n).impact,true);
+      const end=royalFlight(f,home,f.at+weaponTrip-.001,n);
+      assert.ok(Math.hypot(end.x-home.x,end.y-home.y)<1);
+      assert.equal(royalFlight(f,home,f.at+weaponTrip+.01,n),null);
+    }
+    p.swing=0;tick(.05,true);assert.deepEqual(m.flights,flights);
+    courtOrder(p,'seat',0);tick(.02);assert.equal(m.flights,undefined);
+    assert.ok(!JSON.stringify(p).includes('"flights"'));
+  }
+});
+test('空揮看得到七武，不偽造命中。單次施法只派一把，左右座架鏡射',()=>{
+  const {s,tick,hits}=seatedBattle(3);
+  s.floor.enemies=[];
+  const m=tick(.02,true);
+  assert.equal(m.flights.filter(Boolean).length,7);
+  assert.equal(m.shots.length,0);assert.equal(hits.length,0);
+  const skill=seatedBattle(1).tick(.02,false,'nrCut');
+  assert.equal(skill.flights.filter(Boolean).length,1);
+  for(let n=0;n<7;n++)assert.equal(royalRack(3,n,.5,1).x,-royalRack(3,n,.5,-1).x);
+});
+test('移動和轉身只更新尚未離陣的武器，已發射者保留原起點',()=>{
+  const {p,m,tick}=seatedBattle(3);
+  tick(.01,true);const first=structuredClone(m.flights[0]);
+  p.x+=50;p.dir*=-1;tick(.08);
+  const next=m.flights[1],home=royalRack(3,1,next.at,p.dir);
+  assert.deepEqual(m.flights[0],first);
+  assert.equal(next.x,p.x+home.x);
+  assert.equal(next.y,p.y-courtRig(p,m).lift+home.y);
 });

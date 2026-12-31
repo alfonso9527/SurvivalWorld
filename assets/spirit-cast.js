@@ -9,8 +9,8 @@ function spark(c,x,y,r,col) {
 // 施法從掌心推出，手腕先送出再回彈，雙腳沿用原本的落地點。
 export function castPose(phase) {
   const reach=Math.sin(Math.PI*Math.min(1,phase*1.2))**.7;
-  const thrust=Math.exp(-((phase-.24)**2)/.036);
-  return {hand:Math.round(11+reach*5+thrust*6),lift:Math.round(6*reach+4*thrust),
+  const thrust=Math.exp(-((phase-.26)**2)/.022);
+  return {hand:Math.round(8+reach*8+thrust*10),lift:Math.round(6*reach+4*thrust),
     lean:Math.round(3*thrust-2*Math.sin(phase*Math.PI*2-1.6)*reach),reach};
 }
 
@@ -60,6 +60,16 @@ export function palmSeal(c,x,y,phase) {
   c.save();c.translate(x,y);c.globalAlpha*=Math.min(1,(.87-phase)*3);
   const r=7+12*pulse;
   glow(c,0,0,r*1.65,'#42ffdad0');
+  for(const side of [-1,1]){
+    c.save();c.scale(1,side);
+    for(let i=0;i<3;i++){
+      const k=(phase*1.7+i/3)%1,dx=10+k*24,dy=Math.sin(k*Math.PI)*12;
+      c.save();c.globalAlpha*=pulse;
+      poly(c,[[dx-9,dy+2],[dx-4,dy-2],[dx+4,dy-3],[dx,dy+1]],side<0?'#bfa0ff':jade);
+      spark(c,dx,dy,3,ivory);c.restore();
+    }
+    c.restore();
+  }
   c.scale(.58,1);c.rotate(phase*4);
   for(const [radius,col] of [[r,jade],[r*.74,ivory]]) {
     c.strokeStyle=col;c.lineWidth=1.5;

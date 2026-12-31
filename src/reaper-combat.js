@@ -1,4 +1,5 @@
-import { courtSeat, courtStats, courtRig, courtGem } from './sovereign.js';
+import { royalRack, royalDispatch, advanceRack } from './royal-weapons.js';
+import { courtSeat, courtStats, courtRig } from './sovereign.js';
 import { area } from './regions.js';
 import { edges, bound, obstacles, sealed, inside } from './physics.js';
 import { barrierTargets, damageBarrier } from './barriers.js';
@@ -23,26 +24,32 @@ function reaperMove(ctx,x) {
   }
   if(l+31<r) {p.x=bound(x,l+22,r-9);p.vx=0;}
 }
-// 御座接管本人出招，兩側晶石各自瞄準。軍團與真身巨劍仍由自己的位置出手。
-function throneVolley(p,m,weapon){
+// 御座接管本人出招，普攻由七件武裝先後出擊，技能由對應武器出陣。軍團與真身巨劍仍由自己的位置出手。
+function throneVolley(p,m,weapon,all=false){
   const seat=courtSeat(p);
   if(!seat)return null;
-  const y=p.y-courtRig(p,m).lift+courtGem.y,x=p.x;
+  const lift=courtRig(p,m).lift,x=p.x;
+  let from;
   const cast=m.throne={at:m.t,seat,weapon,sides:0};
   return target=>{
     const dir=Math.sign(target.x-x)||p.dir;
     cast.sides|=dir>0?1:2;
-    spiritTrace(m,x+dir*courtGem.x,y,target,weapon,'',seat);
+    if(!from){
+      from=royalRack(seat,weapon,m.t,p.dir);
+      royalDispatch(m,p,seat,lift,weapon,target,all);
+    }
+    spiritTrace(m,x+from.x,p.y-lift+from.y,target,weapon,'',seat);
   };
 }
 export function reaperContext(s,dt,emit,random,hit) {
   const p=s.hero,field=area(s.floor),a=p.legion,m=graveField(p,field),sp=a.sp;
   m.t+=dt;
+  if(m.rackSeat!==courtSeat(p)){m.rackSeat=courtSeat(p);delete m.flights;delete m.throne;}
   for(const k in m.b) if((m.b[k]-=dt)<=0) delete m.b[k];
   m.shots=m.shots.filter(v=>m.t-v.time<.31);
   if(!m.end) legionTick(p,dt,m.b.nrWorld,emit);
-  const ctx={s,p,m,emit,hit,sp,random};
-  ctx.throne=weapon=>throneVolley(p,m,weapon);
+  const ctx={s,p,m,emit,hit,sp,random,dt};
+  ctx.throne=(weapon,all)=>throneVolley(p,m,weapon,all);
   const targets=(range,vertical=courtSeat(p)>=3?180:115)=>{
     const walls=obstacles(s);
     return field.enemies.filter(o=>o.hp>0 && (s.duel || field!==s.floor || !sealed(s) || inside(p)===inside(o)) &&
@@ -114,14 +121,19 @@ function reaperCast(ctx,k) {
 function reaperPulse(ctx,w) {
   const {p,m,sp,deal,random,s,emit}=ctx,{k,range,index}=w,b=m.b;
   const basic=k==='basic',awake=royalHeart(p),weapon=k==='nrForge'?(index===7?2:index%7):w.weapon;
-  const fire=ctx.throne(weapon);
+  const fire=ctx.throne(weapon,basic);
   if(!index) for(const wall of barrierTargets(p,obstacles(s),range,true)){
     damageBarrier(s,wall,emit);
     fire?.({x:wall.x,y:wall.y+25});
   }
   if(missRate(p) && random()<missRate(p)) return;
   const foes=ctx.targets(range);
-  if(!foes.length) return;
+  if(!foes.length){
+    // 空揮只派遣武器，不建立敵人、傷害或命中記錄。
+    if(basic && !index && fire && !m.throne.sides)
+      royalDispatch(m,p,courtSeat(p),courtRig(p,m).lift,weapon,{x:p.x+p.dir*Math.min(range,118),y:p.y},true);
+    return;
+  }
   const focused=weapon===5 && k!=='nrRain'|| k==='nrMark'||k==='nrBlink';
   const power=heroAttackPower(p)*raidPower(p)*(b.nrArmor?1.8:1)*(b.nrClone?(awake?4:1.9):1)*
     (sp.nrBond?1+Math.min(.5,soulCount(p.legion)*.005):1)*(awake&&!basic?3:1);
@@ -158,7 +170,11 @@ function advanceAbyss(ctx) {
 export function reaperUpdate(ctx,held,art) {
   const {p,m,s,sp,emit,random}=ctx;
   if(p.mirror || p.guild || s.duel?.result) return;
-  if(m.end) return advanceAbyss(ctx);
+  if(m.end){
+    advanceAbyss(ctx);
+    if(m.flights)advanceRack(m,p,()=>courtRig(p,m).lift,ctx.dt);
+    return;
+  }
   if(sp.nrFear) for(const o of m.field.enemies) {
     if(!s.duel && !o.big && !m.fear.has(o) && (o.tier??0)<reaperTier(p) && Math.abs(o.x-p.x)<170) {
       m.fear.add(o);if(random()<.35) o.ice=1.2;
@@ -180,6 +196,7 @@ export function reaperUpdate(ctx,held,art) {
     if(w.next<=m.t+1e-8) {reaperPulse(ctx,w);w.index++;w.next+=w.interval;}
     return w.index<w.count;
   });
+  if(m.flights)advanceRack(m,p,()=>courtRig(p,m).lift,ctx.dt);
   sovereignStrike(ctx);
   if(m.command || m.next<=m.t) {
     m.next=m.t+.12;legionStrike(ctx,m.command);m.command='';
