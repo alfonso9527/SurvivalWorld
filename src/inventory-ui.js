@@ -45,11 +45,12 @@ export function bagPanel(s,action) {
     if(marks.includes(id)) supplies.push(label);
   const ready=marks.includes('food') && marks.includes('water') && !marks.includes('parcel');
   const satchel=supplies.length?'<div class="bagHint">委託物品　'+supplies.join('、')+'（限委託使用）'+(ready?action('quest-work-3-parcel','打包給小禾'):'')+'</div>':'';
-  return satchel+options+'<div class="bagHint">'+(aboard?'點背包存入，點電梯箱取出。<span>拖到另一側或按住 Shift 點擊可移動整組。</span>':
+  const links=inProfession(s.hero)?'<div class="bagQuick">'+action('tab-craft','製作工坊')+action('tab-provisions','吃喝與備糧')+action('tab-aid','生存急救')+'</div>':'';
+  return links+satchel+options+'<div class="bagHint">'+(aboard?'點背包存入，點電梯箱取出。<span>拖到另一側或按住 Shift 點擊可移動整組。</span>':
     (inProfession(s.hero)?'點餐飲直接吃喝。':'')+'回到電梯按 B 即可存取物資。')+'</div>'+
     '<div class="bagPair">'+slotGrid(s,false,aboard)+(aboard?slotGrid(s,true,true):'')+'</div>'+
     (inProfession(s.hero)?'<div class="bagLinks"><span>飽足 '+n.full+'　水分 '+n.drink+'　心情 '+n.mood+'</span>'+
-      action('tab-provisions','吃喝與備糧')+action('tab-aid','生存急救')+'</div>':'');
+      '</div>':'');
 }
 
 export function paintBag(root,size) {

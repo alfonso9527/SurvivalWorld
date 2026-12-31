@@ -41,7 +41,7 @@ function panelStep(s,page) {
     return {text:'返回主街，在電梯右方 '+streetMark(site.x)+' 的'+site.name+'站穩後啟動取樣。'};
   }
   if(step!=='research') return null;
-  if(page==='home') return {text:'研究資料已入庫。點「家園與導航」旁的「管理」。',action:'tab-shelter'};
+  if(page==='home') return {text:'研究資料已入庫。點「家園與導航」。',action:'tab-shelter'};
   if(page==='shelter') return {text:'點「研發」消耗 1 份研究資料，升級電梯偵測器。',action:'research'};
   return null;
 }
@@ -91,7 +91,9 @@ export function showLessonTip(s,page,fromGuide=false) {
   const visible=item && lessonAvailable(s,page) && !lessonDone(s.hero,page);
   panel.hidden=!visible;
   if(!visible) {panel.replaceChildren();return;}
-  panel.innerHTML='<div><strong>電梯輔助系統 · '+item.title+'</strong><p>'+item.hint+'</p></div>'+
+  const brief=!fromGuide && ['home','inventory','craft'].includes(page);
+  panel.innerHTML=(brief?'<details><summary>'+item.title+'怎麼用？</summary><p>'+item.hint+'</p></details>':
+    '<div><strong>電梯輔助系統 · '+item.title+'</strong><p>'+item.hint+'</p></div>')+
     '<button class="do" data-act="lesson-read-'+item.id+'">已了解</button>';
 }
 

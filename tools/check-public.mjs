@@ -19,16 +19,16 @@ for(let i=0;i<14;i++){
     const tag=encodeURIComponent(process.env.GITHUB_SHA??VERSION)+'-'+i;
     await Promise.all([verify('?beta=1&verify='+tag,'index.html'),verify('?verify='+tag,'index.html')]);
     await verify(entry,'src/main.js');
-    for(const name of ['shared-play','menus','plaza-ui','plaza-data','world-adam','metro','metro-ui','metro-combat','beta-client','game','data']){
+    for(const name of ['shared-play','menus','assembly','assembly-ui','cabin-ui','living-trial','inventory-ui','equipment-ui','plaza-ui','plaza-data','world-adam','metro','metro-ui','metro-combat','beta-client','game','data']){
       const file='./src/'+name+'.js';
       await verify(imports[file],file);
     }
     for(const file of ['./src/beta-ui.js','./src/beta-nickname.js','./src/starport-actors.js','./src/starport-link.js',
-      './src/starport-ui.js','./src/hud.js','./assets/starport.js','./supabase/functions/shared/nickname.js']){
+      './src/starport-ui.js','./src/hud.js','./assets/starport.js','./assets/assembly-icons.js','./supabase/functions/shared/nickname.js']){
       await verify(imports[file],file);
     }
     await verify(index.match(/href="(style\.css\?v=[a-f0-9]+)"/)[1],'style.css');
-    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式與十九個模組內容一致');
+    console.log('公開站 v'+VERSION+' 內測與單機入口、主程式、樣式與相關模組內容一致');
     break;
   }catch(error){
     if(i===13)throw error;

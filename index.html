@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.87.1</title>
+  <title>SurvivalWorld · 電梯求生 v0.88.0</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=7977be127d00">
+  <link rel="stylesheet" href="style.css?v=707171f09d5d">
 </head>
 <body>
   <main id="game" aria-label="SurvivalWorld 電梯求生">
@@ -90,7 +90,9 @@
         <button class="panel cabin" data-menu="home" title="電梯管理 (T)" aria-label="電梯管理"><svg viewBox="0 0 24 24"><path d="M4 6h16v15H4zM12 6v15M7 3l2-2 2 2m2-2 2 2 2-2"/></svg>電梯</button>
         <button data-menu="inventory" class="panel" title="背包 (B)" aria-label="背包"><svg viewBox="0 0 24 24"><path d="M8 6V3h8v3M5 21V10q0-4 4-4h6q4 0 4 4v11H5zm0-9H2v7h3m14-7h3v7h-3M9 20v-5h6v5M10 10h4"/></svg>背包</button>
         <button id="giftButton" class="panel" data-menu="talents" title="天賦與通知 (P)"><svg viewBox="0 0 24 24"><path d="M2 8 7 3h10l5 5-10 13ZM2 8h20M7 3l5 18 5-18"/></svg>天賦</button>
-        <div id="tools" hidden><button class="panel" data-menu="arts" title="技能配置 (V)" aria-label="技能配置 (V)">
+        <div id="tools" hidden>
+          <button class="panel" data-menu="craft" title="製作工坊" aria-label="製作工坊"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l5-5 10 10-5 5zM6 11 2 15l-1 5 5-1 4-4M14 5l5-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5"/></svg>製作</button>
+          <button class="panel" data-menu="arts" title="技能配置 (V)" aria-label="技能配置 (V)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2 4 14h7l-2 8L20 9h-7z" fill="currentColor"/><path d="M5 3v4M3 5h4m12 11v4m-2-2h4"/></svg>技能
           </button>
           <button class="panel" data-menu="gear" title="我的裝備">
@@ -203,6 +205,7 @@
     "./assets/adam.js": "./assets/adam.js?v=fdc4c8efdafa",
     "./assets/anomaly-art.js": "./assets/anomaly-art.js?v=45fb592fdd9b",
     "./assets/archery.js": "./assets/archery.js?v=5f1621c1681b",
+    "./assets/assembly-icons.js": "./assets/assembly-icons.js?v=f1f9fc95f8ba",
     "./assets/bag-items.js": "./assets/bag-items.js?v=cb27f707f55b",
     "./assets/blade-dimension.js": "./assets/blade-dimension.js?v=cee3721ab40a",
     "./assets/blade-end.js": "./assets/blade-end.js?v=c7cac5d304da",
@@ -302,6 +305,8 @@
     "./src/assassin-state.js": "./src/assassin-state.js?v=24aeec83d83b",
     "./src/assassin-trial.js": "./src/assassin-trial.js?v=8b833f5241e6",
     "./src/assassin-ui.js": "./src/assassin-ui.js?v=e9a117363a6d",
+    "./src/assembly-ui.js": "./src/assembly-ui.js?v=addc9b17c409",
+    "./src/assembly.js": "./src/assembly.js?v=a4d7292ba6ac",
     "./src/attack-power.js": "./src/attack-power.js?v=6afb76d3c761",
     "./src/attribute-plan.js": "./src/attribute-plan.js?v=d06f54eaed65",
     "./src/attribute-ui.js": "./src/attribute-ui.js?v=bfe0e2c0274f",
@@ -340,6 +345,7 @@
     "./src/bow-trial.js": "./src/bow-trial.js?v=6ea5dfc4089b",
     "./src/bow-ui.js": "./src/bow-ui.js?v=259496ca6e82",
     "./src/building.js": "./src/building.js?v=6676f2519127",
+    "./src/cabin-ui.js": "./src/cabin-ui.js?v=eb14e487dbef",
     "./src/calendar.js": "./src/calendar.js?v=93d582a37840",
     "./src/careers.js": "./src/careers.js?v=b1eb54a9a89b",
     "./src/clinic-kit.js": "./src/clinic-kit.js?v=16f7566a7300",
@@ -355,11 +361,11 @@
     "./src/contract-ui.js": "./src/contract-ui.js?v=eb4f1417d6fd",
     "./src/contract.js": "./src/contract.js?v=4e93cf4ffd92",
     "./src/controls.js": "./src/controls.js?v=85bff784688c",
-    "./src/course-data.js": "./src/course-data.js?v=664581cd49c5",
+    "./src/course-data.js": "./src/course-data.js?v=aba346d5d35e",
     "./src/course-progress.js": "./src/course-progress.js?v=2f69d02aaf98",
     "./src/course-trial.js": "./src/course-trial.js?v=770cdb179c55",
     "./src/crown.js": "./src/crown.js?v=87ba29aaac6b",
-    "./src/data.js": "./src/data.js?v=9d1c40ace4a4",
+    "./src/data.js": "./src/data.js?v=25988f5d40db",
     "./src/death-list.js": "./src/death-list.js?v=b461d3f4757f",
     "./src/destinations.js": "./src/destinations.js?v=6092535fb231",
     "./src/disaster-data.js": "./src/disaster-data.js?v=2d4364dc58ce",
@@ -383,9 +389,9 @@
     "./src/elevator.js": "./src/elevator.js?v=f49c9430670f",
     "./src/enemy-motion.js": "./src/enemy-motion.js?v=236c51c8d7e0",
     "./src/enemy-types.js": "./src/enemy-types.js?v=04695003d11e",
-    "./src/equipment-ui.js": "./src/equipment-ui.js?v=eb26a3177f11",
+    "./src/equipment-ui.js": "./src/equipment-ui.js?v=a8f155e1612e",
     "./src/equipment.js": "./src/equipment.js?v=8ae0afdfbf61",
-    "./src/errand-data.js": "./src/errand-data.js?v=3271e5a230cb",
+    "./src/errand-data.js": "./src/errand-data.js?v=059cd0c76a18",
     "./src/errand.js": "./src/errand.js?v=c2f08b8eae48",
     "./src/expedition.js": "./src/expedition.js?v=90745469f3e1",
     "./src/expiry.js": "./src/expiry.js?v=c5f6e3be1de0",
@@ -400,8 +406,8 @@
     "./src/fashion-ui.js": "./src/fashion-ui.js?v=9c3e1993b7c6",
     "./src/fashion.js": "./src/fashion.js?v=9e68b2f22797",
     "./src/field-coach.js": "./src/field-coach.js?v=e20ec120e9ef",
-    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=b04a48c87732",
-    "./src/field-guide.js": "./src/field-guide.js?v=2f2721f4d3d2",
+    "./src/field-guide-ui.js": "./src/field-guide-ui.js?v=abace0c7f376",
+    "./src/field-guide.js": "./src/field-guide.js?v=23da787f9523",
     "./src/field-progress.js": "./src/field-progress.js?v=0e1084ed485c",
     "./src/first-aid-ui.js": "./src/first-aid-ui.js?v=714a91175d30",
     "./src/first-aid.js": "./src/first-aid.js?v=76bcb07e3d30",
@@ -431,7 +437,7 @@
     "./src/interior-data.js": "./src/interior-data.js?v=3805f1c2dc22",
     "./src/interior-ui.js": "./src/interior-ui.js?v=4bd72af5b4ff",
     "./src/interior.js": "./src/interior.js?v=2370063db994",
-    "./src/inventory-ui.js": "./src/inventory-ui.js?v=0ca693438484",
+    "./src/inventory-ui.js": "./src/inventory-ui.js?v=f70de4a079ed",
     "./src/inventory.js": "./src/inventory.js?v=6f76c333f20f",
     "./src/job-combat.js": "./src/job-combat.js?v=1d012c2d5294",
     "./src/journey.js": "./src/journey.js?v=7a2bd13f487f",
@@ -447,12 +453,12 @@
     "./src/lesson-route.js": "./src/lesson-route.js?v=745d99ecad21",
     "./src/life-events.js": "./src/life-events.js?v=8c641e41af82",
     "./src/living-data.js": "./src/living-data.js?v=f9eefa5f86c7",
-    "./src/living-trial.js": "./src/living-trial.js?v=08d1e8d7ba02",
+    "./src/living-trial.js": "./src/living-trial.js?v=15c892080b5f",
     "./src/living-ui.js": "./src/living-ui.js?v=cdd04f2f1e6b",
     "./src/living.js": "./src/living.js?v=ffb090f55ba9",
     "./src/luck.js": "./src/luck.js?v=7ad80fdbab51",
     "./src/material-guide.js": "./src/material-guide.js?v=caabd54f69b3",
-    "./src/menus.js": "./src/menus.js?v=a133ffb853d8",
+    "./src/menus.js": "./src/menus.js?v=bd03b7b46fef",
     "./src/metro-combat.js": "./src/metro-combat.js?v=0483a6133070",
     "./src/metro-trial.js": "./src/metro-trial.js?v=1d9b8c32462a",
     "./src/metro-ui.js": "./src/metro-ui.js?v=e7836fc82cc6",
@@ -486,11 +492,11 @@
     "./src/quest-contact.js": "./src/quest-contact.js?v=7f2e5eeb40d7",
     "./src/quest-field.js": "./src/quest-field.js?v=242565cc6512",
     "./src/quest-lines.js": "./src/quest-lines.js?v=3d3122baeae3",
-    "./src/quest-notes.js": "./src/quest-notes.js?v=384366c39fd2",
+    "./src/quest-notes.js": "./src/quest-notes.js?v=8de6fd29fa28",
     "./src/quest-puzzles.js": "./src/quest-puzzles.js?v=df9e5ac7cf2d",
     "./src/quest-record.js": "./src/quest-record.js?v=0ffda19a7836",
     "./src/quest-route.js": "./src/quest-route.js?v=2a25bf307523",
-    "./src/quest-ui.js": "./src/quest-ui.js?v=f69a9823f521",
+    "./src/quest-ui.js": "./src/quest-ui.js?v=6eeb43a5c3d9",
     "./src/quest-work.js": "./src/quest-work.js?v=14038fd9df1e",
     "./src/raid-card.js": "./src/raid-card.js?v=53a70402327d",
     "./src/raid-data.js": "./src/raid-data.js?v=1970a407161d",
@@ -577,6 +583,6 @@
     "./supabase/functions/shared/nickname.js": "./supabase/functions/shared/nickname.js?v=df4e91c15671"
   }
 }</script>
-  <script type="module" src="src/main.js?v=9eb7a246cf57"></script>
+  <script type="module" src="src/main.js?v=c58158c009a5"></script>
 </body>
 </html>

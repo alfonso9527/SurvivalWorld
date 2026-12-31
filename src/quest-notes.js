@@ -40,7 +40,7 @@ export function noteAction(s,t) {
     case 'scavenge':return show('讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
     case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');
-    case 'bench':return cabin(hasDevice(c,'bench')?'工作台已啟用，可以比對發電機的材料。':'製作後回關卡，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
+    case 'bench':return cabin(hasDevice(c,'bench')?'工作台已啟用，點發電機配方可預排材料。':'點配方簿的工作台，或上排放兩份木材、下排放兩份零件。確認製作並搬起後，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
     case 'power':return cabin(gridPower(c)?'目前還有 '+gridPower(c)+' 格電。檢查抵達時是否要自動補給。':'手搖復電後再看驅動電力。',act(gridPower(c)?'aid-auto':'aid-crank'));
     case 'care':
       if(clinicEligible(s)) return cabin('在電梯生活補領白露的洗衣機和淋浴間。',act('clinic-claim'));
@@ -63,6 +63,7 @@ export function noteAction(s,t) {
     case 'navigation':return cabin(campHint+(c.radar?'偵測已啟用。選「回訪樓層」回到原場景，已崩塌的樓層無法回訪。':'將接收器帶回艙內，選研發啟用偵測器。'));
     case 'signals':return show('對照入口里程。地下診所進門後向右找接收器，向左留意微光。','.station');
     case 'gear':
+      if(p.commission!==9 && !p.owned.blade && !p.wear.blade)return show('點鋼鋒短劍旁的「查看配方」，回艙安置工作台後可製作並穿戴。',act('gear-make-blade'));
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
       return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。',act('shop-buy-water'));

@@ -105,8 +105,8 @@ export function questTip(tip,q,page,s) {
       map.spots.map(o=>questButton('work-8-pin-'+o.x,o.name+' · '+o.distance)).join('')+'</section></div>';
     return;
   }
-  const verbs={bench:'製作工作台',expand:'擴建艙房',mix:'替白露調藥',plot:'開墾土地',plant:'播種胡蘿蔔',stove:'解鎖壁爐',fire:'添柴生火',soup:'替阿穗煮湯',parcel:'打包交件',wear:'核對星紋',radar:'研發偵測器'};
-  const info=({parcel:'任務袋和自己的補給分開，不會用到原本的罐頭和水。',wear:'武器只能穿一件。原有裝備會留在背包。',mix:'任務包供料，保留自己的藥。調好可練習洗衣和淋浴，各送一次水電。',soup:'任務包提供食材。成品交給阿穗，會用一次爐火。'})[q.id]??'使用委託附的材料，建設和作物會留在電梯。';
+  const verbs={bench:'排入配方',expand:'擴建艙房',mix:'替白露調藥',plot:'開墾土地',plant:'播種胡蘿蔔',stove:'解鎖壁爐',fire:'添柴生火',soup:'替阿穗煮湯',parcel:'打包交件',wear:'核對星紋',radar:'研發偵測器'};
+  const info=({bench:'用維修箱供料。確認合成後，找空位按 F 放下。',parcel:'任務袋和自己的補給分開，不會用到原本的罐頭和水。',wear:'武器只能穿一件。原有裝備會留在背包。',mix:'任務包供料，保留自己的藥。調好可練習洗衣和淋浴，各送一次水電。',soup:'任務包提供食材。成品交給阿穗，會用一次爐火。'})[q.id]??'使用委託附的材料，建設和作物會留在電梯。';
   const paid=q.id==='fire' && !commissionPack(s,'fire');
   tip.innerHTML='<div><strong>'+errandStories[q.n].name+' · '+q.label+'</strong><p>'+(paid?'贈送的木材已用完。這次使用電梯箱的木材 × 1。':info)+'</p></div>'+
     questButton('work-'+q.n+'-'+q.id,verbs[q.id],true);

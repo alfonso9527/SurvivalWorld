@@ -68,7 +68,7 @@ import { refreshHealth } from './first-aid-ui.js';
 import { gridPower } from './grid.js';
 import { drawDevices, filterDevices } from './domestic-ui.js';
 import { useDevice, claimClinicKit } from './domestic.js';
-import { bagTrial, advanceEmergencyTrial, emergencyTrial, domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
+import { assemblyTrial, bagTrial, advanceEmergencyTrial, emergencyTrial, domesticTrial, studioTrial, livingTrial, setupLivingBar, furnitureTrial, happinessTrial, setupFurnitureBar } from './living-trial.js';
 import { contextAction, contextTarget } from './living.js';
 import { provisionAction } from './kitchen.js';
 import { kitchenTrial, setupKitchenBar, survivalTrial, setupSurvivalBar } from './kitchen-trial.js';
@@ -101,7 +101,10 @@ import { attributePlan, editAllocation, saveAllocation, canAllocate, resetPrice 
 import { attributeEditor } from './attribute-ui.js';
 import { JOBS, selectableJobs } from './careers.js';
 import { setupEquipment } from './equipment-ui.js';
-import { EQUIP, saveGear } from './workshop.js';
+import { takeAssembly } from './assembly.js';
+import { assemblyStart, editAssembly, bindAssemblyDrag, redrawAssembly } from './assembly-ui.js';
+import { paintAssembly } from '../assets/assembly-icons.js';
+import { EQUIP, RECIPES } from './workshop.js';
 import { shopSections } from './shop-data.js';
 import { shopTabs, setupSupplyShop } from './shop-ui.js';
 import { setupStudio } from './interior-ui.js';
@@ -154,6 +157,7 @@ const havenDemo=training==='haven',bazaarDemo=havenDemo && params.get('start')==
 const portDemo=havenDemo && params.get('start')==='plaza';
 const returnDemo=havenDemo && params.get('start')==='return';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
+const assemblyDemo=livingDemo && params.get('start')==='craft';
 const bagDemo=livingDemo && params.get('start')==='bag';
 const emergencyDemo=livingDemo && params.get('start')==='emergency';
 const domesticDemo=emergencyDemo || livingDemo && params.get('start')==='domestic';
@@ -182,7 +186,7 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
   labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
-const state=adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job')):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial():bagDemo?bagTrial():emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -249,7 +253,14 @@ let farmPreview=null,spiritDemo=null,contractRequest='';
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
-let bagSize='one';
+let bagSize='one',assembly=null;
+function changeAssembly(cmd){
+  if(page!=='craft' || save.retired || state.dead || !editAssembly(assembly,cmd))return;
+  el('feedback').textContent='';
+  redrawAssembly(el('content'),state,assembly,cmd);
+  followNote();
+}
+bindAssemblyDrag(el('content'),changeAssembly);
 function moveBag(cmd,size) {
   if(page!=='inventory' || match || openingGuide(state) || save.retired || checkDeadline()) return;
   const root=el('content'),scroll=root.scrollTop;
@@ -275,7 +286,7 @@ function refreshPanel(...args) {
     el('heading').textContent='亡靈殿堂';root.innerHTML=legionUI.render();
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
-  panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:args[2]);
+  panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:args[2]);
   if(liveWorld()){
     el('editionText').textContent='多人世界 · '+(state.hero.guild?'星港持續連線':'戰鬥中仍會受傷');
     if(page==='pause'){
@@ -313,6 +324,7 @@ function refreshPanel(...args) {
   }
   if(page==='inspect') setupCardOrder(state,el('content'));
   if(page==='domestic' || page==='inspect') drawDevices(el('content'));
+  if(page==='craft') paintAssembly(root);
   if(page==='inventory') paintBag(el('content'),bagSize);
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
@@ -437,6 +449,7 @@ function questCommand(cmd) {
   if(op==='work') {
     const q=workTarget(missionCue());
     if(!q?.page || q.n!==n || q.page!==page || q.id!==id) return;
+    if(id==='bench' && page==='craft')return changeAssembly('make-bench');
     if(!commitErrand(state,n,op,save.write,id,page,value)) {
       el('feedback').textContent=id==='pin' && value!==String(relayX(state.floor))?'這裡收不到訊號，對照電梯門起算的里程再選一次。':id==='wear'?'先在武器欄裝上鋼鋒短劍。':'無法完成。請確認材料、空位與儲存狀態。';
       return;
@@ -488,12 +501,12 @@ function openSubpage(name) {
     parents.length=index+1;
     return returnToParent();
   }
-  parents.push({page,scroll:el('content').scrollTop,skillTier:selectedSkillTier});
+  parents.push({page,scroll:el('content').scrollTop,skillTier:selectedSkillTier,assembly});
   display(name);
 }
 function returnToParent(message='') {
   const previous=parents.pop();
-  display(previous?.page??(page==='attributes'?'character':''),message);
+  display(previous?.page??(page==='attributes'?'character':''),message,null,previous?.assembly);
   if(previous && (previous.page!=='arts' && previous.page!=='tree' || previous.skillTier===selectedSkillTier)) el('content').scrollTop=previous.scroll;
 }
 function dismissPage() {
@@ -504,7 +517,7 @@ function dismissPage() {
   returnToParent();
 }
 
-function display(name,message='',review=null) {
+function display(name,message='',review=null,draft=null) {
   if(lab && !match && (!name || name==='raid')) {
     name='raid';parents.length=0;selectedSkillTier=null;
   }
@@ -518,6 +531,7 @@ function display(name,message='',review=null) {
   if(!name) {bagSize='one';study.phase='';study.note=null;}
   if(page==='zero' && name!=='zero') zeroUI.reset();
   walkingTo=null;page=name; controls.clear();farmPreview=null;
+  assembly=page==='craft'?(draft??assemblyStart(state)):null;
   el('confirm').hidden=false;
   if(page!=='contract') contractRequest='';
   if(!page || page==='arrival' || page==='dead') {parents.length=0;selectedSkillTier=null;}
@@ -933,15 +947,30 @@ modal.addEventListener('click',event=>{
   }
   if(page==='gear' && cmd.startsWith('gear-')) {
     if(event.detail>1 && (cmd.startsWith('gear-sigil-') || cmd.startsWith('gear-wear-') || cmd.startsWith('gear-make-'))) return;
+    if(cmd.startsWith('gear-make-') && Object.hasOwn(EQUIP,cmd.slice(10))){
+      openSubpage('craft');
+      return changeAssembly('make-'+cmd.slice(10));
+    }
     gearPanel.act(cmd.slice(5));
     questTip(el('featureTip'),missionCue(),page,state);
     return followNote();
   }
-  if(page==='craft' && cmd.startsWith('make-') && Object.hasOwn(EQUIP,cmd.slice(5))) {
-    const id=cmd.slice(5);
-    const ok=saveGear(state,id,true,save.write);
-    if(ok) sound.play('bank');
-    return refreshPanel(page,ok?EQUIP[id]+'已穿戴':'製作失敗，已保留材料與裝備。');
+  if(page==='craft' && (cmd==='empty' || /^(make|part|cell|group)-/.test(cmd)))return changeAssembly(cmd);
+  if(page==='craft' && cmd==='assemble'){
+    // 成功後立即關閉工坊或清空九格，避免連點重複扣料。
+    if(save.retired || checkDeadline())return;
+    const id=button.dataset.product;
+    if(!takeAssembly(state,assembly.grid,id,save.write)){
+      return refreshPanel(page,'未能製作，材料保留。請檢查製作條件和存檔狀態。');
+    }
+    sound.play('bank');
+    const name=RECIPES[id][0];
+    if(state.hero.carry){
+      display('');ui.note(name+'完成 · 找空位點「放下」或按 F，也可用自由建造擺放');
+      return;
+    }
+    editAssembly(assembly,'empty');
+    return refreshPanel(page,name+(id==='kits'?'已收入背包':'已製作並穿戴'));
   }
   if(Object.hasOwn(shopSections,page) && cmd.startsWith('shop-tab-')) {
     const target=cmd.slice(9);
@@ -1400,6 +1429,7 @@ view.sync(state);
 persist();
 cloud?.attach(persist,state);
 if(state.dead) display('dead');
+else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 試著把木材存入電梯箱，再取出飲用水。');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(returnDemo) display('stops');

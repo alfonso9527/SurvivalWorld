@@ -1,6 +1,7 @@
+import { assemblyPanel } from './assembly-ui.js';
 import { signalPanel } from './anomaly-ui.js';
 import { outpostPanel, atlasPanel, echoPanel } from './outpost-ui.js';
-import { canVisitPost } from './outpost.js';
+import { cabinLinks } from './cabin-ui.js';
 import { bloodPower } from './blood-state.js';
 import { materialHelp } from './material-guide.js';
 import { questPanel } from './quest-ui.js';
@@ -104,21 +105,15 @@ function elevator(s) {
     carrying(s)+intro('搬回的家具可以直接放下，也可以先收納。要指定擺放位置，請在電梯內使用自由建造。')+
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
-  return '<div class="quick">'+action('tab-build','自由建造',!inside(p))+action('tab-craft','製作工坊')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+sectionTitle('電梯 Lv.'+(c.tier+1)+'　·　'+(c.decks.length+1)+' 層　·　底層 '+homeSize(c)+' m　·　耐久 '+c.door+'%')+
-    entry('零號航線','到過 11 樓可進化電梯、改寫規則，搜尋失聯的七號貨梯',action('tab-zero','查看航線'))+
-    entry('電梯異常訊號','按 Y 查閱本次訊息、後續約定與共生狀態',action('tab-signal','查看訊號'))+
-    entry('回訪樓層','查看安全層與尚未崩塌的舊世界',action('tab-stops','選擇樓層'))+
-    entry('電梯生活',careSummary(s),action('tab-domestic','使用生活設備'))+
-    happinessPanel(s)+entry('電梯布置','更換背景、搭配掛飾或套用整套家具',action('tab-studio','前往商店'))+
-    entry('壁爐料理',h.hearth===undefined?'解鎖壁爐，燒木材烹調食物':'剩餘火力 '+h.hearth+' 次',action('tab-kitchen','前往壁爐'))+
-    entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
-    entry('星燈家園','空手回艙安排居民工作，查看跨世代紀錄。',action('tab-outpost','進入家園',!canVisitPost(s)))+
-    entry('家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人',action('tab-shelter','管理'))+
-    entry('電梯箱','擴建和製作使用箱內材料',action('tab-inventory','整理背包'))+stockSummary(h)+['tier','store','armor'].map(k=>recipe(s,k)).join('')+
+  return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
+    cabinLinks(s)+carrying(s)+happinessPanel(s)+
+    '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
+    '<div class="stockCompact">電梯箱　木材 '+h.wood+'　零件 '+h.gear+'　材料格 '+stored(h)+' / '+capacity(h)+'</div>'+
+    ['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'首次擴建先安置一種家具，再備妥 2 木材、2 零件。')+
-    transport(s)+carrying(s)+sectionTitle('已安置')+
+    transport(s)+sectionTitle('已安置')+
     row('家具',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
-    row('電梯箱材料',stored(h)+' / '+capacity(h))+
+    '<details class="cabinStock"><summary>查看箱內物資與生活狀態</summary>'+stockSummary(h)+row('生活設備',careSummary(s))+row('農牧場',farmSummary(h,c))+'</details>'+
     row('供電',hasDevice(c,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
     sectionTitle('收納的家具')+packedList(s);
 }
@@ -128,13 +123,9 @@ function packedList(s) {
   return s.home.packed.map((item,i)=>entry(GOODS[item.type].name,'取出後按 F 放下 · '+hints.get(item.type),
     action('take-'+i,'取出',!!s.hero.carry||!inside(s.hero)))).join('')||intro('目前沒有收納的家具。');
 }
-function workshop(s) {
-  return entry('電梯箱','製作使用箱內材料',action('tab-inventory','整理背包'))+stockSummary(s.home)+carrying(s)+
-    intro('製作家具後會直接搬起。在空位放下才有效果。裝備和藥包跟隨目前角色。')+
-    sectionTitle('設施與家具')+['bench','bed','barrel','stove','generator','battery','climate','shower','beacon','fridge','shelf','box'].map(k=>recipe(s,k)).join('')+
-    sectionTitle('補給與裝備')+recipe(s,'kits')+
-    entry('裝備與星印','武器、防具、鞋靴、手套、護符、戒指與裂隙星印',action('tab-gear','裝備管理'))+
-    Object.keys(EQUIP).map(k=>recipe(s,k)).join('');
+function workshop(s,model) {
+  return (s.hero.carry?carrying(s):'')+assemblyPanel(s,model)+
+    '<div class="benchLinks">'+action('tab-home','電梯管理')+action('tab-gear','裝備管理')+action('tab-kitchen','壁爐料理')+'</div>';
 }
 function recreationPage(s) {
   const {hero:p,home:h,floor:f}=s;
@@ -239,7 +230,7 @@ export function panel(s,page,message='',plan=null) {
     page==='zero'?'':page==='signal'?signalPanel(s,!!plan,escapeText):
     page==='stops'?stopList(s,{entry,action,intro,sectionTitle}):
     page==='outpost'?outpostPanel(s,plan??0,{entry,intro,sectionTitle,action}):page==='atlas'?atlasPanel(s,{entry,intro,sectionTitle,action,row}):
-    page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s):page==='character'?character(p):page==='map'?chart(s):directions(s);
+    page==='shelter'?shelterPanel(s,{sectionTitle,row,entry,action,intro}):page==='home'?elevator(s):page==='craft'?workshop(s,plan):page==='character'?character(p):page==='map'?chart(s):directions(s);
   byId('secondary').hidden=page==='zero' || page==='signal' || !!guide || death || draft || page==='review' || recreate;
   byId('secondary').textContent=page==='attributes'?'返回角色':page==='pause'?'背包':'操作說明';
   byId('confirm').disabled=page==='attributes' || draft && (stage==='job' || stage==='route' && p.career.branch===null);

@@ -31,11 +31,11 @@ export function setupEquipment(s,write,onSuccess) {
       const item=gearItems[id],owned=p.owned[id],on=p.wear[id];
       const {cost,reason}=quote(s,id);
       const price=Object.entries(cost).map(([k,n])=>MATERIALS[k]+' '+s.home[k]+'/'+n).join('　');
-      const label=on?'卸下':owned?(equippedItem(p,slot)?'替換':'穿戴'):'製作並穿戴';
+      const label=on?'卸下':owned?(equippedItem(p,slot)?'替換':'穿戴'):'查看配方';
       return '<div class="gearItem'+(on?' worn':'')+'"><canvas width="24" height="24" data-piece="'+id+'"></canvas>'+
         '<div><b>'+item.tier+'階 '+item.name+'</b><strong>'+gearText(id)+'</strong><small>'+
         (owned?(on?'穿戴中':'已擁有'):price+(reason?' · '+reason:''))+'</small></div>'+
-        '<button class="do" data-act="gear-'+(owned?'wear-':'make-')+id+'"'+(!owned && reason?' disabled':'')+'>'+label+'</button></div>';
+        '<button class="do" data-act="gear-'+(owned?'wear-':'make-')+id+'"'+(!owned && reason?' title="'+reason+'"':'')+'>'+label+'</button></div>';
     }).join('');
     const stats=Object.entries(gearLabels).map(([key,label])=>{
       const value=gearBonus(p,key);
@@ -70,8 +70,8 @@ export function setupEquipment(s,write,onSuccess) {
     }
     if(task==='plain') plain=!plain;
     else if(task==='slot' && Object.hasOwn(gearSlots,id)) slot=id;
-    else if((task==='wear'||task==='make') && (slotItems(slot).includes(id) || task==='wear' && raidItems[id]?.slot===slot)) {
-      if(!saveGear(s,id,task==='make',write)) return render('未能完成，已保留原本的材料與裝備。');
+    else if(task==='wear' && (slotItems(slot).includes(id) || raidItems[id]?.slot===slot)) {
+      if(!saveGear(s,id,false,write)) return render('未能完成，已保留原本的材料與裝備。');
       onSuccess();
       return render(gearName(id)+(equippedItem(s.hero,slot)===id?'已穿戴':'已卸下'));
     } else return;

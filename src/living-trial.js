@@ -166,6 +166,13 @@ export function domesticTrial() {
 }
 
 // 試演只使用獨立記憶體，收納與取出仍走正式交易。
+// 只供合成試演。起步先做工作台，放下後可試裝備與家電。
+export function assemblyTrial(){
+  const s=kitchenTrial();
+  Object.assign(s.home,{gear:36,wood:20,herb:8,gem:8,store:3,hearth:0});
+  return s;
+}
+
 export function bagTrial() {
   const s=kitchenTrial();
   Object.assign(s.home,{manualStorage:true,water:6,food:4,gear:8,cola:2,herb:2,noodles:3});
