@@ -21,6 +21,7 @@ export const setValue=(style,v)=>style.stat==='life'?'+'+v:(style.stat==='cool'?
 export function validRaidGear(p) {
   const r=p.raidDrop;
   if(r!==undefined && (!r || typeof r.id!=='string' || !Object.hasOwn(raidItems,r.id) ||
+    r.extra!==undefined && (typeof r.extra!=='string' || raidItems[r.extra]?.tier!==raidItems[r.id].tier) ||
     !Number.isFinite(r.x) || r.x<clockBounds[0]+22 || r.x>clockBounds[1]-10 ||
     ![r.xp,r.ticks,r.hits,r.dodges].every(n=>Number.isSafeInteger(n) && n>=0) ||
     !r.ticks || !r.xp || r.hits+r.dodges>r.ticks)) return false;

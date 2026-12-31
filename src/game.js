@@ -1,3 +1,9 @@
+import { stepBeast, takeMountHit, woundBeast, beastBait } from './mount-battle.js';
+import { partnerSteps, mountOf, petOf } from './partner-data.js';
+import { advancePets, recallFreight } from './pet-work.js';
+import { bagFind, petBundles, scatterLoot } from './pet-loot.js';
+import { gearItems } from './equipment.js';
+import { ingredients } from './pantry.js';
 import { startRevival, finishRevival } from './revival.js';
 import { adamSessions, metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery, metroClock } from './metro.js';
 import { metroCredit, metroFinish, metroTick } from './metro-combat.js';
@@ -198,6 +204,7 @@ function depart(s,emit,random) {
   const reason=departureReason(s,s.floor.room===-1 && inside(s.hero));
   if(reason) return emit('note',reason);
   if(!drawDrive(s.elevator)) return;
+  recallFreight(s);
   bank(s,emit);
   s.destination=planDestination(s,random);
   if(s.elevator.target && s.destination.id===s.elevator.target) s.elevator.power--;
@@ -214,6 +221,7 @@ export function revisitFloor(s,n,write) {
   const next={...s,hero:structuredClone(s.hero),floor:structuredClone(s.floor),
     elevator:structuredClone(s.elevator),home:structuredClone(s.home)};
   if(!drawDrive(next.elevator)) return false;
+  recallFreight(next);
   bank(next,()=>{});
   delete next.elevator.target;
   next.destination={returnFloor:n};
@@ -282,6 +290,7 @@ function die(s, emit, cause, now=Date.now()) {
   if(dest) (dest==='items'?s.elevator:s.home)[dest].push(p.carry);
   p.carry=null;
   for(const k of RESOURCES) p[k]=0;
+  delete p.partners;
   delete p.parcels;
   delete p.salvage;
   delete p.finds;
@@ -352,12 +361,17 @@ function finishEnemy(s,f,m,emit,random) {
     const extra=awaitingTrial(p)?'　滿級！前往公會二樓轉階':p.pack||p.legion||p.blood||p.assassin||p.swordplay||p.bow?'　SP +'+(p.rank-prior)+' · V 技能樹':'';
     emit('bank','角色'+levelNotice(p)+extra);
   }
-  if(luckyRoll(p,'drop',random)) f.loot.push(drop(m.x,BASE,'gem'));
-  if(m.kind==='king') f.loot.push(drop(m.x,BASE,'gem'));
-  f.loot.push(drop(m.x,BASE,m.big?'food':'gear'));
+  scatterLoot(f,m.x,petBundles(p,()=>({gem:Number(luckyRoll(p,'drop',random))+Number(m.kind==='king'),[m.big?'food':'gear']:1}),random));
   if(!s.duel && !s.floor.tutorial && !s.floor.arena) {
     const id=rollGear(p,m,random);
-    if(id) f.loot.push(tossGear(s,m.x,id));
+    if(id){
+      f.loot.push(tossGear(s,m.x,id));
+      const chance=petOf(p,1)?.rate;
+      if(chance && random()<chance){
+        const pool=Object.keys(gearItems);
+        f.loot.push(tossGear(s,m.x,pool[Math.floor(random()*pool.length)]));
+      }
+    }
   }
   if(metroZone(s.floor)) return;
   if(questDefeat(s,m)) prepareQuestFloor(s,m.x);
@@ -504,7 +518,7 @@ function enemyHit(s,m,damage,emit,wave=false) {
   if(wearingGod(p)) {divineGuard(p,m);return;}
   if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   const defense=monsterGuard(p);
-  const hp=p.hp,net=shareDamage(p,Math.max(0,damage-defense),emit,m,wave);
+  const hp=p.hp,net=takeMountHit(p,shareDamage(p,Math.max(0,damage-defense),emit,m,wave),m,wave,emit);
   p.hp=Math.max(0,(p.blood?p.hp:hp)-net);breakFocus(p,net);
   const street=metroZone(s.floor);
   if(street?.signal && net>0) {street.signal=0;emit('note','受到傷害，信標中斷');}
@@ -521,9 +535,10 @@ function hunt(s,m,dt,walls,emit,random) {
     m.hurt=Math.max(0,m.hurt-dt);m.ice=Math.max(0,(m.ice||0)-dt);m.knock=0;
     return;
   }
-  const f=s.floor,p=s.hero;
+  const f=s.floor;
+  let p=s.hero;
   if(m.ice>0) {m.ice=Math.max(0,m.ice-dt);return;}
-  const distance=Math.abs(p.x-m.x);
+  let distance=Math.abs(p.x-m.x);
   m.hurt=Math.max(0,m.hurt-dt);
   m.rest=Math.max(0,m.rest-dt);
   if(hiddenAssassin(p)) {
@@ -545,6 +560,8 @@ function hunt(s,m,dt,walls,emit,random) {
     m.vx=0;
     return huntSpecial(s,m,type,dt,walls,damage=>enemyHit(s,m,damage,emit));
   }
+  const bait=beastBait(p,m);
+  if(bait){p=bait;distance=Math.abs(p.x-m.x);}
   const wall=walls.find(b=>(b.x-p.x)*(b.x-m.x)<0);
   const reach=m.big?39:31;
   const close=distance<reach && p.y>BASE-(m.big?48:36);
@@ -581,6 +598,7 @@ function hunt(s,m,dt,walls,emit,random) {
         const hit=wave?distance<156 && p.y>BASE-25:m.target==='hero' && close;
         m.target='';
         if(!hit) return;
+        if(bait && !wave)return woundBeast(s.hero,m.big?25:14,emit,random);
         enemyHit(s,m,wave?30:m.kind==='king'?36:m.big?25:14,emit,wave);
       }
     }
@@ -603,6 +621,7 @@ export function edge(f) {
   return frontier(f);
 }
 function evacuate(s,random,emit) {
+  recallFreight(s,true);
   const p=s.hero;
   if(s.floor.room!==-1 || !inside(p)) {
     s.deathFloor=s.floor.n;
@@ -634,7 +653,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     !still && !p.carry && !p.pack?.riding && !wearingGod(p) && !diving(f));
   i=handling.i;
   advanceArts(p,dt);
-  const direct=(p.divine || p.legion || p.blood || p.assassin || p.bow || p.swordplay) && (receive || ((target,amount,cue,source,critical,_authority,minimum=0)=>{
+  const direct=(mountOf(p)?.attack || p.divine || p.legion || p.blood || p.assassin || p.bow || p.swordplay) && (receive || ((target,amount,cue,source,critical,_authority,minimum=0)=>{
     if(amount<minimum) {amount=minimum;critical=false;}
     const loss=Math.min(amount,target.hp);
     target.hp-=amount;target.hurt=.16;target.alert=true;
@@ -642,6 +661,10 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     if(target.hp<=0) finishEnemy(s,a,target,emit,random);
     return loss;
   }));
+  if(p.partners){
+    stepBeast(s,dt,direct,emit,random);
+    if(!s.duel && mountOf(p)?.attack && a.enemies.some(m=>m.hp<=0))a.enemies=a.enemies.filter(m=>m.hp>0);
+  }
   const dim=!s.duel?.result && dimensionState(p,a);
   const dimension=dim?{s,p,d:dim,hit:direct,emit,random}:null;
   const motion=readMotion(p.swordplay);
@@ -712,7 +735,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   }
   const axis=i.axis || 0;
   if(axis && p.swing<.18) p.dir=axis;
-  const speed=speedOf(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
+  const speed=speedOf(p)*partnerSteps(p)*walkFactor(s)*(1+(riding?.55:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const free=wearingGod(p,'wukong');
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
@@ -910,6 +933,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   const pull=art==='pull' || art==='cyclone';
   advanceDrops(a.loot,dt);
+  if(!retiring)advancePets(s,dt,emit,random);
   const canReach=lootReach(s,art);
   const target=i.pickup && nearbyGear(s,canReach);
   a.loot=a.loot.filter(o=>{
@@ -926,9 +950,8 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
       emit('pickup',message,o.x,o.y-9);
       return false;
     }
-    if(p[o.type]>=Number.MAX_SAFE_INTEGER) return true;
-    p[o.type]++;
-    emit('pickup',MATERIALS[o.type]+' +1',o.x,o.y-9);
+    if(!bagFind(p,s.home,o.type)) return true;
+    emit('pickup',(MATERIALS[o.type]??ingredients[o.type]??'電梯幣')+' +1',o.x,o.y-9);
     return false;
   });
   if(metro) {

@@ -2799,3 +2799,59 @@ dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
   .companionSlot canvas,.companionTypes canvas{width:2.5em;height:2.5em}
   .companionTypes article{padding:.6em}
 }
+
+/* 夥伴管理與安全層整批結帳 */
+.partnerWrap{display:grid;gap:.56rem;min-width:0;grid-template-columns:minmax(0,1fr);color:#ebf5ff;padding:0 .12rem .8rem}
+.partnerWrap b{font-weight:750}
+.partnerWrap small{display:block;color:#adc4d6;line-height:1.55;font-size:.84em}
+.partnerWrap button,.palLock,.partnerWrap select,.tradeRow input[type=number]{min-height:36px;border:1px solid #395b74;border-radius:7px;background:#183248;color:#e2f6ff;padding:.4em .72em;font:inherit;font-size:.9em;cursor:pointer}
+.partnerWrap button:enabled:hover,.palLock:hover{background:#275572;border-color:#72cbe7}
+.partnerWrap button[aria-pressed=true],button.palLock[aria-pressed=true]{background:#174645;color:#9ff8de;border-color:#58baa4}
+.partnerWrap :disabled{opacity:.52;cursor:default}
+.partnerWrap .do,.partnerWrap [data-act^=pal-buy],.partnerWrap [data-act^=pal-equip][aria-pressed=false]{background:#fcd18b;color:#1b2e40;font-weight:bold;border-color:#ffc878}
+.partnerWrap button.do:enabled:hover,.partnerWrap [data-act^=pal-buy]:enabled:hover{background:#ffe6ac;color:#183248}
+.palNav,.palHead,.palRule,.palChoices{display:flex;align-items:center;flex-wrap:wrap;gap:.35em}
+.palHead{justify-content:space-between;color:#ffda97;background:#0c1c2b;padding:.46em .65em;border-radius:8px}
+.palHead span{font-size:.87em;color:#c8deec}
+.palNav button,.palRule button{flex:auto}
+.palNav.primary{flex-wrap:nowrap}
+.palNav.primary button{padding:.5em .1em;flex:1;line-height:1.3}
+.palCard,.tradeRow{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:.6em;padding:.65em .8em;border:1px solid #304c61;border-radius:10px;background:linear-gradient(110deg,#192e43,#0f2234)}
+.palCard.palOn{border-color:#4fb3a5;background:linear-gradient(110deg,#143e44,#0c242f)}
+.palCard em{color:#ffdb96;font-style:normal;font-size:.83em}
+.palCard aside{display:flex;gap:.35em;flex-wrap:wrap;max-width:12em}
+.palCard canvas,.tradeRow canvas{max-width:100%;height:auto;image-rendering:pixelated}
+.palCard canvas{border-radius:7px;background:radial-gradient(#406581,#14293e 74%)}
+.palCard details,.palTools details{font-size:.9em;color:#c9dbeb;line-height:1.7}
+.palCard summary,.palTools summary{cursor:pointer;color:#85d8f3}
+.palTools{display:grid;gap:.46rem;padding:.72rem;border:1px solid #49838c;border-radius:10px;background:#112937;grid-template-columns:minmax(0,1fr)}
+.palTools input[type=range]{display:block;width:100%;height:30px;margin:0;accent-color:#8ce7cc;cursor:crosshair}
+.palTools select{max-width:100%}
+.palRule,.palChoices{margin-top:.35rem}
+.palRevive{grid-template-columns:auto 1fr auto}
+.palLock{min-height:28px;padding:.15em .65em;font-size:.8em}
+.tradeRow{grid-template-columns:26px 34px 1fr minmax(4em,7em) 4.5em}
+.tradeRow input[type=checkbox]{width:23px;height:23px;accent-color:#6adbba;margin:0;cursor:pointer}
+.tradeRow input[type=number]{min-width:0;width:100%;text-align:center;box-sizing:border-box}
+.tradeRow:has(:checked){border-color:#65d5bf;background:#163e46}
+#modal[data-page=broker] .palHead{position:sticky;top:0;z-index:1;box-shadow:0 4px 8px #051020aa}
+@media(max-width:610px){
+  #shopTabs{gap:.15em}
+  #shopTabs button{padding:0 .1em;letter-spacing:0}
+  .palCard{grid-template-columns:58px minmax(0,1fr);padding:.55em;gap:.4em}
+  .palCard aside{grid-column:1/-1;max-width:none}
+  .palCard aside button{flex:1}
+  .palRevive{grid-template-columns:auto auto}
+  .palNav.primary button{font-size:.86em;padding:.3em .12em;min-height:44px}
+  .palRule{display:grid;grid-template-columns:2.3em repeat(4,minmax(0,1fr));gap:.2em}
+  .palRule button{padding:.24em}
+  .tradeRow{grid-template-columns:23px 25px minmax(0,1fr) 4em 3.2em;padding:.5em .35em;gap:.35em}
+  .tradeRow button,.tradeRow input[type=number]{padding:.32em .14em}
+  .tradeRow small{font-size:.78em}
+  .palHead{font-size:.9em}
+}
+.palRevive .orderControls{grid-column:1/-1;width:100%;min-width:0}
+.palRevive .cardAmount{max-width:100%}
+.palRevive .cardAmount input{min-width:0;max-width:40%}
+.warpStrip{position:relative;display:block;height:12px;margin:.5em 8px 0;background:repeating-linear-gradient(90deg,#4e7890 0 1px,#091f30 1px 10%);border-radius:3px}
+.warpStrip i{position:absolute;display:block;top:1px;width:4px;height:10px}

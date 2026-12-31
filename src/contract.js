@@ -1,3 +1,4 @@
+import { lockedItem } from './partner-data.js';
 import { heroAttackPower } from './attack-power.js';
 import { availableSP, skillRequirement } from './skill-points.js';
 import { raidTempo, raidCooldown } from './raid-gear.js';
@@ -182,6 +183,7 @@ export function feedSpirit(p,k) {
   const item=Object.hasOwn(gearItems,k)&&gearItems[k];
   let stat;
   if(item) {
+    if(lockedItem(p,k))return '裝備已鎖定';
     if(!p.owned[k] || p.wear[k]) return '只能餵食未穿戴的裝備';
     stat=item.slot==='weapon'?'power':['ring','charm'].includes(item.slot)?'bonus':'guard';
     p.owned[k]=false;

@@ -1,3 +1,4 @@
+import { drawPartners } from '../assets/partner-art.js';
 import { paintAdam } from '../assets/adam.js';
 import { metroArch, metroScene, metroOath } from '../assets/metro.js';
 import { metroZone, metroGate, metroBoss } from './metro.js';
@@ -330,6 +331,8 @@ export function makeView(canvas) {
       c.save();c.translate(p.x,p.y-cargo);
       c.scale(scale,scale);prop(c,p.carry.type,0,0);c.restore();
     }
+    const saddle=drawPartners(c,s,p,t,stride);
+    p.y-=saddle;p.seated=!!saddle;
     if(!p.swing || s.travel || s.dead) shot=null;
     if(s.dead && p.health?.zombie) drawInfected(c,{...p,infectedLook:'ordinary',wind:0},t);
     else if(blood) {
@@ -353,6 +356,7 @@ export function makeView(canvas) {
     }
     else if(!stop && !vanished) hero(c,p.pack?.riding?{...p,y:p.y-32}:p,t,s.dead,walk,stride,shot);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
+    p.y+=saddle;
     if(p.legion && !s.dead) metroOath(c,p,t);
     if(!stop && !vanished) artEffect(c,p,t);
     if(archer) {
@@ -433,7 +437,7 @@ export function makeView(canvas) {
     }
     return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:(host.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:(guide.x-cam)/w*100,y:(BASE+lift-70)/360*100}:null,
-      x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.interactive || host?.close?130:hint))/360)*100};
+      x:(p.x-cam)/w*100,y:((p.y+lift-(guide?.interactive || host?.close?130:hint+saddle))/360)*100};
   }
   return { sync,advance,draw,effect,farmLayout };
 }

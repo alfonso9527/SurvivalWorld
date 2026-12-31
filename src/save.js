@@ -1,3 +1,5 @@
+import { ingredients } from './pantry.js';
+import { validPartners } from './partners.js';
 import { migrateRacks } from './warehouse.js';
 import { validLocker, validParcels } from './locker.js';
 import { validClinicKit } from './clinic-kit.js';
@@ -33,7 +35,7 @@ import { isSupplyCase, upgradeSnacks } from './supplies.js';
 import { validToss } from './ground-gear.js';
 import { isGearDrop } from './gear-loot.js';
 import { adjustAdamWait } from './adam-data.js';
-import { validMetro } from './metro.js';
+import { validMetro, metroZone } from './metro.js';
 import { validPort } from './plaza-trade.js';
 import { validGuild } from './guild.js';
 import { validPantry } from './pantry.js';
@@ -78,7 +80,7 @@ const list=(a,check)=>Array.isArray(a) && a.every(check);
 const furnitureOK=o=>Number.isFinite(o?.x) && validUnit(o) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
 const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && (o.trail===undefined || [2,9,10].includes(o.trail)) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
 function zoneOK(z) {
-  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && validToss(o) && (RESOURCES.includes(o.type) || typeof o.type==='string' && isGearDrop(o.type)))
+  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && validToss(o) && (RESOURCES.includes(o.type) || o.type==='coins' || Object.hasOwn(ingredients,o.type) || typeof o.type==='string' && isGearDrop(o.type)))
     && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
     && list(z.enemies,enemyOK) && (z.resting===undefined || list(z.resting,enemyOK));
 }
@@ -186,7 +188,9 @@ function valid(s,version=SAVE_VERSION) {
   if(typeof s.home.manualStorage!=='boolean' || !validClinicKit(s.home) || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
-  if(!validRevival(s) || !validParcels(p))return false;
+  const origin=metroZone(f)?{...f,room:-1,rooms:f.rooms.slice(0,-1)}:f;
+  if(h.marketStamp!==undefined && !count(h.marketStamp))return false;
+  if(!validPartners(p.partners) || p.partners?.freight.some(o=>!furnitureOK(o) || isSupplyCase(o)) || !validRevival(s) || !validParcels(p))return false;
   if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
     (!!p.health.zombie && !s.dead))) return false;
   const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
@@ -211,7 +215,7 @@ function valid(s,version=SAVE_VERSION) {
     && f.end===LENGTH+f.zones.length*WIDTH
     && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
     && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
-    && list(f.sites,knownSite) && validLiving(f) && validCity(f) && validRift(f) && validExploration(f,worldById(f.world?.id));
+    && list(f.sites,knownSite) && validLiving(f) && validCity(origin) && validRift(origin) && validExploration(origin,worldById(f.world?.id));
 }
 // 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
 function expandDoll(p) {

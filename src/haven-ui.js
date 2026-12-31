@@ -38,6 +38,7 @@ export function counterPanel(s,shop,{sectionTitle,entry,action,intro}) {
     (book[8]?.marks.includes('photo')?'謝謝你留下搜救隊唯一的合照。':''):shop.greeting;
   return '<div class="havenHost" style="--shop:'+shop.color+'"><b>'+shop.name+'　·　'+shop.job+' '+shop.host+'</b><p>'+greeting+'</p></div>'+
     sectionTitle('電梯幣 × '+coinBalance(s.home))+
+    (['forge','bazaar'].includes(shop.id)?action('tab-broker','批量出售 · 裝備與物資'):'')+
     havenOffers(s,shop).map(id=>{
       const q=havenQuote(s,id);
       const price=q.price?'　−'+q.price+' 幣':q.gain?'　+'+q.gain+' 幣':'';

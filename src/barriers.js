@@ -1,3 +1,4 @@
+import { petBundles, scatterLoot } from './pet-loot.js';
 import { BASE, drop } from './data.js';
 import { area } from './regions.js';
 import { progressMission } from './careers.js';
@@ -22,7 +23,7 @@ export function barrierTargets(p,walls,range,radial=false) {
 }
 
 // 玩家技能沿用拆障加成。夥伴每次普攻拆一點（試玩值），不觸發擊殺與吸血。
-export function damageBarrier(s,target,emit,cue,impact=0) {
+export function damageBarrier(s,target,emit,cue,impact=0,random=Math.random) {
   const p=s.hero,b=target.block;
   if(!b.hp || b.door) return;
   const power=impact || (cue?.unit?1:1+talentStat(p,'smash')+fashionStat(p,'smash')+gearBonus(p,'smash')+Number(p.career.branch===2));
@@ -31,6 +32,6 @@ export function damageBarrier(s,target,emit,cue,impact=0) {
   emit('hit','',target.x,target.y,cue,{amount,source:cue?.unit?'spirit':'hero',kind:'pillar',target:b});
   if(b.hp) return;
   progressMission(s,2,emit);
-  area(s.floor).loot.push(drop(b.x,BASE,'gear'));
+  scatterLoot(area(s.floor),b.x,petBundles(p,()=>({gear:1}),random));
   emit('break',b.secret?'發現密室！在入口按 E':'路障已破壞',b.x,BASE-42);
 }

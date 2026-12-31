@@ -15,7 +15,7 @@ import { trialStore } from '../src/contract-trial.js';
 import { storage } from '../src/save.js';
 import { RESOURCES, deposit } from '../src/workshop.js';
 import { chestAction, commitChest } from '../src/inventory.js';
-import { companionPreview, equipmentSections } from '../src/companion-ui.js';
+import { equipmentSections } from '../src/companion-ui.js';
 
 function stocked() {
   const s=bazaarTrial();
@@ -102,13 +102,8 @@ test('同款家具以 99 件一格存倉，保留手中物，取出後沿用原�
   for(const parcels of [[],null,{washer:-1},{bed:1.1},{sword:1},{colaCase:2}])assert.equal(validParcels({parcels}),false);
 });
 
-test('裝備欄有寵物和坐騎兩個獨立入口，六類僅展示，不能付款或裝備',()=>{
-  const nav=equipmentSections('pet'),pet=companionPreview('pet'),mount=companionPreview('mount');
+test('裝備頁保留寵物與坐騎入口，取消預覽標籤',()=>{
+  const nav=equipmentSections('body');
   assert.match(nav,/gear-preview-pet.*gear-preview-mount/);
-  assert.match(pet,/撿取物品類.*撿取裝備類.*運送家具類/);
-  assert.match(mount,/助戰坐騎.*騎行坐騎.*傳送坐騎/);
-  for(const html of [pet,mount]){
-    assert.match(html,/尚未開放購買與使用/);
-    assert.doesNotMatch(html,/data-act|<button|電梯幣/);
-  }
+  assert.doesNotMatch(nav,/預覽/);
 });

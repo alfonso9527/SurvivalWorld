@@ -1,3 +1,6 @@
+import { setupPartners } from './partner-ui.js';
+import { setupBroker } from './broker-ui.js';
+import { metroAwake } from './metro.js';
 import { finishRevival } from './revival.js';
 import { revivalPanel, revivalClock } from './revival-ui.js';
 import { signalBadge } from './anomaly-ui.js';
@@ -191,6 +194,13 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
 const state=adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial():bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const partnerDemo=!!trial && (bazaarDemo || worldDemo || havenDemo || adamDemo) && params.get('partners')==='1';
+if(partnerDemo){
+  Object.assign(state.home,{elevatorCoins:200000,wood:125,gear:47});
+  state.hero.owned.blade=state.hero.owned.boots=true;
+  state.elevator.metropolis??=metroAwake();
+  state.hero.metroChart=10;
+}
 startCalendar(state);
 resumePractice(state);
 const modal=el('modal');
@@ -261,6 +271,7 @@ function syncStory() {
   return false;
 }
 let farmPreview=null,spiritDemo=null,contractRequest='';
+let partnerAction=null,partnerGroup=0,tradeAction=null;
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
@@ -539,6 +550,7 @@ function display(name,message='',review=null,draft=null) {
   if(match && name==='pause') name='duelPause';
   if(match && name && !['duelPause','contract','provisions','legion'].includes(name)) return;
   reviewPlan=review;
+  partnerAction=tradeAction=null;
   supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !(name==='course' && study.phase) && !guideMenu(openingGuide(state),name)) return;
@@ -559,6 +571,8 @@ function display(name,message='',review=null,draft=null) {
     if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
     if(page==='studio') supplyAction=setupStudio(state,el('content'),save.write,()=>sound.play('bank'));
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
+    if(page==='partners')partnerAction=setupPartners(state,el('content'),save.write,ui.note,()=>{display('');ui.note('傳送完成');},partnerGroup);
+    if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note);
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout);
     if(['shop','materials','studio','fashion','gear','build'].includes(page)) followNote();
@@ -988,6 +1002,12 @@ modal.addEventListener('click',event=>{
     const focus=op==='wash'?'attr-cancel':op==='cancel'?'attr-wash':cmd;
     content.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
     return;
+  }
+  if(partnerAction && cmd.startsWith('pal-')){if(event.detail<=1)partnerAction(cmd);return;}
+  if(tradeAction && cmd.startsWith('trade-')){if(event.detail<=1)tradeAction(cmd);return;}
+  if(page==='gear' && ['gear-preview-pet','gear-preview-mount'].includes(cmd)){
+    partnerGroup=cmd.endsWith('mount')?(state.hero.partners?.active?.startsWith('t')?4:3):0;
+    return openSubpage('partners');
   }
   if(page==='gear' && cmd.startsWith('gear-')) {
     if(event.detail>1 && (cmd.startsWith('gear-sigil-') || cmd.startsWith('gear-wear-') || cmd.startsWith('gear-make-'))) return;
@@ -1522,6 +1542,7 @@ else if(zeroDemo) display('zero');
 else if(signalDemo) display('signal');
 else if(outpostDemo) display(params.get('start')==='echo'?'map':'outpost','獨立試演 · 按 E 開門，往右尋找光柱。回艙按 G 選擇結局。');
 else if(liveWorld() || adamDemo || portDemo || courseDemo && state.floor.n===11) display('');
+else if(partnerDemo)display('partners');
 else if(bazaarDemo) display('inspect');
 else if(raidDemo || state.hero.raidDrop && guildTarget(state)?.raid) display('raid');
 else if(promotionDemo) display('promotion');

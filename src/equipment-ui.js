@@ -1,4 +1,6 @@
-import { companionSlots, equipmentSections, companionPreview, paintSections } from './companion-ui.js';
+import { changePartner } from './partners.js';
+import { lockedItem } from './partner-data.js';
+import { equipmentSections, paintSections } from './companion-ui.js';
 import { sigilPanel } from './sigil-ui.js';
 import { sigilChange } from './sigil.js';
 import { raidWardrobe } from './raid-ui.js';
@@ -9,24 +11,23 @@ import { raidItems, raidStats, raidSets, raidItemText } from './raid-gear.js';
 import { makeLook } from './fashion.js';
 import { mannequin } from './fashion-ui.js';
 
+function gearLock(p,id){
+  return '<button class="palLock" data-act="gear-lock-'+id+'" aria-pressed="'+lockedItem(p,id)+'">'+(lockedItem(p,id)?'已鎖定':'鎖定')+'</button>';
+}
 function raidChoices(p,slot) {
   return (p.raidGear?.owned||[]).map(id=>raidItems[id]).filter(o=>o.slot===slot).sort((a,b)=>b.tier-a.tier).map(o=>{
     const on=equippedItem(p,slot)===o.id,set=raidSets[o.set];
     return '<div class="gearItem'+(on?' worn':'')+'"><canvas width="24" height="24" data-piece="'+o.id+'"></canvas>'+
       '<div><b style="color:'+set.color+'">'+o.name+'</b><strong>'+raidItemText(o)+'</strong>'+
-      '<small>'+set.label+' · 目前穿戴 '+(raidStats(p).counts[o.set]||0)+' 件</small></div>'+
+      '<small>'+set.label+' · 目前穿戴 '+(raidStats(p).counts[o.set]||0)+' 件</small>'+gearLock(p,o.id)+'</div>'+
       '<button class="do" data-act="gear-wear-'+o.id+'">'+(on?'卸下':equippedItem(p,slot)?'替換':'穿戴')+'</button></div>';
   }).join('');
 }
 export function setupEquipment(s,write,onSuccess) {
   const content=document.getElementById('content');
-  let section='body',slot='weapon',plain=false,confirmId=0;
+  let slot='weapon',plain=false,confirmId=0;
   function render(message='') {
-    const nav=equipmentSections(section);
-    if(section!=='body'){
-      content.innerHTML=nav+companionPreview(section);
-      return paintSections(content);
-    }
+    const nav=equipmentSections('body');
     const p=s.hero;
     const slots=Object.entries(gearSlots).map(([k,label])=>{
       const key=equippedItem(p,k);
@@ -40,7 +41,7 @@ export function setupEquipment(s,write,onSuccess) {
       const label=on?'卸下':owned?(equippedItem(p,slot)?'替換':'穿戴'):'查看配方';
       return '<div class="gearItem'+(on?' worn':'')+'"><canvas width="24" height="24" data-piece="'+id+'"></canvas>'+
         '<div><b>'+item.tier+'階 '+item.name+'</b><strong>'+gearText(id)+'</strong><small>'+
-        (owned?(on?'穿戴中':'已擁有'):price+(reason?' · '+reason:''))+'</small></div>'+
+        (owned?(on?'穿戴中':'已擁有'):price+(reason?' · '+reason:''))+'</small>'+(owned?gearLock(p,id):'')+'</div>'+
         '<button class="do" data-act="gear-'+(owned?'wear-':'make-')+id+'"'+(!owned && reason?' title="'+reason+'"':'')+'>'+label+'</button></div>';
     }).join('');
     const stats=Object.entries(gearLabels).map(([key,label])=>{
@@ -67,11 +68,10 @@ export function setupEquipment(s,write,onSuccess) {
     const [task,id,n]=command.split('-');
     const approved=confirmId;
     confirmId=0;
-    if(task==='preview' && (id==='body' || Object.hasOwn(companionSlots,id))){
-      section=id;content.scrollTop=0;
-      return render();
+    if(task==='lock'){
+      const result=changePartner(s,'lock',id,write);
+      return render(result?'已更新同款裝備保護':'無法儲存');
     }
-    if(section!=='body')return;
     if(task==='sigil') {
       if(id==='ask') confirmId=Number(n);
       if(id==='scrap' && approved!==Number(n)) return;

@@ -108,6 +108,7 @@ export function hero(c,p,t,dead,walk=0,stride=0,shot=null) {
   const spread=p.grounded?Math.round(5-3*stride-9*walk):7;
   const shoe=(x,y)=>boot(c,x,y,p.wear.boots && !look.shoes,shoes);
   if(pose?.hover) bloodLegs(c,pose,shoe,false);
+  else if(p.seated){shoe(6,-4);shoe(-3,0);}
   else {
     shoe(-spread,-5-Math.max(0,walk*5));
     shoe(spread,-5-Math.max(0,-walk*5)-(p.grounded?0:4));

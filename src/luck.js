@@ -1,3 +1,4 @@
+import { petOf } from './partner-data.js';
 import { startingMood } from './provision-data.js';
 import { luckOf } from './attributes.js';
 
@@ -7,8 +8,9 @@ export const criticalFactor=2;
 export const chanceFromLuck=(p,kind)=>Math.min(10000,luckOf(p)*luckRates[kind]);
 // 心情係數暫供試玩。只在命中和開箱時合算，不改寫幸運或其他判定。
 export function effectiveChance(p,kind) {
-  if(kind==='chest') return Math.min(10000,(luckOf(p)+p.needs.mood)*luckRates.chest);
+  if(kind==='chest') return Math.min(10000,(luckOf(p)+p.needs.mood)*luckRates.chest*(1+(petOf(p,0)?.rate??0)));
   const base=chanceFromLuck(p,kind);
+  if(kind==='drop')return Math.min(10000,base*(1+(petOf(p,0)?.rate??0)));
   if(kind==='critical') return Math.min(10000,base+Math.max(0,p.needs.mood-startingMood)*10);
   return base;
 }

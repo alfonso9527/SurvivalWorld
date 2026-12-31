@@ -1,3 +1,4 @@
+import { petBundles, petRejects } from './pet-loot.js';
 import { addRift, riftAction, riftTarget } from './rift.js';
 import { roomTarget, roomAction, roomClock } from './world-actions.js';
 import { liveRules, voyageRules } from './voyage.js';
@@ -88,14 +89,24 @@ export function interact(s,o,emit,random=Math.random) {
     if(f.room>=0) visitTalentRoom(s,emit);
     return;
   }
+  return openCache(s,o,emit,random);
+}
+export function openCache(s,o,emit,random,byPet=false){
+  const {hero:p,floor:f}=s;
+  if(o.done)return;
   if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
-  const vault=o.type==='vault',rare=luckyRoll(p,'chest',random);
-  const active=liveRules(f);
-  const gems=(vault?4:1)+(rare?rareGems:0)+(active.includes('ore')?1:0);
-  const gear=(vault?6:2)+(active.includes('parts')?2:0);
-  const wood=active.includes('timber')?5:2,herb=active.includes('aid')?1:0;
-  p.gear+=gear;p.gem+=gems;p.wood+=wood;p.herb+=herb;
-  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +1':''));
+  const vault=o.type==='vault',active=liveRules(f);
+  let rare=false;
+  const items=petBundles(p,()=>{
+    const win=luckyRoll(p,'chest',random);
+    rare||=win;
+    return {gem:(vault?4:1)+(win?rareGems:0)+(active.includes('ore')?1:0),
+      gear:(vault?6:2)+(active.includes('parts')?2:0),wood:active.includes('timber')?5:2,herb:active.includes('aid')?1:0};
+  },random);
+  if(byPet)petRejects(s,o.x,items);
+  for(const [k,n] of Object.entries(items))p[k]+=n;
+  const {gear=0,gem:gems=0,wood=0,herb=0}=items;
+  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +'+herb:''));
   o.done=true;
   const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +'+rareGems+'　'+text):emit;
   if(award(p,2)) report('bank','角色'+levelNotice(p));

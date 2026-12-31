@@ -1,3 +1,6 @@
+import { petOf } from './partner-data.js';
+import { rollRaidItem } from './raid-gear.js';
+import { collectEquipment, petGearMode } from './recycling.js';
 import { dimensionSlow } from './blade-dimension.js';
 import { sagePinned } from './divine-combat.js';
 import { adamHP, adamId, adamName, adamCast, adamDamage, adamHits, adamSpeed, adamFury, adamPhase, adamRecovery, adamMoves, adamWait, adamForms } from './adam-data.js';
@@ -5,7 +8,7 @@ import { adamSessions, metroZone, metroBoss, metroClock, metroNews, metroSquad, 
 import { leaveSoul } from './legion.js';
 import { applyExperience } from './workshop.js';
 
-export function metroReward(s,rank,won,damage) {
+export function metroReward(s,rank,won,damage,random=Math.random) {
   const p=s.hero;
   const amount=100+(rank<=10?50:0)+(rank<=3?50:0)+(won?100:0);
   s.home.elevatorCoins=Math.min(Number.MAX_SAFE_INTEGER,(s.home.elevatorCoins??0)+amount);
@@ -16,7 +19,14 @@ export function metroReward(s,rank,won,damage) {
   const xp=Math.min(Math.floor(damage),Number.MAX_SAFE_INTEGER-p.xp);
   p.xp+=xp;
   applyExperience(p);
-  return '寶箱 +'+amount+' 電梯幣 · +'+xp.toLocaleString('zh-TW')+' EXP';
+  let extra='';
+  const rate=petOf(p,1)?.rate;
+  if(rate && random()<rate){
+    const item=rollRaidItem(p,9,random),mode=petGearMode(p,item.id);
+    const result=collectEquipment(p,s.home,item.id,mode<0?2:mode);
+    if(result)extra=' · '+item.name+' '+result;
+  }
+  return '寶箱 +'+amount+' 電梯幣 · +'+xp.toLocaleString('zh-TW')+' EXP'+extra;
 }
 function cityScore(s,m,id,emit,now) {
   const b=s.elevator.metropolis,z=metroZone(s.floor);

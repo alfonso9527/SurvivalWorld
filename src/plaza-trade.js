@@ -1,3 +1,4 @@
+import { lockedItem } from './partner-data.js';
 import { portPeople, atPort, portTarget } from './plaza-data.js';
 import { atHaven } from './haven-data.js';
 import { inProfession } from './progression.js';
@@ -46,7 +47,7 @@ export function portSpares(p) {
   const keys=[];
   for(const id of g.owned) {
     const item=raidItems[id];
-    if(g.wear[item.slot]===id) continue;
+    if(g.wear[item.slot]===id || lockedItem(p,id)) continue;
     for(const next of raidPools[item.tier]) {
       if(next.slot===item.slot && !g.owned.includes(next.id)) keys.push([item,next]);
     }

@@ -1,3 +1,7 @@
+import { takeMountHit } from './mount-battle.js';
+import { petOf, lockedItem } from './partner-data.js';
+import { petGearMode, collectEquipment } from './recycling.js';
+import { roomFor } from './warehouse.js';
 import { divineGuard } from './divine-combat.js';
 import { divineWin, lotusSave } from './divine-state.js';
 import { wearingGod } from './divine-data.js';
@@ -36,6 +40,7 @@ export function beginRaid(s,{tier=raidTier(s.hero),useCard=false,keys,deep=false
   if(waiting) tier=raidItems[waiting.id].tier;
   const battle=structuredClone(s),p=battle.hero,max=raidLife(tier);
   // 正式星門沿用本人的香火、境界時間和共用冷卻。試打只操作分身。
+  if(p.partners && write)p.partners=s.hero.partners;
   if(p.divine && write) p.divine=s.hero.divine;
   // 避開兩側機關，讀取待撿物與原鐘塔沿用舊起點。
   readyFighter(p,clockCenter-(tier && !waiting?62:105),1);
@@ -87,7 +92,7 @@ export function raidHit(p,m,amount,wave,emit,push=false) {
   if(shadowEvade(p) || bowEvade(p) || p.hurt || p.career.ward || parrySword(p,emit)) return;
   // 滿血且無減傷也能承受十擊。增加生命上限不會提高首領傷害。
   const raw=Math.min(amount,Math.floor((p.max-1)/10));
-  const net=shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave);
+  const net=takeMountHit(p,shareDamage(p,Math.max(0,raw-monsterGuard(p)),emit,m,wave),m,wave,emit);
   p.hp=Math.max(0,p.hp-net);breakFocus(p,net);
   if(push) {
     // 擺刃把站在刃側的挑戰者推離射程。沿用移動阻力和場地邊界，不直接改座標。
@@ -160,11 +165,18 @@ export function raidDamage(d,emit) {
   hit.mitigate=mitigate;
   return hit;
 }
+function raidPetPickup(s){
+  const p=s.hero,o=s.floor.loot[0],pet=petOf(p,1);
+  if(!o || !pet || o.toss || Math.abs(p.x-o.x)>([110,350][pet.i]??Infinity))return null;
+  const mode=petGearMode(p,o.type);
+  return mode<0 || mode===2 && !roomFor(s.home,o.type)?null:o;
+}
 export function advanceRaid(match,input,emit=()=>{},random=Math.random) {
   const {battle:s}=match,d=s.duel,p=s.hero,m=s.floor.enemies[0];
   if(d.result==='loot') {
     fighterStep(s,{axis:input.axis,jump:input.jump,down:input.down},STEP,emit,random);
     advanceDrops(s.floor.loot,STEP);
+    if(raidPetPickup(s)){d.autoLoot=true;return d.result='picked';}
     if(input.pickup && nearbyGear(s)) return d.result='picked';
     return '';
   }
@@ -227,6 +239,8 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
   else graveVictory(p,{boss:true},()=>match.sealRoll??=random(),()=>{});
   const o=tossGear(b,b.floor.enemies[0].x,item.id);
   p.raidDrop={id:item.id,x:o.x,ticks:d.ticks,hits:d.hits,dodges:d.dodges,xp};
+  const rate=petOf(p,1)?.rate;
+  if(rate && (match.petRoll??=random())<rate)p.raidDrop.extra=(match.petExtra??=rollRaidItem(p,d.tier,random)).id;
   p.kills++;
   const home=structuredClone(s.home),post=ensurePost(home);
   sighting(home,{},d.tier,true);
@@ -243,13 +257,32 @@ export function recordRaidVictory(s,match,write,random=Math.random) {
 // 只在場內撿到同一件裝備時提交。移除待撿紀錄與發裝必須同一筆成功。
 export function settleRaid(s,match,write) {
   if(!clearedTower(s,match,'picked')) return null;
-  const b=match.battle,r=s.hero.raidDrop,o=nearbyGear(b);
+  const b=match.battle,r=s.hero.raidDrop,o=b.duel.autoLoot?raidPetPickup(b):nearbyGear(b);
   if(!r || !o || r.id!==o.type || r.x!==o.x || raidItems[r.id].tier!==b.duel.tier) return null;
   const p=structuredClone(s.hero),item=raidItems[r.id];
-  const message=receiveRaidItem(p,item);
-  delete p.raidDrop;
-  if(!write({...s,hero:p})) return null;
-  s.hero=p;
+  const home=structuredClone(s.home);
+  let message='',waiting=false;
+  for(const id of [r.id,r.extra].filter(Boolean)){
+    const mode=petGearMode(p,id);
+    if(message && mode<0){
+      p.raidDrop={...r,id};delete p.raidDrop.extra;
+      waiting=true;break;
+    }
+    let earned=mode>=0?collectEquipment(p,home,id,mode):'';
+    if(!earned && p.raidGear?.owned.includes(id) && (lockedItem(p,id) || id===r.extra || b.duel.autoLoot)){
+      earned=collectEquipment(p,home,id,2);
+      if(!earned){
+        if(id!==r.extra || id===r.id && !message)return null;
+        p.raidDrop={...r,id};delete p.raidDrop.extra;
+        waiting=true;break;
+      }
+    }
+    message+=(message?' · 追加 '+raidItems[id].name+' ':'')+(earned||receiveRaidItem(p,raidItems[id]));
+  }
+  if(waiting)message+=' · 追加裝備留在星門，重新進場可撿取';
+  else delete p.raidDrop;
+  if(!write({...s,hero:p,home})) return null;
+  s.hero=p;s.home=home;
   b.floor.loot.length=0;
   b.duel.result='settled';
   return {xp:r.xp,item,message};

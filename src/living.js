@@ -1,3 +1,4 @@
+import { petBundles, petRejects } from './pet-loot.js';
 import { works, worn } from './grid.js';
 import { groundedByIllness, immobile } from './health.js';
 import { sleepInBed } from './wellness.js';
@@ -95,11 +96,22 @@ function performContext(s,cmd,random) {
     return salvage(s)?'拆解完成，材料已放入背包':'';
   }
   if(cmd!=='search' || done) return '';
-  const drops={...searchKinds[o.type].loot};
-  const rare=searchableChests.has(o.type) && luckyRoll(p,'chest',random);
-  if(rare) drops.gem=(drops.gem??0)+rareGems;
-  const extra=regionalFinds[f.world.id];
-  if(extra && !fixed) drops[extra]=(drops[extra]??0)+1;
+  return searchFurniture(s,o,fixed,random);
+}
+export function searchFurniture(s,o,fixed,random,byPet=false){
+  const {hero:p,home:h,floor:f}=s,a=area(f);
+  if(fixed?a.searched?.includes(o.type):o.searched)return '';
+  let rare=false;
+  const drops=petBundles(p,()=>{
+    const pack={...searchKinds[o.type].loot};
+    if(searchableChests.has(o.type) && luckyRoll(p,'chest',random)){
+      rare=true;pack.gem=(pack.gem??0)+rareGems;
+    }
+    const extra=regionalFinds[f.world.id];
+    if(extra && !fixed)pack[extra]=(pack[extra]??0)+1;
+    return pack;
+  },random);
+  if(byPet)petRejects(s,o.x,drops);
   const result=[];
   for(const [k,n] of Object.entries(drops)) {
     const raw=Object.hasOwn(ingredients,k),coins=k==='coins';

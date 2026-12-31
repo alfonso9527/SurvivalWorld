@@ -10,7 +10,7 @@ import { adamHP, adamMoves, adamName, adamHeal, adjustAdamWait } from './adam-da
 export const adamSessions=new WeakMap();
 export const metroNames=['倖存者營地','廢棄住宅區','荒廢商業街','地下鐵路','感染醫院','軍事封鎖區','生化工業區','地下研究所','變異繁殖場','禁忌實驗中心','病毒原點'];
 export const metroGate=portGate+326;
-export const metroZone=f=>f?.room===0 && f.rooms?.[0]?.sector!==undefined?f.rooms[0]:null;
+export const metroZone=f=>f?.room>=0 && f.rooms?.[f.room]?.sector!==undefined?f.rooms[f.room]:null;
 export const metroBeacon=z=>3+z.sector*.5;
 export const metroBoss=z=>z?.enemies.find(m=>m.adam);
 export const metroSquad=['灰雀','衛川','冬青'];
@@ -64,8 +64,10 @@ function metroPlace(s,x) {
 }
 function metroClear(s) {
   const a=s.hero.legion;
-  if(a) a.souls=a.souls.filter(o=>o.d.grade===3 || o.floor!==s.floor.n || o.room!==0);
-  if(metroZone(s.floor)) {s.floor.rooms=[];s.floor.room=-1;}
+  if(metroZone(s.floor)){
+    if(a)a.souls=a.souls.filter(o=>o.d.grade===3 || o.floor!==s.floor.n || o.room!==s.floor.room);
+    s.floor.rooms.pop();s.floor.room=-1;
+  }
 }
 export function metroLeave(s,home=true) {
   if(!metroZone(s.floor)) return false;
@@ -73,11 +75,13 @@ export function metroLeave(s,home=true) {
   if(home) deposit(s);
   return true;
 }
-export function metroRoute(s,index,now=Date.now()) {
+export function metroRoute(s,index,now=Date.now(),fromMount=false) {
   const {hero:p,floor:f,elevator:c}=s,b=c.metropolis,prev=metroZone(f);
-  if(!b || !atHaven(f) || !f.started || s.travel || s.dead || s.duel || p.carry || !p.grounded ||
+  if(!b || !atHaven(f) && !fromMount && !prev || !f.started || s.travel || s.dead || s.duel || p.carry || !p.grounded ||
     !Number.isInteger(index) || index<0 || index>=metroNames.length) return false;
-  if(prev) {
+  if(fromMount){
+    if(index>(p.metroChart??0))return false;
+  }else if(prev) {
     const step=metroTarget(s);
     if(!step || step.dest!==index) return false;
   } else if(!atPort(p) || index>(p.metroChart??0) || f.room!==-1) return false;
@@ -100,7 +104,8 @@ export function metroRoute(s,index,now=Date.now()) {
     z.squad=metroSquad.map((_,i)=>({x:719+i*108,y:BASE}));
   }
   p.metroChart=Math.max(p.metroChart??0,index);
-  f.rooms=[z];f.room=0;
+  if(!atHaven(f))z.warp=true;
+  f.room=f.rooms.length;f.rooms.push(z);
   metroPlace(s,back?z.right-171:core?682:545);
   if(back) p.dir=-1;
   return true;
@@ -140,7 +145,8 @@ export function validMetro(s) {
   }
   if(!z) return !f.rooms?.some?.(r=>r?.sector!==undefined || r?.enemies?.some?.(o=>o?.adam)) &&
     !f.enemies?.some?.(o=>o?.adam);
-  if(!b || !atHaven(f) || !f.started || p.guild || !c.guildChat || s.dead || s.travel || p.carry || f.rooms.length!==1 ||
+  if(!b || (!atHaven(f) && (z.warp!==true || !p.partners || f.tutorial || f.arena)) || !f.started || p.guild || !c.guildChat ||
+    s.dead || s.travel || p.carry || f.rooms.length!==f.room+1 || f.rooms.slice(0,-1).some(r=>r?.sector!==undefined || r?.enemies?.some?.(o=>o?.adam)) ||
     !nat(z.sector) || !(p.metroChart>=z.sector) || z.name!==metroNames[z.sector] || z.left!==372 ||
     z.right!==(z.sector===10?1510:z.sector?2330:1320) || !Number.isFinite(z.age) || z.age<0 ||
     !Number.isFinite(z.signal) || z.signal<0 || z.signal>metroBeacon(z) || !Array.isArray(z.enemies) || !z.spawn ||

@@ -70,11 +70,11 @@ export function betaStore(uid,remote,cache,send,notice) {
 
 // 完成抵達後才擷取進度。普通移動、同樓戰鬥和畫面重繪只更新分頁草稿。
 export function betaCheckpoints(state,save){
-  let cards=state.hero.reviveCards??0,floor=state.floor.n,hero=state.hero.id,dead=!!state.dead,talent=state.hero.career.stage==='talent';
+  let stamp=state.home.marketStamp??0,cards=state.hero.reviveCards??0,floor=state.floor.n,hero=state.hero.id,dead=!!state.dead,talent=state.hero.career.stage==='talent';
   return s=>{
     const choosing=s.hero.career.stage==='talent';
-    if(cards===(s.hero.reviveCards??0) && s.floor.n===floor && s.hero.id===hero && !!s.dead===dead && choosing===talent) return;
-    cards=s.hero.reviveCards??0;floor=s.floor.n;hero=s.hero.id;dead=!!s.dead;talent=choosing;
+    if(stamp===(s.home.marketStamp??0) && cards===(s.hero.reviveCards??0) && s.floor.n===floor && s.hero.id===hero && !!s.dead===dead && choosing===talent) return;
+    stamp=s.home.marketStamp??0;cards=s.hero.reviveCards??0;floor=s.floor.n;hero=s.hero.id;dead=!!s.dead;talent=choosing;
     save();
   };
 }
