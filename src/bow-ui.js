@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { huntHint } from './bow-resonance.js';
 import { bowArts, bowSchools, bowTree, bowReason, bowCapacity, bowSP, bowKit } from './bow-data.js';
 import { summonLevel } from './summon-data.js';
@@ -18,7 +19,7 @@ export function bowTreePage(p,selected) {
     const innate=d.key==='godMirrors';
     const action=innate?'<small>'+(p.bow.sp.twelveBows?'已生效':'隨十二神影解鎖')+'</small>':t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.bow.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
     const price=spec?' · '+spec.seconds+' 秒'+(spec.mp?' · '+spec.mp+' MP':''):'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+price+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+price+'</b><span>'+d.desc+'</span>'+
       (why && !innate && !p.bow.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }

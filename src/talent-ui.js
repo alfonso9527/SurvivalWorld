@@ -1,3 +1,4 @@
+import { talentGlyph, uiGlyph } from '../assets/interface-icons.js';
 import { collapseRemaining } from './world.js';
 import { luckOf } from './attributes.js';
 import { talentArts } from './skill-bar.js';
@@ -30,8 +31,9 @@ function giftCard(p,id,manage) {
     }
   }
   const detail=g.extra?'已觸發，重抽不再追加':r===6?'最高階':'起始下限 '+GRADES[g.min];
-  return '<article class="giftCard" style="--glint:'+GLOW[r]+'">'+mark(r)+'<div><strong>'+g.name+
-    '</strong><small>'+source+' · '+detail+'</small><div>'+effectText(id,r)+'</div>'+
+  return '<article class="giftCard" style="--glint:'+GLOW[r]+'"><div class="geneSeal">'+talentGlyph(id)+mark(r)+'</div><div><strong>'+g.name+
+    '</strong><small>'+source+'</small><div>'+effectText(id,r)+'</div>'+
+    (manage?'<small class="geneGrade">'+detail+'</small>':'')+
     (talentArts[id]?'<small>主動技能 · '+ART[talentArts[id]].name+'</small>':'')+
     (tools.length?'<div class="giftTools">'+tools.join('')+'</div>':'')+'</div></article>';
 }
@@ -40,8 +42,8 @@ export function talentCards(p,manage=false) {
 }
 function giftList(p) {
   const t=p.talent,reason=drawReason(p,'crystal');
-  return (!t.started?block('試玩補給','每名角色一次 · 2 枚結晶、1 張進化卡',review('supply','領取補給',false,'prize')):'')+
-    block('天賦結晶 × '+t.crystals,'可抽 '+openPool(p).length+' 種 · 本層首個補給箱可取得結晶',
+  return (!t.started?block(uiGlyph('inventory')+'試玩補給','每名角色一次 · 2 枚結晶、1 張進化卡',review('supply','領取補給',false,'prize')):'')+
+    block(uiGlyph('talents')+'天賦結晶 × '+t.crystals,'可抽 '+openPool(p).length+' 種 · 本層首個補給箱可取得結晶',
       review('crystal',reason||'抽取天賦',!!reason,'prize'))+
     (t.choice?block('診所變異機會','選擇下方任一天賦預覽，確認後永久生效。',review('decline','拒絕變異')):'')+
     cap('全部生效 · '+p.traits.length+' 項　進化卡 '+t.cards+'　試煉進化 '+t.passes)+
@@ -50,8 +52,8 @@ function giftList(p) {
 function recipeList(p,options) {
   return '<p>符合條件時自動揭露。融合消耗兩個原始天賦，成功率 100%。材料最高階加一，至少達到新天賦的最低階，最高 SSS。</p>'+
     (options.map(({a,b,out,grade})=>'<div class="recipe" style="--glint:'+GLOW[grade]+'"><small>'+
-      heldLabel(p,a)+' ＋ '+heldLabel(p,b)+'</small>'+
-      block('→ '+geneLabel(out,grade),effectText(out,grade),review('fuse-'+a+'-'+b+'-'+out,'預覽融合'))+'</div>').join('')||
+      talentGlyph(a)+heldLabel(p,a)+' ＋ '+talentGlyph(b)+heldLabel(p,b)+'</small>'+
+      block('→ '+talentGlyph(out)+geneLabel(out,grade),effectText(out,grade),review('fuse-'+a+'-'+b+'-'+out,'預覽融合'))+'</div>').join('')||
       block('目前沒有可融合的組合','用結晶、分支首獎或特殊天賦取得更多天賦。'))+
     '<p>融合限定天賦不能抽取，還可繼續參與融合。已觸發過的一次性天賦即使重新取得也不會再次觸發。</p>';
 }
@@ -74,10 +76,9 @@ export function talentPage(s,page,escape) {
   const short=firstTrip(p);
   const pages=short?['talents','journal']:Object.keys(talentPages);
   if(!pages.includes(page)) page='talents';
-  const bar=page==='talents'?
-    block('幸運 '+luckOf(p),'提升抽取高階天賦的機率',jump('journal','查看通知'))+
-    (short?'':block('天賦融合',options.length?'發現 '+options.length+' 組融合':'查看融合條件與結果',jump('fusion','查看融合'))+
-      block('天賦活動','地下診所 · 進化試煉',jump('trials','查看活動'))):'';
+  const bar=page==='talents'?'<div class="talentNav">'+jump('journal',uiGlyph('mail')+'通知')+
+    (short?'':jump('fusion',uiGlyph('pair')+'融合'+(options.length?' ×'+options.length:''))+jump('trials',uiGlyph('target')+'活動'))+
+    '</div><div class="luckLine">'+uiGlyph('echo')+'幸運 '+luckOf(p)+'　提升抽取高階天賦的機率</div>':'';
   if(short && page==='talents') return bar+cap('已生效的天賦')+talentCards(p,true)+
     (t.crystals?block('天賦結晶 × '+t.crystals,'消耗 1 枚結晶',review('crystal','抽取天賦',!!drawReason(p,'crystal'))):'')+
     (t.choice?block('診所變異機會','可在天賦旁預覽，也能拒絕。',review('decline','拒絕變異')):'');

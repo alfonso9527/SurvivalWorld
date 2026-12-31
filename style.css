@@ -1244,7 +1244,6 @@ header .panel,#dock .panel{border:var(--trim);background:var(--glass)}
 .needGauge.drink{--tint:#65cdfa}
 .needGauge.mood{--tint:#ff9fc4;background:#352338;grid-column:1/-1}
 .needGauge.mood i{height:.6em}
-.needGauge.mood b::before{content:"♥";margin-right:.35em}
 .needGauge i{width:100%;height:.45em;border-radius:1em;background:linear-gradient(90deg,var(--tint) var(--amount),#0b1624 var(--amount))}
 .needGauge strong{color:white}
 .hearthScene{display:flex;gap:.6em;align-items:center;padding:.75em;background:linear-gradient(105deg,#24354b,#112334);border:1px solid #49596e;border-radius:.55em}
@@ -3182,3 +3181,148 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 .mealTry em{background:#ffbb6b;transition:width .42s ease-out}
 .mealTry [data-taste=water] em{background:#58c8ff}
 @media(prefers-reduced-motion:reduce){.mealTry em{transition:none}}
+
+/* 共用圖示和快捷列 */
+.uiGlyph,.itemStamp{display:inline-block;vertical-align:middle;width:1.35em;height:1.35em;flex:none;margin-right:.36em;pointer-events:none}
+.itemStamp,canvas[data-face-color]{image-rendering:pixelated;pointer-events:none}
+.itemStamp{width:1.8em;height:1.8em}
+#quickMenu button{gap:.32em;padding-inline:.56em}
+#quickMenu .uiGlyph{color:#83d6da;margin:0}
+#quickMenu [aria-current] .uiGlyph{color:#fff1b9}
+#featureTip .uiGlyph{color:#ffce78}
+#featureTip details{min-width:0}
+#featureTip summary,.visualNotes summary{cursor:pointer}
+.visualNotes{margin-top:.75em;border-top:1px solid #335064;padding:.7em 0;color:#9cdcd7}
+#bar .combatKeys button:has(.uiGlyph){grid-template-columns:auto auto;justify-content:center;grid-template-rows:auto auto;row-gap:2px}
+#bar .combatKeys button .uiGlyph{margin:0;width:1.6em;height:1.6em;filter:drop-shadow(0 1px 3px #091628)}
+#bar .combatKeys button span{grid-column:1/-1;max-width:min(4.9vw,91px)}
+#pad button:has(.uiGlyph){display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;gap:2px}
+#pad button .uiGlyph{margin:0;width:1.45em;height:1.45em}
+#pad button[data-cooldown]:not([data-cooldown=""]) .uiGlyph{opacity:.5}
+.keyMap,.heroTotals,.mealCards,.talentNav{display:grid;gap:.5em;grid-template-columns:repeat(3,minmax(0,1fr));margin:.55em 0}
+.keyMap>div,.heroTotals>span{display:flex;align-items:center;gap:.5em;background:linear-gradient(115deg,#19354a,#102234);border:1px solid #33516a;border-radius:.5em;padding:.65em;font-size:.91em}
+.keyMap .uiGlyph,.heroTotals .uiGlyph{color:#86ede1;width:1.75em;height:1.75em;margin:0}
+.keyMap kbd,.artCard kbd{margin-left:auto;font:800 .94em/1.3 monospace;color:#ffdd94;background:#0b1625;border:1px solid #876940;border-bottom-width:3px;border-radius:.35em;padding:.24em .44em}
+.heroSheet{display:flex;align-items:center;gap:1em;background:linear-gradient(110deg,#204759,#122639 70%);padding:.85em 1em;border-radius:.7em .7em 0 0}
+.heroSheet>.entry{flex:1;min-width:0;border:0;padding:0}
+.heroSheet canvas{border-radius:50%;width:4.6em;background:#0d2136;border:2px solid #ffd084}
+.heroTotals{grid-template-columns:repeat(4,minmax(0,1fr))}
+.heroTotals>span{overflow-wrap:anywhere}
+.dyeStrip button{display:flex;align-items:center;justify-content:center;gap:.5em;min-width:0}
+.dyeStrip canvas{width:2.75em}
+.roomContents{display:flex;flex-wrap:wrap;gap:.4em}
+.roomContents span{display:grid;place-items:center;background:#102537;border:1px solid #2d5067;border-radius:.5em;min-width:5.3em;font-size:.85em;padding:.46em}
+.roomContents .itemStamp{width:3em;height:3em;margin:0}
+.joyGroup .itemStamp{width:2.1em;height:2.1em}
+.routes button>.uiGlyph{display:block;width:2.4em;height:2.4em;margin:0 0 .55em}
+.talentNav .uiGlyph,.giftBlock .uiGlyph{color:#ffdf9d;width:1.7em;height:1.7em}
+#content .giftCard{grid-template-columns:4.15em minmax(0,1fr);gap:1em;padding:.75em .9em}
+.geneSeal{display:grid;place-items:center;position:relative;border:1px solid var(--glint);aspect-ratio:1;border-radius:22%;box-shadow:inset 0 0 1em color-mix(in srgb,var(--glint) 18%,transparent);background:#0a1c31}
+.geneSeal .uiGlyph{color:var(--glint);margin:0 0 .45em;width:2.5em;height:2.5em;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--glint) 40%,transparent))}
+.geneSeal .gradeMark{position:absolute;bottom:-.38em;font-size:.95em;aspect-ratio:auto;border-radius:.35em;padding:.08em 0;background:var(--glint);color:#0a1725;box-shadow:none;letter-spacing:.06em}
+.giftCard small.geneGrade{margin:0;color:#91b8cd}
+/* 配鍵卡直接顯示冷卻、消耗和綁定鍵，展開後保留完整技能效果 */
+.loadout .uiGlyph{margin:0;width:1.7em;height:1.7em}
+#content .loadout button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.26em;line-height:1.24;position:relative;padding:.55em .2em;overflow-wrap:anywhere;background:linear-gradient(0deg,#0b1c2d,color-mix(in srgb,var(--glint) 13%,#0b1c2d))}
+#content .loadout button:not(:disabled){border-color:color-mix(in srgb,var(--glint) 58%,#09263e)}
+#content .loadout button kbd{position:absolute;top:.35em;left:.4em;font-size:.85em;line-height:1;background:none;padding:0;border:none;box-shadow:none}
+.tierArts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em;margin:.6em 0;align-items:start}
+.artCard{background:#0f2134;border:1px solid #31536a;border-radius:.62em;min-width:0;overflow:hidden}
+.artCard:not(.tierArts *){margin-top:.4em}
+.artCard[open]{border-color:var(--glint,#66dbce)}
+.artCard summary{display:flex;gap:.66em;align-items:center;padding:.65em;cursor:pointer;background:linear-gradient(105deg,#1a354a,#102437);list-style:none}
+.artCard summary::-webkit-details-marker{display:none}
+.artCard summary:after{content:'⌄';color:#9cbcd0;margin-left:.1em}
+.artCard[open] summary:after{transform:rotate(180deg)}
+.artCard summary>.uiGlyph{margin:0;width:2.85em;height:2.85em;padding:.49em;border-radius:.54em;background:#091827;border:1px solid #40596f}
+.artCard summary>div,.artCard summary>b{flex:1;min-width:0;overflow-wrap:anywhere}
+.artCard summary b{color:var(--glint,#c9deec);font-size:1.02em}
+.artCard summary small{display:block;color:#a9c5d9;font-size:.84em;margin-top:.2em}
+.artCard summary strong{color:#a0ece2;font-size:.85em;font-weight:600}
+.artBind{display:flex;align-items:center;padding:.25em .65em .65em;gap:.26em}
+.artBind span{color:#a5becf;font-size:.85em}
+.artBind .do{flex:1;min-width:0;min-height:38px;padding:.25em;font-family:monospace}
+.artBind .do:disabled{background:var(--gold);opacity:1;color:#162238}
+#content .artCard p{margin:.55em .86em;color:#d4e9f6}
+.artCard.pendingArt{opacity:.8}
+/* 飲食、任務、地圖 */
+.mealCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mealCards .entry{display:flex;flex-direction:column;align-items:stretch;gap:.55em;border-radius:.65em;background:linear-gradient(120deg,#19374b,#12263b);border:1px solid #35546c;padding:.78em}
+.mealCards b{display:flex;align-items:center;gap:.4em}
+.mealCards b .itemStamp{width:2.65em;height:2.65em;margin:0;background:#0c1e30;border:1px solid #45647d;border-radius:.45em;padding:.15em}
+.mealCards b small{margin-left:auto;color:#b9d4e5;font-size:.8em;font-weight:500}
+.mealCards .entry span{display:flex;gap:.64em;flex-wrap:wrap;margin:.42em 0}
+.mealCards i{display:inline-flex;align-items:center;color:#e2ecf7;font-style:normal}
+.mealCards button,.mealLinks button{min-height:38px}
+.mealCards button:enabled:first-child{background:#185051;border-color:#51a69c;color:#b8fff2}
+.mealLinks{flex-wrap:wrap}
+.mealLinks button{flex:1 1 7em;white-space:normal}
+.mealLinks .uiGlyph{color:#89e9d8}
+.lessonRoute{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.4em,1fr));gap:.46em}
+.lessonRoute li{position:relative;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.4em;border-radius:.55em;border:1px solid #375066;padding:.8em .3em .45em;background:#12273a}
+.lessonRoute li b{position:absolute;top:.34em;left:.34em;background:#071a2c}
+.lessonRoute li .uiGlyph{width:2.1em;height:2.1em;margin:0}
+.lessonRoute li[aria-current]{border-color:#efc674;background:linear-gradient(135deg,#453727,#1a2530)}
+.lessonRoute li.checked{border-color:#377460;background:#113537}
+.studyIndex .uiGlyph{color:#7bd5e5;width:1.66em;height:1.66em;margin:0}
+.streetMap{margin:.7em 0;border:1px solid #365975;background:#0c1a2c;border-radius:.5em;overflow:hidden}
+.streetMap canvas{width:100%;display:block;image-rendering:pixelated}
+.streetMap figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:.56em 1.24em;color:#c7d9eb;font-size:.82em;padding:.65em;background:#14283c}
+.streetMap span{display:flex;align-items:center;gap:.4em}
+.streetMap i{width:.9em;height:.9em;display:inline-block}
+.streetMap .player{background:#ffce48;box-shadow:inset 0 .24em #fff9c6}
+.streetMap .lift,.streetMap .gate{border:2px solid #65f8b5;border-bottom:0}
+.streetMap .gate{border-color:#7ebdda}
+.streetMap .enemy{width:.6em;height:.6em;background:#ff737a}
+.streetMap .boss{background:#ce87ff;clip-path:polygon(0 0,30% 40%,50% 0,72% 40%,100% 0,100% 100%,0 100%)}
+.streetMap .event{background:#ffcb78;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.streetMap .goal{background:#ffa94c;clip-path:polygon(0 0,100% 0,50% 100%)}
+@media(max-width:820px){
+  .tierArts,.mealCards{grid-template-columns:1fr}
+  .heroTotals,.keyMap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .keyMap>div{display:grid;grid-template-columns:auto 1fr;gap:.35em;font-size:.94em}
+  .keyMap .uiGlyph{grid-row:span 2}
+  .keyMap kbd{margin:0;justify-self:start}
+  .heroSheet{gap:.55em;padding:.6em}
+  .heroSheet canvas{width:3.5em}
+  .dyeStrip button{flex-direction:column;gap:.1em;padding:.4em}
+  .talentNav{grid-template-columns:1fr;gap:.28em}
+  .mealLinks button{flex-basis:40%}
+  .artBind .do,.mealCards button,.mealLinks button{min-height:44px}
+  #quickMenu button{flex-direction:column;gap:.2em;padding:.3em .68em;min-height:46px}
+}
+@media(max-height:480px){
+  #quickMenu button{flex-direction:row;min-height:34px}
+  #quickMenu .uiGlyph{width:1.2em;height:1.2em}
+  #pad button .uiGlyph{height:1.2em;width:1.2em}
+}
+#quickMenu{container-type:inline-size}
+@container(max-width:740px){
+  #quickMenu button{padding-inline:.32em;gap:.25em}
+  #quickMenu button kbd{display:none}
+}
+@container(max-width:510px){
+  #quickMenu button{padding-inline:.65em}
+}
+.talentNav .do{display:flex;justify-content:center;align-items:center;min-height:44px;padding:.5em .22em}
+.luckLine{color:#c2d8e4;font-size:.88em;padding:.35em .4em}
+.luckLine .uiGlyph{color:#f8d581}
+#content .pactTree b .uiGlyph{width:1.75em;height:1.75em;margin-right:.45em}
+.keyMap small{display:none}
+.vitalTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.36em;margin-top:.65em}
+.vitalTiles>span{border-radius:.45em;background:#163449;padding:.65em .28em;color:#d2eaf3;text-align:center;overflow-wrap:anywhere}
+.vitalTiles .uiGlyph{color:#82eddb}
+.keyMap small{color:#ffcf82}
+@media(pointer:coarse){
+  .keyMap small{display:block}
+  .keyMap kbd{display:none}
+}
+@media(min-width:761px){
+  .lessonRoute:has(li:nth-child(8)){grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:520px){
+  .vitalTiles .uiGlyph{display:block;margin:0 auto .32em}
+  .giftBlock .do{flex:0 1 auto}
+  .giftBlock{padding:.67em}
+  .giftBlock>div{flex:1 1 55%}
+}

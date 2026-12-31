@@ -1,3 +1,4 @@
+import { uiGlyph } from '../assets/interface-icons.js';
 import { courseIndex } from './quest-ui.js';
 import { atHaven } from './haven-data.js';
 import { journeyPaths, journeyChecklist } from './journey.js';
@@ -91,8 +92,8 @@ export function showLessonTip(s,page,fromGuide=false) {
   const visible=item && lessonAvailable(s,page) && !lessonDone(s.hero,page);
   panel.hidden=!visible;
   if(!visible) {panel.replaceChildren();return;}
-  const brief=!fromGuide && ['home','inventory','craft'].includes(page);
-  panel.innerHTML=(brief?'<details><summary>'+item.title+'怎麼用？</summary><p>'+item.hint+'</p></details>':
+  const brief=!fromGuide;
+  panel.innerHTML=(brief?'<details><summary>'+uiGlyph(page)+item.title+'怎麼用？</summary><p>'+item.hint+'</p></details>':
     '<div><strong>電梯輔助系統 · '+item.title+'</strong><p>'+item.hint+'</p></div>')+
     '<button class="do" data-act="lesson-read-'+item.id+'">已了解</button>';
 }

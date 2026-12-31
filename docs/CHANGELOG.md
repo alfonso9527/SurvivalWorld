@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2027-01-01 | v0.103.0 | 接續 [744cf0b](https://github.com/alfonso9527/SurvivalWorld/commit/744cf0b99c89b59fd49c80e87916d1c26c9e4c86)，先備份 v0.102.0。暫停、戰鬥、配招、天賦、角色、地圖、生活選單和十章任務加入圖示與預覽。 | 本機建置、1,367 項測試、內測資料庫、Chromium 桌機及手機模擬通過。CI 和 Pages 見該次提交。 |
 | 2027-01-01 | v0.102.0 | 接續 [7f8f027](https://github.com/alfonso9527/SurvivalWorld/commit/7f8f027ba6cded4e222d5014ea192837477683a9)，先備份 v0.101.2。重製創角至第三層的介面、場景帶路、任務卡、七職演示與試打、打包和試吃練習。 | 建置核對、1,363 項測試、本機 PostgreSQL、Chromium 桌機和手機模擬通過。正式部署另查 Actions。 |
 | 2026-12-31 | v0.101.2 | 接續 [a49814e](https://github.com/alfonso9527/SurvivalWorld/commit/a49814e4c7a268863c0c2f28f74da3303fd921c8)。等級與職業移到頭像右側，電梯幣移到名字右側。同步第二層教學與回顧。 | 本機建置、頭像列測試及 Chromium 版面與觸控檢查通過。部署見同次 Actions 與 Pages。 |
 | 2026-12-31 | v0.101.1 | 接續 [dc49e6b](https://github.com/alfonso9527/SurvivalWorld/commit/dc49e6b01de2ef46fbfba72b19f71cf17a53a870)。修正首次開啟黑底只剩按鈕。內測先顯示表單，遊戲合併下載，增加進度、重試與錯誤碼。 | 本機建置與 Chromium 13 組情境通過。正式發布見本次 Actions 與 Pages。 |

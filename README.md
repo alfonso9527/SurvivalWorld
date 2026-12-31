@@ -1,10 +1,16 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.102.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.103.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.103.0 圖像選單
+
+[技能配鍵](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=arts&v=0.103.0) · [任務日誌](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=course&v=0.103.0) · [街區地圖](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=map&v=0.103.0) · [餐飲](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=provisions&v=0.103.0) · [天賦](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=talents&v=0.103.0)
+
+這些連結使用第六層練習角色，不影響正式存檔。點招式圖卡再選按鍵，回到場上看快捷列的圖案。任務日誌會標出下一步，地圖下方有圖例。
 
 ### v0.102.0 小叮帶路
 
@@ -922,7 +928,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html` 和 `assets/play.js`。建置時會從 `src/boot.js`、`tools/boot.html`、`tools/boot.css` 和主樣式產生首頁啟動區塊，從 `src/main.js` 合併遊戲程式，依內容更新快取網址和完整性驗證值。請修改來源檔，勿手改產生的區塊與合併檔。`node tools/build.js --check` 可檢查公開檔案是否同步。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.102.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.103.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

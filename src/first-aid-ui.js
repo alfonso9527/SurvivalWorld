@@ -1,3 +1,5 @@
+import { uiGlyph } from '../assets/interface-icons.js';
+import { itemStamp } from './visual-ui.js';
 import { materialHelp } from './material-guide.js';
 import { commissionPack } from './quest-record.js';
 import { radioOffer } from './life-events.js';
@@ -16,17 +18,20 @@ export function deviceTag(c,type) {
 export function aidPanel(s,action) {
   const {hero:p,elevator:c,home:h,floor:f}=s,a=p.health,g=c.grid;
   const ops=aidOptions(s),radio=radioOffer(s);
+  const signs={crank:'arts',rescue:'home',infection:'heal',poison:'heal',kit:'heart',clinic:'heart',cold:'plant',recover:'heart',
+    mix:'heal','mix-self':'heal',auto:'arts',protect:'ward',boil:'fire',risk:'skull',trade:'shop',buy:'shop'};
   const row=op=>op.id==='buy' && !op.reason?
     '<section class="cardOrder"><b>解毒劑 · '+antidoteQuote(s).unit+' 幣／劑</b>'+
     orderControls('aid-buy','解毒劑購買數量',antidoteQuote(s))+action('aid-buy','購買解毒劑')+'</section>':
-    action('aid-'+op.id,op.label+(op.reason?' · '+op.reason:''),!!op.reason);
+    action('aid-'+op.id,uiGlyph(signs[op.id]??'craft',op.id==='risk'?'#ff9086':'#8ee6de')+op.label+(op.reason?' · '+op.reason:''),!!op.reason);
   const repair=ops.filter(o=>o.id.startsWith('fix-')),cold=cooling(s);
   const mobility=Math.round(walkFactor(s)*100);
   const air=inCabin(s)?'艙內':'外界';
-  return '<section class="aidBoard"><div class="aidLine"><strong>急救與維護</strong><span>解毒劑 × '+a.antidotes+'　藥包 × '+p.kits+'　零件 × '+h.gear+'</span></div>'+
+  return '<section class="aidBoard"><div class="aidLine"><strong>急救與維護</strong><span>'+itemStamp('antidotes')+'解毒劑 × '+a.antidotes+'　'+itemStamp('kits')+'藥包 × '+p.kits+'　'+itemStamp('gear')+'零件 × '+h.gear+'</span></div>'+
     '<div data-health-clock>'+ailmentText(p)+'</div>'+
-    '<p>'+air+' '+bodyTemp(s)+'°C　走速 <span data-walk>'+mobility+'%</span>　清醒 '+Math.floor(a.awake/60)+' 分　'+
-    (gridPower(c)?'驅動可用 '+gridPower(c)+'（內建 '+g.reserve+'）':'停電 · 禁止主動換樓')+'　污染水 '+g.dirtyWater+(f.protectedTrip?'　防護生效中':'')+'</p>'+
+    '<div class="vitalTiles"><span>'+uiGlyph('thermometer')+air+' '+bodyTemp(s)+'°C</span><span>'+uiGlyph('dash')+'走速 <b data-walk>'+mobility+'%</b></span><span>'+uiGlyph('clock')+'清醒 '+Math.floor(a.awake/60)+' 分</span></div>'+
+    '<p>'+uiGlyph('arts','#ffcd73')+
+    (gridPower(c)?'驅動可用 '+gridPower(c)+'（內建 '+g.reserve+'）':'停電 · 禁止主動換樓')+'　'+uiGlyph('water','#93cb80')+'污染水 '+g.dirtyWater+(f.protectedTrip?'　防護生效中':'')+'</p>'+
     (a.infection || a.poison?'<p class="urgent">解毒期限為現實時間 1 小時（遊戲 1 天），選單與離線仍倒數。感染逾時屍變，中毒逾時死亡。每劑解除一種。</p>':'')+
     (a.fracture?'<p>骨折逐漸減速，現實 3 小時（遊戲 3 天）後無法行動。抵達安全層可呼叫醫師，下一站為 '+(f.world.id==='haven'?'本站':(Math.floor((f.n-1)/10)+1)*10+1+'F')+'。</p>':'')+
     '<div class="aidActions">'+ops.filter(o=>!repair.includes(o) && o.id!=='trade').map(row).join('')+'</div>'+

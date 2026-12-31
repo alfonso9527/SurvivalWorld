@@ -3204,10 +3204,12 @@ const errandStories=[
     goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。',
     end:'你看，燈又閃了一下！那是哥哥跟我約好的暗號。',coins:2,flags:['food','water','parcel']},
   {title:'一張放得下地圖的桌子',name:'阿鉚',role:'工程師',x:305,look:3,coat:'#426775',hair:'#463642',color:'#ffbb59',
+    brief:'塔裡的路線圖還沒修好，幫我搭個工作台吧。',
     ask:'我在修塔裡的路線圖，可這裡連張桌子都沒有。同樣的東西一格能放 99 件，放不下就擴倉。找回維修箱，進工坊選工作台。木材排在零件上面，一邊兩份，我來出材料。',
     goal:'拾回維修箱，回艙製作並放下工作台，擴建一間艙房。已有的設施也算。',
     end:'圖拼好了。紅線通往一間診所，最後一筆歪得厲害，像是畫圖的人受了傷。',coins:2,flags:['parts','bench','expand']},
   {title:'白袍上的血跡',name:'白露',role:'受傷的醫師',x:289,look:2,coat:'#e4e6de',hair:'#64496d',color:'#ff8f9a',
+    brief:'手抖得調不了藥，能幫我帶一劑解毒劑回來嗎？',
     ask:'我的手一直在抖，量不準藥。請把藍箱裡的藥草帶回電梯，照急救配方調一劑給我。你也要照顧好自己，別穿著髒衣服到處跑。',
     goal:'取回兩份藥草和水，進艙調製解毒劑，帶回一劑替白露治療。',
     end:'好多了。回艙開「電梯生活」就能洗衣、淋浴。清潔能預防感冒，病了還要治療。感染和中毒只有現實一小時。這袋種子，替我交給阿穗。',coins:3,flags:['herbs','mix']},
@@ -5680,7 +5682,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.102.0';
+const VERSION = '0.103.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -20641,6 +20643,111 @@ function createHorizon(s,cloud,root,write,nav){
   }};
 }
 
+// 職業圖示依專屬技能代號對應，沿用技能色。
+const jobIcons={
+  gdCloud:'M12 2L17 6L22 4L20 14L17 19L12 22L7 19L4 14L2 4L7 6ZM5 10L10 12L9 14L6 13ZM19 10L14 12L15 14L18 13ZM12 5V9M9 18L12 16L15 18',
+  nrCut:'M3 5L8 10L12 2L16 10L21 5L19 16H5ZM6 19H18L12 22ZM10 13L12 10L14 13L12 15Z',
+  bnGive:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 14l2 4h4l2-4-3 1-1-3-1 3Z',
+  veil:'M3 3L10 6L18 15L15 18L6 10ZM21 3L14 6L12 9M15 12L18 10L21 3M9 12L6 15L9 18L12 15M13 20L20 13M4 13L11 20M17 17L21 21M7 17L3 21',
+  trio:'M3 5Q20 2 19 21L3 5ZM4 20L21 3M14 4L21 3L20 10M3 16L4 20L8 21',
+  moonCut:'M12 2 9 7l1 9h4l1-9Z M12 6v8 M6 14l2 2h8l2-2 M12 16v5 M10 21h4 M5 5Q-1 12 6 18 M19 5Q25 12 18 18',
+  summon:'M12 10C9 10 3 16 5 19S10 20 12 20 17 22 19 19 15 10 12 10Z M3 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M9 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M15 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M21 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
+  wave:'M6 15 17 4l4-1-1 5L9 18 M4 13l7 7 M3 21l4-4 M3 9l6-6 M15 21l6-6',
+  heal:'M8 3h8 M10 3v6L5 16a3.4 3.4 0 0 0 3 5h8a3.4 3.4 0 0 0 3-5l-5-7V3 M7 13h10 M10 17h4 M12 15v4',
+  frost:'M12 2v20 M4 7l16 10 M4 17 20 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-2-1-4 M17 19l-1-4 4-2 M4 13l4 2-1 4 M17 5l-1 4 4 2',
+  ward:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2Z M12 6v11 M8 11h8',
+  pull:'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0Z M4 8h5 M15 8h5'
+};
+
+
+const cabinSymbols={
+  craft:'M3 6l4-4 10 10-4 4zM6 10 2 14l-1 5 5-1 4-4M15 5l4-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
+  build:'M2 6l10-4 10 4-10 5zM2 6v11l10 5 10-5V6M12 11v11M7 4l10 5v5',
+  inventory:'M3 10V7q0-4 4-4h10q4 0 4 4v3M3 10h18v10H3zM10 10v4h4v-4M7 4v5m10-5v5',
+  studio:'M4 14l11-11q3-2 5 0t0 5L9 18M4 14q-3 1-2 7 7 0 7-3zM12 6l5 5',
+  domestic:'M3 12V5q2-4 5 0l2 3m-4 0 5-3M2 12h20l-2 7H4zM6 19v2m12-2v2',
+  kitchen:'M3 11h18v3q0 6-7 6h-4q-7 0-7-6zM3 13H1m20 0h2M7 8q-3-2 0-5m5 5q-3-2 0-5m5 5q-3-2 0-5',
+  farm:'M12 21V12Q2 13 2 4q10 0 10 8m0 3q0-10 10-10 0 10-10 10M5 21h14',
+  outpost:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
+  stops:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
+  shelter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6z',
+  signal:'M12 14v7M7 21h10M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16',
+  zero:'M4 21V4h16v17M8 21V8h8v13M2 21h20M12 8v13'
+};
+
+// 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
+const uiPaths={
+  bladeDraw:'M3 20Q5 7 21 3 8 10 3 20zM9 19l10-9M17 8l4 4',
+  tornado:'M2 7Q6 2 22 5l-9 3H5M3 12q7-4 17-2l-7 4H6M8 17l8-1-6 6',
+  flurry:'M3 14 14 3M3 20 20 3M10 21 21 10',
+  thermometer:'M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0M12 9v9M17 5h3m-3 4h2',
+  mail:'M2 5h20v14H2zM3 6l9 7 9-7',
+  ...cabinSymbols,...jobIcons,
+  home:'M4 21V5h16v16H4M12 6v15M9 2h6M2 21h20',
+  horizon:'M3 14a9 9 0 1 1 18 0M6 20l6-14 6 14-6-4zM1 15h4m14 0h4',
+  gear:'M7 3l5 3 5-3 5 5-3 4-2-2v11H7V10l-2 2-3-4zM8 4l4 8 4-8M7 16h10',
+  arts:'M14 2 4 14h7l-1 8 10-13h-7z',talents:'M3 8l5-5h8l5 5-9 13zM3 8h18M12 3 8 8l4 13 4-13z',
+  character:'M7 8a5 5 0 1 1 10 0 5 5 0 1 1-10 0M3 21a9 6 0 0 1 18 0z',
+  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
+  shop:'M2 10l3-7h14l3 7q-3 5-7 0-3 5-6 0-4 5-7 0M5 13v8h14v-8M10 21v-5h4v5',
+  move:'M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5',jump:'M3 19q1-16 16-13M14 2l6 4-4 6M12 19h10',
+  down:'M3 9h5m8 0h5M12 2v19m-6-6 6 6 6-6',door:'M5 20V3h13v17M3 21h18M5 3l9 3v15M11 12h1',
+  next:'M3 17l9-8 9 8M3 10l9-8 9 8M12 15v7',
+  food:'M5 4h14v16H5zM4 3h16M4 21h16M5 9h14M5 15h14',
+  water:'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2zM9 15q0 3 3 3',
+  heart:'M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8zM5 12h4l2-4 2 7 2-3h4',
+  mood:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M8 8v2m8-2v2M7 14q5 7 10 0',
+  target:'M12 1v6m0 10v6M1 12h6m10 0h6M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M11 12h2',
+  search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10q0-3 3-3',
+  handin:'M4 3h16v17H4zM8 3V1h8v2M7 12l4 4 7-8',
+  plant:'M12 20v-8Q4 13 3 4q8 0 9 8m0 3q1-10 9-10 0 10-9 10M4 21h16',
+  fire:'M13 2C5 6 11 10 5 12Q1 21 12 22q12-1 7-15l-3 5zM12 14q-6 7 0 8 6-1 0-8z',
+  pair:'M5 3l5 5-5 5-4-5zM18 11l5 5-5 5-5-5zM13 6h6v2M5 16v3h5',
+  clock:'M3 13a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 1h6m-3 6v6l4 2',
+  dash:'M10 4l8 8-8 8h5l7-8-7-8zM2 8h6m-7 4h11m-9 4h5',
+  cut:'M3 19Q14 14 20 2q-1 13-17 17zM7 22q11-2 14-11',
+  rain:'M3 12V3l3 4m-3-4L1 7M12 20V5m-4 11 4 5 4-5M21 3v9m-3-3 3 4 2-4',
+  bite:'M3 4q9 4 18 0l-4 13-3-9h-4L7 17zM4 15q8 11 16 0',
+  burst:'M11 2l3 7 7-3-4 7 5 5-8-1-4 5-1-7-7-2 6-4-3-6z',
+  eye:'M2 12q10-15 20 0-10 15-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  chain:'M7 11 4 14a4 4 0 1 0 6 6l3-3M17 13l3-3a4 4 0 1 0-6-6l-3 3M8 16l8-8',
+  wings:'M12 20 7 17 2 4l8 4 2 5 2-5 8-4-5 13zM4 9l5 3m11-3-5 3',
+  spear:'M3 21 16 8m-2-2 8-4-4 8-4-4M6 14l4 4',
+  echo:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  book:'M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14',
+  skull:'M5 15a9 8 0 1 1 14 0h-2v6H7v-6zM7 10l2 2m8-2-2 2M10 21v-3m4 3v-3',
+  add:'M4 12h16M12 4v16'
+};
+function uiGlyph(id,color='currentColor'){
+  return '<svg class="uiGlyph" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(uiPaths[id]??uiPaths.echo)+'"/></svg>';
+}
+const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','search','food','book','ward','clock','fire','horizon','wings','bnGive','wings','plant','spear','burst','build','gear','target','chain','jump','talents','skull'];
+function talentGlyph(id){return uiGlyph(talentSigns[id]);}
+const artSigns={
+  wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
+  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
+  knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
+  gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
+  gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
+  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
+  summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
+  veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
+  nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'
+};
+const artMotifs=[
+  [/旋風|氣旋/,'tornado'],[/千鋒|百影|連斬|連劍/,'flurry'],[/終焉|歸墟|天災|天地俱滅|射日|爆發|引爆|爆裂|滅世/,'burst'],[/降神|天眼|凝視|定身|印記|隱匿/,'eye'],
+  [/刃|斬|拔刀|連擊|撕裂|爪/,'cut'],[/收割|亡|死亡|審判|噬魂|死神/,'skull'],[/護|守|壁|鎧|體|甲|不屈/,'ward'],
+  [/箭雨|槍林|雨|落雷/,'rain'],[/突|步|疾|閃|速|瞬|影遁|衝|移形|奔|穿雲/,'dash'],[/弓|箭|射/,'trio'],
+  [/槍|突刺|穿刺|貫穿/,'spear'],[/禁|束|鏈|縛|連結|綾|牽引/,'chain'],[/風|翼|羽|飛|蝠/,'wings'],
+  [/焰|火|燎|燒/,'fire'],[/冰|霜|雪/,'frost'],[/復|生|回血|回流|治|療/,'heart'],[/咬|噬/,'bite'],[/血|祭|汲/,'bnGive'],
+  [/召|獸|犬|靈魂|契|夥伴/,'summon'],[/軍|王|君|令/,'nrCut'],[/域|界|國度|天宮/,'horizon'],[/劍|刀|棒|兵/,'wave']
+];
+function artGlyph(key,name,color){
+  const icon=artSigns[key]??artMotifs.find(([re])=>re.test(name))?.[1]??(key?'arts':'add');
+  return uiGlyph(icon,color);
+}
+
+
 
 const quickRoutes=[
   ['horizon','航站','0'],['home','電梯','T'],['inventory','背包','B'],['craft','製作',''],
@@ -20653,7 +20760,7 @@ function quickNavigation(root,page,s,blocked){
   if(!show)return;
   const label=['partners','fashion','materials','studio'].includes(page)?'shop':page;
   const html=quickRoutes.filter(([id])=>id!=='horizon' || frontierUnlocked(s)).map(([id,name,key])=>
-    '<button type="button" data-quick="'+id+'"'+(label===id?' aria-current="page"':'')+'>'+name+(key?'<kbd>'+key+'</kbd>':'')+'</button>').join('');
+    '<button type="button" data-quick="'+id+'"'+(label===id?' aria-current="page"':'')+'>'+uiGlyph(id)+name+(key?'<kbd>'+key+'</kbd>':'')+'</button>').join('');
   if(root.innerHTML===html)return;
   root.innerHTML=html;
   requestAnimationFrame(()=>{
@@ -21932,7 +22039,7 @@ function maskBook(p) {
     '<div class="godForms">'+godButton('weapon-'+g.id,'借用'+g.basic.name,a.weapon===g.id)+godButton('kit-'+g.id,'套用前四招及神兵')+'</div>')+
     '<details data-skill-fold="incense"><summary>供奉背包祭品 · 每次一份</summary><div class="godForms">'+items+'</div>擊殺一般怪物、精英、首領各得 5、15、50 香火。</details>'+
     '<details data-skill-fold="tests"><summary>面具試煉與永久庇佑　'+a.owned.length+' / '+masks.length+'</summary>'+list+'</details>'+
-    '<p>首張隨機，完成試煉自動收錄。0 階 1 級固定。'+restHint+'降神時間池 180 秒，三境每秒消耗 1、2、6 秒。按 6、7、8 切境界，9 送神。</p></div>';
+    '<details data-skill-fold="forms"><summary>降神時間與切換</summary><p>首張隨機，完成試煉自動收錄。0 階 1 級固定。'+restHint+'降神時間池 180 秒，三境每秒消耗 1、2、6 秒。按 6、7、8 切境界，9 送神。</p></details></div>';
 }
 function labMask(p,id,form) {
   if(!p.divine || !Object.hasOwn(godById,id)) return false;
@@ -23952,6 +24059,7 @@ function tierKeyboard(event) {
 
 
 
+
 const ghostBtn=(key,text,disabled=false)=>'<button class="do" type="button" data-necro="'+key+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
 function reaperInvite(p) {
   if(p.legion || p.career.stage!=='play') return '';
@@ -23973,7 +24081,7 @@ function reaperTreePage(p,selected) {
   return tierFrame(p,t,reaperSummary(p)+'<div class="pactTree bladeTree">'+Object.values(reaperTree).filter(d=>d.tier===t).map(d=>{
     const why=reaperReason(p,d.key),learned=d.innate?reaperTier(p)>=t:p.legion.sp[d.key];
     const cost=d.mp!==undefined?' · '+d.seconds+' 秒 · '+(d.key==='nrEnd'?'全部':d.mp)+' MP':'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
       (why && !learned && !d.innate?'<em>'+why+'</em>':'')+'</div>'+(d.innate?'<small>'+(learned?'天生':'升階覺醒')+'</small>':
       '<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(learned?'已學習':d.cost+' SP 學習')+'</button>')+'</section>';
   }).join('')+'</div>',true);
@@ -24854,22 +24962,6 @@ function finishLabRun(lab,result) {
   lab.scores.set(lab.limit,[row,...rows.filter(v=>!same(v) || !partial(v) && partial(row))]);
 }
 
-// 職業圖示依專屬技能代號對應，沿用技能色。
-const jobIcons={
-  gdCloud:'M12 2L17 6L22 4L20 14L17 19L12 22L7 19L4 14L2 4L7 6ZM5 10L10 12L9 14L6 13ZM19 10L14 12L15 14L18 13ZM12 5V9M9 18L12 16L15 18',
-  nrCut:'M3 5L8 10L12 2L16 10L21 5L19 16H5ZM6 19H18L12 22ZM10 13L12 10L14 13L12 15Z',
-  bnGive:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 14l2 4h4l2-4-3 1-1-3-1 3Z',
-  veil:'M3 3L10 6L18 15L15 18L6 10ZM21 3L14 6L12 9M15 12L18 10L21 3M9 12L6 15L9 18L12 15M13 20L20 13M4 13L11 20M17 17L21 21M7 17L3 21',
-  trio:'M3 5Q20 2 19 21L3 5ZM4 20L21 3M14 4L21 3L20 10M3 16L4 20L8 21',
-  moonCut:'M12 2 9 7l1 9h4l1-9Z M12 6v8 M6 14l2 2h8l2-2 M12 16v5 M10 21h4 M5 5Q-1 12 6 18 M19 5Q25 12 18 18',
-  summon:'M12 10C9 10 3 16 5 19S10 20 12 20 17 22 19 19 15 10 12 10Z M3 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M9 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M15 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M21 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
-  wave:'M6 15 17 4l4-1-1 5L9 18 M4 13l7 7 M3 21l4-4 M3 9l6-6 M15 21l6-6',
-  heal:'M8 3h8 M10 3v6L5 16a3.4 3.4 0 0 0 3 5h8a3.4 3.4 0 0 0 3-5l-5-7V3 M7 13h10 M10 17h4 M12 15v4',
-  frost:'M12 2v20 M4 7l16 10 M4 17 20 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-2-1-4 M17 19l-1-4 4-2 M4 13l4 2-1 4 M17 5l-1 4 4 2',
-  ward:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2Z M12 6v11 M8 11h8',
-  pull:'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0Z M4 8h5 M15 8h5'
-};
-
 
 
 
@@ -24982,6 +25074,7 @@ function refreshLabClock(lab,node) {
 
 
 
+
 // 短冷卻劍招在最後兩秒顯示十分位。還不能施放時至少顯示 0.1 秒。
 function cooldownLabel(p,key,seconds) {
   if(p.swordplay && Object.hasOwn(swordArts,key) && seconds>0 && seconds<=2)
@@ -25013,7 +25106,7 @@ function swordNode(p,d) {
   const tag=hotkey?'　'+hotkey+' 已配置':active && n?'　可配置':'';
   const info=active?'　'+(active.hit?(bookFor(d.key)?'尾刀 ×':'基礎 ×')+active.scale+' · ':'')+resourceCost(p,d.key)+' · '+bladeSeconds(p,d.key):'';
   const cost=n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習');
-  return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
+  return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
     '<span>'+(base?base+' → '+d.name+'　':'')+d.desc+info+'</span>'+
     (prior?'<em>前置 · '+prior+(p.swordplay.sp?.[d.requires]?' ✓':'')+'</em>':'')+
     (reason==='SP 不足'?'<em>SP 不足</em>':'')+'</div>'+
@@ -25024,7 +25117,7 @@ function swordTreePage(p,selected) {
   const start='<div class="entry"><div><b>天生 · 劍心</b><span>普攻免費，施放技能消耗劍心。每段至少打中一敵就回一次劍心，精準閃避和格擋也能蓄心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。'+focusManaHint+'殘影也算一段。</span></div></div>'+
     ['basic',...swordKit.arts].map(k=>{
       const d=k==='basic'?swordKit.basic:swordArts[k];
-      return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+resourceCost(p,k))+'</b><span>'+d.desc+'</span></div></div>';
+      return '<div class="entry"><div><b>'+artGlyph(k,d.name,d.color??'#86dfd9')+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+resourceCost(p,k))+'</b><span>'+d.desc+'</span></div></div>';
     }).join('');
   const rows=Object.values(swordTree).filter(d=>d.tier===t);
   const progress=t?rows.filter(d=>p.swordplay.sp?.[d.key]).length+' / '+rows.length+' 已習得':'天生與初始六招';
@@ -25250,37 +25343,37 @@ const practiceLinks={
 const caseLesson=(id,title,text,answer,why)=>({id,title,text,...conversationOptions(guideCases[id],answer),why,demo:practiceLinks[id]});
 const floorCourses=[
   {n:1,title:'第一次穿越',intro:'聽見門外的腳步了嗎？我會照亮你下一步要用的按鍵。',steps:[
-    {id:'birth',title:'甦醒與天賦',text:'小叮預設帶路，創角或暫停時可選完整介面或略過教學。展開「自行配點」或保留點數。確認後免費抽取出生天賦，查看效果再開始探索。單機與內測進度分開。內測首次註冊需要一次性邀請碼。可選填公開暱稱，進遊戲後到「雲端帳號」可改名。帳號至少 3 字，密碼至少 6 字，限半形英文、數字和符號。後續直接登入。內測可從「雲端帳號」變更密碼。忘記密碼請用原 Discord 帳號私訊管理員取得重設碼。內測換樓會自動同步。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。同一帳號限一台登入，換機時舊裝置會先同步再登出。換機畫面會顯示倒數。舊裝置已離線時可直接確認接管，只能帶入已上傳的進度。離開前可從暫停選單的「雲端帳號」同步並登出。'},
+    {id:'birth',title:'甦醒與天賦',text:'天賦卡左側顯示能力圖案與品級。暫停可查看操作圖，點上方圖示切換已開放的選單。小叮預設帶路，創角或暫停時可選完整介面或略過教學。展開「自行配點」或保留點數。確認後免費抽取出生天賦，查看效果再開始探索。單機與內測進度分開。內測首次註冊需要一次性邀請碼。可選填公開暱稱，進遊戲後到「雲端帳號」可改名。帳號至少 3 字，密碼至少 6 字，限半形英文、數字和符號。後續直接登入。內測可從「雲端帳號」變更密碼。忘記密碼請用原 Discord 帳號私訊管理員取得重設碼。內測換樓會自動同步。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。同一帳號限一台登入，換機時舊裝置會先同步再登出。換機畫面會顯示倒數。舊裝置已離線時可直接確認接管，只能帶入已上傳的進度。離開前可從暫停選單的「雲端帳號」同步並登出。'},
     {id:'haul',title:'搬回第一件家具',text:'點「！」或走近小叮按 E 接任務。沿地面箭頭找亮框家具，搬回電梯後看輪廓再放下。第二層起開門到街上接任務，跟著紅記或金色箭頭行動，回綠色問號交付。任務日誌可補接舊章。點目標欄帶路，手動移動、遇敵或受傷會停下。點對話圖示向委託人問路，交件後還能再聊。按 E 開門，A、D 左右移動，空白鍵跳躍，S 下穿平台。到木箱旁按 F 搬起，往左回艙再按 F 放下。沒空位時按 B 收納。'},
     {id:'departure',title:'擊退入侵者',text:'切換分頁不會暫停，離開前請先回到安全處。空手長按 J 擊倒練習怪。回艙按 E 關妥門，找「？」小叮交任務，再按 R 換樓。首趟免等停留，交貨並抵達下一層才可自選召喚師、刀客、弓箭手、刺客、噬血者、死靈君王或請神使。'}
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
     visitLesson('role','認識自己的職業','character','選職時點圖示看演示，按「試用職業」自己出招。試打不存檔，正式確認後無法改選職業。左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
-    {...visitLesson('keys','配置六個戰鬥鍵','arts','照提示施放第一招，其他按鍵可以點「更多」展開。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
-    visitLesson('branch','選一條任務路線','routes','查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
+    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。點技能卡查看效果，再點目標按鍵。照提示施放第一招，其他按鍵可以點「更多」展開。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
+    visitLesson('branch','選一條任務路線','routes','從分支圖示查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
     caseLesson('pact','召喚師的契約','召喚師從黑白雙犬起步。'+spiritAttackHint+'預設 K 管理召喚或收回，可讓多隻共存並自動出招。L 集火、I 治療、O 解放。V 可進技能樹分配 SP，轉階後解鎖新夥伴與技能。陣亡可耗魔復甦。土螻出戰後可餵食隨身材料或未穿戴裝備，餵下的物資會消耗。',1,'收回夥伴可減少負擔。魔力耗盡時夥伴會被自動收回。')
   ]},
   {n:3,title:'出門帶什麼',intro:guideMeet.pack[0],steps:[
     visitLesson('pack','把物資帶在身上','inventory','小禾的罐頭和水是任務物資，兩格都打勾後開背包打包，保留自己的口糧。按 B，用名稱搜尋背包與電梯倉庫。頂部可左右滑動切換選單，滑鼠移到圖示看說明，點背包存入、點倉庫取出。手機先看說明再按動作。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
-    visitLesson('rations','準備餐食與飲水','provisions','第三層可到餐飲試吃，看飽足和水分如何恢復。練習不消耗口糧。艙內可一鍵備糧，出門只能用隨身物資。點頭像下的飲食列選餐，或按 B 點餐飲。美食提高心情，影響暴擊與珍稀開箱機率。Q 可補血。','.needPair'),
-    visitLesson('scavenge','找出補給和退路','map','按 G 看地圖，右上可調小地圖大小。靠近散裝物資自動拾取，金色放大鏡處按 X 搜索，整箱按 F 搬回艙自動拆封。用 E 進入支線，記住中央出口和回程方向。'),
+    visitLesson('rations','準備餐食與飲水','provisions','餐點卡的罐頭、水滴和心形代表飽足、水分和生命。第三層可到餐飲試吃，看飽足和水分如何恢復。練習不消耗口糧。艙內可一鍵備糧，出門只能用隨身物資。點頭像下的飲食列選餐，或按 B 點餐飲。美食提高心情，影響暴擊與珍稀開箱機率。Q 可補血。','.needPair'),
+    visitLesson('scavenge','找出補給和退路','map','按 G 看地圖，黃點是自己、綠門是電梯、橙色箭頭指向目標。右上可調小地圖大小。靠近散裝物資自動拾取，金色放大鏡處按 X 搜索，整箱按 F 搬回艙自動拆封。用 E 進入支線，記住中央出口和回程方向。'),
     caseLesson('escape','出口封閉了','小禾的補給要在背包打包，家書可回小禾身邊再接或取消，是選接的支線。開門後最低停留與崩塌分開計時，關門不重置。完全崩塌會自動撤離，未帶復活卡且留在外面會永久死亡。背包可使用已安置且有供電的回程信標。',0,'信標每層只有一次機會。最低停留限制主動換樓，不妨礙提早回艙。')
   ]},
   {n:4,title:'把電梯變成家',intro:guideMeet.cabin[0],steps:[
-    visitLesson('cabin','幸福度與擴建','home','按 T 打開電梯管理。建設可製作與擺家具，日常能洗衣、做飯，探索可回訪樓層。帶維修箱回艙後，從建設進工坊製作工作台，按 F 放下再擴建。安置不同種類的家具，提升舒適、飲食、娛樂、收納和工作分數。達標並存好材料後可向左或向上擴建，也能加大電梯箱或強化門板。','[data-act="tab-build"]'),
+    visitLesson('cabin','幸福度與擴建','home','按 T 打開電梯管理，核對家具圖與升級材料。建設可製作與擺家具，日常能洗衣、做飯，探索可回訪樓層。帶維修箱回艙後，從建設進工坊製作工作台，按 F 放下再擴建。安置不同種類的家具，提升舒適、飲食、娛樂、收納和工作分數。達標並存好材料後可向左或向上擴建，也能加大電梯箱或強化門板。','[data-act="tab-build"]'),
     visitLesson('layout','安置與收納','build','按 N 查看艙房及重排功能，選擇手中、收納或已放下的家具。拖曳預覽，避開碰撞再確認。空艙可先看可用區域。按 B 開啟背包可收納家具。選擇拆解會消耗家具。'),
     visitLesson('bench','找到工作台配方','craft','點功能列的製作，或從背包、電梯管理進入工坊。選電梯箱材料再點 3×3 格子，也可拖放。上排兩份木材、下排兩份零件對齊就能做工作台。點配方簿可自動排料，清空不扣料。確認製作後點「放下」或按 F 安置，才能做裝備、發電機與回程信標。','[data-act="make-bench"]'),
     caseLesson('furnish','設備為什麼沒反應','搬運時不能攻擊。靠近已安置的沙發、電視等按 X 放鬆，床鋪可睡眠。收進電梯的家具要重新擺放才有效。',1,'收納能保住家具，安置後才提供效果。')
   ]},
   {n:5,title:'守住生命線',intro:guideMeet.power[0],steps:[
-    visitLesson('power','停電時的第一步','aid','看電量與設備耐久。沒電時照明和主動換樓會停止，先手搖復電。發電機燒木材、蓄電池儲電。缺料時展開「缺料怎麼找」查看背包和本區位置。損壞的設備要修理，也可設定自動補給。'),
+    visitLesson('power','停電時的第一步','aid','在急救面板看溫度、走速、清醒時間、電量與設備耐久。沒電時照明和主動換樓會停止，先手搖復電。發電機燒木材、蓄電池儲電。缺料時展開「缺料怎麼找」查看背包和本區位置。損壞的設備要修理，也可設定自動補給。'),
     visitLesson('care','睡眠、溫度與衛生','domestic','留意疲勞、壓力、體溫與清潔。缺眠會打空，過冷過熱會減速。床鋪補眠、沙發減壓、電視娛樂、冷氣調溫。飲水機供水，淋浴與洗衣分別清潔身體和衣物。第五層接下白露的委託，每座電梯送一組洗衣機和淋浴間，空間不足可從自由建造放回艙內。舊進度可在電梯生活補領。各附一次用水，另附首次洗衣用電。之後每次用水 1，洗衣另耗家電用電。任一清潔度降到 30 或以下就有感冒風險，已經生病還需治療。'),
     visitLesson('conditions','讀懂頭像下的警報','aid','感冒和中毒不能外出，醫藥櫃可處理傷勢和感冒。骨折愈久走得愈慢，現實 3 小時後失能，抵達安全層可叫醫師。感染和中毒各需一劑解毒劑。白露的任務配方和自用配方分開，急救配方可直接完成委託。'),
     caseLesson('deadline','離線也在倒數','遊戲 1 天是現實 1 小時。沒有隨身復活卡時，感染逾時屍變死亡，中毒逾時也會永久死亡。兩者都從各自發病時刻算起。',0,'選單、睡眠與離線都不會暫停解毒期限。看頭像下的倒數，先處理最急的一項。')
   ]},
   {n:6,title:'下一餐的來源',intro:guideMeet.farm[0],steps:[
     visitLesson('farm','種植與養殖','farm','在擴建艙選空位，建土地播種或建養殖場投餵。小麥、胡蘿蔔、薄荷和雞、魚、牛各有產物。查看成熟所需趟數，收成後可再次使用。'),
-    visitLesson('cooking','從生水到熱湯','kitchen','靠近集雨桶按 X 取生水。從電梯管理進壁爐，用電梯箱的材料解鎖、添柴，再煮沸生水或烹調。注意配方和剩餘火力。阿穗的湯可直接用烹調配方，任務食材單獨封裝。'),
+    visitLesson('cooking','從生水到熱湯','kitchen','核對料理圖與食材後再烹調。靠近集雨桶按 X 取生水。從電梯管理進壁爐，用電梯箱的材料解鎖、添柴，再煮沸生水或烹調。注意配方和剩餘火力。阿穗的湯可直接用烹調配方，任務食材單獨封裝。'),
     visitLesson('cold','管理保存期限','provisions','看易腐餐點的剩餘趟數。鮮收可煮料理，也可選擇製罐。冰箱冷藏空間有限，背包不冷藏，存取時先移動較早到期的食品。微波爐能加熱餐點提高心情。'),
     caseLesson('growth','等待收成','農牧成長和食品腐敗都跟著主動換樓抵達結算。',1,'待在原地、重新讀檔或崩塌強制撤離都不會推進農牧。')
   ]},
@@ -25475,15 +25568,15 @@ function noteAction(s,t) {
   const act=key=>'[data-act="'+key+'"]';
   const cabin=(line,target)=>inCabin(s)?show(line,target):show('先回電梯，再從本頁接著做。',null,null);
   switch(t.id) {
-    case 'birth':return show('對照出生天賦與職業，確認哪些效果已經生效。內測帳號至少 3 字，設定密碼至少 6 字，限半形英文、數字和符號。註冊可填公開暱稱，暫停後到「雲端帳號」可改名。換樓自動儲存。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。新裝置登入時，舊裝置會同步並登出。舊裝置離線時請核對雲端儲存時間再接管。關機前請到「雲端帳號」確認已同步，也可在此變更密碼。忘記密碼請用原 Discord 帳號聯絡管理員。','.talents','talents');
+    case 'birth':return show('對照天賦圖案、品級與職業，確認哪些效果已經生效。內測帳號至少 3 字，設定密碼至少 6 字，限半形英文、數字和符號。註冊可填公開暱稱，暫停後到「雲端帳號」可改名。換樓自動儲存。雲端備份可向管理員申請異常救援，未帶復活卡時，正常死亡仍為永久死亡。新裝置登入時，舊裝置會同步並登出。舊裝置離線時請核對雲端儲存時間再接管。關機前請到「雲端帳號」確認已同步，也可在此變更密碼。忘記密碼請用原 Discord 帳號聯絡管理員。','.talents','talents');
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
-    case 'keys':return show((p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
+    case 'keys':return show('對照技能圖示，展開一招再選按鍵。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin('背包上方能搜尋物品名稱，左右滑動切換選單。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
-    case 'scavenge':return show('讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
+    case 'scavenge':return show('先看圖例，找到綠門和黃點。讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
     case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');
     case 'bench':return cabin(hasDevice(c,'bench')?'工作台已啟用，點發電機配方可預排材料。':'點配方簿的工作台，或上排放兩份木材、下排放兩份零件。確認製作並搬起後，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
@@ -25491,7 +25584,7 @@ function noteAction(s,t) {
     case 'care':
       if(clinicEligible(s)) return cabin('在電梯生活補領白露的洗衣機和淋浴間。',act('clinic-claim'));
       return cabin(h.clinicKit?'衣物和身體分開清潔。已清潔就留著補給，需要空間可先收納其他家具。':'接下白露的任務可獲得清潔設備。也可以使用已安置的床鋪、沙發。',h.clinicKit?'.clinic button:enabled, [data-act^="care-"]:enabled':'[data-act^="care-"]:enabled');
-    case 'conditions':return show(p.health.poison || p.health.infection?'先用解毒劑處理現實期限，再接著探索。':'調製一劑解毒劑。標明交給白露的成品不能自用。',act(p.health.poison?'aid-poison':p.health.infection?'aid-infection':'aid-mix'));
+    case 'conditions':return show(p.health.poison || p.health.infection?'先用解毒劑處理現實期限，再接著探索。':'先確認藥瓶圖示，調製一劑解毒劑。標明交給白露的成品不能自用。',act(p.health.poison?'aid-poison':p.health.infection?'aid-infection':'aid-mix'));
     case 'farm': {
       const action=!farmCapacity(h,'plot')?['建一塊土地。','farm-build-plot-']:
         farmSpace(h,'plot')<farmCapacity(h,'plot')?['在空地播種胡蘿蔔。','farm-start-carrot']:
@@ -25527,7 +25620,7 @@ function notePrompt(s,t,tip,root) {
   const next=noteAction(s,t);
   if(!next?.page || tip.dataset.quest) return;
   tip.hidden=false;
-  tip.innerHTML='<div><strong>小叮 · '+t.title+'</strong><p>'+next.line+'</p></div>';
+  tip.innerHTML='<div><strong>小叮 · '+t.title+'</strong><p>'+next.line.split('。')[0]+'</p>'+(next.line.includes('。') && next.line.split('。').slice(1).join('')?'<details><summary>完整提示</summary><p>'+next.line+'</p></details>':'')+'</div>';
   const target=next.target && root.querySelector(next.target);
   if(target) {
     target.classList.add('studyTarget');
@@ -26568,7 +26661,7 @@ function lessonRoute(s,n) {
     if(id==='pair') return ['violetFirst','amberFirst','read'].some(k=>marks.includes(k));
     return marks.includes(id);
   }
-  return [...chapterRoutes[n],['handin','回報'+errandStories[n].name]].map(([id,name])=>({name,done:checked(id)}));
+  return [...chapterRoutes[n],['handin','回報'+errandStories[n].name]].map(([id,name])=>({id,name,done:checked(id)}));
 }
 
 // 帶路會在近敵前停下。怪物仍在攻擊距離時，讓防身提示留在畫面上。
@@ -26638,6 +26731,7 @@ function witnessLine(s,n,phase,q) {
 
 
 
+
 const questButton=(cmd,text,main=false)=>'<button type="button" class="do'+(main?' studyGo':'')+'" data-act="quest-'+cmd+'">'+text+'</button>';
 const carriedNotes={bench:'工作台',expand:'擴建艙房',plot:'開墾土地',plant:'播種',stove:'解鎖壁爐',fire:'添柴',read:'比對融合',radar:'啟用偵測',pin:'定位訊號',map:'校準天線',wear:'佩劍',parcel:'已打包',food:'罐頭',water:'飲用水',note:'家書',parts:'維修箱',herbs:'藥草和水',mix:'解毒劑',crop:'種苗籃',soup:'胡蘿蔔湯',violet:'紫色樣本',amber:'琥珀樣本',signal:'接收器',photo:'合照',found:'已找到隊員',safe:'護送成功',skill:'已施放技能',kill:'已擊破獵物'};
 function notebook(s,unit,focus) {
@@ -26647,7 +26741,7 @@ function notebook(s,unit,focus) {
     const choices=t.choices?'<p>小叮　「'+t.question+'」</p><div class="talkOptions">'+
       t.choices.map((v,i)=>questButton('reply-'+n+'-'+t.id+'-'+i,v)).join('')+
       '</div><p role="status"></p>':'';
-    const brief=n<=3 && move;
+    const brief=!!move;
     const body='<p>'+t.text+'</p>';
     return '<details class="fieldNote"'+(focus===t.id?' open':'')+'><summary>'+t.title+'</summary>'+(brief?'':body)+
       (move?'<p class="tryLine">'+(brief?move.line.split('。')[0]:move.line)+'</p>'+(move.page?questButton('try-'+n+'-'+t.id,'跟著做　›'):''):choices)+
@@ -26656,14 +26750,18 @@ function notebook(s,unit,focus) {
   }).join('');
   return '<section class="talkBook"><b>生存筆記 · '+unit.title+'</b>'+steps+'</section>';
 }
+const errandGlyphs={open:'door',haul:'build',practice:'wave',close:'home',skill:'arts',kill:'target',food:'food',water:'water',parcel:'inventory',
+  parts:'inventory',bench:'craft',expand:'build',herbs:'plant',mix:'heal',crop:'farm',plot:'craft',plant:'plant',stove:'home',fire:'fire',soup:'kitchen',
+  violet:'talents',amber:'talents',pair:'pair',read:'search',signal:'signal',radar:'target',pin:'map',map:'signal',blade:'wave',wear:'gear',found:'character',safe:'home',handin:'handin'};
+const chapterGlyphs=['','build','wave','water','craft','heal','farm','pair','signal','gear','character'];
 function routePanel(s,n) {
   const steps=lessonRoute(s,n),next=steps.find(t=>!t.done);
   return '<ol class="lessonRoute" aria-label="實作步驟">'+steps.map((t,i)=>
-    '<li'+(t.done?' class="checked"':t===next?' aria-current="step"':'')+'><b>'+(t.done?'✓':i+1)+'</b>'+t.name+'</li>').join('')+'</ol>';
+    '<li'+(t.done?' class="checked"':t===next?' aria-current="step"':'')+'><b>'+(t.done?'✓':i+1)+'</b>'+uiGlyph(errandGlyphs[t.id],t.id==='violet'?'#daabff':t.id==='amber'?'#ffca6a':'currentColor')+'<span>'+t.name+'</span></li>').join('')+'</ol>';
 }
 function questPanel(s,plan) {
   const {unit,phase}=plan,n=unit.n,p=s.hero,r=p.quests?.[n],story=errandStories[n];
-  const offer=phase==='offer',finish=phase==='finish',log=!offer && !finish;
+  const offer=phase==='offer',log=!offer && phase!=='finish';
   const face=n===1?'<span class="storyPortrait" aria-hidden="true"><span class="storyAntenna"></span><span class="storyFace"><i></i><i></i><b></b></span></span>':
     '<canvas class="questFace" width="76" height="76" aria-hidden="true"></canvas>';
   const remembered=(n===3 && r?.marks.includes('note')?'這封信是哥哥寫給我的！他說會在高塔等我。':
@@ -26698,10 +26796,12 @@ function questPanel(s,plan) {
       '<details class="fieldNote"><summary>完整步驟</summary>'+advice+route+'<p>'+story.goal+'</p></details>'+
       '<div class="talkOptions">'+questButton('offer-'+n,'接下任務',true)+(n===3?questButton('letter-3','加找家書（＋2 幣）'):'')+questButton('close','等我一下')+'</div>';
   }
-  if(!log) return intro+(offer?advice+route+(supplies?'<p>'+supplies+'</p>':''):'')+'<p class="errandGoal">'+(offer?story.goal+'　報酬 · ': '交付後獲得 · ')+pay+'</p>'+
-    '<div class="talkOptions">'+questButton(phase+'-'+n,offer?'接下任務':'交付任務',true)+
-    (finish?sideChoice:'')+(offer && n===3?questButton('letter-3','也幫你找家書（另加 2 幣）'):'')+questButton('close','等我一下')+'</div>';
-  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',3:'小禾的請託',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
+  if(offer) return intro+route+(supplies?'<p>'+supplies+'</p>':'')+
+    '<div class="introPay">'+pay+'</div><details class="fieldNote"><summary>完整步驟</summary>'+advice+'<p>'+story.goal+'</p>'+(story.brief?'<p>'+story.ask+'</p>':'')+'</details>'+
+    '<div class="talkOptions">'+questButton('offer-'+n,'接下任務',true)+questButton('close','等我一下')+'</div>';
+  if(!log) return intro+'<p class="errandGoal">交付後獲得 · '+pay+'</p>'+
+    '<div class="talkOptions">'+questButton(phase+'-'+n,'交付任務',true)+sideChoice+questButton('close','等我一下')+'</div>';
+  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+(({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',3:'小禾的請託',10:'公會與外界導覽'})[n]??'完整對話')+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
   const active=!!r && !r.done;
   const status=r?.done?'已交付':active?'進行中':!pendingLesson(p,unit)?'已完成舊教學':n>s.floor.n?'尚未抵達':'未接取';
   const record=r?.marks.map(k=>carriedNotes[k]).filter(Boolean).join('、');
@@ -26714,7 +26814,7 @@ function questPanel(s,plan) {
     '<div class="questLog"><b>'+status+' · '+pay+'</b><p>'+story.goal+'</p>'+
     route+(n===5 && r?'<p>衛生課（選做） · '+(s.home.clinicKit?'在電梯生活練習洗衣與淋浴，補給已使用 '+clinicUsed(s.home.clinicKit)+' / 2 次。':'回艙到電梯生活補領設備。')+'</p>':'')+(active && q?.n===n?'<strong>下一步　'+q.text+'</strong>':'')+
     (record?'<p>行動紀錄 · '+record+'</p>':'')+side+extra+pass+track+'</div>'+
-    advice+details+notebook(s,unit,plan.note?.id);
+    (advice?'<details class="fieldNote"><summary>操作提示</summary>'+advice+'</details>':'')+details+notebook(s,unit,plan.note?.id);
 }
 function paintQuestFace(root,n) {
   const el=root.querySelector('.questFace'),a=errandStories[n];
@@ -26759,7 +26859,7 @@ function courseIndex(s) {
   const rows=floorCourses.map(unit=>{
     const n=unit.n,st=p.quests?.[n];
     const status=st?.done?'✓':p.commission===n?'進行中':!pendingLesson(p,unit)?'舊紀錄':s.floor.n>=n?'查看':'預覽';
-    return '<button class="do'+(s.floor.n===n?' now':'')+'" type="button" data-act="study-unit-'+n+'"><b>'+n+'F</b><span>'+
+    return '<button class="do'+(s.floor.n===n?' now':'')+'" type="button" data-act="study-unit-'+n+'"><b>'+n+'F</b>'+uiGlyph(chapterGlyphs[n])+'<span>'+
       errandStories[n].title+'</span><em>'+status+'</em></button>';
   }).join('');
   return '<section class="studyIndex"><details open><summary>任務日誌與生存筆記　'+
@@ -29748,6 +29848,7 @@ function raidPanel(s,page,report,demo,set,choice={}) {
 
 
 
+
 function bloodSummary(p) {
   return '<div class="bladeRoutes"><div><b>血池 '+Math.floor(bloodAmount(p))+' / '+bloodLimit(p)+'　·　攻擊力 '+Math.floor(bloodPower(p))+'</b>'+
     '<span>按住 1 獻血、2 回流。先以出手前的血池加算攻擊力，再扣血。命中回復攻擊力的 1%，生命滿後存入血池。倍率與消耗暫供試玩。</span></div>'+
@@ -29764,7 +29865,7 @@ function bloodTreePage(p,selected) {
     const spec=bloodArts[d.key],why=t?bloodReason(p,d.key):'';
     const cost=spec?' · '+spec.seconds+' 秒'+(spec.price<0?' · 全部血池':spec.price?' · '+bloodFee(p,spec.price)+' 血池':''):'';
     const action=t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.blood.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
       (why && !p.blood.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }
@@ -29778,6 +29879,7 @@ function bloodPromotionPanel(p,page,report,demo,why) {
     '五分鐘內擊敗試煉噬血者。看準紅框移動或閃避，跳躍能躲過低斬。按住 1 獻血，2 回流。</p>'+
     (why?'<b>'+why+'</b>':'<button class="do" data-act="realm-start">開始挑戰</button>'),'返回大廳'];
 }
+
 
 
 
@@ -29797,7 +29899,7 @@ function assassinTreePage(p,selected) {
     const spec=assassinArts[d.key],why=t?assassinReason(p,d.key):'';
     const cost=spec?' · '+spec.seconds+' 秒'+(spec.mp?' · '+spec.mp+' MP':'')+(spec.intent?' · '+spec.intent+' 殺意':''):'';
     const action=t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.assassin.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
       (why && !p.assassin.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }
@@ -29811,6 +29913,7 @@ function assassinPromotionPanel(p,page,report,demo,why) {
     '五分鐘內擊敗試煉刺客。看準紅框移動或閃避，跳躍能躲過低斬。入場殺意歸零。</p>'+
     (why?'<b>'+why+'</b>':'<button class="do" data-act="realm-start">開始挑戰</button>'),'返回大廳'];
 }
+
 
 
 
@@ -29831,7 +29934,7 @@ function bowTreePage(p,selected) {
     const innate=d.key==='godMirrors';
     const action=innate?'<small>'+(p.bow.sp.twelveBows?'已生效':'隨十二神影解鎖')+'</small>':t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.bow.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
     const price=spec?' · '+spec.seconds+' 秒'+(spec.mp?' · '+spec.mp+' MP':''):'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+price+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+price+'</b><span>'+d.desc+'</span>'+
       (why && !innate && !p.bow.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }
@@ -31264,6 +31367,509 @@ function setupPlaza(s,write,stop,blocked,note,cloud=null) {
 
 
 
+function drawRadar(c,m) {
+  rect(c,0,0,240,62,'#0c1a2c');
+  for(let i=0;i<240;i+=12) rect(c,i,0,1,50,'#183047');
+  for(let i=0;i<50;i+=12) rect(c,0,i,240,1,'#183047');
+  rect(c,4,46,232,3,'#47647c');rect(c,4,46,232,1,'#98bfcd');
+  for(const o of m.ledges) rect(c,o.x,o.y,o.w,2,'#729bb6');
+  for(const {type,x,y} of m.marks) {
+    if(type==='lift'||type==='gate') {
+      const color=type==='lift'?'#65f8b5':'#7ebdda';
+      rect(c,x-4,y-13,9,14,color);rect(c,x-3,y-11,7,12,'#132d3c');rect(c,x,y-11,1,12,color);
+    } else if(type==='event') {
+      rect(c,x-4,19,9,3,'#ffcb78');rect(c,x-1,16,3,9,'#ffcb78');rect(c,x,20,1,1,'#fff');
+    } else if(type==='boss') {
+      rect(c,x-5,y-9,11,6,'#c781ff');
+      for(const n of [-5,-1,3]) rect(c,x+n,y-12,3,4,'#f4b7ff');
+    } else if(type==='player') {
+      glow(c,x,y-6,12,'#ffc43388');
+      rect(c,x-4,y-10,9,10,'#181a24');rect(c,x-3,y-9,7,8,'#ffce48');rect(c,x-2,y-8,5,3,'#fff9c6');
+    } else {
+      rect(c,x-2,y-6,5,5,'#371931');rect(c,x-1,y-5,3,3,'#ff737a');
+    }
+  }
+  if(m.target!=null) {
+    const x=Math.min(233,Math.max(7,m.target));
+    c.save();c.translate(x,8);c.rotate(Math.sign(x-m.target)*Math.PI/2);
+    for(let i=0;i<5;i++) rect(c,i-5,i-2,11-2*i,2,'#ffa94c');
+    c.restore();
+  }
+  rect(c,6,55,228,3,'#863e50');rect(c,6,55,m.limit-6,3,'#49948e');
+  rect(c,m.from,55,Math.max(1,Math.min(m.to,m.limit)-m.from),3,'#92eed7');
+  rect(c,m.position-1,53,3,7,'#ffe188');
+}
+
+// 引導機只負責指路，不進入碰撞、戰鬥與存檔。
+function guideDrone(c,px,tx,top,cam,w,t,trail,heading) {
+  const x=Math.max(cam+18,Math.min(cam+w-18,tx)),y=top+Math.round(2*Math.sin(t*4));
+  if(trail && Math.abs(tx-px)>42) {
+    const dir=Math.sign(tx-px);
+    for(let i=22+(t*38)%18;i<Math.min(w,Math.abs(tx-px)-8);i+=18) {
+      const a=px+i*dir;
+      line(c,a,BASE-12,a+3*dir,BASE-9,'#ffde78',2);line(c,a+3*dir,BASE-9,a,BASE-6,'#ffde78',2);
+    }
+  }
+  c.save();c.translate(x,y);
+  glow(c,0,0,26,'#ffc35060');
+  for(const side of [-1,1]) {
+    rect(c,side*13-2,-3,5,8,'#242635');rect(c,side*13-1,-2,3,5,'#ffca55');
+    rect(c,side*13-1,5,3,2+Math.round(Math.sin(t*12)),'#8df8fc');
+  }
+  rect(c,-1,-12,2,5,'#d7e2ee');rect(c,-2,-14,4,4,'#ffca55');
+  rect(c,-11,-8,22,17,'#242635');rect(c,-10,-7,20,14,'#e69537');
+  rect(c,-9,-7,18,4,'#ffe391');rect(c,-9,-4,18,10,'#123246');
+  for(const i of [-5,2]) rect(c,i,-2,3,t%3<.14?1:5,'#91ffef');
+  if(heading===null) {c.restore();return;}
+  c.translate(0,15);c.rotate((heading??Math.sign(x-tx))*Math.PI/2);
+  for(let i=0;i<6;i++) rect(c,i-6,i,13-2*i,2,'#ffd266');
+  c.restore();
+}
+
+
+
+
+
+
+// 直接讀取角色分支與本層任務，切換分支、讀檔和換樓時不另存引導狀態。
+function missionGuide(s) {
+  const {hero:p,floor:f}=s;
+  const index=p.career.branch,b=BRANCHES[index];
+  if(atHaven(f) || s.dead || s.travel || p.career.stage!=='play' || !b || f.mission.claimed) return null;
+  const count=f.mission.counts[index];
+  const ready=missionReady(s);
+  if(collapsing(f) && !(ready && inside(p) && f.room<0)) {
+    const hint=exitWarning(s) || (inside(p)?'留在電梯內，世界完全崩塌時會自動撤離。':'先回電梯避難，世界正在崩塌。');
+    return {phase:'evacuate',label:'撤離優先',hint};
+  }
+  if(ready) {
+    if(f.room>=0) return {phase:'return',label:'返回主街',hint:'從室內返回主街，再回電梯領獎。'};
+    if(!inside(p)) return {phase:'return',label:'回電梯領獎',hint:'往左回到電梯，換樓前領取本層獎勵。'};
+    return {phase:'claim',label:'任務可領獎',hint:'目標已完成，請在換樓前領獎。'};
+  }
+  const hint=!f.started?'開啟電梯門，往右探索。'+b.hint:b.hint;
+  return {phase:'active',label:b.name+'任務 '+count+'/'+b.quota,hint};
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const journeyPaths={auto:'推薦',mission:'本層委託',world:'世界調查',home:'電梯家園'};
+
+function closestVisible(p,list,accept) {
+  let best;
+  for(const o of list) if(accept(o) && (!best || Math.abs(o.x-p.x)<Math.abs(best.x-p.x))) best=o;
+  return best;
+}
+function openRoom(f,o) {
+  return o.type==='enter' && !hiddenEntrance(f,o) && !passageClosed(f,o) && !f.rooms[o.to]?.visited;
+}
+function farmStatus(h) {
+  const batches=Object.values(h.farm??{});
+  return {built:Object.keys(h.farmSites??{}).length>0,active:batches.some(b=>b.some(Boolean)),ripe:batches.some(b=>b[0])};
+}
+// 勾選反映當前狀態。換樓、改分支及收成後都重新推算，不寫入另一份進度。
+function journeyChecklist(s,path) {
+  const {floor:f,hero:p,home:h}=s,d=f.disaster,b=BRANCHES[p.career.branch];
+  if(path==='home') {
+    const farm=farmStatus(h);
+    return [['擴建一間電梯',s.elevator.tier>0],['在新艙建土地或養殖場',farm.built],
+      ['播種或投餵',farm.active],['主動換樓，成熟後回艙收成',farm.ripe]];
+  }
+  if(path==='world') {
+    if(d) return [['啟動補給站',d.linked],['接觸下一個訊號',d.met],['選修 · 擊倒晶冠王',d.boss==='won']];
+    const vault=f.sites.find(o=>o.type==='vault');
+    return [['進入支線',f.rooms.some(r=>r.visited)],['搜索室內補給箱',f.rooms.some(r=>r.sites.some(o=>o.type==='cache' && o.done))],...(vault?[
+      ['擊倒守衛',!f.enemies.some(m=>m.kind==='king' && !m.duel)],['開啟寶庫',vault.done]]:[])];
+  }
+  return [['打開電梯門',f.started],[b?.goal??'選擇玩法分支',f.mission.claimed || !!b && f.mission.counts[p.career.branch]>=b.quota],
+    ['回電梯領取本層獎勵',f.mission.claimed]];
+}
+
+function branchTarget(f,p) {
+  const b=p.career.branch;
+  return closestVisible(p,[f.enemies,f.sites,f.blocks][b]??[],
+    v=>b===1?openRoom(f,v):v.hp>0 && !v.secret && !v.duel);
+}
+
+// 地圖、機器人、畫面短提示與嚮導共用同一個目的地。只有玩家親自操作才能完成目標。
+function journeyPlan(s,prefs,touch=false) {
+  const {floor:f,hero:p,home:h}=s,task=missionGuide(s),path=prefs.path;
+  const cabin=f.room<0 && inside(p),auto=path==='auto',signal=fieldSites(f)[0];
+  const tip=(title,text,page='map',x,control)=>({title,text,page,x,control});
+  const walk=(title,name,x)=>{
+    if(f.room<0 && x>p.x) {
+      const wall=closestVisible(p,f.blocks,v=>v.hp>0 && !v.secret && v.x>p.x && v.x<x);
+      if(wall && wall.x-p.x<=80) return tip('前方有路障','面向右側攻擊，打通後繼續前進','arts',wall.x);
+    }
+    return tip(title,(x<p.x?'← ':'→ ')+name+' '+walkDistance(p.x,x),'map',x,x<p.x?'left':'right');
+  };
+  const interact=(title,verb,x)=>tip(title,(touch?'點頭頂提示':'按 E ')+verb,'map',x,'door');
+  const roomExit=f.room<0?null:area(f).sites.find(o=>o.type==='exit' && !passageClosed(f,o));
+  const city=metroZone(f);
+  if(city) return tip(city.name,city.sector===10?'躲避紅區 · R 回電梯':('右端 E 前往'+metroNames[city.sector+1]+' · R 回程'),'map');
+  if(fieldUrgent(s)) return tip('先確保安全',f.room>=0?(roomExit?'往中央出口撤離':'出口封閉，查看回程信標'):'確認電梯位置和危害，優先撤回艙內','map',f.room>=0?roomExit?.x:GATE);
+  if(atHaven(f)) {
+    if(cabin && !f.open) return f.started?tip('準備出發',manualDepartureTip(s,touch),'map',GATE):interact('抵達安全層','開門逛商街',GATE);
+    if(p.carry) return tip('先放下家具','空手才能與店員交談','inventory',GATE);
+    const o=guildTarget(s);
+    // 送信後就地導覽，不代替玩家報名試煉、進入副本或送出聊天。
+    const level=p.guild?.level;
+    if(level && !p.guild.to && f.n===11 && p.quests?.[10]?.marks.includes('registered')) {
+      const name=guildTitle(level);
+      if(level===4 && (!o || o.to===3)) return tip(name,'內測開啟聊天可和玩家交談，人機頻道可詢價。回程走左側樓梯。','map');
+      if(level<4 && (!o || o.to)) {
+        const clue=['星野已收信 · 右邊上二樓',p.divine?'你不需轉階 · 左邊上三樓':'滿級找中央水晶轉階 · 左邊上三樓','中央星門選副本 · 右邊上四樓聊天'];
+        const stair=guildStairs[level-1];
+        if(o?.to>level) return interact(name+' · '+o.label,'上樓',stair.foot);
+        return tip(name,clue[level-1],'map',stair.foot,p.x<stair.foot?'right':'left');
+      }
+    }
+    if(o) return interact(o.label,o.button,o.x);
+    if(p.guild) {
+      const g=p.guild;
+      if(g.to) return tip('樓梯','前往 '+guildTitle(g.to));
+      if(g.level===1 && Math.abs(p.x-guildDesk)<=72) return interact('電梯公會 · 星野','交談',guildDesk);
+      if(atPort(p)) return tip(portDistricts[portIndex(p.x)].name,'E 交易或搭星軌 · 上天橋找旅人','map');
+      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　轉階水晶　下樓 →','← 下樓　星門　上四樓 →'];
+      return tip(guildTitle(g.level),hint[g.level-1],'map',guildDesk);
+    }
+    const shop=nearbyShop(p.x);
+    if(shop) return tip(shop.name+' · '+shop.host,(touch?'點「交談」':'按 X 交談')+'　← 回艙','map',shop.x);
+    const next=havenShops.find(o=>o.x>p.x);
+    return next?walk('星燈商街',next.name,next.x):walk('回程','電梯',GATE);
+  }
+  // 只有推薦路線會暫時引導補給。撤離、房間出口及玩家手選路線優先。
+  if(auto && needsActive(s) && (f.room<0 || roomExit) && !p.carry && !p.salvage && task?.phase!=='return') {
+    const t=needSeconds(p.needs,s);
+    if(Math.min(t.full,t.drink)<=needRules.guideSeconds) {
+      const meal=suggestedMeal(s);
+      if(meal) return tip('緊急補給','點此查看'+provisions[meal.id].name,'provisions');
+      const next=localSupply(s);
+      if(next) return walk('尋找補給',provisions[next.id].name,p.x+next.dx);
+      if(f.room<0) return !f.open && canDoor(s)?interact('回艙補給','開門進艙',GATE):walk('回艙補給','電梯',CABIN_RIGHT);
+    }
+  }
+  if(f.room>=0) {
+    if(riftHere(f) && roomExit && !f.tutorial) {
+      const target=riftTarget(s);
+      if(target && target.key!==8) return interact(area(f).name,target.action,target.x);
+      return tip(area(f).name,riftGoal(f,p).replace('按 E',touch?'點提示':'按 E'));
+    }
+    if(!roomExit) return tip('出口已封閉','查看回程信標','inventory');
+    if((path==='world' || auto && f.mission.claimed) && !p.carry && !p.salvage && task?.phase!=='return') {
+      const box=closestVisible(p,area(f).sites,o=>o.type==='cache' && !o.done);
+      if(box) {
+        // 污染箱可能引發變異。只標出位置，保留現場警告及玩家的互動選擇。
+        if(portal(s)===box) return tip('支線補給','先看頭頂風險，再決定是否開箱','map',box.x);
+        return walk('支線補給','補給箱',box.x);
+      }
+    }
+    if(portal(s)===roomExit) return interact('探索支線','返回主街',roomExit.x);
+    return walk('探索支線','中央出口',roomExit.x);
+  }
+  if(f.rift && auto && !f.tutorial && f.started && !p.carry && !f.rift.claimed && p.x>231 && p.x<535) {
+    const room=f.rooms[f.rift.room];
+    return portal(s)?.to===f.rift.room?interact('雙塔裂隙','進入'+room.name,room.center):walk('雙塔裂隙',room.name,room.center);
+  }
+  if(task?.phase==='claim') return tip('本層任務完成',task.hint,'routes');
+  const back=title=>!f.open && canDoor(s)?interact(title,'開門進艙',GATE):walk(title,'回電梯',CABIN_RIGHT);
+  const coach=auto && task?.phase!=='return' && !p.carry?fieldCoach(s,touch):null;
+  if(p.salvage && cabin) return tip('樣本入庫','在電梯內自動交付樣本','shelter',GATE);
+  if(coach) {
+    const title={scan:'偵測世界',research:'升級偵測器',bank:'帶回樣本',sample:'前往補給站'}[coach.id];
+    return {...coach,title,page:coach.id==='research'?'home':'map',x:coach.id==='bank'?GATE:signal?.x??(prefs.branch && task?.phase==='active'?branchTarget(f,p)?.x:undefined)};
+  }
+  if(!cabin && (p.salvage || p.carry || task?.phase==='return')) return {...back(p.salvage?'帶回樣本':isSupplyCase(p.carry)?'整箱帶回電梯入庫':p.carry?'搬回家具':'返艙領獎'),x:GATE};
+  if(cabin && p.carry) return tip('安置家具','找空位放下，或開背包收納','inventory');
+  const farm=(path==='home' || auto && !f.started)?farmStatus(h):null;
+  if(farm?.ripe) return cabin?tip('農牧場可收成','點此收成，再播種或投餵','farm'):back('農牧場可收成');
+  const depart=()=>tip('自由探索',manualDepartureTip(s,touch),'help');
+  const locked=cabin && !f.open;
+  if(locked && f.started && path!=='home') return depart();
+  const open=(title,x)=>interact(title,'開門探索',x);
+  const useSite=(title,name,o)=>locked?open(title,o.x):portal(s)?.x===o.x?interact(title,o.action??(o.type==='enter'?'進入'+name:name),o.x):
+    Math.abs(p.x-o.x)<=42 && (!p.grounded || p.y!==BASE)?tip(title,'落到地面再互動','map',o.x):walk(title,name,o.x);
+  if(path==='home') {
+    if(!s.elevator.tier) {
+      const {cost}=quote(s,'tier'),missing=Object.keys(cost).filter(k=>h[k]<cost[k]);
+      if(!missing.length && expansionGoal(s.elevator).missing) {
+        if((p.carry && !isSupplyCase(p.carry)) || h.packed.length)
+          return cabin?tip('提高幸福度','用自由建造安置一件家具','home',undefined,'home'):back('回艙安置家具');
+        return locked?open('尋找家具'):tip('提高幸福度','搬一件家具回電梯安置');
+      }
+      if(!missing.length) return cabin?tip('擴建電梯','點電梯，向左或向上擴建','home',undefined,'home'):back('回艙擴建');
+      if(cabin && missing.some(k=>p[k]>0)) return tip('存入擴建材料','打開背包，把材料存入電梯箱','inventory');
+      if(missing.some(k=>p[k]>0 && !p.keep[k]) && !cabin) return back('材料入庫');
+      const o=closestVisible(p,f.loot,item=>missing.includes(item.type));
+      if(locked) return f.started?depart():open('收集擴建材料',o?.x);
+      if(!o) return tip('收集擴建材料','探索支線補給箱，或換樓繼續蒐集');
+      const name=o.type==='gear'?'零件':'木材';
+      if(Math.abs(o.x-p.x)<24 && o.y<p.y-24) return tip('收集'+name,'跳上平台拾取'+name,'map',o.x);
+      return walk('收集擴建材料',name,o.x);
+    }
+    if(!cabin) return back('回艙經營');
+    if(!farm.built) return tip('開闢農牧場','選擴建艙，建土地或養殖場','farm');
+    if(!farm.active) return tip('開始生產','在土地播種，或到養殖場投餵','farm');
+    return locked && f.started?depart():tip('等待成熟','主動換樓抵達後成長，點此看進度','farm');
+  }
+  const b=p.career.branch;
+  if((path==='mission' || auto && prefs.branch) && task?.phase==='active') {
+    const o=branchTarget(f,p);
+    const title=BRANCHES[b].name+'委託';
+    if(b===1 && o) return useSite(title,f.rooms[o.to].name,o);
+    if(locked) return open(title,o?.x);
+    if(!o) return tip(title,'查看地圖或回艙切換分支','routes');
+    if(Math.abs(o.x-p.x)>60) return walk(title,b===0?'怪物':'路障',o.x);
+    return tip(title,b===0?'面向怪物，使用攻擊或傷害技能':'面向路障，使用攻擊或傷害技能','arts',o.x);
+  }
+  if(path==='mission' && f.mission.claimed) return tip('委託已完成','點此選調查或家園，換樓後有新委託','help');
+  if(signal) {
+    if(signal.index===2) return tip('選修 · 晶冠王',(p.x>signal.x?'← ':'→ ')+walkDistance(p.x,signal.x)+'　挑戰可能縮短時限，可返艙','map',signal.x);
+    if(signal.index===1 && f.disaster.visitor===1 && p.food && portal(s)?.x===signal.x)
+      return tip('流浪商人','用 1 份罐頭換 2 份樣本，點頭頂交易','map',signal.x);
+    if(signal.index===1 && f.disaster.visitor===1 && !p.food) {
+      const food=closestVisible(p,f.loot,o=>o.type==='food');
+      return food?walk('交易需隨身罐頭','罐頭',food.x):tip('交易需隨身罐頭','回艙按 B 從電梯箱取出 1 份','inventory',GATE);
+    }
+    return useSite(signal.index?'接觸訊號':'前往補給站',signal.name,signal);
+  }
+  if(f.disaster?.boss==='awake') return tip('晶冠王已甦醒','觀察地面預警，可退回電梯','map',f.enemies.find(m=>m.duel)?.x);
+  if(path==='world' || auto && f.mission.claimed) {
+    const room=closestVisible(p,f.sites,o=>openRoom(f,o));
+    if(room && !f.disaster && !f.rooms.some(r=>r.sites.some(o=>o.type==='cache' && o.done))) return useSite('調查支線',f.rooms[room.to].name,room);
+    const vault=f.sites.find(o=>o.type==='vault' && !o.done);
+    if(vault && !f.disaster) {
+      const king=f.enemies.find(m=>m.kind==='king' && !m.duel);
+      return king?walk('守衛寶庫','晶冠守衛',king.x):useSite('守衛寶庫','開啟寶庫',vault);
+    }
+    if(!cabin) return back('調查告一段落');
+    return tip('自由探索','點此改選目標，或關門準備換樓','help');
+  }
+  return tip('繼續探索','查看本層路線與撤離條件');
+}
+// 就職後的功能教學與原首趟操作鎖定分離。完成代表已閱讀操作指引，不代表已消耗資源或完成任務。
+
+
+
+
+
+const lessons=[
+  {id:'arts',title:'技能配置',hint:'請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
+  {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
+  {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
+  {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B。滑鼠移到圖示看說明，點擊存取。手機先點查看，再按動作。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
+  {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
+  {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
+  {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。'},
+  {id:'gear',title:'裝備管理',hint:'商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
+  {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
+  {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
+  {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
+  {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
+  {id:'trials',title:'天賦活動',hint:'查看試煉條件與當前進度。奇數樓可在電梯報名地下診所試煉，請依實際畫面條件判斷是否參與。'},
+  {id:'fashion',title:'時裝與衣櫃',hint:'到「商店」選「時裝」可免費試穿。商店使用電梯幣，時裝也可選用試玩券。套用穿搭後才生效。'}
+];
+const lessonFor=id=>lessons.find(item=>item.id===id);
+const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
+function validLessons(p) {
+  if(!validFieldProgress(p)) return false;
+  const ids=p.lessons;
+  return ids===undefined || Array.isArray(ids) && new Set(ids).size===ids.length && ids.every(id=>!!lessonFor(id));
+}
+function lessonAvailable(s,id) {
+  const topic=lessonFor(id);
+  return !!topic && inProfession(s.hero) && !s.dead && !s.travel && (!topic.cabin || s.floor.room<0 && inside(s.hero));
+}
+function nextLesson(s) {
+  if(!inProfession(s.hero) || s.dead || s.travel || collapsing(s.floor)) return null;
+  const todo=lessons.filter(item=>!lessonDone(s.hero,item.id));
+  return todo.find(item=>lessonAvailable(s,item.id))??null;
+}
+function markLesson(s,id,page) {
+  if(id!==page || !lessonAvailable(s,id) || lessonDone(s.hero,id)) return false;
+  s.hero.lessons=[...(s.hero.lessons??[]),id];
+  return true;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// 個人追蹤偏好只跟隨這次遊玩的角色，讀檔不修改任務和教學進度。
+const preferences=new WeakMap();
+function tracking(p) {
+  if(!preferences.has(p)) preferences.set(p,{branch:true,pin:null,path:'auto'});
+  return preferences.get(p);
+}
+function toggleTrack(s,id) {
+  const prefs=tracking(s.hero);
+  if(id.startsWith('path-') && Object.hasOwn(journeyPaths,id.slice(5))) {
+    prefs.path=id.slice(5);
+    if(prefs.path==='mission') prefs.branch=true;
+  } else if(id==='branch') {
+    prefs.branch=!prefs.branch;
+    if(!prefs.branch && prefs.path==='mission') prefs.path='auto';
+  } else if(lessonFor(id)) prefs.pin=prefs.pin===id?null:id;
+}
+function experienceMeter(p) {
+  const max=needed(p),value=bound(p.xp,0,max);
+  return {value,max,percent:Math.floor(value*1000/max)/10};
+}
+function nextAction(s,touch=false) {
+  return journeyPlan(s,tracking(s.hero),touch);
+}
+function journeyAdvice(s,touch=false) {
+  const p=s.hero,f=s.floor;
+  if(!inProfession(p) || p.fieldTraining?.muted || s.dead || s.travel || f.tutorial || f.arena ||
+    f.gifts.trial==='active' || fieldUrgent(s) || missionGuide(s)?.phase==='claim') return null;
+  if(inWorldRoom(f)) return null;
+  return nextAction(s,touch);
+}
+function trackedLesson(s) {
+  const id=tracking(s.hero).pin;
+  return id && lessonAvailable(s,id)?lessonFor(id):null;
+}
+function guidePoint(s,g) {
+  if(inWorldRoom(s.floor)) return roomObjective(s.floor)?.x??area(s.floor).center;
+  if(g?.phase) return g.x;
+  if(g && s.floor.room>=0) return nextAction(s).x;
+  if(g?.target) return g.target.x;
+  if(g?.step===4) return practiceTarget(s.floor)?.x;
+  if(g) return GATE;
+  return nextAction(s).x;
+}
+// 以插值後的角色位置跟飛，箭頭才朝目標。靠近視窗邊緣時換側避開頭頂互動鍵。
+function companionPose(s,x,y,cam,w,lift) {
+  const p=s.hero;
+  if(!inProfession(p) || p.fieldTraining?.muted || s.dead || s.travel || s.floor.tutorial) return null;
+  const tx=s.floor.arena || s.floor.gifts.trial==='active'?undefined:guidePoint(s);
+  // 化神與成神時法相站在背後，讓引導機避開面具和肩甲。
+  const side=p.divine?.form>=2?p.dir:x-cam>84?-1:1;
+  return {x:bound(x+side*54,cam+20,cam+w-20),y:Math.max(64-lift,y-68),
+    heading:tx==null?null:Math.abs(tx-x)<26?0:Math.sign(x-tx)};
+}
+const openingTitles=['緊急撤回','開啟電梯','尋找家具','搬回電梯','練習攻擊','關閉電梯','出發換樓'];
+function branchProgress(s) {
+  const i=s.hero.career.branch,b=BRANCHES[i];
+  return b?b.goal+'　'+Math.min(b.quota,s.floor.mission.counts[i])+'/'+b.quota:'';
+}
+
+// 上半部僅投影目前區域的可見地形，底線另行表示全區位置與崩塌邊界。
+function radarModel(s,guide,wide=false) {
+  const {hero:p,floor:f}=s,a=area(f),[left,right]=edges(s),span=right-left;
+  const range=Math.min(span,wide?3600:1900),start=bound(p.x-range*.42,left,right-range);
+  const local=x=>6+Math.round((x-start)*228/range);
+  const global=x=>6+Math.round(bound((x-left)/span,0,1)*228);
+  const altitude=y=>bound(45-Math.round((BASE-y)*.17),10,45);
+  const focus=guidePoint(s,guide);
+  const marks=[];
+  function mark(type,x,y=BASE) {
+    if(x>=start && x<=start+range) marks.push({type,x:local(x),y:altitude(y)});
+  }
+  if(p.guild) {
+    const g=p.guild,level=g.to??g.level;
+    if(level===4) {
+      const scale=228/(portRight-portGate+74);
+      const pin=x=>6+Math.round(Math.max(0,x-portGate+74)*scale);
+      for(const o of portGates) marks.push({type:'gate',x:pin(o.x),y:45});
+      for(const o of portPeople) marks.push({type:o.ai?'event':'gate',x:pin(portPosition(o,f.elapsed).x),y:altitude(BASE-o.h)});
+      marks.push({type:'player',x:pin(p.x),y:altitude(p.y)});
+      return {marks,position:pin(p.x),limit:234,from:6,to:234,target:null,
+        ledges:portPads.map(o=>({x:pin(o.x-o.w/2),y:altitude(BASE-o.h),w:Math.round(o.w*scale)}))};
+    }
+    const mapX=x=>6+Math.round((x-250)*228/920);
+    for(const o of guildLanding(level)) marks.push({type:'gate',x:mapX(o.x),y:45});
+    marks.push({type:'event',x:mapX(guildDesk),y:45},{type:'player',x:mapX(p.x),y:altitude(p.y)});
+    return {marks,position:mapX(p.x),limit:234,from:mapX(guildHall(level).left),to:mapX(guildHall(level).right),ledges:[],target:null};
+  }
+  if(atHaven(f)) for(const shop of havenShops) mark('event',shop.x);
+  if(a===f) mark('lift',GATE-60);
+  for(const o of a.sites) {
+    if(o.done || passageClosed(f,o) || hiddenEntrance(f,o)) continue;
+    if(o.type==='exit' || o.type==='enter') mark('gate',o.x);
+    if(o.type==='vault') mark('event',o.x);
+  }
+  const objective=roomObjective(f);
+  if(objective) mark('event',objective.x);
+  for(const o of fieldSites(f)) mark('event',o.x);
+  for(const m of a.enemies) if(m.hp>0) mark(m.kind==='king'||m.duel?'boss':'enemy',m.x,m.y);
+  mark('player',p.x,p.y);
+  return {marks,position:global(p.x),limit:a===f?global(frontier(f)):234,
+    target:focus==null?null:local(focus),from:global(start),to:global(start+range),
+    ledges:a.ledges.filter(o=>o.x+o.w/2>=start && o.x-o.w/2<=start+range)
+      .map(o=>({x:local(o.x-o.w/2),y:altitude(BASE-o.h),w:Math.round(o.w*228/range)}))};
+}
+
+
+
+
+
+// 物品、家具與人物沿用場景素材，不另製一份圖鑑。
+function itemStamp(id){
+  return '<canvas width="32" height="32" class="itemStamp" data-stamp="'+id+'" aria-hidden="true"></canvas>';
+}
+function panelPortrait(color){
+  return '<canvas width="64" height="64" data-face-color="'+color+'" aria-hidden="true"></canvas>';
+}
+function paintVisuals(root,s,quest,drawFace){
+  for(const c of root.querySelectorAll('canvas[data-stamp]'))drawWarehouseItem(c,c.dataset.stamp);
+  const p=s.hero;
+  for(const c of root.querySelectorAll('canvas[data-face-color]')){
+    const own=c.dataset.faceColor==='hero';
+    drawFace(c.getContext('2d'),own?p.color:Number(c.dataset.faceColor),own?p.look.hat:'',p.look.hair,p.look.face);
+  }
+  const chart=root.querySelector('#streetChart');
+  if(chart)drawRadar(chart.getContext('2d'),radarModel(s,quest,true));
+}
+function streetChart(){
+  const marks=[['player','自己'],['lift','電梯'],['gate','入口'],['enemy','敵人'],['boss','首領'],['event','事件'],['goal','目標']];
+  return '<figure class="streetMap"><canvas id="streetChart" width="240" height="62" aria-label="附近街區與目標位置"></canvas><figcaption>'+
+    marks.map(([id,name])=>'<span><i class="'+id+'"></i>'+name+'</span>').join('')+'</figcaption></figure>';
+}
+function keyMap(first){
+  const keys=first?[['door','E','開門'],['build','F','搬起'],['home','F','回艙放下'],['wave','J','練習攻擊'],['door','E','關門交件'],['next','R','換樓']]:
+    [['move','A D','移動'],['jump','空白','跳躍'],['down','S','穿下平台'],['door','E','互動'],['build','F','搬放'],['search','X','搜索／使用'],['inventory','Z','撿裝備'],['heart','Q','補血'],['wave','J','預設普攻'],['arts','K L U I O','技能'],['arts','V','配招'],['next','R','關門後換樓']];
+  const signs={move:'◀ ▶',jump:'跳躍',down:'▼',door:'互動鍵',build:'搬起',search:'頭頂提示',inventory:'撿取',heart:'補血',wave:'攻擊鍵',arts:'招式鍵',next:'換樓'};
+  return '<div class="keyMap">'+keys.map(([id,key,word])=>'<div>'+uiGlyph(id)+'<strong>'+word+'</strong><kbd>'+key+'</kbd><small>'+(key==='V'?'功能 › 技能':first && id==='door'?'互動鍵':key==='F'?'搬放鍵':signs[id])+'</small></div>').join('')+'</div>';
+}
+
+
+
 
 
 
@@ -31343,6 +31949,8 @@ function materialHelp(s,cost,action,open=false) {
 
 
 
+
+
 function deviceTag(c,type) {
   const o=installedUnit(c,type)??c.items.find(item=>item.type===type);
   if(!o) return '';
@@ -31351,17 +31959,20 @@ function deviceTag(c,type) {
 function aidPanel(s,action) {
   const {hero:p,elevator:c,home:h,floor:f}=s,a=p.health,g=c.grid;
   const ops=aidOptions(s),radio=radioOffer(s);
+  const signs={crank:'arts',rescue:'home',infection:'heal',poison:'heal',kit:'heart',clinic:'heart',cold:'plant',recover:'heart',
+    mix:'heal','mix-self':'heal',auto:'arts',protect:'ward',boil:'fire',risk:'skull',trade:'shop',buy:'shop'};
   const row=op=>op.id==='buy' && !op.reason?
     '<section class="cardOrder"><b>解毒劑 · '+antidoteQuote(s).unit+' 幣／劑</b>'+
     orderControls('aid-buy','解毒劑購買數量',antidoteQuote(s))+action('aid-buy','購買解毒劑')+'</section>':
-    action('aid-'+op.id,op.label+(op.reason?' · '+op.reason:''),!!op.reason);
+    action('aid-'+op.id,uiGlyph(signs[op.id]??'craft',op.id==='risk'?'#ff9086':'#8ee6de')+op.label+(op.reason?' · '+op.reason:''),!!op.reason);
   const repair=ops.filter(o=>o.id.startsWith('fix-')),cold=cooling(s);
   const mobility=Math.round(walkFactor(s)*100);
   const air=inCabin(s)?'艙內':'外界';
-  return '<section class="aidBoard"><div class="aidLine"><strong>急救與維護</strong><span>解毒劑 × '+a.antidotes+'　藥包 × '+p.kits+'　零件 × '+h.gear+'</span></div>'+
+  return '<section class="aidBoard"><div class="aidLine"><strong>急救與維護</strong><span>'+itemStamp('antidotes')+'解毒劑 × '+a.antidotes+'　'+itemStamp('kits')+'藥包 × '+p.kits+'　'+itemStamp('gear')+'零件 × '+h.gear+'</span></div>'+
     '<div data-health-clock>'+ailmentText(p)+'</div>'+
-    '<p>'+air+' '+bodyTemp(s)+'°C　走速 <span data-walk>'+mobility+'%</span>　清醒 '+Math.floor(a.awake/60)+' 分　'+
-    (gridPower(c)?'驅動可用 '+gridPower(c)+'（內建 '+g.reserve+'）':'停電 · 禁止主動換樓')+'　污染水 '+g.dirtyWater+(f.protectedTrip?'　防護生效中':'')+'</p>'+
+    '<div class="vitalTiles"><span>'+uiGlyph('thermometer')+air+' '+bodyTemp(s)+'°C</span><span>'+uiGlyph('dash')+'走速 <b data-walk>'+mobility+'%</b></span><span>'+uiGlyph('clock')+'清醒 '+Math.floor(a.awake/60)+' 分</span></div>'+
+    '<p>'+uiGlyph('arts','#ffcd73')+
+    (gridPower(c)?'驅動可用 '+gridPower(c)+'（內建 '+g.reserve+'）':'停電 · 禁止主動換樓')+'　'+uiGlyph('water','#93cb80')+'污染水 '+g.dirtyWater+(f.protectedTrip?'　防護生效中':'')+'</p>'+
     (a.infection || a.poison?'<p class="urgent">解毒期限為現實時間 1 小時（遊戲 1 天），選單與離線仍倒數。感染逾時屍變，中毒逾時死亡。每劑解除一種。</p>':'')+
     (a.fracture?'<p>骨折逐漸減速，現實 3 小時（遊戲 3 天）後無法行動。抵達安全層可呼叫醫師，下一站為 '+(f.world.id==='haven'?'本站':(Math.floor((f.n-1)/10)+1)*10+1+'F')+'。</p>':'')+
     '<div class="aidActions">'+ops.filter(o=>!repair.includes(o) && o.id!=='trade').map(row).join('')+'</div>'+
@@ -31828,415 +32439,6 @@ function bagTrial(stacks=false) {
 
 
 
-// 直接讀取角色分支與本層任務，切換分支、讀檔和換樓時不另存引導狀態。
-function missionGuide(s) {
-  const {hero:p,floor:f}=s;
-  const index=p.career.branch,b=BRANCHES[index];
-  if(atHaven(f) || s.dead || s.travel || p.career.stage!=='play' || !b || f.mission.claimed) return null;
-  const count=f.mission.counts[index];
-  const ready=missionReady(s);
-  if(collapsing(f) && !(ready && inside(p) && f.room<0)) {
-    const hint=exitWarning(s) || (inside(p)?'留在電梯內，世界完全崩塌時會自動撤離。':'先回電梯避難，世界正在崩塌。');
-    return {phase:'evacuate',label:'撤離優先',hint};
-  }
-  if(ready) {
-    if(f.room>=0) return {phase:'return',label:'返回主街',hint:'從室內返回主街，再回電梯領獎。'};
-    if(!inside(p)) return {phase:'return',label:'回電梯領獎',hint:'往左回到電梯，換樓前領取本層獎勵。'};
-    return {phase:'claim',label:'任務可領獎',hint:'目標已完成，請在換樓前領獎。'};
-  }
-  const hint=!f.started?'開啟電梯門，往右探索。'+b.hint:b.hint;
-  return {phase:'active',label:b.name+'任務 '+count+'/'+b.quota,hint};
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const journeyPaths={auto:'推薦',mission:'本層委託',world:'世界調查',home:'電梯家園'};
-
-function closestVisible(p,list,accept) {
-  let best;
-  for(const o of list) if(accept(o) && (!best || Math.abs(o.x-p.x)<Math.abs(best.x-p.x))) best=o;
-  return best;
-}
-function openRoom(f,o) {
-  return o.type==='enter' && !hiddenEntrance(f,o) && !passageClosed(f,o) && !f.rooms[o.to]?.visited;
-}
-function farmStatus(h) {
-  const batches=Object.values(h.farm??{});
-  return {built:Object.keys(h.farmSites??{}).length>0,active:batches.some(b=>b.some(Boolean)),ripe:batches.some(b=>b[0])};
-}
-// 勾選反映當前狀態。換樓、改分支及收成後都重新推算，不寫入另一份進度。
-function journeyChecklist(s,path) {
-  const {floor:f,hero:p,home:h}=s,d=f.disaster,b=BRANCHES[p.career.branch];
-  if(path==='home') {
-    const farm=farmStatus(h);
-    return [['擴建一間電梯',s.elevator.tier>0],['在新艙建土地或養殖場',farm.built],
-      ['播種或投餵',farm.active],['主動換樓，成熟後回艙收成',farm.ripe]];
-  }
-  if(path==='world') {
-    if(d) return [['啟動補給站',d.linked],['接觸下一個訊號',d.met],['選修 · 擊倒晶冠王',d.boss==='won']];
-    const vault=f.sites.find(o=>o.type==='vault');
-    return [['進入支線',f.rooms.some(r=>r.visited)],['搜索室內補給箱',f.rooms.some(r=>r.sites.some(o=>o.type==='cache' && o.done))],...(vault?[
-      ['擊倒守衛',!f.enemies.some(m=>m.kind==='king' && !m.duel)],['開啟寶庫',vault.done]]:[])];
-  }
-  return [['打開電梯門',f.started],[b?.goal??'選擇玩法分支',f.mission.claimed || !!b && f.mission.counts[p.career.branch]>=b.quota],
-    ['回電梯領取本層獎勵',f.mission.claimed]];
-}
-
-function branchTarget(f,p) {
-  const b=p.career.branch;
-  return closestVisible(p,[f.enemies,f.sites,f.blocks][b]??[],
-    v=>b===1?openRoom(f,v):v.hp>0 && !v.secret && !v.duel);
-}
-
-// 地圖、機器人、畫面短提示與嚮導共用同一個目的地。只有玩家親自操作才能完成目標。
-function journeyPlan(s,prefs,touch=false) {
-  const {floor:f,hero:p,home:h}=s,task=missionGuide(s),path=prefs.path;
-  const cabin=f.room<0 && inside(p),auto=path==='auto',signal=fieldSites(f)[0];
-  const tip=(title,text,page='map',x,control)=>({title,text,page,x,control});
-  const walk=(title,name,x)=>{
-    if(f.room<0 && x>p.x) {
-      const wall=closestVisible(p,f.blocks,v=>v.hp>0 && !v.secret && v.x>p.x && v.x<x);
-      if(wall && wall.x-p.x<=80) return tip('前方有路障','面向右側攻擊，打通後繼續前進','arts',wall.x);
-    }
-    return tip(title,(x<p.x?'← ':'→ ')+name+' '+walkDistance(p.x,x),'map',x,x<p.x?'left':'right');
-  };
-  const interact=(title,verb,x)=>tip(title,(touch?'點頭頂提示':'按 E ')+verb,'map',x,'door');
-  const roomExit=f.room<0?null:area(f).sites.find(o=>o.type==='exit' && !passageClosed(f,o));
-  const city=metroZone(f);
-  if(city) return tip(city.name,city.sector===10?'躲避紅區 · R 回電梯':('右端 E 前往'+metroNames[city.sector+1]+' · R 回程'),'map');
-  if(fieldUrgent(s)) return tip('先確保安全',f.room>=0?(roomExit?'往中央出口撤離':'出口封閉，查看回程信標'):'確認電梯位置和危害，優先撤回艙內','map',f.room>=0?roomExit?.x:GATE);
-  if(atHaven(f)) {
-    if(cabin && !f.open) return f.started?tip('準備出發',manualDepartureTip(s,touch),'map',GATE):interact('抵達安全層','開門逛商街',GATE);
-    if(p.carry) return tip('先放下家具','空手才能與店員交談','inventory',GATE);
-    const o=guildTarget(s);
-    // 送信後就地導覽，不代替玩家報名試煉、進入副本或送出聊天。
-    const level=p.guild?.level;
-    if(level && !p.guild.to && f.n===11 && p.quests?.[10]?.marks.includes('registered')) {
-      const name=guildTitle(level);
-      if(level===4 && (!o || o.to===3)) return tip(name,'內測開啟聊天可和玩家交談，人機頻道可詢價。回程走左側樓梯。','map');
-      if(level<4 && (!o || o.to)) {
-        const clue=['星野已收信 · 右邊上二樓',p.divine?'你不需轉階 · 左邊上三樓':'滿級找中央水晶轉階 · 左邊上三樓','中央星門選副本 · 右邊上四樓聊天'];
-        const stair=guildStairs[level-1];
-        if(o?.to>level) return interact(name+' · '+o.label,'上樓',stair.foot);
-        return tip(name,clue[level-1],'map',stair.foot,p.x<stair.foot?'right':'left');
-      }
-    }
-    if(o) return interact(o.label,o.button,o.x);
-    if(p.guild) {
-      const g=p.guild;
-      if(g.to) return tip('樓梯','前往 '+guildTitle(g.to));
-      if(g.level===1 && Math.abs(p.x-guildDesk)<=72) return interact('電梯公會 · 星野','交談',guildDesk);
-      if(atPort(p)) return tip(portDistricts[portIndex(p.x)].name,'E 交易或搭星軌 · 上天橋找旅人','map');
-      const hint=['← 出口　星野 · 登記　樓梯 →','← 上三樓　轉階水晶　下樓 →','← 下樓　星門　上四樓 →'];
-      return tip(guildTitle(g.level),hint[g.level-1],'map',guildDesk);
-    }
-    const shop=nearbyShop(p.x);
-    if(shop) return tip(shop.name+' · '+shop.host,(touch?'點「交談」':'按 X 交談')+'　← 回艙','map',shop.x);
-    const next=havenShops.find(o=>o.x>p.x);
-    return next?walk('星燈商街',next.name,next.x):walk('回程','電梯',GATE);
-  }
-  // 只有推薦路線會暫時引導補給。撤離、房間出口及玩家手選路線優先。
-  if(auto && needsActive(s) && (f.room<0 || roomExit) && !p.carry && !p.salvage && task?.phase!=='return') {
-    const t=needSeconds(p.needs,s);
-    if(Math.min(t.full,t.drink)<=needRules.guideSeconds) {
-      const meal=suggestedMeal(s);
-      if(meal) return tip('緊急補給','點此查看'+provisions[meal.id].name,'provisions');
-      const next=localSupply(s);
-      if(next) return walk('尋找補給',provisions[next.id].name,p.x+next.dx);
-      if(f.room<0) return !f.open && canDoor(s)?interact('回艙補給','開門進艙',GATE):walk('回艙補給','電梯',CABIN_RIGHT);
-    }
-  }
-  if(f.room>=0) {
-    if(riftHere(f) && roomExit && !f.tutorial) {
-      const target=riftTarget(s);
-      if(target && target.key!==8) return interact(area(f).name,target.action,target.x);
-      return tip(area(f).name,riftGoal(f,p).replace('按 E',touch?'點提示':'按 E'));
-    }
-    if(!roomExit) return tip('出口已封閉','查看回程信標','inventory');
-    if((path==='world' || auto && f.mission.claimed) && !p.carry && !p.salvage && task?.phase!=='return') {
-      const box=closestVisible(p,area(f).sites,o=>o.type==='cache' && !o.done);
-      if(box) {
-        // 污染箱可能引發變異。只標出位置，保留現場警告及玩家的互動選擇。
-        if(portal(s)===box) return tip('支線補給','先看頭頂風險，再決定是否開箱','map',box.x);
-        return walk('支線補給','補給箱',box.x);
-      }
-    }
-    if(portal(s)===roomExit) return interact('探索支線','返回主街',roomExit.x);
-    return walk('探索支線','中央出口',roomExit.x);
-  }
-  if(f.rift && auto && !f.tutorial && f.started && !p.carry && !f.rift.claimed && p.x>231 && p.x<535) {
-    const room=f.rooms[f.rift.room];
-    return portal(s)?.to===f.rift.room?interact('雙塔裂隙','進入'+room.name,room.center):walk('雙塔裂隙',room.name,room.center);
-  }
-  if(task?.phase==='claim') return tip('本層任務完成',task.hint,'routes');
-  const back=title=>!f.open && canDoor(s)?interact(title,'開門進艙',GATE):walk(title,'回電梯',CABIN_RIGHT);
-  const coach=auto && task?.phase!=='return' && !p.carry?fieldCoach(s,touch):null;
-  if(p.salvage && cabin) return tip('樣本入庫','在電梯內自動交付樣本','shelter',GATE);
-  if(coach) {
-    const title={scan:'偵測世界',research:'升級偵測器',bank:'帶回樣本',sample:'前往補給站'}[coach.id];
-    return {...coach,title,page:coach.id==='research'?'home':'map',x:coach.id==='bank'?GATE:signal?.x??(prefs.branch && task?.phase==='active'?branchTarget(f,p)?.x:undefined)};
-  }
-  if(!cabin && (p.salvage || p.carry || task?.phase==='return')) return {...back(p.salvage?'帶回樣本':isSupplyCase(p.carry)?'整箱帶回電梯入庫':p.carry?'搬回家具':'返艙領獎'),x:GATE};
-  if(cabin && p.carry) return tip('安置家具','找空位放下，或開背包收納','inventory');
-  const farm=(path==='home' || auto && !f.started)?farmStatus(h):null;
-  if(farm?.ripe) return cabin?tip('農牧場可收成','點此收成，再播種或投餵','farm'):back('農牧場可收成');
-  const depart=()=>tip('自由探索',manualDepartureTip(s,touch),'help');
-  const locked=cabin && !f.open;
-  if(locked && f.started && path!=='home') return depart();
-  const open=(title,x)=>interact(title,'開門探索',x);
-  const useSite=(title,name,o)=>locked?open(title,o.x):portal(s)?.x===o.x?interact(title,o.action??(o.type==='enter'?'進入'+name:name),o.x):
-    Math.abs(p.x-o.x)<=42 && (!p.grounded || p.y!==BASE)?tip(title,'落到地面再互動','map',o.x):walk(title,name,o.x);
-  if(path==='home') {
-    if(!s.elevator.tier) {
-      const {cost}=quote(s,'tier'),missing=Object.keys(cost).filter(k=>h[k]<cost[k]);
-      if(!missing.length && expansionGoal(s.elevator).missing) {
-        if((p.carry && !isSupplyCase(p.carry)) || h.packed.length)
-          return cabin?tip('提高幸福度','用自由建造安置一件家具','home',undefined,'home'):back('回艙安置家具');
-        return locked?open('尋找家具'):tip('提高幸福度','搬一件家具回電梯安置');
-      }
-      if(!missing.length) return cabin?tip('擴建電梯','點電梯，向左或向上擴建','home',undefined,'home'):back('回艙擴建');
-      if(cabin && missing.some(k=>p[k]>0)) return tip('存入擴建材料','打開背包，把材料存入電梯箱','inventory');
-      if(missing.some(k=>p[k]>0 && !p.keep[k]) && !cabin) return back('材料入庫');
-      const o=closestVisible(p,f.loot,item=>missing.includes(item.type));
-      if(locked) return f.started?depart():open('收集擴建材料',o?.x);
-      if(!o) return tip('收集擴建材料','探索支線補給箱，或換樓繼續蒐集');
-      const name=o.type==='gear'?'零件':'木材';
-      if(Math.abs(o.x-p.x)<24 && o.y<p.y-24) return tip('收集'+name,'跳上平台拾取'+name,'map',o.x);
-      return walk('收集擴建材料',name,o.x);
-    }
-    if(!cabin) return back('回艙經營');
-    if(!farm.built) return tip('開闢農牧場','選擴建艙，建土地或養殖場','farm');
-    if(!farm.active) return tip('開始生產','在土地播種，或到養殖場投餵','farm');
-    return locked && f.started?depart():tip('等待成熟','主動換樓抵達後成長，點此看進度','farm');
-  }
-  const b=p.career.branch;
-  if((path==='mission' || auto && prefs.branch) && task?.phase==='active') {
-    const o=branchTarget(f,p);
-    const title=BRANCHES[b].name+'委託';
-    if(b===1 && o) return useSite(title,f.rooms[o.to].name,o);
-    if(locked) return open(title,o?.x);
-    if(!o) return tip(title,'查看地圖或回艙切換分支','routes');
-    if(Math.abs(o.x-p.x)>60) return walk(title,b===0?'怪物':'路障',o.x);
-    return tip(title,b===0?'面向怪物，使用攻擊或傷害技能':'面向路障，使用攻擊或傷害技能','arts',o.x);
-  }
-  if(path==='mission' && f.mission.claimed) return tip('委託已完成','點此選調查或家園，換樓後有新委託','help');
-  if(signal) {
-    if(signal.index===2) return tip('選修 · 晶冠王',(p.x>signal.x?'← ':'→ ')+walkDistance(p.x,signal.x)+'　挑戰可能縮短時限，可返艙','map',signal.x);
-    if(signal.index===1 && f.disaster.visitor===1 && p.food && portal(s)?.x===signal.x)
-      return tip('流浪商人','用 1 份罐頭換 2 份樣本，點頭頂交易','map',signal.x);
-    if(signal.index===1 && f.disaster.visitor===1 && !p.food) {
-      const food=closestVisible(p,f.loot,o=>o.type==='food');
-      return food?walk('交易需隨身罐頭','罐頭',food.x):tip('交易需隨身罐頭','回艙按 B 從電梯箱取出 1 份','inventory',GATE);
-    }
-    return useSite(signal.index?'接觸訊號':'前往補給站',signal.name,signal);
-  }
-  if(f.disaster?.boss==='awake') return tip('晶冠王已甦醒','觀察地面預警，可退回電梯','map',f.enemies.find(m=>m.duel)?.x);
-  if(path==='world' || auto && f.mission.claimed) {
-    const room=closestVisible(p,f.sites,o=>openRoom(f,o));
-    if(room && !f.disaster && !f.rooms.some(r=>r.sites.some(o=>o.type==='cache' && o.done))) return useSite('調查支線',f.rooms[room.to].name,room);
-    const vault=f.sites.find(o=>o.type==='vault' && !o.done);
-    if(vault && !f.disaster) {
-      const king=f.enemies.find(m=>m.kind==='king' && !m.duel);
-      return king?walk('守衛寶庫','晶冠守衛',king.x):useSite('守衛寶庫','開啟寶庫',vault);
-    }
-    if(!cabin) return back('調查告一段落');
-    return tip('自由探索','點此改選目標，或關門準備換樓','help');
-  }
-  return tip('繼續探索','查看本層路線與撤離條件');
-}
-// 就職後的功能教學與原首趟操作鎖定分離。完成代表已閱讀操作指引，不代表已消耗資源或完成任務。
-
-
-
-
-
-const lessons=[
-  {id:'arts',title:'技能配置',hint:'請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
-  {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
-  {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
-  {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B。滑鼠移到圖示看說明，點擊存取。手機先點查看，再按動作。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
-  {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
-  {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
-  {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。'},
-  {id:'gear',title:'裝備管理',hint:'商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
-  {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
-  {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
-  {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
-  {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
-  {id:'trials',title:'天賦活動',hint:'查看試煉條件與當前進度。奇數樓可在電梯報名地下診所試煉，請依實際畫面條件判斷是否參與。'},
-  {id:'fashion',title:'時裝與衣櫃',hint:'到「商店」選「時裝」可免費試穿。商店使用電梯幣，時裝也可選用試玩券。套用穿搭後才生效。'}
-];
-const lessonFor=id=>lessons.find(item=>item.id===id);
-const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
-function validLessons(p) {
-  if(!validFieldProgress(p)) return false;
-  const ids=p.lessons;
-  return ids===undefined || Array.isArray(ids) && new Set(ids).size===ids.length && ids.every(id=>!!lessonFor(id));
-}
-function lessonAvailable(s,id) {
-  const topic=lessonFor(id);
-  return !!topic && inProfession(s.hero) && !s.dead && !s.travel && (!topic.cabin || s.floor.room<0 && inside(s.hero));
-}
-function nextLesson(s) {
-  if(!inProfession(s.hero) || s.dead || s.travel || collapsing(s.floor)) return null;
-  const todo=lessons.filter(item=>!lessonDone(s.hero,item.id));
-  return todo.find(item=>lessonAvailable(s,item.id))??null;
-}
-function markLesson(s,id,page) {
-  if(id!==page || !lessonAvailable(s,id) || lessonDone(s.hero,id)) return false;
-  s.hero.lessons=[...(s.hero.lessons??[]),id];
-  return true;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// 個人追蹤偏好只跟隨這次遊玩的角色，讀檔不修改任務和教學進度。
-const preferences=new WeakMap();
-function tracking(p) {
-  if(!preferences.has(p)) preferences.set(p,{branch:true,pin:null,path:'auto'});
-  return preferences.get(p);
-}
-function toggleTrack(s,id) {
-  const prefs=tracking(s.hero);
-  if(id.startsWith('path-') && Object.hasOwn(journeyPaths,id.slice(5))) {
-    prefs.path=id.slice(5);
-    if(prefs.path==='mission') prefs.branch=true;
-  } else if(id==='branch') {
-    prefs.branch=!prefs.branch;
-    if(!prefs.branch && prefs.path==='mission') prefs.path='auto';
-  } else if(lessonFor(id)) prefs.pin=prefs.pin===id?null:id;
-}
-function experienceMeter(p) {
-  const max=needed(p),value=bound(p.xp,0,max);
-  return {value,max,percent:Math.floor(value*1000/max)/10};
-}
-function nextAction(s,touch=false) {
-  return journeyPlan(s,tracking(s.hero),touch);
-}
-function journeyAdvice(s,touch=false) {
-  const p=s.hero,f=s.floor;
-  if(!inProfession(p) || p.fieldTraining?.muted || s.dead || s.travel || f.tutorial || f.arena ||
-    f.gifts.trial==='active' || fieldUrgent(s) || missionGuide(s)?.phase==='claim') return null;
-  if(inWorldRoom(f)) return null;
-  return nextAction(s,touch);
-}
-function trackedLesson(s) {
-  const id=tracking(s.hero).pin;
-  return id && lessonAvailable(s,id)?lessonFor(id):null;
-}
-function guidePoint(s,g) {
-  if(inWorldRoom(s.floor)) return roomObjective(s.floor)?.x??area(s.floor).center;
-  if(g?.phase) return g.x;
-  if(g && s.floor.room>=0) return nextAction(s).x;
-  if(g?.target) return g.target.x;
-  if(g?.step===4) return practiceTarget(s.floor)?.x;
-  if(g) return GATE;
-  return nextAction(s).x;
-}
-// 以插值後的角色位置跟飛，箭頭才朝目標。靠近視窗邊緣時換側避開頭頂互動鍵。
-function companionPose(s,x,y,cam,w,lift) {
-  const p=s.hero;
-  if(!inProfession(p) || p.fieldTraining?.muted || s.dead || s.travel || s.floor.tutorial) return null;
-  const tx=s.floor.arena || s.floor.gifts.trial==='active'?undefined:guidePoint(s);
-  // 化神與成神時法相站在背後，讓引導機避開面具和肩甲。
-  const side=p.divine?.form>=2?p.dir:x-cam>84?-1:1;
-  return {x:bound(x+side*54,cam+20,cam+w-20),y:Math.max(64-lift,y-68),
-    heading:tx==null?null:Math.abs(tx-x)<26?0:Math.sign(x-tx)};
-}
-const openingTitles=['緊急撤回','開啟電梯','尋找家具','搬回電梯','練習攻擊','關閉電梯','出發換樓'];
-function branchProgress(s) {
-  const i=s.hero.career.branch,b=BRANCHES[i];
-  return b?b.goal+'　'+Math.min(b.quota,s.floor.mission.counts[i])+'/'+b.quota:'';
-}
-
-// 上半部僅投影目前區域的可見地形，底線另行表示全區位置與崩塌邊界。
-function radarModel(s,guide,wide=false) {
-  const {hero:p,floor:f}=s,a=area(f),[left,right]=edges(s),span=right-left;
-  const range=Math.min(span,wide?3600:1900),start=bound(p.x-range*.42,left,right-range);
-  const local=x=>6+Math.round((x-start)*228/range);
-  const global=x=>6+Math.round(bound((x-left)/span,0,1)*228);
-  const altitude=y=>bound(45-Math.round((BASE-y)*.17),10,45);
-  const focus=guidePoint(s,guide);
-  const marks=[];
-  function mark(type,x,y=BASE) {
-    if(x>=start && x<=start+range) marks.push({type,x:local(x),y:altitude(y)});
-  }
-  if(p.guild) {
-    const g=p.guild,level=g.to??g.level;
-    if(level===4) {
-      const scale=228/(portRight-portGate+74);
-      const pin=x=>6+Math.round(Math.max(0,x-portGate+74)*scale);
-      for(const o of portGates) marks.push({type:'gate',x:pin(o.x),y:45});
-      for(const o of portPeople) marks.push({type:o.ai?'event':'gate',x:pin(portPosition(o,f.elapsed).x),y:altitude(BASE-o.h)});
-      marks.push({type:'player',x:pin(p.x),y:altitude(p.y)});
-      return {marks,position:pin(p.x),limit:234,from:6,to:234,target:null,
-        ledges:portPads.map(o=>({x:pin(o.x-o.w/2),y:altitude(BASE-o.h),w:Math.round(o.w*scale)}))};
-    }
-    const mapX=x=>6+Math.round((x-250)*228/920);
-    for(const o of guildLanding(level)) marks.push({type:'gate',x:mapX(o.x),y:45});
-    marks.push({type:'event',x:mapX(guildDesk),y:45},{type:'player',x:mapX(p.x),y:altitude(p.y)});
-    return {marks,position:mapX(p.x),limit:234,from:mapX(guildHall(level).left),to:mapX(guildHall(level).right),ledges:[],target:null};
-  }
-  if(atHaven(f)) for(const shop of havenShops) mark('event',shop.x);
-  if(a===f) mark('lift',GATE-60);
-  for(const o of a.sites) {
-    if(o.done || passageClosed(f,o) || hiddenEntrance(f,o)) continue;
-    if(o.type==='exit' || o.type==='enter') mark('gate',o.x);
-    if(o.type==='vault') mark('event',o.x);
-  }
-  const objective=roomObjective(f);
-  if(objective) mark('event',objective.x);
-  for(const o of fieldSites(f)) mark('event',o.x);
-  for(const m of a.enemies) if(m.hp>0) mark(m.kind==='king'||m.duel?'boss':'enemy',m.x,m.y);
-  mark('player',p.x,p.y);
-  return {marks,position:global(p.x),limit:a===f?global(frontier(f)):234,
-    target:focus==null?null:local(focus),from:global(start),to:global(start+range),
-    ledges:a.ledges.filter(o=>o.x+o.w/2>=start && o.x-o.w/2<=start+range)
-      .map(o=>({x:local(o.x-o.w/2),y:altitude(BASE-o.h),w:Math.round(o.w*228/range)}))};
-}
-
-
-
-
-
-
 // 76 × 56 原生畫素。底座固定，葉片、雞的頭與腳、魚鰭各自運動。
 const farmInk='#171727',farmWood='#9b5135';
 function farmStar(c,x,y,t) {
@@ -32694,67 +32896,6 @@ function setupFarmBar(state,restart,preview) {
     advance.disabled=!!state.travel || !!state.dead || !Object.values(state.home.farm??{}).some(batch=>batch.slice(1).some(Boolean));
     inspect.disabled=!!state.travel || !!state.dead;
   }};
-}
-
-
-
-function drawRadar(c,m) {
-  rect(c,0,0,240,62,'#0c1a2c');
-  for(let i=0;i<240;i+=12) rect(c,i,0,1,50,'#183047');
-  for(let i=0;i<50;i+=12) rect(c,0,i,240,1,'#183047');
-  rect(c,4,46,232,3,'#47647c');rect(c,4,46,232,1,'#98bfcd');
-  for(const o of m.ledges) rect(c,o.x,o.y,o.w,2,'#729bb6');
-  for(const {type,x,y} of m.marks) {
-    if(type==='lift'||type==='gate') {
-      const color=type==='lift'?'#65f8b5':'#7ebdda';
-      rect(c,x-4,y-13,9,14,color);rect(c,x-3,y-11,7,12,'#132d3c');rect(c,x,y-11,1,12,color);
-    } else if(type==='event') {
-      rect(c,x-4,19,9,3,'#ffcb78');rect(c,x-1,16,3,9,'#ffcb78');rect(c,x,20,1,1,'#fff');
-    } else if(type==='boss') {
-      rect(c,x-5,y-9,11,6,'#c781ff');
-      for(const n of [-5,-1,3]) rect(c,x+n,y-12,3,4,'#f4b7ff');
-    } else if(type==='player') {
-      glow(c,x,y-6,12,'#ffc43388');
-      rect(c,x-4,y-10,9,10,'#181a24');rect(c,x-3,y-9,7,8,'#ffce48');rect(c,x-2,y-8,5,3,'#fff9c6');
-    } else {
-      rect(c,x-2,y-6,5,5,'#371931');rect(c,x-1,y-5,3,3,'#ff737a');
-    }
-  }
-  if(m.target!=null) {
-    const x=Math.min(233,Math.max(7,m.target));
-    c.save();c.translate(x,8);c.rotate(Math.sign(x-m.target)*Math.PI/2);
-    for(let i=0;i<5;i++) rect(c,i-5,i-2,11-2*i,2,'#ffa94c');
-    c.restore();
-  }
-  rect(c,6,55,228,3,'#863e50');rect(c,6,55,m.limit-6,3,'#49948e');
-  rect(c,m.from,55,Math.max(1,Math.min(m.to,m.limit)-m.from),3,'#92eed7');
-  rect(c,m.position-1,53,3,7,'#ffe188');
-}
-
-// 引導機只負責指路，不進入碰撞、戰鬥與存檔。
-function guideDrone(c,px,tx,top,cam,w,t,trail,heading) {
-  const x=Math.max(cam+18,Math.min(cam+w-18,tx)),y=top+Math.round(2*Math.sin(t*4));
-  if(trail && Math.abs(tx-px)>42) {
-    const dir=Math.sign(tx-px);
-    for(let i=22+(t*38)%18;i<Math.min(w,Math.abs(tx-px)-8);i+=18) {
-      const a=px+i*dir;
-      line(c,a,BASE-12,a+3*dir,BASE-9,'#ffde78',2);line(c,a+3*dir,BASE-9,a,BASE-6,'#ffde78',2);
-    }
-  }
-  c.save();c.translate(x,y);
-  glow(c,0,0,26,'#ffc35060');
-  for(const side of [-1,1]) {
-    rect(c,side*13-2,-3,5,8,'#242635');rect(c,side*13-1,-2,3,5,'#ffca55');
-    rect(c,side*13-1,5,3,2+Math.round(Math.sin(t*12)),'#8df8fc');
-  }
-  rect(c,-1,-12,2,5,'#d7e2ee');rect(c,-2,-14,4,4,'#ffca55');
-  rect(c,-11,-8,22,17,'#242635');rect(c,-10,-7,20,14,'#e69537');
-  rect(c,-9,-7,18,4,'#ffe391');rect(c,-9,-4,18,10,'#123246');
-  for(const i of [-5,2]) rect(c,i,-2,3,t%3<.14?1:5,'#91ffef');
-  if(heading===null) {c.restore();return;}
-  c.translate(0,15);c.rotate((heading??Math.sign(x-tx))*Math.PI/2);
-  for(let i=0;i<6;i++) rect(c,i-6,i,13-2*i,2,'#ffd266');
-  c.restore();
 }
 
 
@@ -33742,6 +33883,7 @@ function updateVitals(p,el,put) {
 
 
 
+
 function pactButton(cmd,label,off=false,style='') {
   return '<button class="do '+style+'" data-act="'+cmd+'"'+(off?' disabled':'')+'>'+label+'</button>';
 }
@@ -33775,7 +33917,7 @@ function skillTreePage(p,selected) {
     rows.map(d=>{
       const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
       const prior=contractTree[d.requires];
-      return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
+      return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
         (d.mp?'　'+d.mp+' MP'+(d.kind==='開關'?'/秒':''):'')+(d.seconds && d.key!=='possession'?' · '+d.seconds+' 秒':'')+'</span>'+
         (prior&&!learned(p,d.requires)?'<em>前置 · '+prior.tier+' 階 '+prior.name+'</em>':'')+'</div>'+
         (t?pactButton('learn-'+d.key,n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習'),!!reason):'')+'</section>';
@@ -34643,6 +34785,7 @@ function setupSpiritDemo(root,drawSpiritDemo) {
 
 
 
+
 function journeyPicker(s,prefs) {
   const options=Object.entries(journeyPaths).map(([id,label])=>
     '<button class="do" aria-pressed="'+(prefs.path===id)+'" data-act="track-path-'+id+'">'+label+'</button>');
@@ -34724,8 +34867,8 @@ function showLessonTip(s,page,fromGuide=false) {
   const visible=item && lessonAvailable(s,page) && !lessonDone(s.hero,page);
   panel.hidden=!visible;
   if(!visible) {panel.replaceChildren();return;}
-  const brief=!fromGuide && ['home','inventory','craft'].includes(page);
-  panel.innerHTML=(brief?'<details><summary>'+item.title+'怎麼用？</summary><p>'+item.hint+'</p></details>':
+  const brief=!fromGuide;
+  panel.innerHTML=(brief?'<details><summary>'+uiGlyph(page)+item.title+'怎麼用？</summary><p>'+item.hint+'</p></details>':
     '<div><strong>電梯輔助系統 · '+item.title+'</strong><p>'+item.hint+'</p></div>')+
     '<button class="do" data-act="lesson-read-'+item.id+'">已了解</button>';
 }
@@ -36325,6 +36468,7 @@ function applyTalent(s,plan,random=Math.random) {
 
 
 
+
 const talentPages={talents:'持有',fusion:'融合',trials:'活動',journal:'通知'};
 const button=(cmd,name,disabled=false,extra='')=>'<button type="button" class="do '+extra+'" data-act="'+cmd+'"'+(disabled?' disabled':'')+'>'+name+'</button>';
 const review=(cmd,name,disabled=false,style='')=>button('review-'+cmd,name,disabled,style);
@@ -36348,8 +36492,9 @@ function giftCard(p,id,manage) {
     }
   }
   const detail=g.extra?'已觸發，重抽不再追加':r===6?'最高階':'起始下限 '+GRADES[g.min];
-  return '<article class="giftCard" style="--glint:'+GLOW[r]+'">'+mark(r)+'<div><strong>'+g.name+
-    '</strong><small>'+source+' · '+detail+'</small><div>'+effectText(id,r)+'</div>'+
+  return '<article class="giftCard" style="--glint:'+GLOW[r]+'"><div class="geneSeal">'+talentGlyph(id)+mark(r)+'</div><div><strong>'+g.name+
+    '</strong><small>'+source+'</small><div>'+effectText(id,r)+'</div>'+
+    (manage?'<small class="geneGrade">'+detail+'</small>':'')+
     (talentArts[id]?'<small>主動技能 · '+ART[talentArts[id]].name+'</small>':'')+
     (tools.length?'<div class="giftTools">'+tools.join('')+'</div>':'')+'</div></article>';
 }
@@ -36358,8 +36503,8 @@ function talentCards(p,manage=false) {
 }
 function giftList(p) {
   const t=p.talent,reason=drawReason(p,'crystal');
-  return (!t.started?block('試玩補給','每名角色一次 · 2 枚結晶、1 張進化卡',review('supply','領取補給',false,'prize')):'')+
-    block('天賦結晶 × '+t.crystals,'可抽 '+openPool(p).length+' 種 · 本層首個補給箱可取得結晶',
+  return (!t.started?block(uiGlyph('inventory')+'試玩補給','每名角色一次 · 2 枚結晶、1 張進化卡',review('supply','領取補給',false,'prize')):'')+
+    block(uiGlyph('talents')+'天賦結晶 × '+t.crystals,'可抽 '+openPool(p).length+' 種 · 本層首個補給箱可取得結晶',
       review('crystal',reason||'抽取天賦',!!reason,'prize'))+
     (t.choice?block('診所變異機會','選擇下方任一天賦預覽，確認後永久生效。',review('decline','拒絕變異')):'')+
     cap('全部生效 · '+p.traits.length+' 項　進化卡 '+t.cards+'　試煉進化 '+t.passes)+
@@ -36368,8 +36513,8 @@ function giftList(p) {
 function recipeList(p,options) {
   return '<p>符合條件時自動揭露。融合消耗兩個原始天賦，成功率 100%。材料最高階加一，至少達到新天賦的最低階，最高 SSS。</p>'+
     (options.map(({a,b,out,grade})=>'<div class="recipe" style="--glint:'+GLOW[grade]+'"><small>'+
-      heldLabel(p,a)+' ＋ '+heldLabel(p,b)+'</small>'+
-      block('→ '+geneLabel(out,grade),effectText(out,grade),review('fuse-'+a+'-'+b+'-'+out,'預覽融合'))+'</div>').join('')||
+      talentGlyph(a)+heldLabel(p,a)+' ＋ '+talentGlyph(b)+heldLabel(p,b)+'</small>'+
+      block('→ '+talentGlyph(out)+geneLabel(out,grade),effectText(out,grade),review('fuse-'+a+'-'+b+'-'+out,'預覽融合'))+'</div>').join('')||
       block('目前沒有可融合的組合','用結晶、分支首獎或特殊天賦取得更多天賦。'))+
     '<p>融合限定天賦不能抽取，還可繼續參與融合。已觸發過的一次性天賦即使重新取得也不會再次觸發。</p>';
 }
@@ -36392,10 +36537,9 @@ function talentPage(s,page,escape) {
   const short=firstTrip(p);
   const pages=short?['talents','journal']:Object.keys(talentPages);
   if(!pages.includes(page)) page='talents';
-  const bar=page==='talents'?
-    block('幸運 '+luckOf(p),'提升抽取高階天賦的機率',jump('journal','查看通知'))+
-    (short?'':block('天賦融合',options.length?'發現 '+options.length+' 組融合':'查看融合條件與結果',jump('fusion','查看融合'))+
-      block('天賦活動','地下診所 · 進化試煉',jump('trials','查看活動'))):'';
+  const bar=page==='talents'?'<div class="talentNav">'+jump('journal',uiGlyph('mail')+'通知')+
+    (short?'':jump('fusion',uiGlyph('pair')+'融合'+(options.length?' ×'+options.length:''))+jump('trials',uiGlyph('target')+'活動'))+
+    '</div><div class="luckLine">'+uiGlyph('echo')+'幸運 '+luckOf(p)+'　提升抽取高階天賦的機率</div>':'';
   if(short && page==='talents') return bar+cap('已生效的天賦')+talentCards(p,true)+
     (t.crystals?block('天賦結晶 × '+t.crystals,'消耗 1 枚結晶',review('crystal','抽取天賦',!!drawReason(p,'crystal'))):'')+
     (t.choice?block('診所變異機會','可在天賦旁預覽，也能拒絕。',review('decline','拒絕變異')):'');
@@ -36417,6 +36561,8 @@ function talentPreview(plan) {
 
 
 
+
+
 function placementBenefit(preview) {
   if(!preview) return '';
   return preview.name+' · '+(preview.reason?preview.reason+'，幸福度不變':'安置後幸福度 +'+preview.delta+'（共 '+preview.score+'）');
@@ -36434,8 +36580,8 @@ function happinessPanel(s) {
   const seat=s.elevator.items.find(o=>furnishings[o.type]?.relax);
   const tip=s.floor.relaxed?'本層已放鬆':seat?'靠近'+GOODS[seat.type].name+'，按 X':'安置沙發或收音機後按 X';
   const rows=groups.map(g=>'<div class="joyGroup"><div><strong>'+g.name+'</strong> '+g.score+' / '+happinessCap+'</div><div>'+
-    g.types.map(t=>'<span'+(g.present.includes(t)?' class="placed">✓ ': '>')+GOODS[t].name+'</span>').join('')+'</div></div>').join('');
-  return '<section class="joyCard" aria-label="電梯幸福度"><div class="joyHead"><strong>電梯幸福度　'+score+' / '+happinessMax+
+    g.types.map(t=>'<span'+(g.present.includes(t)?' class="placed">✓ ': '>')+itemStamp('prop'+t)+GOODS[t].name+'</span>').join('')+'</div></div>').join('');
+  return '<section class="joyCard" aria-label="電梯幸福度"><div class="joyHead"><strong>'+uiGlyph('heart','#ffadba')+'電梯幸福度　'+score+' / '+happinessMax+
     '</strong><b>'+label+'</b></div><div class="joyMeter" aria-hidden="true"><i style="width:'+score/happinessMax*100+'%"></i></div>'+
     '<div><strong>升至 Lv.'+level+'</strong>　需幸福度 '+required+' · '+status+'</div>'+
     '<div>'+tip+' · 每層放鬆一次，心情最多 +'+mood+'（含幸福加成 +'+bonus+'）</div>'+
@@ -41217,6 +41363,7 @@ const rationHint='試玩備糧 · 餐食每份至少補飽足 '+rationRules.full
 
 
 
+
 const el=id=>document.getElementById(id);
 function put(id,value) {
   const node=el(id);
@@ -41574,6 +41721,13 @@ function hud(avatar,cloud=null) {
       const name=prayer?prayerName:exchange?'移形換影':normal?basic.name:artTitle(p,k);
       put(i===primarySlot?'basicAttackName':id,name || '空');label(id,name || bindingKeys[i]+'＋');
       for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
+        const iconKey=prayer?'prayer':normal?'basic':k;
+        const stamp=(iconKey??'')+'|'+(name??'')+'|'+(normal?basic.color:'');
+        if(el.dataset.glyph!==stamp){
+          el.dataset.glyph=stamp;
+          el.querySelector('.uiGlyph')?.remove();
+          if(name)el.insertAdjacentHTML('afterbegin',artGlyph(iconKey,name,prayer?'#ffd386':normal?basic.color:ART[k]?.color));
+        }
         const pack=k==='summon'?p.pack:null;
 
         const a=p.swordplay,motion=readMotion(a);
@@ -41861,21 +42015,8 @@ function atlasPanel(s,{entry,intro,sectionTitle,action,row}) {
 
 
 
+
 // 從功能入口直達原頁面，操作條件仍交由各系統判定。
-const cabinSymbols={
-  craft:'M3 6l4-4 10 10-4 4zM6 10 2 14l-1 5 5-1 4-4M15 5l4-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
-  build:'M2 6l10-4 10 4-10 5zM2 6v11l10 5 10-5V6M12 11v11M7 4l10 5v5',
-  inventory:'M3 10V7q0-4 4-4h10q4 0 4 4v3M3 10h18v10H3zM10 10v4h4v-4M7 4v5m10-5v5',
-  studio:'M4 14l11-11q3-2 5 0t0 5L9 18M4 14q-3 1-2 7 7 0 7-3zM12 6l5 5',
-  domestic:'M3 12V5q2-4 5 0l2 3m-4 0 5-3M2 12h20l-2 7H4zM6 19v2m12-2v2',
-  kitchen:'M3 11h18v3q0 6-7 6h-4q-7 0-7-6zM3 13H1m20 0h2M7 8q-3-2 0-5m5 5q-3-2 0-5m5 5q-3-2 0-5',
-  farm:'M12 21V12Q2 13 2 4q10 0 10 8m0 3q0-10 10-10 0 10-10 10M5 21h14',
-  outpost:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
-  stops:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
-  shelter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6z',
-  signal:'M12 14v7M7 21h10M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16',
-  zero:'M4 21V4h16v17M8 21V8h8v13M2 21h20M12 8v13'
-};
 function cabinLinks(s){
   const h=s.home,c=s.elevator;
   const group=(title,links)=>'<section aria-label="'+title+'"><strong>'+title+'</strong><div>'+
@@ -41955,13 +42096,16 @@ function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) {
 
 
 
-function dishEffect(item,needs) {
+
+
+function dishGains(item,needs) {
   const joy=needs?moodGain(needs,item):item.mood;
-  return [item.full && '飽足 +'+item.full,item.drink && '水分 +'+item.drink,
-    item.mood && (joy?'心情 +'+joy:'心情已滿')].filter(Boolean).join('　');
+  return [item.full && ['food','飽足 +'+item.full,'#ffbf78'],item.drink && ['water','水分 +'+item.drink,'#71d2ff'],
+    item.mood && ['mood',joy?'心情 +'+joy:'心情已滿','#c9adff']].filter(Boolean);
 }
+const gainText=rows=>rows.map(([,text])=>text).join('　');
 const moodLabel=value=>value>=85?'喜悅':value>=60?'開心':'平靜';
-const dishCost=cost=>Object.entries(cost).map(([id,n])=>(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
+const dishCost=cost=>Object.entries(cost).map(([id,n])=>itemStamp(id)+(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
 function kitchenButton(s,action,cmd,label) {
   const reason=provisionReason(s,cmd);
   const mark=({'cook-soup':'soup',unlock:'stove',light:'fire'})[cmd];
@@ -41971,21 +42115,25 @@ function kitchenButton(s,action,cmd,label) {
 
 function provisionPanel(s,{action,entry,intro}) {
   const {hero:p,home:h}=s,n=p.needs;
-  const gauge=(id,label)=>'<div class="needGauge '+id+(n[id]<=needRules.low?' low':'')+'"><b>'+label+'</b><strong>'+n[id]+' / '+needRules.max+
+  const gauge=(id,label)=>'<div class="needGauge '+id+(n[id]<=needRules.low?' low':'')+'"><b>'+uiGlyph(({full:'food',drink:'water',mood:'mood'})[id])+label+'</b><strong>'+n[id]+' / '+needRules.max+
     '</strong><i style="--amount:'+n[id]*100/needRules.max+'%"></i></div>';
   const table=Object.entries(provisions).filter(([id])=>['food','water','roast','stew'].includes(id)||p[id]||h[id]).map(([id,item])=>{
     const use=kitchenButton(s,action,'use-'+id,id==='water'?'喝水':item.beverage?'飲用':item.drink?'享用':'食用');
     const take=inCabin(s)?kitchenButton(s,action,'take-'+id,'帶走 1'):'';
-    return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item,n)+(id==='food'?'　生命 +'+healing(s):''),
+    const gains=dishGains(item,n);
+    if(id==='food')gains.push(['heart','生命 +'+healing(s),'#ff9aa5']);
+    const benefit=gains.map(([icon,text,tint])=>'<i>'+uiGlyph(icon,tint)+text+'</i>').join('');
+    return entry(itemStamp(id)+'<strong title="'+item.name+' · '+gainText(gains)+'">'+item.name+'</strong>'+'<small>隨身 '+p[id]+'  ·  庫存 '+h[id]+'</small>',benefit,
       '<div class="quick">'+use+take+'</div>');
   }).join('');
   return survivalPanel(s,action)+'<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+gauge('mood','心情 · '+moodLabel(n.mood))+'</div>'+
     intro('易腐餐點 · '+mealDates(s))+
+    '<div class="quick mealLinks">'+action('tab-kitchen',uiGlyph('kitchen')+'壁爐料理')+action('tab-shop',uiGlyph('shop')+'購買補給')+action('tab-aid',uiGlyph('heart')+'生存急救')+action('tab-inventory',uiGlyph('inventory')+'背包')+'</div>'+
+    '<div class="mealCards">'+table+'</div><details class="visualNotes"><summary>口糧、心情與消耗規則</summary>'+
     intro('角色暴擊率 '+chanceText(p,'critical')+'　珍稀開箱率 '+chanceText(p,'chest')+'（心情＋幸運）')+
     intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」自行選擇口糧，回艙後從背包存取物資。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
-    '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-aid','生存急救')+action('tab-inventory','背包')+'</div>'+table+
     (inCabin(s)?intro(rationHint):'')+
-    intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分，沙漠未防護時耗水加快五成。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。');
+    intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分，沙漠未防護時耗水加快五成。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。')+'</details>';
 }
 
 function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
@@ -41995,7 +42143,7 @@ function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
   const heat=locked?dishCost(hearthCost)+'　永久解鎖':'木材 × 1　可烹調 '+woodHeat+' 次';
   const recipe=Object.entries(provisions).filter(([,item])=>item.cost)
     .sort(([a],[b])=>Number(!!provisionReason(s,'cook-'+a))-Number(!!provisionReason(s,'cook-'+b))).map(([id,item])=>
-    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))+
+    entry(itemStamp(id)+item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+gainText(dishGains(item))+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))+
     (locked || id==='soup' && commissionPack(s,'soup')?'':materialHelp(s,item.cost,action))).join('');
   return '<div class="hearthScene'+(h.hearth?' burning':'')+'"><canvas id="fireplace" width="100" height="72" aria-hidden="true"></canvas>'+
     '<div><b>'+status+'</b><p>'+heat+'</p></div>'+ (locked?button('unlock','解鎖壁爐'):button('light','添柴生火'))+'</div>'+
@@ -42065,6 +42213,7 @@ function stopList(s,{entry,action,intro,sectionTitle}) {
 
 
 
+
 function identity(p) {
   if(p.divine) {
     const g=godOf(p);
@@ -42079,7 +42228,7 @@ function choices(s,draft) {
   return '<div class="routes">'+BRANCHES.map((b,i)=>{
     const active=a.branch===i;
     return '<button data-act="route-'+i+'" aria-pressed="'+active+'"'+(!draft && !inside(p)?' disabled':'')+'>'+
-      '<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
+      uiGlyph(['target','shelter','craft'][i],['#ffad8e','#89e8e2','#fada85'][i])+'<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
   }).join('')+'</div>';
 }
 const jobPitch=['雙犬出戰','貼身連斬','走射鎖敵','隱身背刺','存血吸血','亡靈軍團','借神之力'];
@@ -42137,19 +42286,19 @@ function artsPage(p,selected) {
     '<button class="do" data-act="jobDefaults">套用本職預設</button></div>';
   const loadout=reaperInvite(p)+'<div class="loadout">'+order.map(i=>{
     const key=slots[i];
-    if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'"><kbd>J</kbd>'+basic.name+'</button>';
-    if(prayerSlot(p,i))return '<button disabled style="--glint:#ffd386"><kbd>O</kbd>'+prayerName+'</button>';
+    if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'">'+artGlyph('basic',basic.name,basic.color)+'<kbd>J</kbd>'+basic.name+'</button>';
+    if(prayerSlot(p,i))return '<button disabled style="--glint:#ffd386">'+artGlyph('prayer',prayerName,'#ffd386')+'<kbd>O</kbd>'+prayerName+'</button>';
     const spec=ART[key]&&{...ART[key],name:artTitle(p,key)};
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
-      (spec?'aria-label="卸下 '+bindingKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+bindingKeys[i]+'</kbd>'+
+      (spec?'aria-label="卸下 '+bindingKeys[i]+' 的'+spec.name+'"':'disabled')+'>'+artGlyph(key,spec?.name,spec?.color)+'<kbd>'+bindingKeys[i]+'</kbd>'+
       (spec?spec.name+' ×':'空位')+'</button>';
   }).join('')+'</div>';
-  const help='<p>點技能旁的按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>';
+  const help='<details class="visualNotes" data-skill-fold="bind"><summary>配置與交換規則</summary><p>展開技能卡，點按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p></details>';
   function artRow(key,shared=false) {
     let spec=ART[key];
     if(!known(p,key)) {
       const locked=t>skillTier(p);
-      return '<div class="entry pendingArt"><div><b>'+spec.name+'</b><span>'+spec.desc+'</span></div><small>'+(locked?'未開放':'未習得')+'</small></div>';
+      return '<details class="artCard pendingArt" data-skill-fold="a-'+key+'"><summary>'+artGlyph(key,spec.name,spec.color)+'<b>'+spec.name+'</b><small>'+(locked?'未開放':'未習得')+'</small></summary><p>'+spec.desc+'</p></details>';
     }
     const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
     spec={...spec,name:artTitle(p,key),desc:(p.blood && bloodUpgrade(p,key) && spec.desc+bloodUpgrade(p,key).desc) || (p.assassin && assassinUpgrade(p,key)?.desc) || bladeDescription(p,key,key==='trio' && p.bow?.sp.nineShot?'集中射出九箭。':spec.desc)+(upgrade?' '+upgrade.desc:'')};
@@ -42160,14 +42309,19 @@ function artsPage(p,selected) {
       (slots[n]===key?' disabled':'')+'>'+c+'</button>';
     }).join('');
     const source=Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學';
-    return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(tiered && !shared?'':source+' · ')+spec.name+'</b>　'+
-      (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
-      '<div class="quick">'+buttons+'</div></div>';
+    const price=(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+
+      (!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'');
+    const at=slots.indexOf(key);
+    return '<details class="artCard" data-skill-fold="a-'+key+'" style="--glint:'+spec.color+'"><summary>'+
+      artGlyph(key,spec.name,spec.color)+'<div><b>'+(tiered && !shared?'':source+' · ')+spec.name+'</b><small>'+price+
+      (sec?'剩 '+sec+' 秒':'冷卻 '+Number(recharge(p,key).toFixed(2))+' 秒')+'</small></div>'+
+      (at<0?'<strong>配鍵</strong>':'<kbd>'+bindingKeys[at]+'</kbd>')+'</summary>'+
+      '<p>'+spec.desc+'</p><div class="artBind"><span>裝備到</span>'+buttons+'</div></details>';
   }
   const available=Object.keys(ART).filter(k=>known(p,k));
   if(p.divine) {
     const g=godOf(p);
-    if(p.divine.form) return maskBook(p)+'<h2>降神技能</h2>'+g.arts.map((k,i)=>'<div class="entry"><div><b>'+'KLUIO'[i]+' · '+ART[k].name+'</b><span>'+ART[k].desc+'</span></div></div>').join('');
+    if(p.divine.form) return maskBook(p)+'<h2>降神技能</h2>'+g.arts.map((k,i)=>'<div class="entry"><div><b>'+artGlyph(k,ART[k].name,ART[k].color)+'KLUIO'[i]+' · '+ART[k].name+'</b><span>'+ART[k].desc+'</span></div></div>').join('');
     const mortalHelp=prayerSlot(p,4)?'':'<p>卸下 O 的自訂技能，可恢復「'+prayerName+'」。</p>';
     return maskBook(p)+basicRow+loadout+mortalHelp+help+available.filter(k=>!divineArts[k] || divineArts[k].god===g.id).map(k=>artRow(k)).join('');
   }
@@ -42183,6 +42337,8 @@ function artsPage(p,selected) {
     '<details class="skillHelp" data-skill-fold="help"><summary>普攻與按鍵設定 · 本職預設</summary>'+basicRow+help+'</details>'+
     swordPanel(p)+packPanel(p,t));
 }
+
+
 
 
 
@@ -42263,8 +42419,8 @@ function inventory(s,view) {
 function recipe(s,k) {
   const {name,desc,cap,cost,reason,sponsor}=quote(s,k);
   const label=name+(cap?'　'+(cabinUpgrade(k)?s.elevator:s.home)[k]+' / '+cap:'');
-  const price=Object.entries(cost).map(([key,n])=>MATERIALS[key]+' × '+n).join('　');
-  return entry(label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':k==='store'?'擴倉 +12':'升級'),!!reason))+
+  const price=Object.entries(cost).map(([key,n])=>itemStamp(key)+MATERIALS[key]+' × '+n).join('　');
+  return entry(uiGlyph(({tier:'build',store:'inventory',armor:'ward'})[k])+label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':k==='store'?'擴倉 +12':'升級'),!!reason))+
     (reason.startsWith('缺')?materialHelp(s,cost,action):'');
 }
 function transport(s) {
@@ -42292,11 +42448,11 @@ function elevator(s) {
   return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
     cabinLinks(s)+carrying(s)+happinessPanel(s)+
     '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
-    '<div class="stockCompact">電梯箱　木材 '+h.wood+'　零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
+    '<div class="stockCompact">電梯箱　'+itemStamp('wood')+'木材 '+h.wood+'　'+itemStamp('gear')+'零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
     ['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'首次擴建先安置一種家具，再備妥 2 木材、2 零件。')+
     transport(s)+sectionTitle('已安置')+
-    row('家具',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+    '<div class="roomContents">'+(c.items.map(o=>'<span>'+itemStamp('prop'+o.type)+GOODS[o.type].name+'</span>').join('')||'尚無家具')+'</div>'+
     '<details class="cabinStock"><summary>查看箱內物資與生活狀態</summary>'+stockSummary(h)+row('生活設備',careSummary(s))+row('農牧場',farmSummary(h,c))+'</details>'+
     row('供電',hasDevice(c,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
     '<details class="cabinStock"><summary>收納家具 · '+h.packed.length+'</summary>'+packedList(s)+'</details>';
@@ -42325,7 +42481,7 @@ function recreationPage(s) {
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
 }
 function character(p) {
-  const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'心情與幸運會影響暴擊和開箱',action('tab-attributes','屬性配點'));
+  const stats=entry(uiGlyph('echo','#ffcf77')+'幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'心情與幸運會影響暴擊和開箱',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
     stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層自選職業')+
     intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能自選職業。':'擊倒練習怪，回到電梯關妥門即可換樓，首趟免等。')+
@@ -42334,13 +42490,12 @@ function character(p) {
     sectionTitle('已生效的天賦')+talentCards(p);
   const set=activeSuit(p);
   const equipped=Object.keys(gearSlots).map(k=>equippedItem(p,k)).filter(Boolean);
-  return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(p.divine?'　·　固定 0 階 1 級':awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
-    stats+row('擊倒 '+p.kills+' 隻',(p.legion||p.blood||p.assassin||p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((p.blood?bloodPower(p):attackPower(p)*raidPower(p)).toFixed(p.assassin||p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*(p.blood?bloodPower(p):raidPower(p))).toFixed(2)):''))+
-    row('天賦 '+p.traits.length+' 項','裝備 '+equipped.length+' / '+Object.keys(gearSlots).length)+
+  return '<section class="heroSheet">'+panelPortrait('hero')+entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(p.divine?'　·　固定 0 階 1 級':awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+'</section>'+meter(p.xp,needed(p))+
+    stats+'<div class="heroTotals"><span>'+uiGlyph('target','#ffad9e')+'擊倒 '+p.kills+' 隻</span><span>'+uiGlyph('wave','#ffdb8c')+(p.legion||p.blood||p.assassin||p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((p.blood?bloodPower(p):attackPower(p)*raidPower(p)).toFixed(p.assassin||p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*(p.blood?bloodPower(p):raidPower(p))).toFixed(2)):'' )+'</span><span>'+uiGlyph('talents','#dea7ff')+'天賦 '+p.traits.length+' 項</span><span>'+uiGlyph('gear','#83eed9')+'裝備 '+equipped.length+' / '+Object.keys(gearSlots).length+'</span></div>'+
     (p.sigils?entry('裂隙星印 · '+p.sigils.items.length+' 枚','星砂 '+p.sigils.dust+'　·　強化、鑑定與替換',action('tab-gear','裝備管理')):'')+
     entry(lookName(p.look),styleSummary(p.look),'')+
     (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+
-    sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
+    sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick dyeStrip">'+DYES.map((name,i)=>action('dye-'+i,panelPortrait(i)+name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
 }
 function chart(s) {
   if(atHaven(s.floor)) return echoPanel(s,{action,entry,intro})+havenMap(s,{sectionTitle,row,intro});
@@ -42350,7 +42505,7 @@ function chart(s) {
   const time=collapseRemaining(f);
   const next=f.events[f.ev],warning=exitWarning(s);
   return echoPanel(s,{action,entry,intro})+row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
-    intro('小地圖　黃點為自己、綠門為電梯、紅點為敵人、紫冠為首領。橙色箭頭指向目標，星號標示事件。')+row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
+    streetChart()+row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
     row('目前位置　·　'+label,(f.room>=0?'出口里程 ':'主街里程 ')+streetMark(pos))+
     (warning?row('撤離',warning):'')+
     meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',firstTrip(p)?'完成教學免等':stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',streetMark(frontier(f))):'')+
@@ -42367,18 +42522,19 @@ function chart(s) {
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+(building && !hidden?building.color:DISTRICTS[r.kind].color)+'"></i><span>'+streetMark(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
     }).join('') || intro('保留舊進度中，下一層啟用擴大地圖。'))+
-    intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。');
+    '<details class="visualNotes"><summary>進出與撤離</summary>'+intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。')+'</details>';
 }
 function directions(s) {
   const f=s.floor;
-  if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
+  if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+keyMap(true)+
     intro('點「！」或靠近小叮按 E 接任務。跟著閃爍的金色圖示操作。切換分頁不會暫停，暫離前先回到安全處。')+
-    row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
+    '<details class="visualNotes"><summary>首趟操作詳解</summary>'+row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
     row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
     row('⑤ 關門　⑥ 換樓','關妥門後找「？」交任務，再點「換樓」或按 R')+
-    intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
-  return intro((inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
+    intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。')+'</details>';
+  return keyMap(false)+intro(inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+
+    '<details class="visualNotes"><summary>完整按鍵與探索說明</summary>'+intro('最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('前十層委託','開門後找「！」按 E 接任務。沿著標記尋物、作戰或護送，回「？」交付。點任務日誌可重溫劇情、補接漏掉的章節。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
@@ -42386,7 +42542,7 @@ function directions(s) {
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
     row('關門後自行換樓','點「換樓」、點頭頂提示或按 R')+row('背包、電梯、地圖','B　T　G')+row('電梯箱、製作工坊','回艙按 B 存取，按 T 進工坊')+
     row('角色、天賦、音效、選單','C　P　M　Esc')+row('技能、裝備、商店','點功能列對應圖示')+
-    intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回艙打開背包，點物品存入電梯箱。電梯和箱內物資永久保留，陣亡會失去角色與隨身物資。');
+    intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回艙打開背包，點物品存入電梯箱。電梯和箱內物資永久保留，陣亡會失去角色與隨身物資。')+'</details>';
 }
 function panel(s,page,message='',plan=null) {
   const p=s.hero,h=s.home,f=s.floor,death=page==='dead';
@@ -44283,6 +44439,7 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -44649,6 +44806,7 @@ function refreshPanel(...args) {
     followNote();
   }
   introView.panel(page);
+  paintVisuals(root,activeState(),page==='map'?missionCue():null,avatar);
 }
 function followNote() {
   if(study.note && parents.at(-1)?.page==='course' && noteAction(state,study.note)?.page===page)
@@ -45790,6 +45948,9 @@ view.sync(state);
 persist();
 cloud?.attach(persist,state);
 if(state.dead) display('dead');
+// 限第六層獨立教學試演，方便直接檢查改版畫面，不改正式遊戲的初始選單。
+else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid'].includes(params.get('panel'))) display(params.get('panel'));
+else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journalChapter(6);
 else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點查看物品');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');

@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { riftHere, riftGoal } from './rift.js';
 import { readReaper } from './legion-battle.js';
 import { bloodCost, readBlood } from './blood-state.js';
@@ -417,6 +418,13 @@ export function hud(avatar,cloud=null) {
       const name=prayer?prayerName:exchange?'移形換影':normal?basic.name:artTitle(p,k);
       put(i===primarySlot?'basicAttackName':id,name || '空');label(id,name || bindingKeys[i]+'＋');
       for(const el of skillKeys.filter(b=>b.dataset.key===id)) {
+        const iconKey=prayer?'prayer':normal?'basic':k;
+        const stamp=(iconKey??'')+'|'+(name??'')+'|'+(normal?basic.color:'');
+        if(el.dataset.glyph!==stamp){
+          el.dataset.glyph=stamp;
+          el.querySelector('.uiGlyph')?.remove();
+          if(name)el.insertAdjacentHTML('afterbegin',artGlyph(iconKey,name,prayer?'#ffd386':normal?basic.color:ART[k]?.color));
+        }
         const pack=k==='summon'?p.pack:null;
 
         const a=p.swordplay,motion=readMotion(a);

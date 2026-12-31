@@ -1,3 +1,5 @@
+import { itemStamp } from './visual-ui.js';
+import { uiGlyph } from '../assets/interface-icons.js';
 import { materialHelp } from './material-guide.js';
 import { commissionPack } from './quest-record.js';
 import { mealDates } from './expiry.js';
@@ -10,13 +12,14 @@ import { provisionReason } from './kitchen.js';
 import { MATERIALS } from './workshop.js';
 import { healing } from './game.js';
 
-function dishEffect(item,needs) {
+function dishGains(item,needs) {
   const joy=needs?moodGain(needs,item):item.mood;
-  return [item.full && '飽足 +'+item.full,item.drink && '水分 +'+item.drink,
-    item.mood && (joy?'心情 +'+joy:'心情已滿')].filter(Boolean).join('　');
+  return [item.full && ['food','飽足 +'+item.full,'#ffbf78'],item.drink && ['water','水分 +'+item.drink,'#71d2ff'],
+    item.mood && ['mood',joy?'心情 +'+joy:'心情已滿','#c9adff']].filter(Boolean);
 }
+const gainText=rows=>rows.map(([,text])=>text).join('　');
 const moodLabel=value=>value>=85?'喜悅':value>=60?'開心':'平靜';
-const dishCost=cost=>Object.entries(cost).map(([id,n])=>(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
+const dishCost=cost=>Object.entries(cost).map(([id,n])=>itemStamp(id)+(ingredients[id]??MATERIALS[id])+' × '+n).join('　');
 function kitchenButton(s,action,cmd,label) {
   const reason=provisionReason(s,cmd);
   const mark=({'cook-soup':'soup',unlock:'stove',light:'fire'})[cmd];
@@ -26,21 +29,25 @@ function kitchenButton(s,action,cmd,label) {
 
 export function provisionPanel(s,{action,entry,intro}) {
   const {hero:p,home:h}=s,n=p.needs;
-  const gauge=(id,label)=>'<div class="needGauge '+id+(n[id]<=needRules.low?' low':'')+'"><b>'+label+'</b><strong>'+n[id]+' / '+needRules.max+
+  const gauge=(id,label)=>'<div class="needGauge '+id+(n[id]<=needRules.low?' low':'')+'"><b>'+uiGlyph(({full:'food',drink:'water',mood:'mood'})[id])+label+'</b><strong>'+n[id]+' / '+needRules.max+
     '</strong><i style="--amount:'+n[id]*100/needRules.max+'%"></i></div>';
   const table=Object.entries(provisions).filter(([id])=>['food','water','roast','stew'].includes(id)||p[id]||h[id]).map(([id,item])=>{
     const use=kitchenButton(s,action,'use-'+id,id==='water'?'喝水':item.beverage?'飲用':item.drink?'享用':'食用');
     const take=inCabin(s)?kitchenButton(s,action,'take-'+id,'帶走 1'):'';
-    return entry(item.name+'　隨身 '+p[id]+'  ·  庫存 '+h[id],dishEffect(item,n)+(id==='food'?'　生命 +'+healing(s):''),
+    const gains=dishGains(item,n);
+    if(id==='food')gains.push(['heart','生命 +'+healing(s),'#ff9aa5']);
+    const benefit=gains.map(([icon,text,tint])=>'<i>'+uiGlyph(icon,tint)+text+'</i>').join('');
+    return entry(itemStamp(id)+'<strong title="'+item.name+' · '+gainText(gains)+'">'+item.name+'</strong>'+'<small>隨身 '+p[id]+'  ·  庫存 '+h[id]+'</small>',benefit,
       '<div class="quick">'+use+take+'</div>');
   }).join('');
   return survivalPanel(s,action)+'<div class="needPair">'+gauge('full','飽足')+gauge('drink','水分')+gauge('mood','心情 · '+moodLabel(n.mood))+'</div>'+
     intro('易腐餐點 · '+mealDates(s))+
+    '<div class="quick mealLinks">'+action('tab-kitchen',uiGlyph('kitchen')+'壁爐料理')+action('tab-shop',uiGlyph('shop')+'購買補給')+action('tab-aid',uiGlyph('heart')+'生存急救')+action('tab-inventory',uiGlyph('inventory')+'背包')+'</div>'+
+    '<div class="mealCards">'+table+'</div><details class="visualNotes"><summary>口糧、心情與消耗規則</summary>'+
     intro('角色暴擊率 '+chanceText(p,'critical')+'　珍稀開箱率 '+chanceText(p,'chest')+'（心情＋幸運）')+
     intro(inCabin(s)?'優先吃喝隨身物資。點「帶走 1」自行選擇口糧，回艙後從背包存取物資。':'出艙後只能吃喝隨身物資。靠近散裝食物即可拾取，按 F 搬整箱回艙自動入庫。')+
-    '<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-shop','購買補給')+action('tab-aid','生存急救')+action('tab-inventory','背包')+'</div>'+table+
     (inCabin(s)?intro(rationHint):'')+
-    intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分，沙漠未防護時耗水加快五成。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。');
+    intro('試玩設定 · 出艙每 '+needRules.foodSeconds+' 秒消耗 1 飽足，每 '+needRules.waterSeconds+' 秒消耗 1 水分，沙漠未防護時耗水加快五成。任一歸零後每 '+needRules.damageSeconds+' 秒失去 1 點生命，最低保留 1 點。返艙後停止消耗。')+'</details>';
 }
 
 export function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
@@ -50,7 +57,7 @@ export function kitchenPanel(s,{action,entry,intro,sectionTitle}) {
   const heat=locked?dishCost(hearthCost)+'　永久解鎖':'木材 × 1　可烹調 '+woodHeat+' 次';
   const recipe=Object.entries(provisions).filter(([,item])=>item.cost)
     .sort(([a],[b])=>Number(!!provisionReason(s,'cook-'+a))-Number(!!provisionReason(s,'cook-'+b))).map(([id,item])=>
-    entry(item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+dishEffect(item)+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))+
+    entry(itemStamp(id)+item.name+'　庫存 '+h[id],dishCost(item.cost)+'<em>'+gainText(dishGains(item))+'</em>',button('cook-'+id,id==='water'?'煮沸':'烹調'))+
     (locked || id==='soup' && commissionPack(s,'soup')?'':materialHelp(s,item.cost,action))).join('');
   return '<div class="hearthScene'+(h.hearth?' burning':'')+'"><canvas id="fireplace" width="100" height="72" aria-hidden="true"></canvas>'+
     '<div><b>'+status+'</b><p>'+heat+'</p></div>'+ (locked?button('unlock','解鎖壁爐'):button('light','添柴生火'))+'</div>'+

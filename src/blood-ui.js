@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { bloodArts, bloodKit, bloodReason, bloodSchools, bloodSP, bloodTree } from './blood-data.js';
 import { bloodLimit, bloodPower, bloodAmount, bloodFee } from './blood-state.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
@@ -19,7 +20,7 @@ export function bloodTreePage(p,selected) {
     const spec=bloodArts[d.key],why=t?bloodReason(p,d.key):'';
     const cost=spec?' · '+spec.seconds+' 秒'+(spec.price<0?' · 全部血池':spec.price?' · '+bloodFee(p,spec.price)+' 血池':''):'';
     const action=t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.blood.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
       (why && !p.blood.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }

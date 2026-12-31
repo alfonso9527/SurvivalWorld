@@ -1,3 +1,5 @@
+import { itemStamp } from './visual-ui.js';
+import { uiGlyph } from '../assets/interface-icons.js';
 import { GOODS } from './data.js';
 import { furnishings } from './furnishings.js';
 import { expansionGoal, cabinHappiness, happinessPoints, happinessCap, happinessMax } from './happiness.js';
@@ -19,8 +21,8 @@ export function happinessPanel(s) {
   const seat=s.elevator.items.find(o=>furnishings[o.type]?.relax);
   const tip=s.floor.relaxed?'本層已放鬆':seat?'靠近'+GOODS[seat.type].name+'，按 X':'安置沙發或收音機後按 X';
   const rows=groups.map(g=>'<div class="joyGroup"><div><strong>'+g.name+'</strong> '+g.score+' / '+happinessCap+'</div><div>'+
-    g.types.map(t=>'<span'+(g.present.includes(t)?' class="placed">✓ ': '>')+GOODS[t].name+'</span>').join('')+'</div></div>').join('');
-  return '<section class="joyCard" aria-label="電梯幸福度"><div class="joyHead"><strong>電梯幸福度　'+score+' / '+happinessMax+
+    g.types.map(t=>'<span'+(g.present.includes(t)?' class="placed">✓ ': '>')+itemStamp('prop'+t)+GOODS[t].name+'</span>').join('')+'</div></div>').join('');
+  return '<section class="joyCard" aria-label="電梯幸福度"><div class="joyHead"><strong>'+uiGlyph('heart','#ffadba')+'電梯幸福度　'+score+' / '+happinessMax+
     '</strong><b>'+label+'</b></div><div class="joyMeter" aria-hidden="true"><i style="width:'+score/happinessMax*100+'%"></i></div>'+
     '<div><strong>升至 Lv.'+level+'</strong>　需幸福度 '+required+' · '+status+'</div>'+
     '<div>'+tip+' · 每層放鬆一次，心情最多 +'+mood+'（含幸福加成 +'+bonus+'）</div>'+

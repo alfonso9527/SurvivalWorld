@@ -1,3 +1,4 @@
+import { uiGlyph } from '../assets/interface-icons.js';
 import { frontierSite, frontierUnlocked } from './horizon.js';
 
 const quickRoutes=[
@@ -11,7 +12,7 @@ export function quickNavigation(root,page,s,blocked){
   if(!show)return;
   const label=['partners','fashion','materials','studio'].includes(page)?'shop':page;
   const html=quickRoutes.filter(([id])=>id!=='horizon' || frontierUnlocked(s)).map(([id,name,key])=>
-    '<button type="button" data-quick="'+id+'"'+(label===id?' aria-current="page"':'')+'>'+name+(key?'<kbd>'+key+'</kbd>':'')+'</button>').join('');
+    '<button type="button" data-quick="'+id+'"'+(label===id?' aria-current="page"':'')+'>'+uiGlyph(id)+name+(key?'<kbd>'+key+'</kbd>':'')+'</button>').join('');
   if(root.innerHTML===html)return;
   root.innerHTML=html;
   requestAnimationFrame(()=>{

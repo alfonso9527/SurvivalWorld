@@ -1,3 +1,5 @@
+import { itemStamp, panelPortrait, streetChart, keyMap } from './visual-ui.js';
+import { uiGlyph } from '../assets/interface-icons.js';
 import { inCabin } from './survival.js';
 import { roomFor, cargoKey } from './warehouse.js';
 import { assemblyPanel } from './assembly-ui.js';
@@ -81,8 +83,8 @@ function inventory(s,view) {
 function recipe(s,k) {
   const {name,desc,cap,cost,reason,sponsor}=quote(s,k);
   const label=name+(cap?'　'+(cabinUpgrade(k)?s.elevator:s.home)[k]+' / '+cap:'');
-  const price=Object.entries(cost).map(([key,n])=>MATERIALS[key]+' × '+n).join('　');
-  return entry(label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':k==='store'?'擴倉 +12':'升級'),!!reason))+
+  const price=Object.entries(cost).map(([key,n])=>itemStamp(key)+MATERIALS[key]+' × '+n).join('　');
+  return entry(uiGlyph(({tier:'build',store:'inventory',armor:'ward'})[k])+label,desc+'<em>'+(sponsor?'委託供料 · ':'')+price+'</em>',action('make-'+k,reason || (k==='tier'?'向左擴建':k==='store'?'擴倉 +12':'升級'),!!reason))+
     (reason.startsWith('缺')?materialHelp(s,cost,action):'');
 }
 function transport(s) {
@@ -110,11 +112,11 @@ function elevator(s) {
   return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
     cabinLinks(s)+carrying(s)+happinessPanel(s)+
     '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
-    '<div class="stockCompact">電梯箱　木材 '+h.wood+'　零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
+    '<div class="stockCompact">電梯箱　'+itemStamp('wood')+'木材 '+h.wood+'　'+itemStamp('gear')+'零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
     ['tier','store','armor'].map(k=>recipe(s,k)).join('')+
     intro(c.tier?'向上、向左擴建沒有次數上限，消耗相同。跳躍上樓，按住下方向穿過樓板。':'首次擴建先安置一種家具，再備妥 2 木材、2 零件。')+
     transport(s)+sectionTitle('已安置')+
-    row('家具',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
+    '<div class="roomContents">'+(c.items.map(o=>'<span>'+itemStamp('prop'+o.type)+GOODS[o.type].name+'</span>').join('')||'尚無家具')+'</div>'+
     '<details class="cabinStock"><summary>查看箱內物資與生活狀態</summary>'+stockSummary(h)+row('生活設備',careSummary(s))+row('農牧場',farmSummary(h,c))+'</details>'+
     row('供電',hasDevice(c,'generator')?'運轉中 · 換樓修復 20':'未安置發電機')+
     '<details class="cabinStock"><summary>收納家具 · '+h.packed.length+'</summary>'+packedList(s)+'</details>';
@@ -143,7 +145,7 @@ function recreationPage(s) {
     held+action('recreate-confirm','放棄倖存者 '+p.id+' 並重新創角',false,'warn')+'</div>';
 }
 function character(p) {
-  const stats=entry('幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'心情與幸運會影響暴擊和開箱',action('tab-attributes','屬性配點'));
+  const stats=entry(uiGlyph('echo','#ffcf77')+'幸運 '+luckOf(p)+'　·　可用點數 '+pointsLeft(p),'心情與幸運會影響暴擊和開箱',action('tab-attributes','屬性配點'));
   if(firstTrip(p)) return entry('倖存者 '+p.id,'首趟搬運',action('recreate','重新創角',false,'warn'))+
     stats+sectionTitle(p.career.stage==='haul'?'搬一件門外的家具回來':'✓ 已完成搬運，下一層自選職業')+
     intro(p.career.stage==='haul'?'在地面搬起家具，回到電梯放下、安置或收納。完成後換樓，就能自選職業。':'擊倒練習怪，回到電梯關妥門即可換樓，首趟免等。')+
@@ -152,13 +154,12 @@ function character(p) {
     sectionTitle('已生效的天賦')+talentCards(p);
   const set=activeSuit(p);
   const equipped=Object.keys(gearSlots).map(k=>equippedItem(p,k)).filter(Boolean);
-  return entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(p.divine?'　·　固定 0 階 1 級':awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+meter(p.xp,needed(p))+
-    stats+row('擊倒 '+p.kills+' 隻',(p.legion||p.blood||p.assassin||p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((p.blood?bloodPower(p):attackPower(p)*raidPower(p)).toFixed(p.assassin||p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*(p.blood?bloodPower(p):raidPower(p))).toFixed(2)):''))+
-    row('天賦 '+p.traits.length+' 項','裝備 '+equipped.length+' / '+Object.keys(gearSlots).length)+
+  return '<section class="heroSheet">'+panelPortrait('hero')+entry('倖存者 '+p.id+'　·　Lv.'+p.rank,JOBS[p.career.job].name+'　·　'+BRANCHES[p.career.branch].name+(p.divine?'　·　固定 0 階 1 級':awaitingTrial(p)?'　·　滿級，公會二樓轉階　累積經驗 '+p.xp:'　·　經驗 '+p.xp+' / '+needed(p)),action('recreate','重新創角',false,'warn'))+'</section>'+meter(p.xp,needed(p))+
+    stats+'<div class="heroTotals"><span>'+uiGlyph('target','#ffad9e')+'擊倒 '+p.kills+' 隻</span><span>'+uiGlyph('wave','#ffdb8c')+(p.legion||p.blood||p.assassin||p.bow||p.swordplay?'攻擊力 ':'普攻 ')+Number((p.blood?bloodPower(p):attackPower(p)*raidPower(p)).toFixed(p.assassin||p.bow||p.swordplay?4:2))+(known(p,'echo')?'　共鳴 '+Number((pulsePower(p)*(p.blood?bloodPower(p):raidPower(p))).toFixed(2)):'' )+'</span><span>'+uiGlyph('talents','#dea7ff')+'天賦 '+p.traits.length+' 項</span><span>'+uiGlyph('gear','#83eed9')+'裝備 '+equipped.length+' / '+Object.keys(gearSlots).length+'</span></div>'+
     (p.sigils?entry('裂隙星印 · '+p.sigils.items.length+' 枚','星砂 '+p.sigils.dust+'　·　強化、鑑定與替換',action('tab-gear','裝備管理')):'')+
     entry(lookName(p.look),styleSummary(p.look),'')+
     (set?intro('套裝被動「'+set.name+'」'+set.desc+'　可配置技能「'+suitArts[set.skill].name+'」'):'')+
-    sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick">'+DYES.map((name,i)=>action('dye-'+i,name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
+    sectionTitle('原裝染色')+(p.look.hat?intro('染色會保留到卸下時裝頭飾後顯示。'):'')+'<div class="quick dyeStrip">'+DYES.map((name,i)=>action('dye-'+i,panelPortrait(i)+name,p.color===i,p.color===i?'chosen':'')).join('')+'</div>';
 }
 function chart(s) {
   if(atHaven(s.floor)) return echoPanel(s,{action,entry,intro})+havenMap(s,{sectionTitle,row,intro});
@@ -168,7 +169,7 @@ function chart(s) {
   const time=collapseRemaining(f);
   const next=f.events[f.ev],warning=exitWarning(s);
   return echoPanel(s,{action,entry,intro})+row(f.n+'F · '+worldName(f.world),'第 '+f.world.region+' 區 · '+regionName(f.world))+
-    intro('小地圖　黃點為自己、綠門為電梯、紅點為敵人、紫冠為首領。橙色箭頭指向目標，星號標示事件。')+row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
+    streetChart()+row('世界規則',worldById(f.world.id).rule)+surveyPanel(s,{row,sectionTitle,intro,action})+
     row('目前位置　·　'+label,(f.room>=0?'出口里程 ':'主街里程 ')+streetMark(pos))+
     (warning?row('撤離',warning):'')+
     meter(Math.max(0,pos-GATE),f.end-GATE)+row('最低停留',firstTrip(p)?'完成教學免等':stayLabel(f))+row('世界崩塌',f.limit===null?'永不崩塌':!f.started?'首次開門後起算':Math.ceil(time)+' 秒後完全崩塌')+(collapsing(f)?row('崩塌邊界',streetMark(frontier(f))):'')+
@@ -185,18 +186,19 @@ function chart(s) {
       const mark=closed?(f.room===i?'所在處 · 出口已崩塌':'已崩塌'):hidden?'封鎖中':f.room===i?'所在位置':r.visited?'已探索':r.stair;
       return '<div class="station '+(closed?'lost':'')+'"><i style="background:'+(building && !hidden?building.color:DISTRICTS[r.kind].color)+'"></i><span>'+streetMark(r.center)+'</span><b>'+name+'</b><span>'+(hidden?'未知密室':escapeText(r.name))+'</span><em>'+escapeText(mark)+'</em></div>';
     }).join('') || intro('保留舊進度中，下一層啟用擴大地圖。'))+
-    intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。');
+    '<details class="visualNotes"><summary>進出與撤離</summary>'+intro('到發光的門前，在地面按 E 進入或回到主街。室內往兩側探索，留意回程時的崩塌邊界。最深處的守衛守著寶庫。')+'</details>';
 }
 function directions(s) {
   const f=s.floor;
-  if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+
+  if(firstTrip(s.hero)) return sectionTitle('首趟搬運')+keyMap(true)+
     intro('點「！」或靠近小叮按 E 接任務。跟著閃爍的金色圖示操作。切換分頁不會暫停，暫離前先回到安全處。')+
-    row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
+    '<details class="visualNotes"><summary>首趟操作詳解</summary>'+row('① 開門　② 搬起','E 開門，按住方向鍵靠近，F 搬起')+
     row('③ 搬回電梯','往左回艙按 F，空間不足按 B 收納')+
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
     row('⑤ 關門　⑥ 換樓','關妥門後找「？」交任務，再點「換樓」或按 R')+
-    intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。');
-  return intro((inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+' 最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
+    intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。')+'</details>';
+  return keyMap(false)+intro(inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+
+    '<details class="visualNotes"><summary>完整按鍵與探索說明</summary>'+intro('最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('前十層委託','開門後找「！」按 E 接任務。沿著標記尋物、作戰或護送，回「？」交付。點任務日誌可重溫劇情、補接漏掉的章節。')+
     row('移動、跳躍、穿下平台','A D　空白鍵　S')+row('六格技能（J 預設長按普攻）','J K L U I O')+row('技能配置、自由建造','V　N')+
@@ -204,7 +206,7 @@ function directions(s) {
     intro('下一站隨機，可能續往同世界的新區域。世界完全崩塌後只會撤往其他世界。')+
     row('關門後自行換樓','點「換樓」、點頭頂提示或按 R')+row('背包、電梯、地圖','B　T　G')+row('電梯箱、製作工坊','回艙按 B 存取，按 T 進工坊')+
     row('角色、天賦、音效、選單','C　P　M　Esc')+row('技能、裝備、商店','點功能列對應圖示')+
-    intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回艙打開背包，點物品存入電梯箱。電梯和箱內物資永久保留，陣亡會失去角色與隨身物資。');
+    intro('可點角色頭頂的提示。搬運時不能攻擊，在背包可拆解手中家具。回艙打開背包，點物品存入電梯箱。電梯和箱內物資永久保留，陣亡會失去角色與隨身物資。')+'</details>';
 }
 export function panel(s,page,message='',plan=null) {
   const p=s.hero,h=s.home,f=s.floor,death=page==='dead';

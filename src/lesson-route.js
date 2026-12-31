@@ -37,7 +37,7 @@ export function lessonRoute(s,n) {
     if(id==='pair') return ['violetFirst','amberFirst','read'].some(k=>marks.includes(k));
     return marks.includes(id);
   }
-  return [...chapterRoutes[n],['handin','回報'+errandStories[n].name]].map(([id,name])=>({name,done:checked(id)}));
+  return [...chapterRoutes[n],['handin','回報'+errandStories[n].name]].map(([id,name])=>({id,name,done:checked(id)}));
 }
 
 // 帶路會在近敵前停下。怪物仍在攻擊距離時，讓防身提示留在畫面上。

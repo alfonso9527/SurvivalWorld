@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { assassinArts, assassinKit, assassinReason, assassinSchools, assassinSP, assassinTree, intentLimit } from './assassin-data.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
 import { summonLevel } from './summon-data.js';
@@ -17,7 +18,7 @@ export function assassinTreePage(p,selected) {
     const spec=assassinArts[d.key],why=t?assassinReason(p,d.key):'';
     const cost=spec?' · '+spec.seconds+' 秒'+(spec.mp?' · '+spec.mp+' MP':'')+(spec.intent?' · '+spec.intent+' 殺意':''):'';
     const action=t?'<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(p.assassin.sp[d.key]?'已學習':d.cost+' SP 學習')+'</button>':'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
       (why && !p.assassin.sp[d.key]?'<em>'+why+'</em>':'')+'</div>'+action+'</section>';
   }).join('')+'</div>',true);
 }

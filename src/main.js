@@ -146,6 +146,7 @@ import { openingGuide, guideCommand, guidedInput, guideMenu } from './guide.js';
 import { hud, el, refreshCalendar } from './hud.js';
 import { launchBeta, paintBetaCity } from './beta-ui.js';
 import { openBetaPassword } from './beta-password.js';
+import { paintVisuals } from './visual-ui.js';
 
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 export const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
@@ -513,6 +514,7 @@ function refreshPanel(...args) {
     followNote();
   }
   introView.panel(page);
+  paintVisuals(root,activeState(),page==='map'?missionCue():null,avatar);
 }
 function followNote() {
   if(study.note && parents.at(-1)?.page==='course' && noteAction(state,study.note)?.page===page)
@@ -1654,6 +1656,9 @@ view.sync(state);
 persist();
 cloud?.attach(persist,state);
 if(state.dead) display('dead');
+// 限第六層獨立教學試演，方便直接檢查改版畫面，不改正式遊戲的初始選單。
+else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid'].includes(params.get('panel'))) display(params.get('panel'));
+else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journalChapter(6);
 else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點查看物品');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');

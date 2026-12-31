@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { courtPanel } from './court-ui.js';
 import { adamId, adamRateText, autoPact, trialLoan } from './adam-data.js';
 import { readReaper } from './legion-battle.js';
@@ -28,7 +29,7 @@ export function reaperTreePage(p,selected) {
   return tierFrame(p,t,reaperSummary(p)+'<div class="pactTree bladeTree">'+Object.values(reaperTree).filter(d=>d.tier===t).map(d=>{
     const why=reaperReason(p,d.key),learned=d.innate?reaperTier(p)>=t:p.legion.sp[d.key];
     const cost=d.mp!==undefined?' · '+d.seconds+' 秒 · '+(d.key==='nrEnd'?'全部':d.mp)+' MP':'';
-    return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
+    return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+cost+'</b><span>'+d.desc+'</span>'+
       (why && !learned && !d.innate?'<em>'+why+'</em>':'')+'</div>'+(d.innate?'<small>'+(learned?'天生':'升階覺醒')+'</small>':
       '<button class="do" data-act="learn-'+d.key+'"'+(why?' disabled':'')+'>'+(learned?'已學習':d.cost+' SP 學習')+'</button>')+'</section>';
   }).join('')+'</div>',true);

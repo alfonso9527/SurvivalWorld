@@ -1,3 +1,4 @@
+import { artGlyph, uiGlyph } from '../assets/interface-icons.js';
 import { prayerName, MEDIUM, godOf, divineArts, godRest } from './divine-data.js';
 import { maskBook } from './divine-ui.js';
 import { reaperSummary, reaperInvite } from './reaper-ui.js';
@@ -41,7 +42,7 @@ function choices(s,draft) {
   return '<div class="routes">'+BRANCHES.map((b,i)=>{
     const active=a.branch===i;
     return '<button data-act="route-'+i+'" aria-pressed="'+active+'"'+(!draft && !inside(p)?' disabled':'')+'>'+
-      '<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
+      uiGlyph(['target','shelter','craft'][i],['#ffad8e','#89e8e2','#fada85'][i])+'<b>'+(active?'✓ ':'')+b.name+'</b><span>'+b.perk+'</span><em>'+b.goal+'</em></button>';
   }).join('')+'</div>';
 }
 const jobPitch=['雙犬出戰','貼身連斬','走射鎖敵','隱身背刺','存血吸血','亡靈軍團','借神之力'];
@@ -99,19 +100,19 @@ export function artsPage(p,selected) {
     '<button class="do" data-act="jobDefaults">套用本職預設</button></div>';
   const loadout=reaperInvite(p)+'<div class="loadout">'+order.map(i=>{
     const key=slots[i];
-    if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'"><kbd>J</kbd>'+basic.name+'</button>';
-    if(prayerSlot(p,i))return '<button disabled style="--glint:#ffd386"><kbd>O</kbd>'+prayerName+'</button>';
+    if(i===primarySlot && !key) return '<button disabled style="--glint:'+basic.color+'">'+artGlyph('basic',basic.name,basic.color)+'<kbd>J</kbd>'+basic.name+'</button>';
+    if(prayerSlot(p,i))return '<button disabled style="--glint:#ffd386">'+artGlyph('prayer',prayerName,'#ffd386')+'<kbd>O</kbd>'+prayerName+'</button>';
     const spec=ART[key]&&{...ART[key],name:artTitle(p,key)};
     return '<button data-act="clearArt-'+i+'" style="--glint:'+(spec?.color||'#91aabc')+'" '+
-      (spec?'aria-label="卸下 '+bindingKeys[i]+' 的'+spec.name+'"':'disabled')+'><kbd>'+bindingKeys[i]+'</kbd>'+
+      (spec?'aria-label="卸下 '+bindingKeys[i]+' 的'+spec.name+'"':'disabled')+'>'+artGlyph(key,spec?.name,spec?.color)+'<kbd>'+bindingKeys[i]+'</kbd>'+
       (spec?spec.name+' ×':'空位')+'</button>';
   }).join('')+'</div>';
-  const help='<p>點技能旁的按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p>';
+  const help='<details class="visualNotes" data-skill-fold="bind"><summary>配置與交換規則</summary><p>展開技能卡，點按鍵配置，已裝備的技能會和目標欄位交換。點上方欄位卸下。J 預設長按普攻，換招後按一次施放一次，卸下後恢復普攻。「套用本職預設」會移除目前的欄位配置（包含套裝覆蓋），不會失去技能。穿齊指定套裝可用專屬技能，拆套恢復原欄位。換裝和替換都保留冷卻。</p></details>';
   function artRow(key,shared=false) {
     let spec=ART[key];
     if(!known(p,key)) {
       const locked=t>skillTier(p);
-      return '<div class="entry pendingArt"><div><b>'+spec.name+'</b><span>'+spec.desc+'</span></div><small>'+(locked?'未開放':'未習得')+'</small></div>';
+      return '<details class="artCard pendingArt" data-skill-fold="a-'+key+'"><summary>'+artGlyph(key,spec.name,spec.color)+'<b>'+spec.name+'</b><small>'+(locked?'未開放':'未習得')+'</small></summary><p>'+spec.desc+'</p></details>';
     }
     const upgrade=p.swordplay?swordEvolution(p,key):evolution(p,key);
     spec={...spec,name:artTitle(p,key),desc:(p.blood && bloodUpgrade(p,key) && spec.desc+bloodUpgrade(p,key).desc) || (p.assassin && assassinUpgrade(p,key)?.desc) || bladeDescription(p,key,key==='trio' && p.bow?.sp.nineShot?'集中射出九箭。':spec.desc)+(upgrade?' '+upgrade.desc:'')};
@@ -122,14 +123,19 @@ export function artsPage(p,selected) {
       (slots[n]===key?' disabled':'')+'>'+c+'</button>';
     }).join('');
     const source=Object.hasOwn(suitArts,key)?'套裝':hasTalentArt(p,key)?'天賦':jobOwns(p,key)?'職業':'已學';
-    return '<div class="entry art"><div><b style="color:'+spec.color+'">'+(tiered && !shared?'':source+' · ')+spec.name+'</b>　'+
-      (sec?'剩 '+sec+' 秒':Number(recharge(p,key).toFixed(2))+' 秒')+'<span>'+(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+(!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'')+spec.desc+'</span></div>'+
-      '<div class="quick">'+buttons+'</div></div>';
+    const price=(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+
+      (!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'');
+    const at=slots.indexOf(key);
+    return '<details class="artCard" data-skill-fold="a-'+key+'" style="--glint:'+spec.color+'"><summary>'+
+      artGlyph(key,spec.name,spec.color)+'<div><b>'+(tiered && !shared?'':source+' · ')+spec.name+'</b><small>'+price+
+      (sec?'剩 '+sec+' 秒':'冷卻 '+Number(recharge(p,key).toFixed(2))+' 秒')+'</small></div>'+
+      (at<0?'<strong>配鍵</strong>':'<kbd>'+bindingKeys[at]+'</kbd>')+'</summary>'+
+      '<p>'+spec.desc+'</p><div class="artBind"><span>裝備到</span>'+buttons+'</div></details>';
   }
   const available=Object.keys(ART).filter(k=>known(p,k));
   if(p.divine) {
     const g=godOf(p);
-    if(p.divine.form) return maskBook(p)+'<h2>降神技能</h2>'+g.arts.map((k,i)=>'<div class="entry"><div><b>'+'KLUIO'[i]+' · '+ART[k].name+'</b><span>'+ART[k].desc+'</span></div></div>').join('');
+    if(p.divine.form) return maskBook(p)+'<h2>降神技能</h2>'+g.arts.map((k,i)=>'<div class="entry"><div><b>'+artGlyph(k,ART[k].name,ART[k].color)+'KLUIO'[i]+' · '+ART[k].name+'</b><span>'+ART[k].desc+'</span></div></div>').join('');
     const mortalHelp=prayerSlot(p,4)?'':'<p>卸下 O 的自訂技能，可恢復「'+prayerName+'」。</p>';
     return maskBook(p)+basicRow+loadout+mortalHelp+help+available.filter(k=>!divineArts[k] || divineArts[k].god===g.id).map(k=>artRow(k)).join('');
   }

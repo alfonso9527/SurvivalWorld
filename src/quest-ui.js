@@ -1,3 +1,4 @@
+import { uiGlyph } from '../assets/interface-icons.js';
 import { clinicUsed } from './clinic-kit.js';
 import { lessonRoute } from './lesson-route.js';
 import { combatLesson } from './lesson-combat.js';
@@ -20,7 +21,7 @@ function notebook(s,unit,focus) {
     const choices=t.choices?'<p>小叮　「'+t.question+'」</p><div class="talkOptions">'+
       t.choices.map((v,i)=>questButton('reply-'+n+'-'+t.id+'-'+i,v)).join('')+
       '</div><p role="status"></p>':'';
-    const brief=n<=3 && move;
+    const brief=!!move;
     const body='<p>'+t.text+'</p>';
     return '<details class="fieldNote"'+(focus===t.id?' open':'')+'><summary>'+t.title+'</summary>'+(brief?'':body)+
       (move?'<p class="tryLine">'+(brief?move.line.split('。')[0]:move.line)+'</p>'+(move.page?questButton('try-'+n+'-'+t.id,'跟著做　›'):''):choices)+
@@ -29,14 +30,18 @@ function notebook(s,unit,focus) {
   }).join('');
   return '<section class="talkBook"><b>生存筆記 · '+unit.title+'</b>'+steps+'</section>';
 }
+const errandGlyphs={open:'door',haul:'build',practice:'wave',close:'home',skill:'arts',kill:'target',food:'food',water:'water',parcel:'inventory',
+  parts:'inventory',bench:'craft',expand:'build',herbs:'plant',mix:'heal',crop:'farm',plot:'craft',plant:'plant',stove:'home',fire:'fire',soup:'kitchen',
+  violet:'talents',amber:'talents',pair:'pair',read:'search',signal:'signal',radar:'target',pin:'map',map:'signal',blade:'wave',wear:'gear',found:'character',safe:'home',handin:'handin'};
+const chapterGlyphs=['','build','wave','water','craft','heal','farm','pair','signal','gear','character'];
 function routePanel(s,n) {
   const steps=lessonRoute(s,n),next=steps.find(t=>!t.done);
   return '<ol class="lessonRoute" aria-label="實作步驟">'+steps.map((t,i)=>
-    '<li'+(t.done?' class="checked"':t===next?' aria-current="step"':'')+'><b>'+(t.done?'✓':i+1)+'</b>'+t.name+'</li>').join('')+'</ol>';
+    '<li'+(t.done?' class="checked"':t===next?' aria-current="step"':'')+'><b>'+(t.done?'✓':i+1)+'</b>'+uiGlyph(errandGlyphs[t.id],t.id==='violet'?'#daabff':t.id==='amber'?'#ffca6a':'currentColor')+'<span>'+t.name+'</span></li>').join('')+'</ol>';
 }
 export function questPanel(s,plan) {
   const {unit,phase}=plan,n=unit.n,p=s.hero,r=p.quests?.[n],story=errandStories[n];
-  const offer=phase==='offer',finish=phase==='finish',log=!offer && !finish;
+  const offer=phase==='offer',log=!offer && phase!=='finish';
   const face=n===1?'<span class="storyPortrait" aria-hidden="true"><span class="storyAntenna"></span><span class="storyFace"><i></i><i></i><b></b></span></span>':
     '<canvas class="questFace" width="76" height="76" aria-hidden="true"></canvas>';
   const remembered=(n===3 && r?.marks.includes('note')?'這封信是哥哥寫給我的！他說會在高塔等我。':
@@ -71,10 +76,12 @@ export function questPanel(s,plan) {
       '<details class="fieldNote"><summary>完整步驟</summary>'+advice+route+'<p>'+story.goal+'</p></details>'+
       '<div class="talkOptions">'+questButton('offer-'+n,'接下任務',true)+(n===3?questButton('letter-3','加找家書（＋2 幣）'):'')+questButton('close','等我一下')+'</div>';
   }
-  if(!log) return intro+(offer?advice+route+(supplies?'<p>'+supplies+'</p>':''):'')+'<p class="errandGoal">'+(offer?story.goal+'　報酬 · ': '交付後獲得 · ')+pay+'</p>'+
-    '<div class="talkOptions">'+questButton(phase+'-'+n,offer?'接下任務':'交付任務',true)+
-    (finish?sideChoice:'')+(offer && n===3?questButton('letter-3','也幫你找家書（另加 2 幣）'):'')+questButton('close','等我一下')+'</div>';
-  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',3:'小禾的請託',10:'公會與外界導覽'})[n]+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
+  if(offer) return intro+route+(supplies?'<p>'+supplies+'</p>':'')+
+    '<div class="introPay">'+pay+'</div><details class="fieldNote"><summary>完整步驟</summary>'+advice+'<p>'+story.goal+'</p>'+(story.brief?'<p>'+story.ask+'</p>':'')+'</details>'+
+    '<div class="talkOptions">'+questButton('offer-'+n,'接下任務',true)+questButton('close','等我一下')+'</div>';
+  if(!log) return intro+'<p class="errandGoal">交付後獲得 · '+pay+'</p>'+
+    '<div class="talkOptions">'+questButton(phase+'-'+n,'交付任務',true)+sideChoice+questButton('close','等我一下')+'</div>';
+  const details=story.brief || story.goodbye?'<details class="fieldNote"><summary>'+(({1:'帳號、換機與永久死亡',2:'七職戰鬥詳解',3:'小禾的請託',10:'公會與外界導覽'})[n]??'完整對話')+'</summary><p>'+(story.goodbye?story.end:story.ask)+'</p></details>':'';
   const active=!!r && !r.done;
   const status=r?.done?'已交付':active?'進行中':!pendingLesson(p,unit)?'已完成舊教學':n>s.floor.n?'尚未抵達':'未接取';
   const record=r?.marks.map(k=>carriedNotes[k]).filter(Boolean).join('、');
@@ -87,7 +94,7 @@ export function questPanel(s,plan) {
     '<div class="questLog"><b>'+status+' · '+pay+'</b><p>'+story.goal+'</p>'+
     route+(n===5 && r?'<p>衛生課（選做） · '+(s.home.clinicKit?'在電梯生活練習洗衣與淋浴，補給已使用 '+clinicUsed(s.home.clinicKit)+' / 2 次。':'回艙到電梯生活補領設備。')+'</p>':'')+(active && q?.n===n?'<strong>下一步　'+q.text+'</strong>':'')+
     (record?'<p>行動紀錄 · '+record+'</p>':'')+side+extra+pass+track+'</div>'+
-    advice+details+notebook(s,unit,plan.note?.id);
+    (advice?'<details class="fieldNote"><summary>操作提示</summary>'+advice+'</details>':'')+details+notebook(s,unit,plan.note?.id);
 }
 export function paintQuestFace(root,n) {
   const el=root.querySelector('.questFace'),a=errandStories[n];
@@ -132,7 +139,7 @@ export function courseIndex(s) {
   const rows=floorCourses.map(unit=>{
     const n=unit.n,st=p.quests?.[n];
     const status=st?.done?'✓':p.commission===n?'進行中':!pendingLesson(p,unit)?'舊紀錄':s.floor.n>=n?'查看':'預覽';
-    return '<button class="do'+(s.floor.n===n?' now':'')+'" type="button" data-act="study-unit-'+n+'"><b>'+n+'F</b><span>'+
+    return '<button class="do'+(s.floor.n===n?' now':'')+'" type="button" data-act="study-unit-'+n+'"><b>'+n+'F</b>'+uiGlyph(chapterGlyphs[n])+'<span>'+
       errandStories[n].title+'</span><em>'+status+'</em></button>';
   }).join('');
   return '<section class="studyIndex"><details open><summary>任務日誌與生存筆記　'+

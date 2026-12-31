@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { saddleTraits } from './cavalry.js';
 import { reaperTreePage } from './reaper-ui.js';
 import { bloodTreePage } from './blood-ui.js';
@@ -46,7 +47,7 @@ export function skillTreePage(p,selected) {
     rows.map(d=>{
       const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
       const prior=contractTree[d.requires];
-      return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
+      return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
         (d.mp?'　'+d.mp+' MP'+(d.kind==='開關'?'/秒':''):'')+(d.seconds && d.key!=='possession'?' · '+d.seconds+' 秒':'')+'</span>'+
         (prior&&!learned(p,d.requires)?'<em>前置 · '+prior.tier+' 階 '+prior.name+'</em>':'')+'</div>'+
         (t?pactButton('learn-'+d.key,n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習'),!!reason):'')+'</section>';

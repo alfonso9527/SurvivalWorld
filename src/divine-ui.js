@@ -51,7 +51,7 @@ export function maskBook(p) {
     '<div class="godForms">'+godButton('weapon-'+g.id,'借用'+g.basic.name,a.weapon===g.id)+godButton('kit-'+g.id,'套用前四招及神兵')+'</div>')+
     '<details data-skill-fold="incense"><summary>供奉背包祭品 · 每次一份</summary><div class="godForms">'+items+'</div>擊殺一般怪物、精英、首領各得 5、15、50 香火。</details>'+
     '<details data-skill-fold="tests"><summary>面具試煉與永久庇佑　'+a.owned.length+' / '+masks.length+'</summary>'+list+'</details>'+
-    '<p>首張隨機，完成試煉自動收錄。0 階 1 級固定。'+restHint+'降神時間池 180 秒，三境每秒消耗 1、2、6 秒。按 6、7、8 切境界，9 送神。</p></div>';
+    '<details data-skill-fold="forms"><summary>降神時間與切換</summary><p>首張隨機，完成試煉自動收錄。0 階 1 級固定。'+restHint+'降神時間池 180 秒，三境每秒消耗 1、2、6 秒。按 6、7、8 切境界，9 送神。</p></details></div>';
 }
 export function labMask(p,id,form) {
   if(!p.divine || !Object.hasOwn(godById,id)) return false;

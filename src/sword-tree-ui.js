@@ -1,3 +1,4 @@
+import { artGlyph } from '../assets/interface-icons.js';
 import { skillTier, tierFrame } from './skill-tiers.js';
 import { scarHint, bladeRoutes, routeKeys, bookFor, finalBlade } from './blade-routes.js';
 import { canBindRoute } from './blade-combo.js';
@@ -40,7 +41,7 @@ function swordNode(p,d) {
   const tag=hotkey?'　'+hotkey+' 已配置':active && n?'　可配置':'';
   const info=active?'　'+(active.hit?(bookFor(d.key)?'尾刀 ×':'基礎 ×')+active.scale+' · ':'')+resourceCost(p,d.key)+' · '+bladeSeconds(p,d.key):'';
   const cost=n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習');
-  return '<section class="entry"><div><b><small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
+  return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+tag+'</b>'+
     '<span>'+(base?base+' → '+d.name+'　':'')+d.desc+info+'</span>'+
     (prior?'<em>前置 · '+prior+(p.swordplay.sp?.[d.requires]?' ✓':'')+'</em>':'')+
     (reason==='SP 不足'?'<em>SP 不足</em>':'')+'</div>'+
@@ -51,7 +52,7 @@ export function swordTreePage(p,selected) {
   const start='<div class="entry"><div><b>天生 · 劍心</b><span>普攻免費，施放技能消耗劍心。每段至少打中一敵就回一次劍心，精準閃避和格擋也能蓄心。25% 加攻速，50% 縮冷卻，75% 殘影追擊，100% 進入極意。'+focusManaHint+'殘影也算一段。</span></div></div>'+
     ['basic',...swordKit.arts].map(k=>{
       const d=k==='basic'?swordKit.basic:swordArts[k];
-      return '<div class="entry"><div><b>'+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+resourceCost(p,k))+'</b><span>'+d.desc+'</span></div></div>';
+      return '<div class="entry"><div><b>'+artGlyph(k,d.name,d.color??'#86dfd9')+d.name+(k==='basic'?'':'　'+bladeSeconds(p,k)+' · '+resourceCost(p,k))+'</b><span>'+d.desc+'</span></div></div>';
     }).join('');
   const rows=Object.values(swordTree).filter(d=>d.tier===t);
   const progress=t?rows.filter(d=>p.swordplay.sp?.[d.key]).length+' / '+rows.length+' 已習得':'天生與初始六招';
