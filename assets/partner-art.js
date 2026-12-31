@@ -5,7 +5,7 @@ import { BASE } from '../src/data.js';
 
 import { partnerFigure } from './partner-fallback.js';
 import { partnerFrame, partnerSheet, stampPartner, partnerSeats } from './partner-atlas.js';
-import { stridePartner, flutterPartner } from './partner-motion.js';
+import { stridePartner, flutterPartner, soarDragon, dragonFlightLift } from './partner-motion.js';
 
 export function paintPartner(canvas,o){
   const c=canvas.getContext('2d'),f=partnerFrame(o.id),img=partnerSheet(f);
@@ -57,22 +57,41 @@ function petPortrait(c,pet,x,y,t,dir,stride,gait,load){
   }
   c.restore();
 }
+// 隨神龍騰空的風紋；足底的地面陰影仍留在原位置。
+function dragonWake(c,t){
+  c.save();c.lineCap='round';
+  for(let i=0;i<3;i++){
+    const u=(t*.65+i/3)%1,x=-37-u*31,y=-4+i*5+Math.sin(t*3+i)*2;
+    c.globalAlpha=(1-u)*.52;c.strokeStyle=i===1?'#fae5a3':'#9eeaff';c.lineWidth=1.4;
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+13,y-6,x+25,y);c.stroke();
+  }
+  c.restore();
+}
 function mountPortrait(c,m,x,y,t,dir,stride,gait,jump,flash){
-  const id=m.id,f=partnerFrame(id),img=partnerSheet(f);
+  const id=m.id,f=partnerFrame(id),img=partnerSheet(f),dragon=id==='w5';
+  const flight=dragon?dragonFlightLift(t):0;
   if(!img?.naturalWidth){
-    partnerFigure(c,m,x+dir*6,y,t,dir,3,stride,jump,flash);return 35+(id==='t4'?10:0);
+    if(dragon){
+      if(!jump)companionShade(c,x,y,35);
+      c.save();c.translate(x,y-flight);c.scale(dir,1);dragonWake(c,t);c.restore();
+    }
+    partnerFigure(c,m,x+dir*6,y-flight,t,dir,3,dragon?0:stride,dragon||jump,flash);
+    return 35+(id==='t4'?10:0)+flight;
   }
   const [seat,top,feet,width]=partnerSeats[id],z=width/f.w;
-  const drift=id==='t4'?11+Math.sin(t*2.6)*3:jump?0:stride*(1-Math.cos(gait*2))*1.4;
+  const drift=dragon?flight:id==='t4'?11+Math.sin(t*2.6)*3:jump?0:stride*(1-Math.cos(gait*2))*1.4;
   const height=(feet-top)*z+drift;
   if(!jump)companionShade(c,x,y,width*.32);
   c.save();c.translate(x,y-drift);c.scale(dir,1);
+  if(dragon)dragonWake(c,t);
   if(id==='t4'){
     c.save();c.translate(-31,-44);c.rotate(t*.45);c.globalAlpha*=.86;
     c.scale(.42,.42);c.translate(-160,-106);stampPartner(c,img,partnerFrame('clock'));c.restore();
   }
   c.save();c.scale(z,z);c.translate(-seat,-feet);
-  stridePartner(c,img,f,id,gait,stride,jump);c.restore();
+  if(dragon)soarDragon(c,img,f,t);
+  else stridePartner(c,img,f,id,gait,stride,jump);
+  c.restore();
   if(m.group===4 || m.i>=2){
     const tone=m.group===4?'#ffe699':['','','#97f4ff','#ffa444','#88fffa','#b4edff'][m.i];
     for(let j=0;j<4;j++){
@@ -109,7 +128,7 @@ export function drawPartners(c,s,p,t,stride,gait=t*13,cam=0,width=Infinity){
   const v=beastPosition(p);
   if(!r && !m.attack)return 0;
   const x=r?p.x:v?.x??p.x-p.dir*51,y=r?p.y:v?BASE:p.y,dir=r?p.dir:v?.dir??p.dir;
-  const phase=v?.flash??0;
+  const phase=v?.flash??0,flight=m.id==='w5'?dragonFlightLift(t):0;
   c.save();
   if(phase>0){
     const colors=['#ff937d','#ffe3a1','#80eaff','#ff9356','#df99ff','#78ffff'];
@@ -117,18 +136,18 @@ export function drawPartners(c,s,p,t,stride,gait=t*13,cam=0,width=Infinity){
     c.shadowBlur=6;c.shadowColor=c.fillStyle;
     for(let i=0;i<=38;i++){
       const u=i/38;
-      const px=Math.round(x+(v.tx-x)*u),py=Math.round(y-25+(v.ty-y+25)*u-Math.sin(u*Math.PI)*(10+phase*60));
+      const px=Math.round(x+(v.tx-x)*u),py=Math.round(y-25-flight+(v.ty-y+25+flight)*u-Math.sin(u*Math.PI)*(10+phase*60));
       c.fillRect(px,py,4,2);if(!(i%3))c.fillRect(px-3,py+(i%5-2)*4,2,2);
     }
-    c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(v.skill,x,y-78);
+    c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(v.skill,x,y-78-flight);
   }
   c.restore();
   c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
   const active=v?.target && !phase;
   const height=mountPortrait(c,m,x,y,t,dir,r?stride:active?1:stride,active && !r?t*13:gait,r && !p.grounded,phase);
   if(m.attack){
-    c.fillStyle='#162133';c.fillRect(x-17,y+2,34,4);
-    c.fillStyle='#79edbe';c.fillRect(x-16,y+3,Math.ceil(32*b.mounts[m.id].hp),2);
+    c.fillStyle='#162133';c.fillRect(x-17,y-flight+2,34,4);
+    c.fillStyle='#79edbe';c.fillRect(x-16,y-flight+3,Math.ceil(32*b.mounts[m.id].hp),2);
   }
   c.restore();
   return r?height:0;

@@ -51,7 +51,7 @@ export function partnerFigure(c,o,x,y,t,dir,zoom,move=0,air=false,attack=0,load=
   const idx=o.group<3?o.group*6+o.i:o.group===3?18+o.i:24+o.i;
   const color=['#111627',...partnerFurs[idx]],kind=palShapes[idx];
   const flying=['bird','sprite','whale'].includes(kind),winged=flying || kind==='dragon' || o.id==='t2';
-  const pace=t*(10+move*6),bob=Math.round(Math.sin(t*4)+(flying?Math.sin(t*5)*1.2:move*Math.cos(pace*2)));
+  const pace=t*(10+move*6),bob=o.id==='w5'?0:Math.round(Math.sin(t*4)+(flying?Math.sin(t*5)*1.2:move*Math.cos(pace*2)));
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir*zoom,zoom);
   const ink=(rows,u,v)=>furStamp(c,rows,u,v,color);
   const dot=(k,u,v,w=1,h=1)=>{c.fillStyle=color[k];c.fillRect(u,v,w,h);};

@@ -40,7 +40,7 @@ function cutPartnerLegs(img,f,id){
   return parts;
 }
 export function stridePartner(c,img,f,id,gait,stride,jump){
-  if(!partnerJoints[id] || (!jump && stride<.025) || typeof document==='undefined'){
+  if(id==='w5' || !partnerJoints[id] || (!jump && stride<.025) || typeof document==='undefined'){
     stampPartner(c,img,f);return;
   }
   const {torso,limbs}=partnerLimbs.get(id)??cutPartnerLegs(img,f,id);
@@ -51,6 +51,24 @@ export function stridePartner(c,img,f,id,gait,stride,jump){
       const phase=gait+(i===1 || i===2?Math.PI:0);
       const rise=jump?5:Math.max(0,Math.sin(phase))*stride*9;
       const angle=jump?(i<2?-.44:.52):Math.cos(phase)*stride*.31;
+      c.save();c.translate(leg.x,leg.y-rise);c.rotate(angle);c.translate(-leg.x,-leg.y);
+      c.drawImage(leg.part,0,0);c.restore();
+    }
+    if(!front)c.drawImage(torso,0,0);
+  }
+}
+
+// 神龍離地飛行：四爪收向腹部，只有緩慢的空中擺動，不採用地面步相。
+export const dragonFlightLift=t=>26+4*Math.sin(t*3);
+export function soarDragon(c,img,f,t){
+  if(typeof document==='undefined'){stampPartner(c,img,f);return;}
+  const {torso,limbs}=partnerLimbs.get('w5')??cutPartnerLegs(img,f,'w5');
+  for(const front of [false,true]){
+    for(let i=0;i<4;i++){
+      const leg=limbs[i];
+      if(leg.front!==front)continue;
+      const drift=Math.sin(t*3+i*.9);
+      const rise=9+drift*1.5,angle=(i<2?-.12:.12)+drift*.025;
       c.save();c.translate(leg.x,leg.y-rise);c.rotate(angle);c.translate(-leg.x,-leg.y);
       c.drawImage(leg.part,0,0);c.restore();
     }

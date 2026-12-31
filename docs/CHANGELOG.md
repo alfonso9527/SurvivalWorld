@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2026-12-31 | v0.96.2 | 接續 [80dde8c](https://github.com/alfonso9527/SurvivalWorld/commit/80dde8c0feeb3c90433f9b24bb9d229f66002423)。蒼穹神龍改為騰空飛行演出，騎乘和獨立助戰皆浮空。 | 單檔建置、1,294 項回歸、隔離 PostgreSQL 及六種姿態 Canvas 渲染通過。未測實機／正式帳號。 |
 | 2026-12-31 | v0.96.1 | 接續 [43807db](https://github.com/alfonso9527/SurvivalWorld/commit/43807db02db2ff6a45ed4e1f5a7bdb954e213a76)。十一款坐騎的角色改為盤腿坐姿，含降神本體。 | 單檔建置、1,292 項回歸、隔離 PostgreSQL、11 種坐騎與五神 Canvas 渲染通過。未測實機與正式玩家帳號。 |
 | 2026-12-31 | v0.96.0 | 接續 [c416171](https://github.com/alfonso9527/SurvivalWorld/commit/c4161718467050e54b460b5170b0c34022909e48)。內測管理員可指定帳號或批次寄信送禮，登入和遊戲內開放收件夾。 | 資料庫已套用。建置、1,289 項測試、隔離資料庫、48 份舊檔與 14 種視窗通過。未測實機及正式帳號互寄。 |
 | 2026-12-31 | v0.95.1 | 接續 [e2384d8](https://github.com/alfonso9527/SurvivalWorld/commit/e2384d8cba1a9e99d9b6644842cdba1e43ca7f6c)。重繪 18 隻寵物和 11 隻坐騎，新增點圖放大、專屬鞍位、振翅與踏步。 | 建置、1,285 項測試、隔離資料庫、48 份舊檔與 14 種視窗通過。未測實體手機。 |
