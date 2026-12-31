@@ -1,10 +1,17 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.90.1 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.91.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.91.0 亞當討伐經驗與聊天重連
+
+[登入邀請制內測](https://alfonso9527.github.io/SurvivalWorld/?beta=1) · [試打亞當](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=blade&mode=boss) · [查看 3 億傷害試演戰報](https://alfonso9527.github.io/SurvivalWorld/?training=adam&job=reaper&mode=call)
+
+- 亞當倒下時，個人實際打掉多少 HP 就領多少經驗。打掉 500 萬 HP 可得 500 萬 EXP。點亞當血條或重生倒數查看戰報。試演進度與正式帳號分開。
+- 真人聊天斷線會自動重連，也可按「重連」。同一次造訪可補收最近 10 分鐘內最多 60 則訊息。恢復後再按「送出」發送草稿。
 
 ### v0.90.1 請神使的 O 技能與送神
 

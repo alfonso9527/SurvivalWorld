@@ -2,6 +2,7 @@ import { raidLife } from './raid-data.js';
 
 // 敵我共用招式、階段、判定和原始面板。以下血量、招式、槽位與機率均為暫定試玩值。
 export const adamId='originAdam',adamName='原初感染者・亞當',adamHP=raidLife(9)*100;
+export const adamExperienceHint='亞當倒下時，每 1 點個人有效傷害獲得 1 EXP。溢傷不計，排名與尾刀不影響經驗。';
 export const adamFee=20000,adamRate=.001;
 export const adamWaitMinutes=10,adamWait=adamWaitMinutes*60000;
 

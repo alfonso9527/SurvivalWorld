@@ -30,7 +30,10 @@ export function starChat(box,cloud,view,note){
     }else{
       people.title='人機名單';input.placeholder=placeholder;
     }
-    send.disabled=live && !ready;
+    const retry=live && !ready;
+    send.type=retry?'button':'submit';
+    send.textContent=retry?'重連':'送出';
+    send.title=retry?'立即重試真人聊天連線':'送出訊息';
     human.textContent=alert?'真人 •':'真人';
   }
   function show(value){
@@ -77,6 +80,11 @@ export function starChat(box,cloud,view,note){
     if(live && !input.value)input.value=text;
     else if(!live && !drafts[1])drafts[1]=text;
     line(0,why);note(why);
+  });
+  send.addEventListener('click',e=>{
+    if(!live || ready)return;
+    e.preventDefault();link.reconnect();
+    note('正在重新連線，草稿會保留。');
   });
   function submit(text){
     if(!live)return false;

@@ -1,4 +1,4 @@
-import { adamWaitMinutes } from './adam-data.js';
+import { adamWaitMinutes, adamExperienceHint } from './adam-data.js';
 
 // 星港專用座標，角色與攤位共用四樓的地面與天橋。新報價和每座安全層的庫存為暫定試玩值。
 export const portGate=1154;
@@ -10,7 +10,7 @@ export const portDistricts=[
   {name:'月潮碼頭',sign:'月潮商行',color:'#8ad7ff',shade:'#3657ac',vendor:'汐音',goods:'gem',ai:['白鯨','小燼'],job:['死靈君王','請神使']},
   {name:'觀星塔院',sign:'銀河貨棧',color:'#dfa7ff',shade:'#76499a',vendor:'夜衡',goods:'gem',ai:['半夏','南星'],job:['召喚師','請神使']}
 ];
-export const portHint='公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯也能聊。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。確認後才會動用電梯箱物資和電梯幣。請神使可穿戴已取得的 0～9 階裝備。';
+export const portHint='公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯也能聊。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。確認後才會動用電梯箱物資和電梯幣。請神使可穿戴已取得的 0～9 階裝備。';
 export const atPort=p=>p.guild?.level===4 && !p.guild.to;
 export const portStart=i=>portGate+portSpan*i;
 export const portRight=portStart(portDistricts.length)-42;
@@ -50,4 +50,4 @@ export function portTarget(p,t,base) {
   }
   return null;
 }
-export const metroHint='搭電梯到殭屍都市並踏出艙門記錄座標。在安全層公會四樓開啟外界之門，右行深入末日都市。回程信標越深入越慢，受傷會中斷。死亡失去角色與個人路線。病毒原點的亞當有五階段，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。雲端內測全服共用一隻，進入核心即可並肩戰鬥，點血條看貢獻榜，有效傷害可領獎。單機和試玩分開。死靈君王須由本人或軍團尾刀，預留 20,000 槽，原地按 1 呼喊三次內收服，同種限一隻。獨立試玩可選十王滿編，收服亞當成功才由試玩戰豬讓位。';
+export const metroHint='搭電梯到殭屍都市並踏出艙門記錄座標。在安全層公會四樓開啟外界之門，右行深入末日都市。回程信標越深入越慢，受傷會中斷。死亡失去角色與個人路線。病毒原點的亞當有五階段，擊殺後現實時間 '+adamWaitMinutes+' 分鐘重生，離線也計時。雲端內測全服共用一隻，進入核心即可並肩戰鬥，點血條看貢獻榜，有效傷害可領獎。'+adamExperienceHint+'單機和試玩分開。死靈君王須由本人或軍團尾刀，預留 20,000 槽，原地按 1 呼喊三次內收服，同種限一隻。獨立試玩可選十王滿編，收服亞當成功才由試玩戰豬讓位。';

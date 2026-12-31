@@ -48,10 +48,10 @@ export async function checkAdam({db,call,create,as,scalar,result}){
   r=await tick(y,2,adamHP);
   assert.equal(r.hp,0);assert.equal(r.until-r.last,adamWait);assert.equal(r.killer,y.num);
   assert.deepEqual(r.board,[[y.num,adamHP-125],[x.num,125]]);
-  assert.deepEqual(r.prize,[1,y.state.hero.id,1,true]);
+  assert.deepEqual(r.prize,[1,y.state.hero.id,1,true,adamHP-125]);
   const late=await tick(x,2,adamHP);
   assert.equal(late.killer,y.num);assert.equal(late.until,r.until);
-  assert.deepEqual(late.prize,[1,x.state.hero.id,2,false]);
+  assert.deepEqual(late.prize,[1,x.state.hero.id,2,false,125]);
   await result('adam_leave',x.a,'ok');
   await result('adam_sync',packet(x,3,100),'expired');
   const watch=await call('adam_watch',x.a);
@@ -67,6 +67,9 @@ export async function checkAdam({db,call,create,as,scalar,result}){
   await db.exec('reset role;update sw_internal.adam_world set last_ms=last_ms-61000;');
   await as(x.uid);
   assert.ok((await call('adam_watch',x.a)).hp>=adamHP-895000);
+  // 上一輪尚未核銷的獎勵不會誤用第二輪傷害。
+  await as(y.uid);
+  assert.deepEqual((await call('adam_watch',y.a)).prize,[1,y.state.hero.id,1,true,adamHP-125]);
   // 每一階段的招式、前搖和後搖對照遊戲資料，避免資料庫與畫面分歧。
   await db.exec('reset role');
   for(const hp of [adamHP,220000000,150000000,110000000,50000000,20000000]){

@@ -66,3 +66,24 @@ test('舊版合法殘魂可在原期限內呼喊，舊個人血量與冷卻不�
   assert.equal(s.hero.legion.souls[0].d.id,adamId);metroLeave(s);
   assert.equal(s.hero.legion.souls.length,0);
 });
+
+test('亞當全服跨輪補領按當時傷害逐點給經驗，存檔重試不重複結算',async()=>{
+  const s=trial('boss'),p=s.hero,xp=p.xp,logs=[];
+  const data=respond({cycle:7,board:[[1234,12]],prize:[6,p.id,2,false,5000000]});
+  let saves=0;
+  const link=connectAdam(s,{save:async()=>++saves!==2,request:async()=>data},(_,msg)=>logs.push(msg));
+  await sync(link);await sync(link);
+  assert.equal(saves,3);
+  assert.equal(p.xp-xp,5000000);assert.equal(s.elevator.adamReceipt,6);
+  assert.equal(s.home.elevatorCoins,200);assert.equal(p.kills,0);
+  assert.ok(logs.some(msg=>msg.includes('5,000,000 EXP')));
+});
+test('錯誤角色、零傷害與缺少上一輪傷害的回覆不核銷、不冒領',async()=>{
+  const s=trial('boss'),p=s.hero,xp=p.xp;
+  for(const prize of [[4,p.id+1,1,true,5],[4,p.id,1,true,0],[3,p.id,1,true]]){
+    const link=connectAdam(s,{save:async()=>true,request:async()=>respond({prize,board:[[1234,999]]})},quiet);
+    await sync(link);
+  }
+  assert.equal(p.xp,xp);assert.equal(s.elevator.adamReceipt,undefined);
+  assert.equal(s.home.elevatorCoins??0,0);
+});

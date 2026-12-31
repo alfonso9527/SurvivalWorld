@@ -19,7 +19,7 @@ for(let i=0;i<14;i++){
     const tag=encodeURIComponent(process.env.GITHUB_SHA??VERSION)+'-'+i;
     await Promise.all([verify('?beta=1&verify='+tag,'index.html'),verify('?verify='+tag,'index.html')]);
     await verify(entry,'src/main.js');
-    for(const name of ['controls','careers','role-ui','shared-play','zero-control','divine-data','divine-rest','divine-ui','divine-combat','menus','warehouse','locker','inventory','item-tip','workshop','save','pantry','assembly','assembly-ui','cabin-ui','living-trial','inventory-ui','equipment-ui','plaza-ui','plaza-data','world-adam','metro','metro-ui','metro-combat','beta-client','game','data']){
+    for(const name of ['controls','careers','role-ui','shared-play','zero-control','divine-data','divine-rest','divine-ui','divine-combat','menus','warehouse','locker','inventory','item-tip','workshop','save','pantry','assembly','assembly-ui','cabin-ui','living-trial','inventory-ui','equipment-ui','plaza-ui','plaza-data','adam-data','world-adam','metro','metro-ui','metro-combat','beta-client','game','data']){
       const file='./src/'+name+'.js';
       await verify(imports[file],file);
     }

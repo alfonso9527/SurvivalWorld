@@ -12,7 +12,9 @@ import { noteAction } from '../src/quest-notes.js';
 import { adamCountdown } from '../src/metro-ui.js';
 import { metroTrial, metroJobs } from '../src/metro-trial.js';
 import { metroZone, metroBoss, metroClock, metroDiscovery, metroRoute, metroNames, metroRecall, metroBeacon, metroRanking, validMetro } from '../src/metro.js';
-import { metroTick, metroCredit, metroFinish } from '../src/metro-combat.js';
+import { promotionTrial } from '../src/promotion-trial.js';
+import { needed, xpGain } from '../src/workshop.js';
+import { metroTick, metroCredit, metroFinish, metroReward } from '../src/metro-combat.js';
 import { adamHP, adamMoves, adamId, adamSpec, adamCast, adamHits, adamDamage, adamWait, autoPact } from '../src/adam-data.js';
 import { adamSpirit } from '../src/adam-spirit.js';
 import { keepSoul, commandSouls, callChance, legionOrder, validLegion, soulLoad } from '../src/legion.js';
@@ -231,4 +233,33 @@ test('第十層預告外界之門、回程信標與尾刀契約，查看筆記�
     assert.match(text,/十王滿編/);assert.match(text,/末日都市/);assert.match(text,/回程信標/);assert.match(text,/尾刀/);
   }
   assert.ok(!s.elevator.metropolis);
+});
+
+test('亞當從滿血到超殺只計三億有效傷害，七職皆能原額存讀，請神使不升級',()=>{
+  for(const job of ['reaper','blade','summoner','blood','archer','assassin','medium']){
+    const s=demo('boss',{job}),p=s.hero,xp=p.xp,m=metroBoss(metroZone(s.floor));
+    m.hp-=12345;metroCredit(s,quiet);
+    assert.equal(p.xp,xp);
+    m.hp=-900000000;metroFinish(s,m,quiet);
+    assert.equal(p.xp-xp,adamHP);
+    assert.equal(reload(s).hero.xp,xp+adamHP);
+    if(job==='medium')assert.equal(p.rank,1);
+  }
+});
+test('人機尾刀仍照自己的累積傷害領經驗，超額命中不多領',()=>{
+  const s=demo('boss'),p=s.hero,xp=p.xp,z=metroZone(s.floor),m=metroBoss(z);
+  m.hp=1;metroCredit(s,quiet);z.volley=0;metroTick(s,.05,quiet,quiet);
+  assert.equal(p.xp-xp,adamHP-1);assert.equal(s.home.elevatorCoins,200);
+  assert.equal(p.godSlayer,undefined);reload(s);
+});
+test('亞當逐點結算不疊悟性，達到當階上限後保留剩餘經驗與轉階限制',()=>{
+  const s=promotionTrial(0),p=s.hero;
+  p.rank--;p.attributes.spent.str-=5;
+  const traits=p.traits,grades=p.talent.grades,xp=p.xp,cost=needed(p);
+  p.traits=[9];p.talent.grades={9:2};
+  assert.ok(xpGain(p,5000000)>5000000);
+  metroReward(s,2,false,5000000);
+  p.traits=traits;p.talent.grades=grades;
+  assert.equal(p.rank,99);assert.equal(p.xp,xp+5000000-cost);
+  assert.equal(reload(s).hero.xp,p.xp);
 });

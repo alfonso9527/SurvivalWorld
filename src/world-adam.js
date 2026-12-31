@@ -46,12 +46,15 @@ function applyAdamWorld(s,z,r,emit){
     metroNews(b,msg);emit('bank',msg);
   }
   if(!r.prize)return false;
-  const [cycle,hero,rank,won]=r.prize;
+  const [cycle,hero,rank,won,damage]=r.prize;
   // 雲端收據和獎勵同份寫入。回覆遺失時可再存一次，不能再領一次。
   if(cycle<=(s.elevator.adamReceipt??0) || hero!==p.id || s.dead)return true;
-  const amount=metroReward(s,rank,won);
+  // 跨輪補領以得獎時封存的傷害為準。舊版四欄回覆只能配對同一輪的個人榜單。
+  const xp=damage??(cycle===r.cycle?b.score['p'+r.me]:undefined);
+  if(!Number.isSafeInteger(xp) || xp<=0)return false;
+  const reward=metroReward(s,rank,won,xp);
   s.elevator.adamReceipt=cycle;
-  let msg='全服第 '+rank+' 名 · 寶箱 +'+amount+' 電梯幣';
+  let msg='第 '+cycle+' 輪全服第 '+rank+' 名 · '+reward;
   if(won){
     p.kills++;
     if(p.legion && z && cycle===r.cycle && !r.hp && !p.legion.rows.some(o=>o.d.id===adamId)){

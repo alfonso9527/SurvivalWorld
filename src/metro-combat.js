@@ -3,17 +3,20 @@ import { sagePinned } from './divine-combat.js';
 import { adamHP, adamId, adamName, adamCast, adamDamage, adamHits, adamSpeed, adamFury, adamPhase, adamRecovery, adamMoves, adamWait, adamForms } from './adam-data.js';
 import { adamSessions, metroZone, metroBoss, metroClock, metroNews, metroSquad, metroRanking, metroUnit, metroMob, metroLeave } from './metro.js';
 import { leaveSoul } from './legion.js';
-import { award } from './workshop.js';
+import { applyExperience } from './workshop.js';
 
-export function metroReward(s,rank,won) {
+export function metroReward(s,rank,won,damage) {
   const p=s.hero;
   const amount=100+(rank<=10?50:0)+(rank<=3?50:0)+(won?100:0);
   s.home.elevatorCoins=Math.min(Number.MAX_SAFE_INTEGER,(s.home.elevatorCoins??0)+amount);
   if(rank<=3) p.gem=Math.min(Number.MAX_SAFE_INTEGER,p.gem+3);
   if(rank===1) p.metroMvp=true;
   if(won) p.godSlayer=true;
-  award(p,10000);
-  return amount;
+  // 討伐經驗等於本輪個人有效扣血，不經過一般擊殺的天賦加值。
+  const xp=Math.min(Math.floor(damage),Number.MAX_SAFE_INTEGER-p.xp);
+  p.xp+=xp;
+  applyExperience(p);
+  return '寶箱 +'+amount+' 電梯幣 · +'+xp.toLocaleString('zh-TW')+' EXP';
 }
 function cityScore(s,m,id,emit,now) {
   const b=s.elevator.metropolis,z=metroZone(s.floor);
@@ -35,8 +38,7 @@ function cityScore(s,m,id,emit,now) {
   let result=killer+' 擊殺亞當';
   if(rank) {
     // 暫定討伐寶箱即領。按實際參與者給獎，死亡換人不能冒領。
-    const amount=metroReward(s,rank,won);
-    result+=' · 第 '+rank+' 名，寶箱 +'+amount+' 電梯幣';
+    result+=' · 第 '+rank+' 名，'+metroReward(s,rank,won,ranking[rank-1].damage);
   }
   const a=p.legion;
   if(won && a && !a.rows.some(r=>r.d.id===adamId)) {
