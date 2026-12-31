@@ -9,7 +9,7 @@ export const havenShops=[
   {id:'diner',x:338,name:'餐廳',host:'阿禾',job:'主廚',color:'#ff9962',coat:'#b34838',hair:'#793e32',
     greeting:'剛熬好的南瓜濃湯，配一籃熱麵包。坐下來吃吧。',offers:['supper']},
   {id:'mart',x:564,name:'超市',host:'米果',job:'店長',color:'#88df92',coat:'#31897c',hair:'#9c5938',
-    greeting:'補給會直接送到你的電梯。出發前記得從電梯箱帶走。',offers:['water','food']},
+    greeting:'補給直接放進隨身背包，路上餓了、渴了就能用。',offers:['water','food']},
   {id:'clinic',x:790,name:'醫院',host:'白露',job:'醫師',color:'#ff96a7',coat:'#f0e3d1',hair:'#594468',
     greeting:'先包紮，再出發。也可以帶一份藥包防身。',offers:['treat','kits']},
   {id:'forge',x:1016,name:'鐵匠鋪',host:'鐵叔',job:'鐵匠',color:'#ffcc63',coat:'#995537',hair:'#453749',

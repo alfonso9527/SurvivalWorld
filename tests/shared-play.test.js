@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { sharedWorld, bindWorldFocus } from '../src/shared-play.js';
 import { plazaTrial } from '../src/haven-trial.js';
 import { metroTrial } from '../src/metro-trial.js';
+import { chatLocation } from '../src/plaza-ui.js';
+import { fieldTrial } from '../src/disaster-trial.js';
 import { starLink } from '../src/starport-link.js';
 import { connectAdam } from '../src/world-adam.js';
 import { adamHP } from '../src/adam-data.js';
@@ -116,19 +118,22 @@ test('切換分頁保留星港與核心通訊，不重新入場或漏收訊息�
     }},()=>{},(...args)=>lines.push(args),assert.fail);
   for(const room of ['port','radio']){
     calls.length=0;
-    link.tick(room,hero,true);await settle();
-    hide(true);now+=9000;link.tick(room,hero,true);await settle();
+    link.tick(room,hero);await settle();
+    hide(true);now+=9000;link.tick(room,hero);await settle();
     assert.ok(link.send('測試'));
-    now+=500;link.tick(room,hero,true);await settle();
-    hide(false);link.tick(room,hero,true);await settle();
+    now+=500;link.tick(room,hero);await settle();
+    hide(false);link.tick(room,hero);await settle();
     assert.deepEqual(calls.map(v=>v[0]),['port_join','port_sync','port_sync','port_sync']);
     assert.equal(new Set(calls.map(v=>v[1])).size,1);
     assert.deepEqual(lines.pop(),[1010,'測試',true,'白雲']);
     window.dispatchEvent(new Event('pagehide'));
     assert.equal(calls.at(-1)[0],'port_leave');
   }
-  link.tick('radio',hero,false);await settle();hide(true);
-  assert.equal(calls.at(-1)[0],'port_leave');
+  link.tick('radio',hero);await settle();hide(true);
+  assert.equal(calls.at(-1)[0],'port_join');
+  now+=9000;link.tick('radio',hero);await settle();
+  assert.equal(calls.at(-1)[0],'port_sync');
+  link.tick('',hero);assert.equal(calls.at(-1)[0],'port_leave');
 });
 
 test('背景繼續接收亞當攻擊，同一招跨分頁只受傷一次',async t=>{
@@ -167,4 +172,37 @@ test('切回病毒原點尚在等候全服戰況時，請神計時不會被凍�
   assert.ok(Math.abs(s.hero.divine.left-150)<1e-6);
   assert.equal(s.hero.divine.rest,175);
   assert.equal(s.elevator.metropolis.hp,adamHP);
+});
+
+test('解鎖後單人街道、支線、換樓及公會低樓層延用真人頻道，不改多人世界判定',()=>{
+  const s=fieldTrial('outbreak',17,0),cloud={starport:{}};
+  assert.equal(chatLocation(s,true),'');
+  s.elevator.guildChat=true;
+  assert.equal(chatLocation(s,true),'radio');
+  s.hero.x=720;
+  assert.equal(chatLocation(s,false),'');
+  for(const state of [s,{...s,travel:1},{...s,floor:{...s.floor,room:0}},{...s,hero:{...s.hero,guild:{level:3}}}]){
+    assert.equal(chatLocation(state,true),'radio');
+    assert.ok(!sharedWorld(state,cloud));
+  }
+  assert.equal(chatLocation({...s,dead:true},true),'');
+  assert.equal(chatLocation(plazaTrial(),true),'port');
+});
+
+test('離開星港續用同一頻道，保留待送訊息與游標，單人地圖不傳角色位置',async t=>{
+  tab(t);
+  const calls=[],lines=[],hero=plazaTrial().hero;
+  const link=starLink({signal(){},save:async()=>true,connected:()=>true,
+    async request(action,args){
+      calls.push({action,...args});
+      return {result:'ok',me:1001,frame:'a',since:args.text?10:9,people:[],lines:args.text?[[10,1001,args.text]]:[]};
+    }},()=>{},(_,text)=>lines.push(text),assert.fail);
+  link.tick('port',hero);await settle();assert.ok(link.send('離開四樓了'));
+  delete hero.guild;
+  link.tick('radio',hero);await settle();link.tick('radio',hero);await settle();
+  assert.deepEqual(calls.map(v=>v.action),['port_join','port_join','port_sync']);
+  assert.equal(new Set(calls.map(v=>v.visit)).size,1);
+  assert.ok(calls[0].pose);assert.equal(calls[1].since,9);
+  assert.ok(calls.slice(1).every(v=>v.pose===null));
+  assert.deepEqual(lines,['離開四樓了']);
 });

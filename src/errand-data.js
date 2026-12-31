@@ -1,3 +1,4 @@
+import { purchaseHint } from './shop-data.js';
 import { portHint, metroHint } from './plaza-data.js';
 import { godHint } from './divine-data.js';
 import { campHint } from './outpost-hint.js';
@@ -50,7 +51,7 @@ export const errandStories=[
   {title:'劍鞘上的星星',name:'鐵叔',role:'流浪鐵匠',x:286,look:3,coat:'#995537',hair:'#453749',color:'#ffcc63',
     ask:'搜救隊的劍鞘上都刻了一顆星。一隻怪物叼走了隊員的短劍，我得知道他還活著。',
     goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可直接核對。'+bladeHint,
-    end:'劍還熱著。他就在前面！帶著它去吧，別讓他等太久。公會三樓的星門能選 0～9 階。進去前先看首領的模樣，正式挑戰打贏了，就能收集那一階的套裝。',coins:3,flags:['kill','blade','wear']},
+    end:'劍還熱著。他就在前面！帶著它去吧，別讓他等太久。公會三樓的星門能選 0～9 階。進去前先看首領的模樣，正式挑戰打贏了，就能收集那一階的套裝。'+purchaseHint,coins:3,flags:['kill','blade','wear']},
   {title:'最後一班電梯',name:'青岫',role:'公會調查員',x:302,look:5,coat:'#644c98',hair:'#37314e',color:'#e4bcff',
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',
     goal:'擊倒標記獵物，在街上找到失聯隊員，護送回艙後來領介紹信。',

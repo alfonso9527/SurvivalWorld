@@ -3,6 +3,7 @@ import { atHaven } from './haven-data.js';
 import { inProfession } from './progression.js';
 import { raidItems, raidPools } from './raid-gear.js';
 import { capacity, stored, MATERIALS } from './workshop.js';
+import { purchasedBag } from './shop.js';
 import { coinBalance } from './coins.js';
 import { BASE } from './data.js';
 
@@ -66,11 +67,13 @@ export function portQuote(s,id,channel,op,qty=1,from='',to='') {
   }
   if(from!=='' || to!=='') return null;
   const [give,take,pay,get]=op==='buy'?[coins,key,ask*qty,qty]:op==='sell'?[key,coins,qty,bid*qty]:[other,key,units*qty,qty];
-  const left=amount(h,give)-pay,right=amount(h,take)+get;
-  const next={...h,[give]:left,[take]:right};
+  const left=amount(h,give)-pay,right=amount(op==='buy'?s.hero:h,take)+get;
   if(!reason && (!Number.isSafeInteger(left) || left<0)) reason=portName(give)+'不足';
   if(!reason && (!Number.isSafeInteger(right) || right<0)) reason=portName(take)+'已達上限';
-  if(!reason && stored(next)>capacity(h) && stored(next)>stored(h)) reason='倉庫格已滿';
+  if(!reason && op==='swap') {
+    const next={...h,[give]:left,[take]:right};
+    if(stored(next)>capacity(h) && stored(next)>stored(h)) reason='倉庫格已滿';
+  }
   return {...q,give,take,pay,get,reason};
 }
 export function settlePort(s,order,write) {
@@ -87,10 +90,14 @@ export function settlePort(s,order,write) {
     const g=s.hero.raidGear;
     next.hero={...s.hero,raidGear:{...g,owned:g.owned.map(k=>k===from?to:k)}};
   } else {
-    next.home={...s.home,[q.give]:amount(s.home,q.give)-q.pay,[q.take]:amount(s.home,q.take)+q.get};
+    next.home={...s.home,[q.give]:amount(s.home,q.give)-q.pay};
+    if(op==='buy') {
+      next.hero=purchasedBag(s.hero,q.take,q.get);
+      if(!next.hero)return {error:'持有數量已達上限'};
+    } else next.home[q.take]=amount(s.home,q.take)+q.get;
   }
   if(!write(next)) return {error:'儲存失敗，物資、裝備及額度均未變動'};
   s.floor.market=market;s.home=next.home;
-  if(op==='suit') s.hero.raidGear=next.hero.raidGear;
-  return {message:'和'+portMember(id).name+'成交，交出'+portName(q.give)+' ×'+q.pay+'，收到'+portName(q.take)+' ×'+q.get};
+  if(next.hero!==s.hero)Object.assign(s.hero,next.hero);
+  return {message:'和'+portMember(id).name+'成交，交出'+portName(q.give)+' ×'+q.pay+(op==='buy'?'，隨身背包收到':'，收到')+portName(q.take)+' ×'+q.get};
 }

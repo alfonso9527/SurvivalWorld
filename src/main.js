@@ -1291,7 +1291,7 @@ const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
 const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
-  ()=>!!(page || match || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),cloud?.starport);
+  ()=>!!(page || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),cloud?.starport);
 function godBlocked(){
   return !!(page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
     match?.battle.duel.result || el('accountDialog').open);
@@ -1365,8 +1365,8 @@ function backgroundWorld(dt){
     sharedAdam?.tick();
     idleWorld(dt,true);
     if(!liveWorld())sharedAdam?.tick();
-    plaza.presence();
   }else if(page!=='zero')runScene(dt,performance.now(),false,true);
+  if(cloud?.starport)plaza.presence();
   cloud?.checkpoint(state);
 }
 // 兩種更新都走原本的固定步進、勝負與存檔流程。背景不讀輸入，也不累積繪圖特效。

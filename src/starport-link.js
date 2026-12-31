@@ -8,7 +8,7 @@ export function starDelay(together,connected,count,moving){
 export function starLink(cloud,roster,line,problem){
   let room='',visit='',frame='',since=0,me=0,tracks=new Map(),people=[];
   let due=0,flight=null,joined=false,recovering=false,notice=false,saving=false,failures=0,pending=null;
-  let shared=false,look='',checkAt=0,lastMove=0,resting=true;
+  let look='',checkAt=0,lastMove=0,resting=true;
   const appearance=p=>JSON.stringify([p.id,p.rank,p.career.job,p.color,p.look,p.wear,p.raidGear?.wear]);
   function wake(){notice=true;}
   cloud.signal(wake);
@@ -32,7 +32,6 @@ export function starLink(cloud,roster,line,problem){
   window.addEventListener('pageshow',reconnect);
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)reconnect();
-    else if(!shared)clear();
   });
   function send(text){
     if(!joined || !me || pending)return false;
@@ -86,15 +85,14 @@ export function starLink(cloud,roster,line,problem){
       retryLater(Math.min(8000,1000*2**failures++));
     }finally{if(flight===attempt)flight=null;}
   }
-  function tick(next,p,inWorld=next==='port'){
-    shared=inWorld;
-    if(document.hidden && !shared)next='';
+  function tick(next,p){
     if(next!==room){
-      if(room)clear();
-      if(!next)return;
-      room=next;visit=crypto.randomUUID();saving=room==='port' || look!==appearance(p);
+      if(!next){clear();return;}
+      // 星港與遠端只切換位置分享，保留同一筆造訪、已讀序號與正在送出的訊息。
+      if(room)retryLater(0);
+      else {visit=crypto.randomUUID();roster('連線中',[],0);}
+      room=next;saving=room==='port' || look!==appearance(p);
       due=0;checkAt=0;look=appearance(p);
-      roster('連線中',[],0);
     }
     if(!room)return;
     const now=performance.now();

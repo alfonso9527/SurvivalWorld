@@ -6,6 +6,16 @@ import { portReady, portName } from './plaza-trade.js';
 import { portConversation } from './plaza-chat.js';
 import { setupDeal } from './plaza-deal.js';
 
+// 已解鎖的內測角色在所有單人場景只接收頻道，不公開座標或切換戰鬥規則。
+export function chatLocation(s,connected) {
+  const p=s.hero;
+  if(atPort(p) && portReady(s))return 'port';
+  if(!s.elevator.guildChat || s.dead || p.career.stage!=='play')return '';
+  if(connected)return 'radio';
+  // 獨立單機沿用原本能與人機對話的位置。
+  return !s.travel && !p.guild && (metroZone(s.floor) || s.floor.room===-1 && inside(p))?'radio':'';
+}
+
 export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
   const box=document.createElement('aside');
   box.id='portChat';box.hidden=true;
@@ -63,7 +73,7 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
   form.onsubmit=e=>{
     e.preventDefault();
     const text=input.value.trim().slice(0,80);
-    if(!text || !conversation || blocked() || deal.busy()) return;
+    if(!text || box.hidden || !conversation || blocked() || deal.busy()) return;
     if(social?.submit(text))return;
     if(answer) post(answer);
     post({text,self:true});input.value='';
@@ -73,26 +83,24 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
   // 聊天輸入與交易視窗攔下遊戲快捷鍵，保留輸入法選字及原生按鈕操作。
   window.addEventListener('keydown',e=>{
     if(deal.busy()) {e.stopImmediatePropagation();return;}
-    if(box.hidden || document.getElementById('dock').classList.contains('expanded')) return;
     if(e.target===input) {
       e.stopImmediatePropagation();
-      if(e.isComposing || e.keyCode===229) return;
+      if(box.hidden || e.isComposing || e.keyCode===229) return;
       if(e.key==='Escape') {e.preventDefault();input.blur();}
       if(e.key==='Enter') {e.preventDefault();if(!e.repeat) form.requestSubmit();}
-    } else if(e.key==='Enter' && !e.repeat && e.target.tagName!=='BUTTON' && !blocked()) {
+    } else if(e.key==='Enter' && !e.repeat && !box.hidden && !document.getElementById('dock').classList.contains('expanded') &&
+        e.target.tagName!=='BUTTON' && !e.target.closest?.('input,textarea,[contenteditable=true]') && !blocked()) {
       e.preventDefault();e.stopImmediatePropagation();view();input.focus();
     }
   },true);
   function presence() {
-    const p=s.hero,f=s.floor,hub=atPort(p) && portReady(s);
-    const remote=s.elevator.guildChat && !s.dead && !s.travel && !p.guild && p.career.stage==='play' &&
-      (metroZone(f) || f.room===-1 && inside(p));
-    social?.tick(hub && s.elevator.guildChat?'port':remote?'radio':'',p,hub || metroZone(f)?.sector===10);
-    return {hub,remote};
+    const room=chatLocation(s,!!social);
+    social?.tick(s.elevator.guildChat?room:'',s.hero);
+    return room;
   }
   function sync(dt) {
-    const p=s.hero,f=s.floor,{hub,remote}=presence();
-    if(!hub && !remote) {
+    const room=presence(),hub=room==='port';
+    if(!room) {
       if(conversation) {
         deal.close();input.value='';answer=null;box.hidden=true;
         place='';
@@ -100,11 +108,10 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
       }
       return;
     }
-    box.hidden=blocked();
+    box.hidden=!!s.travel || blocked();
     if(box.hidden) {deal.close();return;}
-    const next=hub?'port':metroZone(f)?'outer':'home';
-    if(place!==next || !conversation) {
-      place=next;clock=0;answer=null;
+    if(place!==room || !conversation) {
+      place=room;clock=0;answer=null;
       if(!conversation) conversation=portConversation(s,Math.floor(s.floor.elapsed/15)%10);
       box.classList.toggle('remote',!hub);
       view(hub?'chat':'mini');

@@ -79,7 +79,7 @@ const drillPlan={
     doTask('再花 3 份資料解鎖重訪','research',s=>fieldCommand(s,'research'))],
   signals:[identify('signals','星號標示事件，紅點代表敵人。')],
   gear:[doTask('穿戴鋼鋒短劍','gear-wear-blade',s=>toggleGear(s.hero,'blade') && '短劍已裝入武器欄。')],
-  store:[doTask('花 1 電梯幣買水','shop-buy-water',s=>buySupply(s,'shop','water',drillOK) && '已買入飲用水，記得從電梯箱取出。')],
+  store:[doTask('花 1 電梯幣買水','shop-buy-water',s=>buySupply(s,'shop','water',drillOK) && '飲用水已放進隨身背包。')],
   style:[doTask('用試玩券兌換緋狐燈祭','style-pick-fox',s=>saveFashion(s,purchaseFashion(s,'fox'),drillOK) && '已加入練習衣櫃。'),
     doTask('穿上整套緋狐燈祭','',s=>saveFashion(s,changeLook(s,makeLook('fox')),drillOK) && '已穿上整套，技能頁可以配置套裝技能。')],
   studio:[doTask('套用朱樓月影背景','',s=>applyInterior(s,interiorQuote(s,'wall','palace'),drillOK) && '已換上朱樓月影。背景不會搬動家具。')],

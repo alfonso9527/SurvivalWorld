@@ -1,6 +1,7 @@
 import { clinicEligible } from './clinic-kit.js';
 import { combatLesson } from './lesson-combat.js';
 import { bladeHint } from './errand-data.js';
+import { purchaseHint } from './shop-data.js';
 import { portHint, metroHint } from './plaza-data.js';
 import { godHint } from './divine-data.js';
 import { campHint } from './outpost-hint.js';
@@ -66,7 +67,7 @@ export function noteAction(s,t) {
       if(p.commission!==9 && !p.owned.blade && !p.wear.blade)return show('點鋼鋒短劍旁的「查看配方」，回艙安置工作台後可製作並穿戴。',act('gear-make-blade'));
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
       return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
-    case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。',act('shop-buy-water'));
+    case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。'+purchaseHint,act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');
     case 'haven':return show(portHint+metroHint+(havenNumber(nextFloorNumber(s))?'下一站是安全層。抵達後入塔，把介紹信交給星野。每座安全層的交易市場都能一次買多張九階體驗卡，三樓星門可選 0～9 階，兩種模式通關經驗相同，只有正式挑戰掉裝備。':'安全層在第 11、21、31 層依序出現。進塔後走右側樓梯。'),'.station');

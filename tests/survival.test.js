@@ -93,9 +93,10 @@ test('商店用電梯幣購買水與罐頭，存檔失敗不扣，不能跨頁�
   assert.equal(buySupply(s,'shop','water',()=>false),false);
   for(const id of ['water','food']) assert.ok(buySupply(s,'shop',id,()=>true));
   assert.equal(s.home.elevatorCoins,0);
-  assert.equal(s.home.water,2);assert.equal(s.home.food,3);
+  assert.equal(s.home.water,1);assert.equal(s.home.food,2);
+  assert.equal(s.hero.water,1);assert.equal(s.hero.food,1);
   assert.equal(buySupply(s,'shop','water',assert.fail),false);
-  s.home.water=Number.MAX_SAFE_INTEGER;s.home.elevatorCoins=10;
+  s.hero.water=Number.MAX_SAFE_INTEGER;s.home.elevatorCoins=10;
   assert.equal(buySupply(s,'shop','water',assert.fail),false);
 });
 

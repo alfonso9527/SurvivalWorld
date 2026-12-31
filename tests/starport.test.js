@@ -43,6 +43,7 @@ test('獨處、有通知、多人停留與走動使用不同刷新間隔',()=>{
 test('第十層交件、筆記與回顧預告真人、人機與電梯聊天',()=>{
   const steps=floorCourses[9].steps;
   for(const text of [errandStories[10].end,steps.find(s=>s.id==='guild').text,noteAction(plazaTrial(true),steps.find(s=>s.id==='haven')).line]){
+    assert.match(text,/單人世界、支線和副本都能聊/);
     assert.match(text,/斷線會自動重連.*每 1 點個人有效傷害獲得 1 EXP/);
     assert.match(text,/內測各安全層共用四樓.*旅人編號.*回到電梯.*人機才可詢價/);
   }

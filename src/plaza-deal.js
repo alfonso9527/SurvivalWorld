@@ -43,7 +43,9 @@ export function setupDeal(s,write,report,stop) {
     const [from,to]=gear?choice.value.split('/'):['',''];
     order=portQuote(s,who.id,channel,op,qty,from,to);
     const q=order;
-    find('.portBalance').textContent='電梯幣 '+coinBalance(h)+'　倉庫格 '+stored(h)+' / '+capacity(h)+'　'+portName(who.goods)+' '+h[who.goods];
+    const buying=op==='buy';
+    find('.portBalance').textContent='電梯幣 '+coinBalance(h)+'　'+(buying?'隨身背包':'倉庫格 '+stored(h)+' / '+capacity(h))+'　'+
+      portName(who.goods)+' '+(buying?s.hero:h)[who.goods];
     less.disabled=qty<=1;more.disabled=qty>=12 || qty>=(q?.limit??0);
     total.textContent='數量　'+qty+'　／　可交易 '+(q?.limit??0);
     const pair=find('.portPair');
@@ -55,7 +57,7 @@ export function setupDeal(s,write,report,stop) {
         block.append(label,item);pair.append(block);
       }
     }
-    reason.textContent=q?.reason || (gear?(q?'同階同部位，每位對象每座安全層限換一次。':'沒有可交換的備用副本裝備，已穿戴或已集齊的部位無法交換。'):'由電梯箱收付，確認後立即成交。');
+    reason.textContent=q?.reason || (gear?(q?'同階同部位，每位對象每座安全層限換一次。':'沒有可交換的備用副本裝備，已穿戴或已集齊的部位無法交換。'):buying?'買入後放進隨身背包。':'由電梯箱收付，確認後立即成交。');
     confirm.disabled=!q || !!q.reason;
   }
   confirm.onclick=()=>{

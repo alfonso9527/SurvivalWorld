@@ -51,9 +51,9 @@ export function materialGuide(s,cost) {
         if(id==='raw') links.add('craft');
       }
       const shop=supplies[id];
-      if(shop && !full) {
+      if(shop) {
         const price=shop.price*(lack-carry);
-        hints.push('補齊需 '+price+' 電梯幣'+(price>coinBalance(h)?'，可擊倒怪物賺取':''));
+        hints.push('補齊需 '+price+' 電梯幣'+(price>coinBalance(h)?'，可擊倒怪物賺取':'')+'。買入後回艙按 B 存入倉庫');
         links.add(shop.page);
       }
     }

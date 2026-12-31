@@ -96,16 +96,16 @@ test('聊天買賣及以物易物，按實際數量結算，舊報價無法重�
   const s=plazaTrial(),db=memory(),q=buy(s,2);
   assert.ok(settlePort(s,{...q,pay:0},assert.fail).error);
   assert.ok(settlePort(s,q,db.write).message);
-  assert.deepEqual([s.home.wood,s.home.elevatorCoins],[6,116]);
+  assert.deepEqual([s.home.wood,s.hero.wood,s.home.elevatorCoins],[4,2,116]);
   assert.ok(settlePort(s,q,assert.fail).error);
   for(const [id,op] of [['walk3','sell'],['walk1','swap']]) {
     assert.ok(settlePort(s,portQuote(s,id,'chat',op),db.write).message);
   }
-  assert.deepEqual([s.home.elevatorCoins,s.home.gem,s.home.wood,s.home.gear],[119,1,4,6]);
+  assert.deepEqual([s.home.elevatorCoins,s.home.gem,s.home.wood,s.home.gear],[119,1,2,6]);
   assert.deepEqual(db.read(),s);
 });
 test('資源不足、背包滿、超量、離場、換人、換樓及存檔失敗均保留原狀',()=>{
-  for(const modify of [s=>s.home.elevatorCoins=1,s=>s.home.wood=(capacity(s.home)-stored(s.home)+1)*99,
+  for(const modify of [s=>s.home.elevatorCoins=1,s=>s.hero.wood=Number.MAX_SAFE_INTEGER-1,
     s=>s.hero.guild.level=3,s=>s.hero.id++,s=>s.floor.n=21,s=>s.dead=true,s=>s.hero.guild.to=3]) {
     const s=plazaTrial(),q=buy(s,2);
     modify(s);
@@ -176,4 +176,16 @@ test('第十層任務交件、筆記和操作回顧都預告星港交易與請�
     assert.match(text,/四樓星港市集/);assert.match(text,/聊天大廳/);assert.match(text,/請神使.+0～9 階/);
   }
   assert.deepEqual(s,copy);
+});
+
+test('星港滿倉仍能買入隨身物資，重讀保留原倉庫與數量',()=>{
+  const s=plazaTrial(),db=memory();
+  s.home.wood=(capacity(s.home)-stored(s.home)+1)*99;
+  const wood=s.home.wood;
+  assert.equal(stored(s.home),capacity(s.home));
+  const ticket=buy(s,3);
+  assert.equal(ticket.reason,'');
+  assert.match(settlePort(s,ticket,db.write).message,/隨身背包/);
+  assert.equal(s.hero.wood,3);assert.equal(s.home.wood,wood);
+  assert.equal(s.home.elevatorCoins,114);assert.deepEqual(db.read(),s);
 });

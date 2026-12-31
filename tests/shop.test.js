@@ -1,3 +1,6 @@
+import { floorCourses } from '../src/course-data.js';
+import { errandStories } from '../src/errand-data.js';
+import { noteAction } from '../src/quest-notes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { employed } from './role-fixture.js';
@@ -9,7 +12,7 @@ import { storage } from '../src/save.js';
 import { supplyQuote, buySupply } from '../src/shop.js';
 import { setupSupplyShop, shopTabs, supplyShelf } from '../src/shop-ui.js';
 import { outfits, purchaseFashion, saveFashion } from '../src/fashion.js';
-import { capacity, stored } from '../src/workshop.js';
+import { capacity, stored, deposit } from '../src/workshop.js';
 
 function shopper(coins=30) {
   const s=fieldTrial('outbreak');
@@ -17,7 +20,7 @@ function shopper(coins=30) {
   return s;
 }
 
-test('商店四個分類互斥，道具與素材只顯示各自的品項和入庫位置',()=>{
+test('商店四個分類互斥，道具與素材只顯示各自的品項和背包數量',()=>{
   const s=shopper();
   for(const id of ['shop','fashion','materials','studio']) {
     const html=shopTabs(id);
@@ -28,9 +31,9 @@ test('商店四個分類互斥，道具與素材只顯示各自的品項和入�
   const items=supplyShelf(s,'shop'),materials=supplyShelf(s,'materials');
   assert.doesNotMatch(items+materials,/零件/);
   assert.match(items,/電梯幣 × 30/);
-  assert.match(items,/罐頭.*電梯箱.*隨身藥包.*隨身背包/);
+  assert.match(items,/罐頭.*隨身背包.*隨身藥包.*隨身背包/);
   assert.doesNotMatch(items,/shop-buy-(wood|herb|gem)/);
-  assert.match(materials,/倉庫格 0 \/ 12.*木材.*藥草.*晶石/);
+  assert.match(materials,/木材.*隨身背包.*藥草.*晶石/);
   assert.doesNotMatch(materials,/shop-buy-(food|kits)/);
 });
 
@@ -54,26 +57,34 @@ test('道具、素材及時裝分開結算，重讀保留各自物品和餘額�
     const page=['food','kits'].includes(id)?'shop':'materials',before=s.home.elevatorCoins;
     assert.ok(buySupply(s,page,id,save.write));
     assert.equal(s.home.elevatorCoins,before-price);
+    hero[id]++;
+    if(id!=='kits')hero.keep[id]=1;
+    assert.equal(supplyQuote(s,page,id).count,hero[id]);
     assert.equal(s.home.wardrobe.tickets,6);
   }
-  assert.deepEqual(s.hero,{...hero,kits:hero.kits+1});
+  assert.equal(deposit(s),0);
+  assert.deepEqual(s.hero,hero);
   assert.deepEqual(s.floor,floor);
-  assert.equal(s.home.food,1);assert.equal(stored(s.home),4);
+  assert.equal(s.home.food,0);assert.equal(stored(s.home),0);
   assert.ok(saveFashion(s,purchaseFashion(s,outfits[0].id),save.write));
   assert.equal(s.home.elevatorCoins,0);assert.equal(s.home.wardrobe.tickets,5);
   assert.deepEqual(storage(()=>db,assert.fail).read(),s);
 });
 
-test('倉容、餘額與持有上限逐單驗證，不動用身上零件或試玩券',()=>{
+test('倉庫滿格仍能購買，依角色持有上限及餘額驗證，不動用身上零件或試玩券',()=>{
   const s=shopper(1);
   s.hero.gear=100;s.home.gear=200;
   assert.equal(supplyQuote(s,'shop','food').reason,'電梯幣不足');
   assert.equal(buySupply(s,'shop','food',assert.fail),false);
-  s.home.elevatorCoins=20;s.home.food=1;s.home.wood=(capacity(s.home)-5)*99;
+  s.home.elevatorCoins=20;s.home.food=1;s.home.wood=(capacity(s.home)-4)*99;
+  assert.equal(stored(s.home),capacity(s.home));
   assert.ok(buySupply(s,'materials','herb',()=>true));
-  assert.equal(supplyQuote(s,'materials','gem').reason,'倉庫格已滿');
+  assert.equal(s.hero.herb,1);assert.equal(s.home.herb,0);
+  s.hero.gem=Number.MAX_SAFE_INTEGER;
+  assert.equal(supplyQuote(s,'materials','gem').reason,'數量已達上限');
   assert.equal(buySupply(s,'materials','gem',assert.fail),false);
   assert.ok(buySupply(s,'shop','food',()=>true));
+  assert.equal(s.hero.food,1);assert.equal(s.home.food,1);
   s.hero.kits=Number.MAX_SAFE_INTEGER;
   assert.equal(buySupply(s,'shop','kits',assert.fail),false);
   assert.equal(s.home.elevatorCoins,16);assert.equal(s.hero.gear,100);assert.equal(s.home.gear,200);assert.equal(s.home.wardrobe.tickets,6);
@@ -104,4 +115,22 @@ test('存檔寫入失敗或其他分頁已消費，保留原狀且不覆蓋更�
   assert.equal(buySupply(copy,'shop','food',second.write),false);
   assert.deepEqual(copy,before);
   assert.deepEqual(storage(()=>db,assert.fail).read(),s);
+});
+
+test('第九層教學、委託和任務簿都說明購物入包與手動存倉',()=>{
+  const lesson=floorCourses[8].steps.find(t=>t.id==='store');
+  for(const line of [errandStories[9].end,lesson.text,noteAction(shopper(),lesson).line])
+    assert.match(line,/放進隨身背包.*按 B 可存入倉庫/);
+});
+
+test('舊檔啟用自動入庫時，艙內購物跨過 99 件仍留在背包，付款失敗不改保留量',()=>{
+  const s=shopper(),p=s.hero,keep=p.keep;
+  p.wood=99;keep.wood=98;
+  assert.equal(buySupply(s,'materials','wood',()=>false),false);
+  assert.equal(p.keep,keep);assert.deepEqual([keep.wood,p.wood,s.home.elevatorCoins],[98,99,30]);
+  assert.ok(buySupply(s,'materials','wood',()=>true));
+  assert.equal(p.wood,100);assert.equal(deposit(s),1);
+  assert.deepEqual([p.wood,p.keep.wood,s.home.wood],[99,99,1]);
+  assert.ok(buySupply(s,'materials','wood',()=>true));
+  assert.equal(deposit(s),0);assert.deepEqual([p.wood,p.keep.wood,s.home.wood],[100,100,1]);
 });

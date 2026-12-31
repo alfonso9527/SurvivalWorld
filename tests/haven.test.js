@@ -109,7 +109,8 @@ test('六個店員各自驗證位置與交易，回復、購物、維修、加�
     }
   }
   assert.equal(s.hero.hp,s.hero.max);assert.equal(s.hero.needs.drink,100);assert.equal(s.hero.needs.full,100);
-  assert.equal(s.home.water,2);assert.equal(s.home.food,3);assert.equal(s.hero.kits,4);
+  assert.equal(s.home.water,1);assert.equal(s.home.food,2);
+  assert.equal(s.hero.water,1);assert.equal(s.hero.food,1);assert.equal(s.hero.kits,4);
   assert.equal(s.elevator.door,100);assert.equal(s.home.wood,2);assert.equal(s.home.gear,3);
   assert.equal(s.home.gem,1);assert.equal(s.home.elevatorCoins,14);
   assert.equal(s.home.research,1);assert.equal(buy(s,'register'),'');assert.equal(buy(s,'parts'),'');

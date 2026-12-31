@@ -69,6 +69,7 @@ export function havenAction(s,id,write,quantity=1) {
   let received='';
   if(q.supply) {
     if(!buySupply(next,'shop',id,write)) return '';
+    received=q.label+' · 已放入隨身背包';
   } else {
     if(q.price) {
       const paid=payCoins(h,q.price);

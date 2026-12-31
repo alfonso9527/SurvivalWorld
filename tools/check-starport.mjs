@@ -121,6 +121,17 @@ export async function checkStarport({db,call,session,create,login,as,scalar,resu
   const ack=await call('port_sync',msg);
   assert.equal(ack.result,'ok');assert.equal(ack.lines.length,1);
   assert.deepEqual((await call('port_sync',msg)).lines,ack.lines);
+  // 收件人切換星港與遠端時，加入資格仍要核對，未讀訊息可在換場後繼續收。
+  await db.exec("reset role;update sw_internal.port_members set joined=joined-interval '2 seconds'");
+  await session(y.uid,sid);
+  const radio={...fresh,pose:null,since:missed.since};
+  const away=await call('port_join',radio);
+  assert.equal(away.since,missed.since);
+  assert.ok(away.people.every(person=>person[4]===null));
+  assert.deepEqual((await call('port_sync',radio)).lines,ack.lines);
+  await db.exec("reset role;update sw_internal.port_members set joined=joined-interval '2 seconds'");
+  await session(y.uid,sid);
+  assert.equal((await call('port_join',{...fresh,since:missed.since})).since,missed.since);
   await result('port_leave',fresh,'ok');
   await db.exec("reset role;update sw_internal.port_members set joined=joined-interval '2 seconds'");
   await session(y.uid,sid);

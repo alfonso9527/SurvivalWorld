@@ -1,7 +1,6 @@
 import { coinBalance, coinRewards } from './coins.js';
 import { supplies, shopSections } from './shop-data.js';
 import { supplyQuote, buySupply } from './shop.js';
-import { capacity, stored } from './workshop.js';
 import { drawSupply } from '../assets/shop.js';
 
 export function shopTabs(page) {
@@ -27,8 +26,7 @@ export function supplyShelf(s,page,review='',note='') {
       '<p class="'+(checking?'priceReview':'supplyHelp')+'">'+(checking?'買 1 份送到'+destination+'，餘下 '+(coins-price)+' 電梯幣。':tip)+'</p></div>'+
       '<div class="supplyPrice">'+price+' 電梯幣</div><div class="supplyActions">'+action+'</div></article>';
   }).join('');
-  return '<div class="shopBalance"><b>電梯幣 × '+coins+'</b><span>'+
-    (page==='materials' || page==='shop'?'倉庫格 '+stored(h)+' / '+capacity(h)+'　·　':'')+'試玩單價</span></div>'+
+  return '<div class="shopBalance"><b>電梯幣 × '+coins+'</b><span>試玩單價</span></div>'+
     '<div class="supplyShelf">'+cards+'</div><div class="shopNotice" role="status">'+
     (note || (review?'確認後才會扣除電梯幣。':'擊倒一般怪 +'+coinRewards.enemy+'、晶冠守衛或首領 +'+coinRewards.king+' 電梯幣。陣亡也會保留。'))+'</div>';
 }

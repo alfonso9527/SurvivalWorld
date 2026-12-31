@@ -26,7 +26,7 @@ export function starChat(box,cloud,view,note){
     if(live){
       people.title='線上玩家名單';
       people.textContent=mode==='list'?'回聊天':count;
-      input.placeholder=ready?'傳給星港真人玩家…':count+'…';
+      input.placeholder=ready?'傳給所有在線旅人…':count+'…';
     }else{
       people.title='人機名單';input.placeholder=placeholder;
     }
@@ -35,6 +35,7 @@ export function starChat(box,cloud,view,note){
     send.textContent=retry?'重連':'送出';
     send.title=retry?'立即重試真人聊天連線':'送出訊息';
     human.textContent=alert?'真人 •':'真人';
+    human.title='跨世界聊天（Enter）';
   }
   function show(value){
     mode=value;
