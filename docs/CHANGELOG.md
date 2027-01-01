@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2027-01-01 | v0.108.0 | 接續 [6c56e92](https://github.com/alfonso9527/SurvivalWorld/commit/6c56e923da90458929e9186e5acd7bd2aa256791)。四人好友世界、拾取與搬運分送、救援、家園權限、共用裝備副本與教學。 | Supabase 已遷移，隔離資料庫與本地雙視窗已驗。CI 與部署以本次提交的 Actions 為準。 |
 | 2027-01-01 | v0.107.0 | 接續 [bc8cdef](https://github.com/alfonso9527/SurvivalWorld/commit/bc8cdef74824b7835c4ebc854738df49b7b2d764)。敲門獲准自動進艙，造反雙方可死亡，普攻反擊。內測新增好友、私聊與電梯傳送。 | 已套用好友遷移，隔離三帳號與雙視窗驗證通過。正式玩家間互訪待內測。 |
 | 2027-01-01 | v0.106.0 | 接續 [80e83ae](https://github.com/alfonso9527/SurvivalWorld/commit/80e83aeb3edb190d90ff55518ff4227197c09da0)，先備份 v0.105.0。入住遮黑，敲門獲准後走入才可見。修正突襲可被快轉跳過及噬血者無條件免傷，新增受擊紀錄。 | 建置、1,388 項測試、隔離資料庫與 Chromium 桌機及手機尺寸模擬。部署見該次提交。 |
 | 2027-01-01 | v0.105.0 | 接續 [1da7905](https://github.com/alfonso9527/SurvivalWorld/commit/1da7905c7ae083c0f30c7ab8fb7f5c242a812456)，先備份 v0.104.0。擴建艙手動入住，一艙一人。實玩每小時結算共用餐水與忠誠，缺糧缺水可能造反突襲、搶物逃走或死亡。 | 本機建置、1,383 項測試、隔離資料庫與 Chromium 桌機及手機模擬。CI 和 Pages 見該次提交。 |

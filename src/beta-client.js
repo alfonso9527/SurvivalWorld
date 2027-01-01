@@ -1,3 +1,4 @@
+import { coopWire } from './coop-wire.js';
 import { betaAccountAllowed, betaNewPasswordAllowed, betaExistingPasswordAllowed } from '../supabase/functions/shared/credentials.js';
 
 // 網頁只持有公開金鑰。管理權限、邀請碼驗證與帳號建立都在伺服器。
@@ -52,9 +53,9 @@ export const connectBeta=async(onFallback)=>{
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends)_/.test(action)) args={...args,pageId};
-    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_');
-    const {data,error}=await client.rpc(friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends|coop)_/.test(action)) args={...args,pageId};
+    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_'),coop=action.startsWith('coop_');
+    const {data,error}=await client.rpc(coop?'sw_coop':friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:coop?action.slice(5):friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;
@@ -63,7 +64,7 @@ export const connectBeta=async(onFallback)=>{
     rpc,
     onMail(fn){mailWake=fn;},
     refreshRoster(){portWake();},
-    starport:{request:rpc,signal(fn){portWake=fn;},connected:()=>linked},
+    starport:{request:rpc,wire:(...args)=>coopWire(client,...args),signal(fn){portWake=fn;},connected:()=>linked},
     onReplaced(fn){replaced=fn;},
     leavePage(){
       if(!access) return;

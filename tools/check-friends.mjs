@@ -35,6 +35,54 @@ export async function checkFriends({db,create,as,scalar,result}){
   await rpc(a,'accept',toB,'denied');await rpc(a,'visit',toB,'denied');
   await rpc(a,'thread',toB,'denied');await rpc(b,'accept',toA);
   await rpc(c,'thread',toB,'missing');await rpc(c,'visit',toA,'missing');
+  async function coop(p,action,extra={},want='ok'){
+    await as(p.uid);
+    const data=await scalar('select public.sw_coop($1,$2) as res',[action,JSON.stringify({pageId:p.pageId,...extra})]);
+    assert.equal(data.result,want,action+': '+JSON.stringify(data).slice(0,90));return data;
+  }
+  const partyHost=await coop(a,'open'),owner={ticket:partyHost.ticket};
+  await coop(c,'join',toA,'closed');
+  assert.deepEqual((await coop(b,'list')).worlds,[a.id]);
+  const entered=await coop(b,'join',toA),guest={ticket:entered.ticket};
+  const roster=(await coop(a,'tick',owner)).roster;
+  assert.equal(roster[0].init.hero.rank,horizonTrial().hero.rank);
+  assert.equal(roster[0].init.home,undefined);
+  const canSend=async(p,type)=>{
+    await as(p.uid);return scalar("select sw_internal.coop_wire($1,true) as res",['sw-coop:'+guest.ticket+':'+type]);
+  };
+  assert.equal(await canSend(b,'keys'),true);assert.equal(await canSend(b,'view'),false);
+  assert.equal(await canSend(c,'view'),false);assert.equal(await canSend(a,'view'),true);
+  await coop(c,'tick',guest,'closed');await coop(b,'tick',{...guest,pageId:randomUUID()},'denied');
+  const report={...guest,avatar:horizonTrial().hero.id,seq:1,goods:{wood:3}};
+  await coop(a,'tick',{...owner,reports:[report]});
+  await coop(a,'tick',{...owner,reports:[{...report,goods:{wood:9}}]});
+  assert.equal((await coop(b,'tick',guest)).receipt.goods.wood,3);
+  await coop(a,'tick',{...owner,reports:[{...report,seq:2,goods:{wood:1}}]});
+  assert.equal((await coop(b,'tick',guest)).receipt.goods.wood,3);
+  await coop(a,'resume',owner);
+  await db.exec('reset role');
+  const d=await add('friends_d'),e=await add('friends_e'),g=await add('friends_g');
+  for(const p of [d,e,g]){
+    await rpc(p,'request',{id:a.id});
+    const req=(await rpc(a,'list')).people.find(o=>o.id===p.id);
+    await rpc(a,'accept',{id:p.id,pair:req.pair});
+    await coop(p,'join',{id:a.id,pair:req.pair},p===g?'full':'ok');
+  }
+  assert.equal((await coop(a,'tick',owner)).roster.length,3);
+  await db.exec('reset role');
+  await db.query("update sw_internal.coop_seats set seen=now()-interval '30 seconds' where member=$1",[a.id]);
+  assert.ok((await coop(b,'tick',guest)).delay>=29);
+  await coop(a,'resume',owner);
+  await coop(a,'leave',owner,'closed');assert.equal((await coop(b,'tick',guest,'closed')).receipt.goods.wood,3);
+  const reopen=await coop(a,'open'),again=await coop(b,'join',toA);
+  await db.exec('reset role');
+  await db.query("update sw_internal.coop_seats set seen=now()-interval '61 seconds' where member=$1",[a.id]);
+  await coop(b,'tick',{ticket:again.ticket},'closed');await coop(a,'resume',{ticket:reopen.ticket},'closed');
+  for(const p of [d,e,g]){
+    const x=(await rpc(p,'list')).people.find(o=>o.id===a.id);
+    await rpc(p,'remove',{pair:x.pair,id:a.id});
+  }
+  console.log('共闖測試通過，好友入場、分頁、頻道方向、收據防重、主人離開。');
   const message={...toB,text:'你好！<b>私聊</b>',nonce:randomUUID()};
   await rpc(a,'send',message);await rpc(a,'send',message);
   assert.equal((await rpc(b,'list',{pose})).people[0].unread,1);

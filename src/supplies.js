@@ -1,3 +1,4 @@
+import { coopGain } from './coop-hooks.js';
 // 即食補給的份量與回復量為試玩值。箱子是搬運物，拆封後才成為可食用的庫存。
 export const snacks={
   noodles:{mood:4,name:'泡麵',full:36,drink:0},
@@ -33,7 +34,7 @@ export function unloadCase(p,h) {
   if(!isSupplyCase(p.carry)) return false;
   const id=supplyCases[p.carry.type].foodId;
   if(!Number.isSafeInteger(h[id]+caseSize)) return false;
-  h[id]+=caseSize;
+  h[id]+=caseSize;coopGain(p,id,caseSize);
   p.carry=null;
   return true;
 }

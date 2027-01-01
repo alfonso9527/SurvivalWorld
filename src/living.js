@@ -1,3 +1,4 @@
+import { coopGain } from './coop-hooks.js';
 import { petBundles, petRejects } from './pet-loot.js';
 import { works, worn } from './grid.js';
 import { groundedByIllness, immobile } from './health.js';
@@ -120,6 +121,7 @@ export function searchFurniture(s,o,fixed,random,byPet=false){
     if(coins) h.elevatorCoins=before+n;
     else if(raw) (p.finds??={})[k]=before+n;
     else p[k]+=n;
+    coopGain(p,k,n);
     result.push((coins?'電梯幣':ingredients[k]??MATERIALS[k])+' +'+n);
   }
   if(fixed) (a.searched??=[]).push(o.type);

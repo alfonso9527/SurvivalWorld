@@ -153,7 +153,7 @@ export function makeView(canvas,fixed=false) {
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   let droneX,droneY;
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null,guests=null) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null,guests=null,allies=[]) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     const doors=[],curtains=[];
@@ -374,6 +374,27 @@ export function makeView(canvas,fixed=false) {
         textAt(c,'試煉守衛',m.x,y,9,'#ebcaff');
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
+    }
+    for(const ally of allies){
+      const q={...ally.p};
+      if(!visible(q))continue;
+      c.save();
+      const stride=Math.min(1,Math.abs(q.vx)/110),gait=t*14;
+      drawSpirits(c,q,t,strikes,false);
+      const ride=q.pack?contractRide(c,q,t,stride,gait,strikes):q.legion?regalRide(c,q,t,stride,gait):null;
+      const lift=drawPartners(c,{...s,hero:q},q,t,stride,gait,cam,w)||ride?.lift||0;
+      q.y-=lift;q.seated=!!lift && !ride?.stand;
+      if(q.carry)prop(c,q.carry.type,q.x,q.y-65);
+      hero(c,q,t,!!ally.down,Math.sin(gait)*stride,stride,null);
+      if(!ally.down && (q.swing || q.career.flash)){
+        c.strokeStyle=q.career.flash?'#ffdb83':'#8fffea';c.lineWidth=2.5;
+        c.beginPath();c.ellipse(q.x+q.dir*27,q.y-22,24,16,0,q.dir===1?-1.4:1.7,q.dir===1?1.4:4.5);c.stroke();
+      }
+      c.fillStyle='#091b29';c.fillRect(q.x-22,q.y-69,44,4);
+      c.fillStyle=ally.down?'#ff9476':'#68ebcb';c.fillRect(q.x-22,q.y-69,44*q.hp/q.max,4);
+      c.font='bold 10px sans-serif';c.textAlign='center';c.strokeStyle='#06101b';c.lineWidth=3;
+      const tag=ally.down?'E 救援':ally.name;
+      c.strokeText(tag,q.x,q.y-72);c.fillText(tag,q.x,q.y-72);c.restore();
     }
     if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers);
     if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);

@@ -56,6 +56,7 @@ ${readFileSync('supabase/migrations/20261231045135_beta_adam_threat.sql','utf8')
 ${readFileSync('supabase/migrations/20261231084927_beta_mail.sql','utf8')}
 ${readFileSync('supabase/migrations/20261231112854_beta_exchange.sql','utf8')}
 ${readFileSync('supabase/migrations/20270101050436_beta_friends.sql','utf8')}
+${readFileSync('supabase/migrations/20270101055505_beta_coop.sql','utf8')}
 commit;
 `);
 async function as(uid,role='authenticated'){

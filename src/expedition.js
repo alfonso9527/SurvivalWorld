@@ -1,3 +1,4 @@
+import { coopGain } from './coop-hooks.js';
 import { petBundles, petRejects } from './pet-loot.js';
 import { addRift, riftAction, riftTarget } from './rift.js';
 import { roomTarget, roomAction, roomClock } from './world-actions.js';
@@ -104,7 +105,7 @@ export function openCache(s,o,emit,random,byPet=false){
       gear:(vault?6:2)+(active.includes('parts')?2:0),wood:active.includes('timber')?5:2,herb:active.includes('aid')?1:0};
   },random);
   if(byPet)petRejects(s,o.x,items);
-  for(const [k,n] of Object.entries(items))p[k]+=n;
+  for(const [k,n] of Object.entries(items)){p[k]+=n;coopGain(p,k,n);}
   const {gear=0,gem:gems=0,wood=0,herb=0}=items;
   emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +'+herb:''));
   o.done=true;

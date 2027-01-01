@@ -1,3 +1,4 @@
+import { coopSupport } from './coop-hooks.js';
 import { MEDIUM, godOf, divineArts, mortalKeys, godWeapon, hasMask } from './divine-data.js';
 import { firstMask } from './divine-state.js';
 import { REAPER, reaperArts, initLegion } from './reaper-data.js';
@@ -238,7 +239,7 @@ export function beginArt(p,slot,emit,ctx={}) {
     if(!p.swordplay.focus || p.swordplay.mp<1) {emit('note','終焉需要劍心與 MP，先命中敵人蓄力');return;}
     if(!ctx?.marks?.length) {emit('note','沒有可追擊的目標');return;}
   }
-  if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
+  if(key==='heal' && p.hp>=p.max && !coopSupport.get(p)?.some(q=>q.hp<q.max)) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
   if(Object.hasOwn(divineArts,key)) {
@@ -290,6 +291,12 @@ export function beginArt(p,slot,emit,ctx={}) {
   if(spec.guard) a.ward=Math.max(a.ward,spec.guard);
   if(spec.speed) a.sprint=Math.max(a.sprint,spec.speed);
   if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
+  for(const q of coopSupport.get(p)??[]){
+    const heal=key==='heal'?30:spec.restore||0;
+    if(heal)q.hp=Math.min(q.max,q.hp+heal);
+    if(key==='ward' || spec.guard)q.career.ward=Math.max(q.career.ward,spec.guard||4);
+    if(key==='sprint' || spec.speed)q.career.sprint=Math.max(q.career.sprint,spec.speed||4);
+  }
   a.fx=key;a.flash=.42;
   const enabled=p.bow?readBow(p.bow)?.[key==='bowRush'?'rush':'limit']:p.swordplay?p.swordplay.stance===key:p.pack?.[key];
   const title=artTitle(p,key)+(key==='soulBurst'?' · '+cast.xs.length+' 隻獻祭':'');

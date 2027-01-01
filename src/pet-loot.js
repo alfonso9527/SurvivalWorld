@@ -1,3 +1,4 @@
+import { coopGain } from './coop-hooks.js';
 import { petOf, petAllowed } from './partner-data.js';
 import { BASE, drop } from './data.js';
 import { area } from './regions.js';
@@ -30,5 +31,5 @@ export function bagFind(p,h,key){
   const fresh=Object.hasOwn(ingredients,key),coin=key==='coins';
   const bag=coin?h:fresh?(p.finds??={}):p,k=coin?'elevatorCoins':key;
   if(!Number.isSafeInteger((bag[k]??0)+1))return false;
-  bag[k]=(bag[k]??0)+1;return true;
+  bag[k]=(bag[k]??0)+1;coopGain(p,key);return true;
 }

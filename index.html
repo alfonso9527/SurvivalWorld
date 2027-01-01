@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.107.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.108.0</title>
   <link rel="icon" href="data:,">
   <!-- start:head --><style>
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -297,6 +297,22 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
 const nicknameHint='限 1～8 字，可用中文、英文字母、數字或底線。';
 const validNickname=value=>typeof value==='string' && /^[\u3400-\u4dbf\u4e00-\u9fffA-Za-z0-9_]{1,8}$/.test(value);
 
+// 兩個方向分別授權，插入與接收都使用私人頻道。掉線時不讓 SDK 退回逐封 HTTP。
+function coopWire(client,ticket,host,receive){
+  const paths=['keys','view'],ready=[false,false];
+  const channels=paths.map((path,i)=>{
+    const ch=client.channel('sw-coop:'+ticket+':'+path,{config:{private:true,broadcast:{self:false}}});
+    if(i===Number(!host))ch.on('broadcast',{event:'frame'},({payload})=>receive(payload));
+    ch.subscribe(status=>{ready[i]=status==='SUBSCRIBED';});
+    return ch;
+  });
+  return {send(payload){
+    if(!ready.every(Boolean))return false;
+    void channels[Number(host)].send({type:'broadcast',event:'frame',payload}).catch(()=>{});
+    return true;
+  },close(){for(const ch of channels)void client.removeChannel(ch);}};
+}
+
 // 網頁與兩個內測函式共用同一套格式規則。帳號由呼叫端去除前後空白並轉為小寫。
 const betaAccountAllowed=name=>typeof name==='string' && /^[a-z][a-z0-9_]{2,19}$/.test(name);
 
@@ -308,6 +324,7 @@ function betaExistingPasswordAllowed(value){
   return betaNewPasswordAllowed(value) || (typeof value==='string' && value.length>=10 &&
     value.length<=72 && !!value.trim() && new TextEncoder().encode(value).length<=72);
 }
+
 
 
 // 網頁只持有公開金鑰。管理權限、邀請碼驗證與帳號建立都在伺服器。
@@ -362,9 +379,9 @@ const connectBeta=async(onFallback)=>{
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends)_/.test(action)) args={...args,pageId};
-    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_');
-    const {data,error}=await client.rpc(friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends|coop)_/.test(action)) args={...args,pageId};
+    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_'),coop=action.startsWith('coop_');
+    const {data,error}=await client.rpc(coop?'sw_coop':friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:coop?action.slice(5):friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;
@@ -373,7 +390,7 @@ const connectBeta=async(onFallback)=>{
     rpc,
     onMail(fn){mailWake=fn;},
     refreshRoster(){portWake();},
-    starport:{request:rpc,signal(fn){portWake=fn;},connected:()=>linked},
+    starport:{request:rpc,wire:(...args)=>coopWire(client,...args),signal(fn){portWake=fn;},connected:()=>linked},
     onReplaced(fn){replaced=fn;},
     leavePage(){
       if(!access) return;
@@ -622,7 +639,7 @@ function bootGame(config){
   }
 }
 
-bootGame({"version":"0.107.0","css":{"url":"style.css?v=3acc33f39fa4","integrity":"sha384-iM1BSKB8vmqLdl5zorXNcu1AcWHQvmDjQv+1/rT8IzYZeOffwhHL6n2y35OOHMAV","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=a0dd4c036b38","integrity":"sha384-dNA8mDAKoTxoX2Xi1RBTgWz+Gt0EfVXlIHcc2g3f8g1E71kXN15+6s2OVNTOjuc1","title":"遊戲","code":"GAME"}});
+bootGame({"version":"0.108.0","css":{"url":"style.css?v=dc7234d989d2","integrity":"sha384-ubgTq+m3sTXmnMO6cLa04vJpvjg+xVHl60BtgfcvXfnzULFvMBKX2PRTK4VOdx/x","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=25a118f1b88d","integrity":"sha384-yvb6QnfF8hv4570gxPpEAC/abGQ4ikde0A091mX05SOf1ag0Z6V9aSleSFpPXuEC","title":"遊戲","code":"GAME"}});
 })();
 </script><!-- end:script -->
 </body>

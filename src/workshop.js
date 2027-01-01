@@ -1,3 +1,4 @@
+import { coopGain } from './coop-hooks.js';
 import { rackCapacity, rackSize, occupiedSlots, roomFor, cargoKey } from './warehouse.js';
 import { heroAttackPower } from './attack-power.js';
 import { commissionPack, questMark } from './quest-record.js';
@@ -36,6 +37,7 @@ export const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carr
 export const ordinaryBossXP=12;
 export const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 export function award(p,amount) {
+  coopGain(p,'xp',xpGain(p,amount));
   p.xp+=xpGain(p,amount);
   return applyExperience(p);
 }

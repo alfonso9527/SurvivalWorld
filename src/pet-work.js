@@ -1,3 +1,4 @@
+import { coopGain, coopActors } from './coop-hooks.js';
 import { BASE } from './data.js';
 import { area } from './regions.js';
 import { fieldCargo } from './building.js';
@@ -54,11 +55,12 @@ function searchFirst(s,o,random){
     searchFurniture(s,o,false,random,true);
 }
 function loadPet(s,o,pet,random){
-  const b=s.hero.partners,z=area(s.floor);
+  const p=s.hero,b=p.partners,z=area(s.floor);
   searchFirst(s,o,random);
   z.objects.splice(z.objects.indexOf(o),1);
   b.freight.push(o);
-  if(pet.i===5 || b.freight.length===pet.load && pet.i===4)recallFreight(s);
+  coopGain(p,'prop:'+o.type);
+  if(coopActors.has(p) || pet.i===5 || b.freight.length===pet.load && pet.i===4)recallFreight(s);
   else if(!b.delivery)b.delivery=[5,4,3,2,1][pet.i];
 }
 export function sendFurniture(s,o,write,random=Math.random){
@@ -108,6 +110,7 @@ function performPetJob({kind,o,local:s},pet,emit,random){
       const item=gearItems[o.type],old=equippedItem(p,item.slot);
       const msg=collectEquipment(p,s.home,o.type,petGearMode(p,o.type));
       if(!msg)return false;
+      coopGain(p,'gear:'+o.type);
       const compare=pet.i>=3 && old && old!==o.type && !p.wear[o.type]?
         ' · '+gearText(o.type)+'／原裝 '+gearName(old)+' '+(raidItems[old]?raidItemText(raidItems[old]):gearText(old)):'';
       emit('pickup',msg+compare,p.x,p.y-20);

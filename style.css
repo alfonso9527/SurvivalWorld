@@ -3411,3 +3411,30 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
   #friendDialog article strong{flex-basis:100%}
   #radar nav:has(#friendKey:not([hidden])){flex-wrap:wrap;justify-content:flex-end}
 }
+
+/* 好友共闖沿用遊戲本體的快捷鍵與觸控區。 */
+.inCoop :is(#radar,#tools,#hint,.quarterPortal,#approach,#questHost,#questAction,#resumeCourse,#guideAside,#residentAlert,#godBar,#necroBar,#pactRideBar,#fieldCoach,#signalBadge,#dock,#menuButton,#giftButton,#dockToggle,[data-menu]:not([data-key],.status,#needs)){display:none!important}
+#coopPanel{position:absolute;z-index:42;top:max(env(safe-area-inset-top),12px);right:12px;width:min(315px,36vw);pointer-events:none;font-size:14px;color:#eef8ff;text-align:right}
+#coopPanel [hidden],#coopPanel[hidden]{display:none!important}
+#coopPanel button{pointer-events:auto;border:1px solid #558a98;border-radius:8px;background:#142e3ff5;color:#dcf8fc;padding:7px 11px;font-weight:700;font-size:inherit;min-height:34px;line-height:1.2;touch-action:manipulation;cursor:pointer}
+#coopPanel button:is(:hover,.teamOn),#coopPanel [data-co=panel]{background:#185c60;border-color:#62e6cd;color:#bcfff2}
+#coopPanel [data-co=exit],#coopPanel [data-co=rescue]{color:#ffc5a6;border-color:#bd825c}
+.teamLine,.teamOps{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+#coopPanel section{position:absolute;top:0;right:0;width:min(330px,92vw);background:#0b1d2df7;border:1px solid #547488;box-shadow:0 10px 40px #0008;padding:12px;border-radius:13px;pointer-events:auto;max-height:62dvh;overflow:auto;overscroll-behavior:contain}
+#coopPanel section .teamLine{justify-content:space-between;color:#f7d28c;margin:0 0 10px}
+.teamOps{justify-content:flex-start;text-align:left}
+.teamOps p{width:100%;margin:6px 0;color:#aac2d5}
+.teamAlert:not(:empty){padding:7px;background:#441e1eee;color:#ffdf97;border-radius:6px;margin:5px 0}
+.teamList div{width:max-content;max-width:100%;background:linear-gradient(90deg,#60d5bf var(--hp),#424754 var(--hp)) bottom/100% 2px no-repeat,#0c2031e6;margin:5px 0 0 auto;border-radius:5px;padding:5px 8px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.93em}
+.frCoop{background:#104844;padding:8px;border-radius:9px;border:1px solid #397f78;text-align:left;display:flex;align-items:center;gap:8px}
+.frCoop small{flex:1}
+#friendDialog [data-f=join],#friendDialog [data-f=host]{background:#175b59;border-color:#59ceb6;color:#c1fff2}
+@media(max-width:760px),(max-height:500px){
+ #coopPanel{font-size:11px;width:47vw;top:max(7px,env(safe-area-inset-top));right:6px}
+ #coopPanel button{min-height:30px;padding:5px 7px}
+ .teamList div{margin-top:3px;padding:3px 5px 4px}
+ .inCoop #clock{display:none}
+}
+.inCoop.inRealm #realmHUD{max-width:51vw;left:2%;transform:none;box-sizing:border-box;pointer-events:none}
+.inCoop :is(.status,#needs){pointer-events:none}
+.inCoop #coopPanel [data-co=panel]{white-space:nowrap}

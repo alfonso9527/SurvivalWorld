@@ -1,3 +1,4 @@
+import { coopGain } from './coop-hooks.js';
 import { roomFor, cargoKey } from './warehouse.js';
 import { isSupplyCase } from './supplies.js';
 import { rearrangeFarm } from './farm-bays.js';
@@ -43,6 +44,7 @@ export function fitsCabin(h,item,skip=-1) {
 export const fieldCargo=item=>item && item.x>=GATE && !item.packed && !item.crafted && !item.fromHome;
 export function finishDelivery(s,item) {
   const p=s.hero;
+  if(fieldCargo(item) && !isSupplyCase(item))coopGain(p,'prop:'+item.type);
   if(p.career.stage!=='haul' || isSupplyCase(item) || !fieldCargo(item)) return false;
   p.career.stage='loaded';
   startPractice(s);

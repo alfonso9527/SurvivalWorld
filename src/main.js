@@ -81,6 +81,7 @@ import { bindWorldFocus, sharedWorld, worldMenu } from './shared-play.js';
 import { connectAdam } from './world-adam.js';
 import { setupMetro } from './metro-ui.js';
 import { metroTrial } from './metro-trial.js';
+import { setupCoop } from './coop.js';
 import { setupFriends } from './friends.js';
 import { setupPlaza } from './plaza-ui.js';
 import { plazaTrial, havenTrial, setupHavenBar, bazaarTrial, setupBazaarBar, returnTrial, setupReturnBar } from './haven-trial.js';
@@ -263,13 +264,15 @@ const demoTier=state.hero.legion || state.hero.blood || state.hero.assassin || s
 const activeState=()=>match?.battle??state;
 const syncWorldMenu=worldMenu(document.querySelector('header [data-menu="pause"]'));
 const liveWorld=()=>sharedWorld(state,cloud,match);
-let friends=null;
+let friends=null,coop=null;
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
+  if(coop?.active)return !cloud?.locked;
   if(page || friends?.busy || story.open || state.dead || state.travel) return false;
   const guide=playerGuide();
   return !guide || key===guide.control;
 },sound,key=>{
+  if(coop?.active)return false;
   if(key!=='fifth' || !prayerSlot(activeState().hero,4))return false;
   if(!godBlocked()){
     sound.unlock();
@@ -728,6 +731,7 @@ function display(name,message='',review=null,draft=null) {
   }
 }
 function toggleMenu(name) {
+  if(coop?.busy){coop.command(name==='inspect'?'search':'panel');return;}
   if(terminal.busy || cloud?.locked || friends?.busy)return;
   if(name==='residents'){
     if(!canVisitPost(state))return ui.note('空手回電梯管理居民');
@@ -1531,13 +1535,18 @@ const sharedAdam=!trial && cloud?.starport?connectAdam(state,cloud.starport,emit
 const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
-friends=setupFriends(state,trial?null:cloud?.starport,
+const multiplayerAPI=trial?null:cloud?.starport;
+coop=setupCoop(state,multiplayerAPI,controls,save,emit,()=>{
+  tick=0;walkingTo=null;el("realmHUD").hidden=true;el("game").classList.remove("inRealm");view.sync(state);
+  if(state.dead)display('dead');
+});
+friends=setupFriends(state,multiplayerAPI,
   ()=>!!(page || story.open || save.retired || match || state.travel || cloud?.locked || state.home.lodging?.uprising || cityUI.modal() || playerGuide()),
-  ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg));
+  ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg),coop);
 const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
   ()=>!!(page || friends?.busy || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),friends?{...cloud.starport,addFriend:friends.open}:cloud?.starport);
 function godBlocked(){
-  return !!(page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
+  return !!(coop?.busy || page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
     match?.battle.duel.result || el('accountDialog').open);
 }
 function godCommand(cmd){
@@ -1550,7 +1559,7 @@ function godCommand(cmd){
 }
 const syncGod=setupGodBar(el('godBar'),activeState,godBlocked,!!lab,godCommand);
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
-  write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
+  write:save.write,blocked:()=>coop?.busy || story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
 const zeroUI=setupZero(state,()=>page==='zero' && !save.retired,save.write,zeroDemo,el,sound);
 const trialBar=horizonDemo || adamDemo || portDemo || riftDemo || zeroDemo || signalDemo || outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
   raidChoice={};display('raid');
@@ -1608,6 +1617,7 @@ function idleWorld(dt,background){
 }
 // 單人保留玩家手動開啟的選單與劇情。公會星港和病毒原點由多人流程繼續同步。
 function backgroundActive(){
+  if(coop?.busy)return false;
   if(state.reviveAt)return !save.retired && !cloud?.suspended;
   if(save.retired || cloud?.suspended || state.dead)return false;
   if(liveWorld())return true;
@@ -1718,9 +1728,25 @@ function frame(now) {
   const live=liveWorld();
   syncWorldMenu(live);
   if(cloud?.locked)controls.clear();
-  friends?.sync(now);
+  if(!coop?.busy)friends?.sync(now);
   if(cloud?.suspended || cloud?.locked && !live || backgroundBusy()) {
     prev=now;requestAnimationFrame(frame);return;
+  }
+  if(coop?.busy){
+    const delta=Math.max(0,Math.min(.1,(now-prev)/1000));prev=now;
+    try{
+      const frameData=coop.frame(delta,now);
+      if(frameData){
+        const t=frameData.scene;
+        el("realmHUD").hidden=!t.duel;
+        el("game").classList.toggle("inRealm",!!t.duel);
+        if(t.duel){el("realmHUD").classList.add("raidHUD");refreshRaid({battle:t});}
+        time+=delta;view.advance(t);
+        const point=view.draw(t,time,delta,1,null,null,null,false,null,null,frameData.allies);
+        ui.update(t,point,null,null,null,true);cloud?.checkpoint(state);
+      }
+    }catch(e){console.error(e);ui.note('連線異常，正在返回');coop.command('exit');}
+    requestAnimationFrame(frame);return;
   }
   sharedAdam?.tick();
   checkDeadline();
@@ -1812,6 +1838,7 @@ view.sync(state);
 persist();
 cloud?.attach(persist,state);
 if(state.dead) display('dead');
+else if(coop?.resume())display('');
 // 限第六層獨立教學試演，方便直接檢查改版畫面，不改正式遊戲的初始選單。
 else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid'].includes(params.get('panel'))) display(params.get('panel'));
 else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journalChapter(6);

@@ -3,7 +3,7 @@ import { canTeleport, friendRoom, walkFriendRoom, friendTracks } from './friend-
 import { paintFriendRoom } from '../assets/friend-visit.js';
 
 const friendErrors={missing:'找不到旅人或好友關係已變動。',exists:'已有邀請或已是好友。',denied:'請檢查登入與好友狀態。',closed:'好友已關閉來訪。',busy:'尚未同步電梯。',slow:'操作太快，請稍候。',full:'名單已滿或電梯太大。',invalid:'請檢查旅人編號或訊息。'};
-export function setupFriends(s,api,blocked,stop,note){
+export function setupFriends(s,api,blocked,stop,note,coop){
   if(!api)return null;
   const key=document.createElement('button'),d=document.createElement('dialog');
   key.id='friendKey';key.className='mailEntry';key.title='好友與私聊';key.setAttribute('aria-label','好友與私聊');
@@ -16,6 +16,7 @@ export function setupFriends(s,api,blocked,stop,note){
     '<section class="frRoom" hidden><canvas width="640" height="244"></canvas><div class="frBar"><button data-f="down">▼</button><strong></strong><button data-f="up">▲</button><button data-f="return">回自己電梯</button></div><small>點地面走動 · A / D 移動 · W / S 換層</small></section>'+
     '<section class="frChat" hidden><div class="frLines" role="log"></div><form><input maxlength="160" aria-label="私聊訊息" placeholder="只傳給這位好友" autocomplete="off"><button>送出</button></form><small>保留最近 100 則。解除好友會清除雙方紀錄。</small></section><div class="frNote" role="status"></div>';
   document.body.append(d);
+  if(coop)d.querySelector('.frBar').insertAdjacentHTML('afterend','<div class="frCoop"><button data-f="host">開放共闖</button><small>最多 4 人 · 共享掉落 · 倒地 30 秒後死亡。加入後由主人模擬角色戰鬥，限信任的好友。</small></div>');
   const q=k=>d.querySelector(k),say=text=>q('.frNote').textContent=text;
   const list=q('.frList'),room=q('.frRoom'),chat=q('.frChat'),canvas=q('canvas'),lines=q('.frLines'),add=q('.frAdd input'),input=q('.frChat input');
   let book,peer,walk,tracks=new Map(),retry,confirm,epoch=0,writing=false,last=0,next=0,pending=false,lastList=0,refreshAt=0;
@@ -36,6 +37,7 @@ export function setupFriends(s,api,blocked,stop,note){
     badge.textContent=String(book.people.reduce((sum,p)=>sum+(p.status==='incoming'?1:p.unread),0)||'');
     if(!d.open || peer)return;
     q('.frTop strong').textContent='好友 · 我的編號 #'+book.me;
+    if(coop)q('[data-f=host]').disabled=!book.allow;
     q('[data-f=allow]').textContent=book.allow?'● 已開放好友來訪':'○ 不開放來訪';
     q('[data-f=allow]').setAttribute('aria-pressed',String(book.allow));
     const root=q('.frPeople');root.replaceChildren();
@@ -52,6 +54,7 @@ export function setupFriends(s,api,blocked,stop,note){
         }else{
           if(friend){
             rowButton(row,'chat','私聊'+(p.unread?' · '+p.unread:''),p.id);
+            if(coop && book.worlds?.includes(p.id))rowButton(row,'join','一起闖關',p.id);
             rowButton(row,'visit',p.open?'傳送':'未開放',p.id,!p.open);
           }else if(incoming)rowButton(row,'accept','接受',p.id);
           rowButton(row,friend?'confirm':'remove',friend?'解除':incoming?'婉拒':'取消邀請',p.id);
@@ -92,8 +95,13 @@ export function setupFriends(s,api,blocked,stop,note){
       if(!peer){
         const r=await call('list',{pose:canTeleport(s)?starPose(s.hero):null});
         if(epoch!==version)return;
+        if(coop && d.open){
+          const state=await api.request('coop_list',{});
+          if(epoch!==version)return;
+          r.worlds=state.worlds??[];
+        }
         tracks=friendTracks(tracks,r.visitors,performance.now());lastList=performance.now();
-        if(JSON.stringify(r.people)!==JSON.stringify(book?.people) || book?.allow!==r.allow){book=r;roster();}
+        if(JSON.stringify(r.people)!==JSON.stringify(book?.people) || book?.allow!==r.allow || String(r.worlds)!==String(book?.worlds)){book=r;roster();}
         else if(d.open && !q('.frPeople').childNodes.length)roster();
       }else{
         if(walk){
@@ -152,12 +160,21 @@ export function setupFriends(s,api,blocked,stop,note){
   d.onclick=e=>{
     const b=e.target.closest('button[data-f]');if(!b)return;
     const op=b.dataset.f;
+    if(writing && coop?.busy)return;
     if(op==='close' || op==='return')return d.close();
     if(writing)return;
     if(op==='back')return display();
     if(op==='reload'){next=0;say('');return;}
     if(op==='up' || op==='down')return shift(op==='up'?1:-1);
     if(!book)return;
+    if(coop && (op==='host' || op==='join')){
+      const p=book.people.find(o=>o.id===Number(b.dataset.id));
+      if(op==='join' && !p)return;
+      writing=true;say('連線中…');
+      void coop.open(p?'join':'open',p?params(p):{}).then(err=>{
+        writing=false;if(err)say(err);else d.close();
+      });return;
+    }
     if(op==='allow')return void act('welcome',{allow:!book.allow});
     const p=book.people.find(o=>o.id===Number(b.dataset.id));if(!p)return;
     if(op==='confirm' || op==='cancel'){confirm=op==='confirm'?p.pair:null;roster();return;}

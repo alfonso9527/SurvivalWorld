@@ -1,3 +1,4 @@
+import { coopGain, coopActors, coopSupport } from './coop-hooks.js';
 import { steerSaddle, saddleId } from './cavalry.js';
 import { courtSeat } from './sovereign.js';
 import { frontierArrival, scanFrontier } from './horizon.js';
@@ -288,7 +289,9 @@ function arrive(s, random, emit) {
 export function residentStrikeDeath(s,emit){
   if(!s.hero.hp && !lotusSave(s.hero,s.floor.n,emit))die(s,emit,'遭造反居民擊倒');
 }
+export function coopDeath(s,cause,emit=()=>{}){die(s,emit,cause);}
 function die(s, emit, cause, now=Date.now()) {
+  if(coopActors.get(s.hero)?.fallen(cause))return;
   if(s.dead) return;
   if(metroZone(s.floor)) metroLeave(s,false);
   if(startRevival(s,now)) {emit('dead');return;}
@@ -361,7 +364,10 @@ function finishEnemy(s,f,m,emit,random) {
   }
   if(p.blood) bloodKill(p);
   if(p.assassin) shadowKill(p,emit);
+  const coinsBefore=s.home.elevatorCoins??0;
   awardCoins(s.home,m);
+  coopGain(p,'coins',s.home.elevatorCoins-coinsBefore);
+  coopGain(p,'kills');
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
@@ -512,7 +518,7 @@ function strike(s,emit,art,random,ctx,focus) {
 // 星幕和氣旋只影響當前區域，沿用技能的牆壁及電梯門遮擋。
 function suitField(s,key) {
   const spec=suitArts[key],p=s.hero,walls=obstacles(s);
-  if(spec.heal) p.hp=Math.min(p.max,p.hp+spec.heal);
+  if(spec.heal)for(const q of [p,...(coopSupport.get(p)??[])])q.hp=Math.min(q.max,q.hp+spec.heal);
   for(const m of area(s.floor).enemies) {
     if(!near(p,m,spec.range) || Math.abs(p.y-m.y)>110 || walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
     if(spec.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
@@ -854,6 +860,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
 }
 export function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(s.dead){finishRevival(s);return;}
+  const group=coopActors.get(s.hero);
   if(settleHealth(s,Date.now(),emit) || !s.hero.traits.length) return;
   if(s.travel>0) {
     s.travel-=dt;
@@ -876,7 +883,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(metroZone(f)) metroCredit(s,emit);
     return;
   }
-  advancePast(s,dt);
+  if(!group?.guest)advancePast(s,dt);
   if(!wearingGod(p) && !f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
     const before=missRate(p);
     p.health.awake+=dt;
@@ -884,13 +891,13 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(immobile(p)) i={next:i.next,door:i.door && inCabin(s),eat:i.eat,moveItem:!!p.carry && i.moveItem};
   const wasStarted=f.started;
-  if(wasStarted) {
+  if(wasStarted && !group?.guest) {
     advanceStay(f,dt);
     advanceWorld(f,dt);
-    if(collapsed(f)) return evacuate(s,random,emit);
+    if(collapsed(f)) {group?.collapse();return evacuate(s,random,emit);}
   }
-  f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
-  f.repair=Math.max(0,f.repair-dt);
+  if(!group?.guest)f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
+  if(!group?.guest)f.repair=Math.max(0,f.repair-dt);
   if(practiceTarget(f)) {
     if(collapsing(f)) f.enemies=f.enemies.filter(m=>!m.practice);
     else i=p.y<BASE-13?{down:i.down}:{attack:i.attack};
@@ -937,9 +944,9 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     depart(s,emit,random);
     if(s.travel) return;
   }
-  if(f.started && !metro) {
+  if(f.started && !metro && !group?.guest) {
     if(!wasStarted) {advanceStay(f,dt);advanceWorld(f,dt);}
-    if(collapsed(f)) return evacuate(s,random,emit);
+    if(collapsed(f)){group?.collapse();return evacuate(s,random,emit);}
     expeditionTick(s,dt,emit,random);
   }
   const art=fighterStep(s,i,dt,emit,random);
@@ -954,7 +961,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     return;
   }
   const pull=art==='pull' || art==='cyclone';
-  advanceDrops(a.loot,dt);
+  if(!group || group.lead())advanceDrops(a.loot,dt);
   if(!retiring)advancePets(s,dt,emit,random);
   const canReach=lootReach(s,art);
   const target=i.pickup && nearbyGear(s,canReach);
@@ -969,6 +976,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
         if(p.gear>=Number.MAX_SAFE_INTEGER) return true;
         p.gear++;message='重複裝備 · 回收零件 +1';
       }
+      coopGain(p,'gear:'+o.type);
       emit('pickup',message,o.x,o.y-9);
       return false;
     }
@@ -997,6 +1005,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(fieldTick(s,dt,emit) && !lotusSave(p,f.n,emit)) return die(s,emit,'未能避開環境危害');
   }
   const enemyDt=dimensionSlow(p)?dt*.25:dt;
+  if(group && !group.lead())return;
   riftTick(s,enemyDt,enemyHit,emit);
   if(s.dead) return;
   const walls=obstacles(s);
@@ -1005,8 +1014,9 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
       approachPlayer(m,p,dt);
       continue;
     }
-    if(!m.patrol && !m.alert && !inside(m) && !near(p,m,430)) continue;
-    hunt(s,m,enemyDt,walls,emit,random);
+    const target=group?.target(m)??s;
+    if(!m.patrol && !m.alert && !inside(m) && !near(target.hero,m,430)) continue;
+    hunt(target,m,enemyDt,walls,coopActors.get(target.hero)?.emit??emit,random);
     if(s.dead) break;
   }
 }

@@ -800,6 +800,14 @@ function scatterFurnishings(f) {
   }
 }
 
+// 只在共闖的固定步進內註冊，不進入角色存檔。只有成功取得的來源會分送一次。
+const coopSupport=new WeakMap();
+const coopActors=new WeakMap();
+function coopGain(p,id,n=1){
+  if(n>0)coopActors.get(p)?.gain(id,n);
+}
+
+
 // 即食補給的份量與回復量為試玩值。箱子是搬運物，拆封後才成為可食用的庫存。
 const snacks={
   noodles:{mood:4,name:'泡麵',full:36,drink:0},
@@ -835,7 +843,7 @@ function unloadCase(p,h) {
   if(!isSupplyCase(p.carry)) return false;
   const id=supplyCases[p.carry.type].foodId;
   if(!Number.isSafeInteger(h[id]+caseSize)) return false;
-  h[id]+=caseSize;
+  h[id]+=caseSize;coopGain(p,id,caseSize);
   p.carry=null;
   return true;
 }
@@ -2511,7 +2519,7 @@ const portDistricts=[
   {name:'月潮碼頭',sign:'月潮商行',color:'#8ad7ff',shade:'#3657ac',vendor:'汐音',goods:'gem',ai:['白鯨','小燼'],job:['死靈君王','請神使']},
   {name:'觀星塔院',sign:'銀河貨棧',color:'#dfa7ff',shade:'#76499a',vendor:'夜衡',goods:'gem',ai:['半夏','南星'],job:['召喚師','請神使']}
 ];
-const portHint='內測點好友，從真人名單或輸入旅人編號送邀請。接受後可以私聊，空手回電梯可傳送至開放來訪的好友家。公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯、單人世界、支線和副本都能聊。按 Enter 或點「＋」展開。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。買入送到隨身背包，賣出與換物使用電梯箱。請神使可穿戴已取得的 0～9 階裝備。';
+const portHint='內測點好友，從真人名單或輸入旅人編號送邀請。接受後可以私聊，空手回電梯可傳送至開放來訪的好友家。要同玩，主人點「開放共闖」，好友點「一起闖關」。最多四人，物資各拿一份。倒地 30 秒內靠近按 E 救援。全員空手回艙才能換樓。在公會三樓中央星門，全員確認就能一起打裝備。公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯、單人世界、支線和副本都能聊。按 Enter 或點「＋」展開。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。買入送到隨身背包，賣出與換物使用電梯箱。請神使可穿戴已取得的 0～9 階裝備。';
 const atPort=p=>p.guild?.level===4 && !p.guild.to;
 const portStart=i=>portGate+portSpan*i;
 const portRight=portStart(portDistricts.length)-42;
@@ -5031,6 +5039,7 @@ function fillJobArts(p) {
 
 
 
+
 // 就職與選單共用開放名單。JOBS 的索引是存檔編號，舊職業只供已就職角色讀取及使用。
 const selectableJobs=Object.freeze([SUMMONER,SWORDSMAN,ARCHER,ASSASSIN,BLOOD,REAPER,MEDIUM]);
 const JOBS=[
@@ -5245,7 +5254,7 @@ function beginArt(p,slot,emit,ctx={}) {
     if(!p.swordplay.focus || p.swordplay.mp<1) {emit('note','終焉需要劍心與 MP，先命中敵人蓄力');return;}
     if(!ctx?.marks?.length) {emit('note','沒有可追擊的目標');return;}
   }
-  if(key==='heal' && p.hp>=p.max) {emit('note','生命已滿');return;}
+  if(key==='heal' && p.hp>=p.max && !coopSupport.get(p)?.some(q=>q.hp<q.max)) {emit('note','生命已滿');return;}
   if(key==='summon' || (selectionCasts.includes(key)&&ctx.id===undefined)) {emit('contract',key);return;}
   if(Object.hasOwn(swordArts,key) && !prepareSword(p,key,emit)) return;
   if(Object.hasOwn(divineArts,key)) {
@@ -5297,6 +5306,12 @@ function beginArt(p,slot,emit,ctx={}) {
   if(spec.guard) a.ward=Math.max(a.ward,spec.guard);
   if(spec.speed) a.sprint=Math.max(a.sprint,spec.speed);
   if(key==='ward' || key==='sprint') a[key]=Math.max(a[key],4);
+  for(const q of coopSupport.get(p)??[]){
+    const heal=key==='heal'?30:spec.restore||0;
+    if(heal)q.hp=Math.min(q.max,q.hp+heal);
+    if(key==='ward' || spec.guard)q.career.ward=Math.max(q.career.ward,spec.guard||4);
+    if(key==='sprint' || spec.speed)q.career.sprint=Math.max(q.career.sprint,spec.speed||4);
+  }
   a.fx=key;a.flash=.42;
   const enabled=p.bow?readBow(p.bow)?.[key==='bowRush'?'rush':'limit']:p.swordplay?p.swordplay.stance===key:p.pack?.[key];
   const title=artTitle(p,key)+(key==='soulBurst'?' · '+cast.xs.length+' 隻獻祭':'');
@@ -5682,7 +5697,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.107.0';
+const VERSION = '0.108.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -6780,6 +6795,7 @@ function pantryText(s) {
 
 
 
+
 // 只追加一次獨立抽取。兩份都能加倍，追加那份不再觸發追加。
 function petBundles(p,roll,random){
   const rate=petOf(p,0)?.rate??0;
@@ -6807,7 +6823,7 @@ function bagFind(p,h,key){
   const fresh=Object.hasOwn(ingredients,key),coin=key==='coins';
   const bag=coin?h:fresh?(p.finds??={}):p,k=coin?'elevatorCoins':key;
   if(!Number.isSafeInteger((bag[k]??0)+1))return false;
-  bag[k]=(bag[k]??0)+1;return true;
+  bag[k]=(bag[k]??0)+1;coopGain(p,key);return true;
 }
 
 
@@ -7376,6 +7392,7 @@ function approachPlayer(m,p,dt) {
 
 
 
+
 // 上層由門側向左延伸。主艙與各層都以右邊界對齊，每間艙室共用相同的高度。
 const BAY=170;
 const DECK=170;
@@ -7415,6 +7432,7 @@ function fitsCabin(h,item,skip=-1) {
 const fieldCargo=item=>item && item.x>=GATE && !item.packed && !item.crafted && !item.fromHome;
 function finishDelivery(s,item) {
   const p=s.hero;
+  if(fieldCargo(item) && !isSupplyCase(item))coopGain(p,'prop:'+item.type);
   if(p.career.stage!=='haul' || isSupplyCase(item) || !fieldCargo(item)) return false;
   p.career.stage='loaded';
   startPractice(s);
@@ -8911,6 +8929,7 @@ function departureReason(s,inCabin) {
 
 
 
+
 const MATERIALS={...Object.fromEntries(Object.entries(provisions).map(([k,v])=>[k,v.name])),gear:'零件',wood:'木材',herb:'藥草',gem:'晶石'};
 // 製作後只補存原有三種採集物，零件等到回艙時再依自動存入設定處理。
 const refillAfterCraft=k=>k==='wood' || k==='herb' || k==='gem';
@@ -8928,6 +8947,7 @@ const speedOf=p=>182+talentStat(p,'speed')+fashionStat(p,'speed')+(p.carry?gearB
 const ordinaryBossXP=12;
 const xpGain=(p,amount)=>amount+talentStat(p,'xp');
 function award(p,amount) {
+  coopGain(p,'xp',xpGain(p,amount));
   p.xp+=xpGain(p,amount);
   return applyExperience(p);
 }
@@ -14442,6 +14462,7 @@ function stepBeast(s,dt,hit,emit,random){
 
 
 
+
 // 保留已安置家具。依樓層找出最左側空位，無空位時收納，不更動艙房排列。
 function installStove(s) {
   const c=s.elevator,h=s.home;
@@ -14544,6 +14565,7 @@ function searchFurniture(s,o,fixed,random,byPet=false){
     if(coins) h.elevatorCoins=before+n;
     else if(raw) (p.finds??={})[k]=before+n;
     else p[k]+=n;
+    coopGain(p,k,n);
     result.push((coins?'電梯幣':ingredients[k]??MATERIALS[k])+' +'+n);
   }
   if(fixed) (a.searched??=[]).push(o.type);
@@ -14744,6 +14766,7 @@ function talentChest(s,vault,emit) {
 
 
 
+
 const collapseTime=collapseDuration;
 // 以角色中心為準，紅線與死亡判定都停在艙內最後一個安全位置。
 const frontier=f=>Math.max(CABIN_RIGHT,worldFrontier(f,LENGTH));
@@ -14833,7 +14856,7 @@ function openCache(s,o,emit,random,byPet=false){
       gear:(vault?6:2)+(active.includes('parts')?2:0),wood:active.includes('timber')?5:2,herb:active.includes('aid')?1:0};
   },random);
   if(byPet)petRejects(s,o.x,items);
-  for(const [k,n] of Object.entries(items))p[k]+=n;
+  for(const [k,n] of Object.entries(items)){p[k]+=n;coopGain(p,k,n);}
   const {gear=0,gem:gems=0,wood=0,herb=0}=items;
   emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +'+herb:''));
   o.done=true;
@@ -15574,6 +15597,7 @@ function validMetro(s) {
 
 
 
+
 const petMotions=new WeakMap();
 const petPositions=p=>petMotions.get(p.partners);
 const canPackPet=o=>fieldCargo(o) && !isSupplyCase(o);
@@ -15612,11 +15636,12 @@ function searchFirst(s,o,random){
     searchFurniture(s,o,false,random,true);
 }
 function loadPet(s,o,pet,random){
-  const b=s.hero.partners,z=area(s.floor);
+  const p=s.hero,b=p.partners,z=area(s.floor);
   searchFirst(s,o,random);
   z.objects.splice(z.objects.indexOf(o),1);
   b.freight.push(o);
-  if(pet.i===5 || b.freight.length===pet.load && pet.i===4)recallFreight(s);
+  coopGain(p,'prop:'+o.type);
+  if(coopActors.has(p) || pet.i===5 || b.freight.length===pet.load && pet.i===4)recallFreight(s);
   else if(!b.delivery)b.delivery=[5,4,3,2,1][pet.i];
 }
 function sendFurniture(s,o,write,random=Math.random){
@@ -15666,6 +15691,7 @@ function performPetJob({kind,o,local:s},pet,emit,random){
       const item=gearItems[o.type],old=equippedItem(p,item.slot);
       const msg=collectEquipment(p,s.home,o.type,petGearMode(p,o.type));
       if(!msg)return false;
+      coopGain(p,'gear:'+o.type);
       const compare=pet.i>=3 && old && old!==o.type && !p.wear[o.type]?
         ' · '+gearText(o.type)+'／原裝 '+gearName(old)+' '+(raidItems[old]?raidItemText(raidItems[old]):gearText(old)):'';
       emit('pickup',msg+compare,p.x,p.y-20);
@@ -17927,6 +17953,7 @@ function updatePack(ctx,dt,emit,random) {
 
 
 
+
 function start(random=Math.random,interactive=false) {
   return { calendarStart:null, hero:newHero(1,random,interactive), floor:floorState(1,random,{tutorial:true}),
     elevator:newElevator(), home:{...baseCamp(),food:0,gear:0,manualStorage:interactive}, dead:false, travel:0 };
@@ -18123,7 +18150,9 @@ function arrive(s, random, emit) {
 function residentStrikeDeath(s,emit){
   if(!s.hero.hp && !lotusSave(s.hero,s.floor.n,emit))die(s,emit,'遭造反居民擊倒');
 }
+function coopDeath(s,cause,emit=()=>{}){die(s,emit,cause);}
 function die(s, emit, cause, now=Date.now()) {
+  if(coopActors.get(s.hero)?.fallen(cause))return;
   if(s.dead) return;
   if(metroZone(s.floor)) metroLeave(s,false);
   if(startRevival(s,now)) {emit('dead');return;}
@@ -18196,7 +18225,10 @@ function finishEnemy(s,f,m,emit,random) {
   }
   if(p.blood) bloodKill(p);
   if(p.assassin) shadowKill(p,emit);
+  const coinsBefore=s.home.elevatorCoins??0;
   awardCoins(s.home,m);
+  coopGain(p,'coins',s.home.elevatorCoins-coinsBefore);
+  coopGain(p,'kills');
   p.kills++;progressMission(s,0,emit);
   p.hp=Math.min(p.max,p.hp+talentStat(p,'drain')+fashionStat(p,'drain')+gearBonus(p,'drain'));
   const prior=p.rank;
@@ -18347,7 +18379,7 @@ function strike(s,emit,art,random,ctx,focus) {
 // 星幕和氣旋只影響當前區域，沿用技能的牆壁及電梯門遮擋。
 function suitField(s,key) {
   const spec=suitArts[key],p=s.hero,walls=obstacles(s);
-  if(spec.heal) p.hp=Math.min(p.max,p.hp+spec.heal);
+  if(spec.heal)for(const q of [p,...(coopSupport.get(p)??[])])q.hp=Math.min(q.max,q.hp+spec.heal);
   for(const m of area(s.floor).enemies) {
     if(!near(p,m,spec.range) || Math.abs(p.y-m.y)>110 || walls.some(w=>(w.x-m.x)*(w.x-p.x)<0)) continue;
     if(spec.freeze) m.ice=Math.max(m.ice||0,spec.freeze);
@@ -18689,6 +18721,7 @@ function fighterStep(s,i,dt,emit,random,receive) {
 }
 function step(s,i,dt,emit=()=>{},random=Math.random) {
   if(s.dead){finishRevival(s);return;}
+  const group=coopActors.get(s.hero);
   if(settleHealth(s,Date.now(),emit) || !s.hero.traits.length) return;
   if(s.travel>0) {
     s.travel-=dt;
@@ -18711,7 +18744,7 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(metroZone(f)) metroCredit(s,emit);
     return;
   }
-  advancePast(s,dt);
+  if(!group?.guest)advancePast(s,dt);
   if(!wearingGod(p) && !f.tutorial && !f.arena && p.career.stage==='play' && f.started) {
     const before=missRate(p);
     p.health.awake+=dt;
@@ -18719,13 +18752,13 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
   }
   if(immobile(p)) i={next:i.next,door:i.door && inCabin(s),eat:i.eat,moveItem:!!p.carry && i.moveItem};
   const wasStarted=f.started;
-  if(wasStarted) {
+  if(wasStarted && !group?.guest) {
     advanceStay(f,dt);
     advanceWorld(f,dt);
-    if(collapsed(f)) return evacuate(s,random,emit);
+    if(collapsed(f)) {group?.collapse();return evacuate(s,random,emit);}
   }
-  f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
-  f.repair=Math.max(0,f.repair-dt);
+  if(!group?.guest)f.aperture=bound(f.aperture+(f.open?1:-1)*dt*3.5,0,1);
+  if(!group?.guest)f.repair=Math.max(0,f.repair-dt);
   if(practiceTarget(f)) {
     if(collapsing(f)) f.enemies=f.enemies.filter(m=>!m.practice);
     else i=p.y<BASE-13?{down:i.down}:{attack:i.attack};
@@ -18772,9 +18805,9 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
     depart(s,emit,random);
     if(s.travel) return;
   }
-  if(f.started && !metro) {
+  if(f.started && !metro && !group?.guest) {
     if(!wasStarted) {advanceStay(f,dt);advanceWorld(f,dt);}
-    if(collapsed(f)) return evacuate(s,random,emit);
+    if(collapsed(f)){group?.collapse();return evacuate(s,random,emit);}
     expeditionTick(s,dt,emit,random);
   }
   const art=fighterStep(s,i,dt,emit,random);
@@ -18789,7 +18822,7 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
     return;
   }
   const pull=art==='pull' || art==='cyclone';
-  advanceDrops(a.loot,dt);
+  if(!group || group.lead())advanceDrops(a.loot,dt);
   if(!retiring)advancePets(s,dt,emit,random);
   const canReach=lootReach(s,art);
   const target=i.pickup && nearbyGear(s,canReach);
@@ -18804,6 +18837,7 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
         if(p.gear>=Number.MAX_SAFE_INTEGER) return true;
         p.gear++;message='重複裝備 · 回收零件 +1';
       }
+      coopGain(p,'gear:'+o.type);
       emit('pickup',message,o.x,o.y-9);
       return false;
     }
@@ -18832,6 +18866,7 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(fieldTick(s,dt,emit) && !lotusSave(p,f.n,emit)) return die(s,emit,'未能避開環境危害');
   }
   const enemyDt=dimensionSlow(p)?dt*.25:dt;
+  if(group && !group.lead())return;
   riftTick(s,enemyDt,enemyHit,emit);
   if(s.dead) return;
   const walls=obstacles(s);
@@ -18840,8 +18875,9 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
       approachPlayer(m,p,dt);
       continue;
     }
-    if(!m.patrol && !m.alert && !inside(m) && !near(p,m,430)) continue;
-    hunt(s,m,enemyDt,walls,emit,random);
+    const target=group?.target(m)??s;
+    if(!m.patrol && !m.alert && !inside(m) && !near(target.hero,m,430)) continue;
+    hunt(target,m,enemyDt,walls,coopActors.get(target.hero)?.emit??emit,random);
     if(s.dead) break;
   }
 }
@@ -31504,6 +31540,2142 @@ function friendTracks(old,rows,now){
   return next;
 }
 
+// 每款各有一扇窗景、一種掛飾與兩種實體家具配置。價格均為暫定試玩值。
+const interiorModes={wall:'背景',standard:'標準樣板',deluxe:'豪華樣板',decor:'裝飾'};
+const interiorPrices={wall:24,decor:8,standard:28,deluxe:64};
+const interiorThemes={
+  palace:['中國古風','朱樓月影','宮燈','chair','bookcase','plant'],
+  greece:['希臘風','愛琴神殿','雙耳陶瓶','fridge','aquarium','plant'],
+  london:['英國風','霧都鐘樓','黃銅掛鐘','radio','bookcase','chair'],
+  loft:['歐美風','曼哈頓夜景','黑膠唱片','fridge','tv','radio'],
+  sakura:['和風','櫻雪鳥居','櫻花摺扇','plant','bookcase','radio'],
+  paris:['法式','塞納晚霞','玫瑰花束','chair','guitar','plant'],
+  alps:['瑞士木屋','雪峰晨光','鹿角掛飾','radio','fridge','bookcase'],
+  nile:['埃及古國','尼羅金砂','黃金聖甲蟲','plant','aquarium','chair'],
+  bazaar:['摩洛哥','星夜市集','琉璃吊燈','chair','fridge','plant'],
+  reef:['深海','珊瑚海溝','貝殼珍珠','fridge','aquarium','radio'],
+  neon:['賽博都市','霓虹雨巷','霓虹閃電','radio','computer','fridge'],
+  brass:['蒸汽工業','齒輪之城','蒸汽壓力錶','chair','toolbox','radio'],
+  bamboo:['江南園林','煙雨竹林','山水掛軸','plant','chair','bookcase'],
+  canyon:['美式西部','赤岩荒野','牛仔帽','radio','guitar','fridge'],
+  venice:['威尼斯','水都拱橋','舞會面具','chair','aquarium','guitar'],
+  aurora:['北歐','極光松林','冰晶雪花','fridge','bookcase','plant'],
+  castle:['哥德古堡','紫月尖塔','雙燭壁燈','radio','bookcase','guitar'],
+  orbit:['太空站','行星軌道','衛星模型','fridge','computer','radio'],
+  island:['南洋海島','椰林夕照','船錨','plant','fridge','guitar'],
+  mill:['荷蘭田園','風車花田','鬱金香','chair','plant','radio']
+};
+const interiorIds=Object.keys(interiorThemes);
+function suiteSpec(id,mode) {
+  const [,,,extra,a,b]=interiorThemes[id];
+  const rows=[['stove','bench',extra]];
+  if(mode==='deluxe') rows.push([a,'sofa',b]);
+  return rows;
+}
+
+
+
+
+
+
+
+
+
+const bareInterior=()=>({wall:'',left:'',right:'',walls:[],decor:[],plans:[]});
+const isTheme=id=>typeof id==='string' && Object.hasOwn(interiorThemes,id);
+function validInterior(d) {
+  if(d===undefined) return true;
+  const list=(a,fn)=>Array.isArray(a) && new Set(a).size===a.length && a.every(fn);
+  if(!d || !list(d.walls,isTheme) || !list(d.decor,isTheme)) return false;
+  return (d.wall==='' || d.walls.includes(d.wall)) && [d.left,d.right].every(x=>x==='' || d.decor.includes(x)) &&
+    list(d.plans,k=>typeof k==='string' && d.walls.some(id=>(k==='standard-'+id || k==='deluxe-'+id) && d.decor.includes(id)));
+}
+
+// 先排主艙，豪華版優先用左側相鄰艙，直向電梯用正上方。家具共用建造碰撞尺寸。
+function suitePositions(types) {
+  const gap=5,total=types.reduce((n,k)=>n+GOODS[k].w+gap,-gap);
+  let edge=Math.round(105-total/2);
+  return types.map(type=>{
+    const x=edge+GOODS[type].w/2;
+    edge+=GOODS[type].w+gap;
+    return {type,x};
+  });
+}
+function arrangeSuite(s,rows,owned) {
+  const {home:h,elevator:c}=s;
+  const upper=rows.length===2 && baseWidth(c)===1;
+  const cells=rows.map((types,i)=>({left:20-(upper?0:i*BAY),rise:upper?i*DECK:0,types}));
+  const moving=[],items=[],packed=h.packed.slice();
+  for(const o of c.items) {
+    const w=GOODS[o.type].w/2,y=o.rise??0;
+    const overlaps=cells.some(r=>y>=r.rise && y<r.rise+DECK && o.x+w>r.left && o.x-w<r.left+BAY);
+    (overlaps?moving:items).push(o);
+  }
+  let serial=h.serial;
+  const room={...c,items};
+  for(const cell of cells) for(const pos of suitePositions(cell.types)) {
+    const {type}=pos;
+    let src;
+    if(owned) {
+      const pool=moving.some(o=>o.type===type)?moving:packed;
+      const index=pool.findIndex(o=>o.type===type);
+      if(index<0) return {reason:'缺少'+GOODS[type].name+'，請先收納同款家具'};
+      src=pool.splice(index,1)[0];
+    } else {
+      if(!Number.isSafeInteger(++serial)) return {reason:'家具編號已滿'};
+      src={type,id:'工坊-'+serial};
+    }
+    const item={type,id:src.id,x:pos.x+cell.left-20,rise:cell.rise,...unitInfo(src)};
+    if(!fitsCabin(room,item)) return {reason:'請先移開跨艙家具'};
+    items.push(item);
+  }
+  return {items,packed:packed.concat(moving),serial,stored:moving.length,upper};
+}
+
+// 只建立候選資料。首次購買發放實物，重套只重排現有家具，不能重複領取或拆解刷資源。
+function interiorQuote(s,mode,id,side='left') {
+  const plan=mode==='standard' || mode==='deluxe',deco=mode==='decor';
+  if(!Object.hasOwn(interiorModes,mode) || !(isTheme(id) || !plan && id==='') ||
+    !['left','right'].includes(side) || !validInterior(s.elevator.interior)) return null;
+  const c=s.elevator,h=s.home,d=structuredClone(c.interior??bareInterior());
+  const slot=deco?side:'wall',key=mode+'-'+id;
+  const owned=plan?d.plans.includes(key):!id || (deco?d.decor:d.walls).includes(id);
+  const current=!plan && d[slot]===id;
+  const rows=plan?suiteSpec(id,mode):[];
+  let price=plan && !owned?interiorPrices[mode]:0;
+  if(!deco && id && !d.walls.includes(id)) {d.walls.push(id);price+=interiorPrices.wall;}
+  if((deco || plan) && id && !d.decor.includes(id)) {d.decor.push(id);price+=interiorPrices.decor;}
+  d[slot]=id;
+  if(plan) {
+    d.left=id;d.right=mode==='deluxe'?id:'';
+    if(!owned) d.plans.push(key);
+  }
+  let reason='';
+  if(s.dead || s.travel || s.duel || s.hero.guild || !inProfession(s.hero)) reason='暫時無法布置';
+  else if(current) reason='使用中';
+  else if(plan && !inCabin(s)) reason='請回電梯套用';
+  else if(plan && s.hero.carry) reason='請先放下手中物件';
+  else if(rows.length===2 && !c.tier) reason='豪華版需要兩間艙房';
+  const layout=plan && !reason?arrangeSuite(s,rows,owned):null;
+  if(layout?.reason) reason=layout.reason;
+  else if(layout && occupiedSlots({...h,packed:layout.packed})>rackCapacity(h)) reason='倉庫空格不足';
+  if(!reason && (!validCoins(h) || coinBalance(h)<price)) reason='電梯幣不足';
+  return {mode,id,side,price,owned,current,reason,rows,interior:d,layout};
+}
+
+function applyInterior(s,review,write) {
+  if(!review) return false;
+  const q=interiorQuote(s,review.mode,review.id,review.side);
+  if(!q || q.reason || q.price!==review.price || q.owned!==review.owned) return false;
+  const home=q.price?payCoins(s.home,q.price):{...s.home};
+  if(!home) return false;
+  const elevator={...s.elevator,interior:q.interior};
+  if(q.layout) {
+    const {items,packed,serial}=q.layout;
+    elevator.items=items;home.packed=packed;home.serial=serial;
+    home.hearth??=0;
+  }
+  if(!write({...s,home,elevator})) return false;
+  s.home=home;s.elevator=elevator;
+  return true;
+}
+
+
+
+
+
+
+
+
+
+
+// 對方的庫存與收購量跟隨這座安全層。聊天只傳身分與交易意向，不能指定價格或直接加物品。
+const portPrices={wood:[2,1],gear:[4,2],herb:[2,1],gem:[6,3]};
+const portSwaps={wood:['herb',1],gear:['wood',2],herb:['wood',1],gem:['gear',2]};
+const portLimits={buy:12,sell:12,swap:6,suit:1};
+const portName=key=>key==='elevatorCoins'?'電梯幣':MATERIALS[key]??raidItems[key]?.name;
+const portMember=id=>portPeople.find(o=>o.id===id);
+const amount=(h,k)=>k==='elevatorCoins'?coinBalance(h):h[k];
+const portStock=(f,id,op)=>portLimits[op]-(f.market?.used[id+'-'+op]??0);
+function validPort(f) {
+  if(!f) return false;
+  if(f.market===undefined) return true;
+  const m=f.market;
+  if(!atHaven(f) || !m || !m.used || typeof m.used!=='object' || Array.isArray(m.used) ||
+    !Number.isSafeInteger(m.rev) || m.rev<1) return false;
+  let n=0;
+  for(const [key,count] of Object.entries(m.used)) {
+    const [id,op]=key.split('-');
+    if(key!==id+'-'+op || !portMember(id) || !Object.hasOwn(portLimits,op) ||
+      !Number.isInteger(count) || count<1 || count>portLimits[op]) return false;
+    n+=count;
+  }
+  return n===m.rev;
+}
+function portReady(s) {
+  const p=s.hero,f=s.floor;
+  return atPort(p) && atHaven(f) && f.started && !f.tutorial && f.room===-1 && inProfession(p) &&
+    !s.dead && !s.travel && !s.duel && !p.carry;
+}
+function portAccess(s,o,channel) {
+  if(!o || !portReady(s)) return false;
+  return channel==='chat'?o.ai:channel==='street' && portTarget(s.hero,s.floor.elapsed,BASE)?.person===o.id;
+}
+// 只能用未穿戴的副本裝備交換同階同部位的其他套裝，不產生高階裝備。
+function portSpares(p) {
+  const g=p.raidGear;
+  if(!g) return [];
+  const keys=[];
+  for(const id of g.owned) {
+    const item=raidItems[id];
+    if(g.wear[item.slot]===id || lockedItem(p,id)) continue;
+    for(const next of raidPools[item.tier]) {
+      if(next.slot===item.slot && !g.owned.includes(next.id)) keys.push([item,next]);
+    }
+  }
+  return keys;
+}
+function portQuote(s,id,channel,op,qty=1,from='',to='') {
+  const o=portMember(id);
+  if(!portAccess(s,o,channel) || !Object.hasOwn(portLimits,op) || !Number.isSafeInteger(qty) || qty<1 || qty>12) return null;
+  const f=s.floor,h=s.home,key=o.goods,coins='elevatorCoins';
+  const [ask,bid]=portPrices[key],[other,units]=portSwaps[key];
+  const limit=portStock(f,id,op);
+  const q={id,channel,op,qty,n:f.n,owner:s.hero.id,rev:f.market?.rev??0,from,to,limit};
+  let reason=qty>limit?(limit?'本層只剩 '+limit+' 份':'本層已額滿'):'';
+  if(op==='suit') {
+    if(qty!==1 || !portSpares(s.hero).some(([a,b])=>a.id===from && b.id===to)) return null;
+    return {...q,give:from,take:to,pay:1,get:1,reason};
+  }
+  if(from!=='' || to!=='') return null;
+  const [give,take,pay,get]=op==='buy'?[coins,key,ask*qty,qty]:op==='sell'?[key,coins,qty,bid*qty]:[other,key,units*qty,qty];
+  const left=amount(h,give)-pay,right=amount(op==='buy'?s.hero:h,take)+get;
+  if(!reason && (!Number.isSafeInteger(left) || left<0)) reason=portName(give)+'不足';
+  if(!reason && (!Number.isSafeInteger(right) || right<0)) reason=portName(take)+'已達上限';
+  if(!reason && op==='swap') {
+    const next={...h,[give]:left,[take]:right};
+    if(stored(next)>capacity(h) && stored(next)>stored(h)) reason='倉庫格已滿';
+  }
+  return {...q,give,take,pay,get,reason};
+}
+// 星港每筆最多十二份。換物可能需先交出整格才能放下新品，依實際報價由大往小核對。
+function portMaximum(s,id,channel,op) {
+  if(!['buy','sell','swap'].includes(op))return 0;
+  for(let n=portStock(s.floor,id,op);n>0;n--){
+    const q=portQuote(s,id,channel,op,n);
+    if(q && !q.reason)return n;
+  }
+  return 0;
+}
+function settlePort(s,order,write) {
+  if(!order || !Number.isInteger(order.qty)) return {error:'請重新詢價'};
+  const {id,channel,op,qty,from,to}=order;
+  const q=portQuote(s,id,channel,op,qty,from,to);
+  if(!q || Object.keys(q).some(k=>q[k]!==order[k])) return {error:'交易條件已變更，請重新詢價'};
+  if(q.reason) return {error:q.reason};
+  const key=id+'-'+op,old=s.floor.market;
+  const used={...old?.used,[key]:(old?.used[key]??0)+qty};
+  const market={used,rev:q.rev+qty};
+  const next={...s,floor:{...s.floor,market}};
+  if(op==='suit') {
+    const g=s.hero.raidGear;
+    next.hero={...s.hero,raidGear:{...g,owned:g.owned.map(k=>k===from?to:k)}};
+  } else {
+    next.home={...s.home,[q.give]:amount(s.home,q.give)-q.pay};
+    if(op==='buy') {
+      next.hero=purchasedBag(s.hero,q.take,q.get);
+      if(!next.hero)return {error:'持有數量已達上限'};
+    } else next.home[q.take]=amount(s.home,q.take)+q.get;
+  }
+  if(!write(next)) return {error:'儲存失敗，物資、裝備及額度均未變動'};
+  s.floor.market=market;s.home=next.home;
+  if(next.hero!==s.hero)Object.assign(s.hero,next.hero);
+  return {message:'和'+portMember(id).name+'成交，交出'+portName(q.give)+' ×'+q.pay+(op==='buy'?'，隨身背包收到':'，收到')+portName(q.take)+' ×'+q.get};
+}
+
+
+
+// 第 14 版原檔沒有這些欄位。只校驗實際存在的增量資料，不為舊樓層補抽奇遇。
+function validDisaster(s) {
+  const {hero:p,floor:f,elevator:c,home:h}=s,d=f.disaster,b=p.salvage;
+  const whole=n=>Number.isSafeInteger(n) && n>=0;
+  const flag=n=>typeof n==='boolean';
+  const unique=(a,resolve)=>Array.isArray(a) && new Set(a).size===a.length && a.every(id=>!!resolve(id));
+  if(!c) return false;
+  if(c.logbook!==undefined && !unique(c.logbook,worldById)) return false;
+  if(c.radar!==undefined && ![1,2].includes(c.radar)) return false;
+  if(c.radar===2?(!whole(c.power) || c.power>3):c.power!==undefined) return false;
+  if(c.target!==undefined && (c.radar!==2 || !c.power || !knownCourse(c,c.target,h))) return false;
+  if([h.residents,h.research].some(n=>n!==undefined && !whole(n))) return false;
+  if(h.projects!==undefined && !unique(h.projects,disasterOf)) return false;
+  if(h.samples!==undefined && (!h.samples || typeof h.samples!=='object' || Array.isArray(h.samples) ||
+      !Object.entries(h.samples).every(([id,n])=>disasterOf(id) && whole(n)))) return false;
+  if(p.survivalArt!==undefined && !flag(p.survivalArt)) return false;
+  if(d===undefined) return b===undefined && (!disasterOf(f.world.id) || !!f.tutorial);
+  if(!d || !disasterOf(f.world.id) || !whole(d.signal) || !signals[d.signal] ||
+      !whole(d.visitor) || !encounters[d.visitor] || ![d.linked,d.met,d.used].every(flag) ||
+      !Number.isFinite(d.dose) || d.dose<0 || d.dose>=100 || !Number.isFinite(d.shield) || d.shield<0 || d.shield>45 ||
+      !['sealed','awake','won'].includes(d.boss) || (d.met && !d.linked) || (d.linked && !f.started) || (d.boss!=='sealed' && !d.met)) return false;
+  return b===undefined || !!b && !s.dead && b.id===f.world.id && d.linked && whole(b.samples) && b.samples<=5 &&
+    whole(b.research) && b.research<=6 && flag(b.resident) && (!b.resident || d.met && d.visitor===0);
+}
+
+
+
+
+
+const buffKeys=new Set(('sacrifice free regen avatar rage purify overload immortal sanctum wind poison moon rainbow drug thunder fog vortex eclipse flame storm defense haste power absorb refuge rabbit feast divine').split(' '));
+const range=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max;
+const dict=o=>o && typeof o==='object' && !Array.isArray(o);
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+function unitOK(p,u,id) {
+  if(!dict(u) || u.id!==id || typeof u.out!=='boolean' || u.out&&!u.hp ||
+    !range(u.hp,maxSpirit(p,u)) || !range(Math.abs(u.dx),240) || !range(Math.abs(u.aim),240) ||
+    !Number.isFinite(u.dx) || !Number.isFinite(u.aim)) return false;
+  return (u.slow===undefined || range(u.slow,10)) && ['attack','skill','second','third','flash','guard','awake','fed','revived','form','passive','egg'].every(k=>range(u[k],90))
+    && range(u.flash,.3) && range(u.shield,1000000) && natural(u.cast) && u.cast<=3 &&
+    natural(u.lives) && u.lives<=5 && (!u.egg || id===9 && !u.hp) && range(u.stack,100);
+}
+function validPack(p) {
+  const a=p.pack;
+  if(p.career.job!==SUMMONER) return a===undefined;
+  if(!dict(a) || a.tier!==summonLevel(p.rank).tier || !dict(a.sp) || !dict(a.buff) || !dict(a.food)) return false;
+  for(const [k,n] of Object.entries(a.sp)) {
+    const d=contractTree[k];
+    if(!Object.hasOwn(contractTree,k) || !d.tier || d.tier>a.tier || !natural(n) || !n || n>d.max ||
+      d.requires && !learned(p,d.requires)) return false;
+  }
+  const size=a.tier+2;
+  return spLeft(p)>=0 && range(a.mp,maxMana(p)) && range(a.focus,5) && range(a.rally,6) &&
+    ['active','riding','double','infuse','barrier'].every(k=>typeof a[k]==='boolean') &&
+    (!a.infuse || learned(p,'infuse')) && (!a.barrier || learned(p,'barrier')) &&
+    natural(a.souls) && a.souls<=soulCapacity && (!a.souls || learned(p,'reservoir')) &&
+    natural(a.devour) && natural(a.feast) && range(a.shield,1000000) &&
+    Number.isInteger(a.element) && a.element>=-1 && a.element<7 &&
+    (a.element===-1 || learned(p,'imbue')) && range(a.clock,1) && range(a.phase,24) && range(a.cycle,35) &&
+    ['life','guard','magic','bonus','power','regen'].every(k=>natural(a.food[k])) &&
+    Object.entries(a.buff).every(([k,v])=>buffKeys.has(k)?range(v,120):
+      /^legacy([0-9]|10)$/.test(k) && range(v,12) && a.units?.[Number(k.slice(6))]?.hp===0) &&
+    Array.isArray(a.order) && a.order.length===size && new Set(a.order).size===size &&
+    a.order.every(id=>natural(id)&&id<size) &&
+    Array.isArray(a.units) && a.units.length===size && a.units.every((u,id)=>unitOK(p,u,id)) &&
+    a.active===a.units.some(u=>u.out) && validPossession(p) && (a.saddle===undefined || natural(a.saddle) && a.saddle<size) &&
+    (!a.riding || a.units[a.saddle??4]?.out && (a.saddle!==undefined || learned(p,'ride'))) &&
+    (a.avatar===null || learned(p,'avatar') && a.buff.avatar>0 && a.avatar.id<size &&
+      natural(a.avatar.id) && unitOK(p,a.avatar,a.avatar.id));
+}
+// v0.58.0 附生會暫收全隊，夥伴生命當時不變。只在讀取這種舊檔時還原一次。
+function migratePossession(p) {
+  const a=p?.pack,form=a?.possession;
+  if(!dict(form) || Object.hasOwn(form,'hp') || a.active!==false || a.riding!==false || a.avatar!==null ||
+    !Array.isArray(form.ids) || !Array.isArray(a.units) || !a.units.every(u=>u.out===false) ||
+    !form.ids.every(id=>natural(id) && a.units[id]?.hp>0)) return;
+  const phoenix=a.units[9];
+  if(form.phoenix!==undefined && (form.phoenix!==true || form.ids.includes(9) || !phoenix?.hp || !phoenix.lives)) return;
+  form.hp=form.ids.reduce((n,id)=>n+a.units[id].hp,0);
+  for(const id of form.ids) a.units[id].out=true;
+  if(form.phoenix) phoenix.out=true;
+  delete form.phoenix;
+  a.active=true;
+}
+// 先檢查第十三版單組快照，再按原階級映射。只允許舊休養倒數自然跑完一次。
+function migratePack(p) {
+  const old=p.pack,c=p.career;
+  if(c?.job!==SUMMONER) return old===undefined;
+  const tier=summonLevel(p.rank).tier;
+  if(!dict(old) || old.sp!==undefined || old.tier!==tier || typeof old.active!=='boolean' ||
+    !range(old.focus,5) || !range(old.rally,6) || !Array.isArray(old.units) || old.units.length!==(tier?1:2)) return false;
+  delete p.pack;syncPack(p);
+  const a=p.pack;
+  a.focus=old.focus;a.rally=old.rally;
+  for(const [i,v] of old.units.entries()) {
+    if(!range(v.hp,spiritHealth(tier)) || !range(v.rest,12) || (v.hp===0)!==(v.rest>0) ||
+       !range(v.attack,1)||!range(v.skill,5)||!range(v.flash,.3)) return false;
+    const u=a.units[tier?tier+1:i];
+    for(const k of ['hp','attack','skill','flash','dx','aim']) u[k]=v[k];
+    u.out=old.active && u.hp>0;
+    if(v.rest) a.buff['legacy'+u.id]=v.rest;
+  }
+  refreshPack(p);
+  if(a.active!==old.active) return false;
+  const index=c.slots.indexOf('recallPack');
+  if(index>=0) c.slots[index]=c.slots.includes('summon')?null:'summon';
+  if(c.fx==='recallPack') c.fx='summon';
+  if(c.timers.recallPack!==undefined) {
+    c.timers.summon=Math.max(c.timers.summon||0,c.timers.recallPack);
+    delete c.timers.recallPack;
+  }
+  return true;
+}
+
+// 就職後的功能教學與原首趟操作鎖定分離。完成代表已閱讀操作指引，不代表已消耗資源或完成任務。
+
+
+
+
+
+const lessons=[
+  {id:'arts',title:'技能配置',hint:'請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
+  {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
+  {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
+  {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B。滑鼠移到圖示看說明，點擊存取。手機先點查看，再按動作。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
+  {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
+  {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
+  {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。'},
+  {id:'gear',title:'裝備管理',hint:'商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
+  {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
+  {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
+  {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
+  {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
+  {id:'trials',title:'天賦活動',hint:'查看試煉條件與當前進度。奇數樓可在電梯報名地下診所試煉，請依實際畫面條件判斷是否參與。'},
+  {id:'fashion',title:'時裝與衣櫃',hint:'到「商店」選「時裝」可免費試穿。商店使用電梯幣，時裝也可選用試玩券。套用穿搭後才生效。'}
+];
+const lessonFor=id=>lessons.find(item=>item.id===id);
+const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
+function validLessons(p) {
+  if(!validFieldProgress(p)) return false;
+  const ids=p.lessons;
+  return ids===undefined || Array.isArray(ids) && new Set(ids).size===ids.length && ids.every(id=>!!lessonFor(id));
+}
+function lessonAvailable(s,id) {
+  const topic=lessonFor(id);
+  return !!topic && inProfession(s.hero) && !s.dead && !s.travel && (!topic.cabin || s.floor.room<0 && inside(s.hero));
+}
+function nextLesson(s) {
+  if(!inProfession(s.hero) || s.dead || s.travel || collapsing(s.floor)) return null;
+  const todo=lessons.filter(item=>!lessonDone(s.hero,item.id));
+  return todo.find(item=>lessonAvailable(s,item.id))??null;
+}
+function markLesson(s,id,page) {
+  if(id!==page || !lessonAvailable(s,id) || lessonDone(s.hero,id)) return false;
+  s.hero.lessons=[...(s.hero.lessons??[]),id];
+  return true;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+// 第三條依職業及技能解鎖，沒有資源的角色不保留空槽。
+function specialGauge(p) {
+  if(p.legion) return {name:'亡靈槽',current:soulLoad(p.legion),max:legionLimit(p)};
+  if(p.blood) return {name:'血池',current:Math.floor(bloodAmount(p)),max:bloodLimit(p)};
+  if(p.assassin) return {name:'殺意',current:p.assassin.intent,max:intentLimit(p)};
+  if(p.bow) return {name:'箭意',current:p.bow.intent,max:bowCapacity(p)};
+  if(p.swordplay) return {name:'劍心',current:p.swordplay.focus,max:100};
+  if(learned(p,'reservoir')) return {name:'魂力',current:p.pack.souls,max:soulCapacity};
+  if(p.pack?.possession) return {name:'萬靈附生',current:Math.ceil(p.career.timers.possession),max:contractTree.possession.seconds};
+  return null;
+}
+function manaRateText(p) {
+  const net=manaGain(p)-manaDrain(p);
+  return (net>=0?'+':'')+net.toFixed(1)+'/秒';
+}
+function updateVitals(p,el,put) {
+  function fill(id,current,max) {
+    const style=el(id).style;
+    const width=Math.min(100,Math.max(0,100*current/max))+'%';
+    if(style.width!==width) style.width=width;
+  }
+  put('life',Math.ceil(p.hp)+' / '+p.max);
+  fill('health',p.hp,p.max);
+  const mana=el('mana'),resource=el('specialResource'),special=specialGauge(p);
+  const hideMana=!p.legion && !p.assassin && !p.bow && !p.pack && !p.swordplay,hideSpecial=!special;
+  const transfer=el('bloodTransfer');
+  if(transfer && transfer.hidden===!!p.blood) transfer.hidden=!p.blood;
+  if(mana.hidden!==hideMana) mana.hidden=hideMana;
+  if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
+  if(p.legion) {
+    const a=p.legion,cap=reaperMana(p),rate=readReaper(p)?.end?0:reaperGain(p)-soulUpkeep(readReaper(p)?.b.nrWorld)*soulLoad(a,true);
+    put('manaValue',Math.floor(a.mp)+' / '+cap);
+    put('manaRate',(rate>0?'+':'')+Number(rate.toFixed(2))+'/秒');
+    fill('manaFill',a.mp,cap);
+  } else if(p.assassin || p.bow || p.swordplay) {
+    const a=p.assassin||p.bow||p.swordplay,cap=martialMana(p),motion=readMotion(p.swordplay);
+    const rate=martialRegen(p)-(p.bow && readBow(p.bow)?.rush?3:0);
+    put('manaValue',Math.floor(a.mp)+' / '+cap);
+    put('manaRate',motion?.stop?'時停':motion?.refund?'命中+'+motion.refund.amount:'+'+Number(rate.toFixed(3))+'/秒');
+    fill('manaFill',a.mp,cap);
+  } else if(p.pack) {
+    const max=maxMana(p);
+    put('manaValue',Math.floor(p.pack.mp)+' / '+max);
+    put('manaRate',manaRateText(p));
+    fill('manaFill',p.pack.mp,max);
+  }
+  if(special) {
+    resource.classList?.toggle('legionGauge',!!p.legion);
+    resource.classList?.toggle('bloodGauge',!!p.blood);
+    resource.classList?.toggle('shadowGauge',!!p.assassin);
+    resource.classList?.toggle('bowGauge',!!p.bow);
+    resource.classList?.toggle('swordGauge',!!p.swordplay);
+    resource.classList?.toggle('rippling',!!p.swordplay && special.current>=75);
+    resource.classList?.toggle('charged',!!p.swordplay && special.current===special.max);
+    const blood=readBlood(p.blood);
+    const cue=p.blood?(blood?.moon?'第'+blood.beat+'擊':blood?.shield?'盾'+Math.ceil(blood.shield):''):p.assassin?shadowCue(p):p.bow?bowCue(p):p.swordplay?bladeCue(p.swordplay):p.pack?.possession && special.name==='魂力'?'附生 '+Math.ceil(p.career.timers.possession)+'秒':'';
+    put('resourceName',cue && cue!==special.name?special.name+' · '+cue:special.name);
+    put('resourceValue',p.swordplay?special.current+'%':special.name==='萬靈附生'?special.current+' 秒':special.current+' / '+special.max);
+    fill('resourceFill',special.current,special.max);
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function pactButton(cmd,label,off=false,style='') {
+  return '<button class="do '+style+'" data-act="'+cmd+'"'+(off?' disabled':'')+'>'+label+'</button>';
+}
+function manaLine(p) {
+  return 'MP '+Math.floor(p.pack.mp)+' / '+maxMana(p)+'　'+manaRateText(p);
+}
+function burstPreview(p) {
+  if(!learned(p,'soulBurst')) return '';
+  const {members,souls,power}=soulBurstStats(p);
+  const value=members.length && souls?'基礎傷害 '+Math.round(power).toLocaleString('zh-TW'):members.length?'靈魂不足':'尚無夥伴出戰';
+  return '<b>靈魂爆發 · '+members.length+' 隻 · '+value+'</b>';
+}
+function packSummary(p) {
+  const a=p.pack,{tier,level,max}=summonLevel(p.rank);
+  return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+(p.raidForm?'九階體驗':spLeft(p)+' SP')+'</b></div>'+
+    '<div class="pactGauge"><i style="width:'+100*a.mp/maxMana(p)+'%"></i></div><div><b>'+manaLine(p)+'</b>'+
+    (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻提供加成</b><b>'+(a.active||a.avatar?'同步主攻 ':'主人主攻 ')+heroAttackPower(p).toFixed(1)+'</b><b>攻擊 +'+a.possession.attack.toFixed(1)+'</b><b>生命上限 +'+a.possession.life+'</b>':'')+
+    (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
+    burstPreview(p)+(a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
+}
+function skillTreePage(p,selected) {
+  if(p.legion) return reaperTreePage(p,selected);
+  if(p.blood) return bloodTreePage(p,selected);
+  if(p.assassin) return assassinTreePage(p,selected);
+  if(p.bow) return bowTreePage(p,selected);
+  if(p.swordplay) return swordTreePage(p,selected);
+  const t=skillTier(p,selected);
+  const rows=Object.values(contractTree).filter(d=>d.tier===t);
+  const progress=rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得';
+  return tierFrame(p,t,'<div class="pactTree"><div class="skillProgress"><b>契約技能</b><span>'+progress+'</span></div>'+
+    rows.map(d=>{
+      const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
+      const prior=contractTree[d.requires];
+      return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
+        (d.mp?'　'+d.mp+' MP'+(d.kind==='開關'?'/秒':''):'')+(d.seconds && d.key!=='possession'?' · '+d.seconds+' 秒':'')+'</span>'+
+        (prior&&!learned(p,d.requires)?'<em>前置 · '+prior.tier+' 階 '+prior.name+'</em>':'')+'</div>'+
+        (t?pactButton('learn-'+d.key,n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習'),!!reason):'')+'</section>';
+    }).join('')+'</div>'+
+    (awaitingTrial(p)?'<p>本階已滿級 · 已累積 '+p.xp+' 經驗。到星燈商街電梯公會二樓挑戰轉階。</p>':'')+
+    '<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+packSummary(p),true);
+}
+function pactCard(p,u,select) {
+  const a=p.pack,d=spiritList[u.id],st=spiritStats(p,u),cost=entryCost(p,u),rest=u.egg||a.buff['legacy'+u.id];
+  const label=a.possession && u.out?'出戰 · 同步中':rest?'恢復中 '+Math.ceil(rest)+' 秒':!u.hp?'陣亡':u.out?'出戰':'待命';
+  const name=u.awake?d.awake:d.name;
+  const extra=u.id===9?' · '+phoenixForms[u.lives]:u.id===8?' · 吞噬 '+a.devour:u.id===4?' · '+elements[Math.floor(a.cycle/5)]:'';
+  const cmd=select?pactButton('choose-'+u.id,'選擇',!u.hp||select!=='avatar'&&!u.out):
+    u.out?pactButton('off-'+u.id,'收回'):pactButton((u.hp?'on-':'revive-')+u.id,(u.hp?'召喚 ':'復甦 ')+cost+' MP',rest||a.mp<cost||p.carry,u.hp?'':'warn');
+  return '<article class="pactCard'+(u.out?' deployed':'')+'"><div><canvas width="168" height="168" data-face="'+u.id+'" aria-label="'+name+'"></canvas>'+
+    '<section><strong>'+name+'</strong><small>'+label+extra+'</small><span>生命 '+Math.ceil(u.hp)+' / '+st.max+'　耗魔 '+unitDrain(p,u).toFixed(1)+'/秒</span></section>'+cmd+'</div>'+
+    (select?'':'<div class="pactRide"><small>'+saddleTraits[u.id]+'</small>'+
+      pactButton('saddle-'+u.id,a.riding && (a.saddle??4)===u.id?'下騎':a.saddle===u.id?'騎乘 · 5':'騎乘',!u.out || !!p.carry)+'</div>')+
+    '<details><summary>能力與招式</summary><p>物攻 '+st.physical.toFixed(1)+' · 魔攻 '+st.magic.toFixed(1)+' · 物防 '+st.armor.toFixed(2)+' · 魔防 '+st.resist.toFixed(2)+
+    '<br>攻速 '+(st.rate/.9).toFixed(2)+' · 移速 '+Math.round(st.speed)+' · 暴擊 '+Math.round(st.critical*100)+'% ×'+st.multiplier.toFixed(2)+' · 冷卻恢復 ×'+st.recovery.toFixed(2)+
+    '<br>主動　'+d.skills.map((s,i)=>s+(u[['skill','second','third'][i]]?' '+Math.ceil(u[['skill','second','third'][i]])+'秒':'')).join('、')+
+    (d.passives?'<br>被動　'+d.passives:'')+'<br>覺醒　'+d.awake+'（'+awakeningEffects[u.id]+'）<br>共生　'+d.bonus+'</p>'+
+    (select?'':pactButton('priority-'+u.id,'優先收回',a.order[0]===u.id))+'</details></article>';
+}
+function contractPage(p,selection='') {
+  const a=p.pack;
+  if(!a) return '';
+  if(selection==='imbue') return packSummary(p)+'<h2>選擇附魔元素</h2><div class="pactOptions">'+
+    elements.map((v,i)=>pactButton('choose-'+i,v+' · '+['灼燒','破甲','連鎖','加速','回血','衰弱','淨化護盾'][i])).join('')+'</div>';
+  const idle=a.units.filter(u=>!u.out&&u.hp),all=idle.reduce((n,v)=>n+entryCost(p,v),0);
+  return packSummary(p)+(selection?'<h2>'+contractTree[selection].name+' · 選擇目標</h2>':
+    '<div class="pactOptions">'+pactButton('allOn','全部召喚 · '+all+' MP',!idle.length||p.carry||a.mp<all)+pactButton('allOff','全部收回',!a.active&&!a.avatar)+
+    (a.units[8]?.out?pactButton('tab-feeding','餵食土螻'):'')+'</div><p>選騎乘可記住夥伴，按 5 上下騎。飛行時按住跳躍上升、方向下下降。全部召喚只含存活成員。復甦基礎耗魔為召喚的 5 倍。魔力不足時先關閉持續技能，再依序收回。</p>')+
+    '<div class="pactGrid">'+a.units.map(u=>pactCard(p,u,selection)).join('')+'</div>'+
+    (selection?'':'<p>收回順序　'+a.order.map(id=>spiritList[id].name).join(' → ')+'</p>');
+}
+function drawContractFaces(root) {
+  root.querySelectorAll('canvas[data-face]').forEach(canvas=>{
+    const id=Number(canvas.dataset.face),shape=id<2?(id?'frost':'night'):summonRoster[id-1].members[0].shape;
+    const image=spiritTexture(shape);
+    const paint=()=>{
+      const c=canvas.getContext('2d');c.save();c.translate(84,141);c.scale(2,2);
+      drawSpiritFrame(c,shape,0,1,false,'#ffffff');c.restore();
+    };
+    if(image?.complete) paint();else image?.addEventListener('load',paint,{once:true});
+  });
+}
+function feedingPage(p) {
+  const a=p.pack,labels={life:'生命',power:'物攻',guard:'防禦',magic:'魔攻',regen:'回血',bonus:'增傷'};
+  const item=(k,n,stat)=>'<div class="entry"><b>'+n+'<span>'+labels[stat]+'成長 +'+(gearItems[k]?4:1)+'</span></b><details><summary>餵食</summary>'+
+    pactButton('feed-'+k,'確認消耗一件',false,'warn')+'</details></div>';
+  return '<h2>永久成長 · 僅限本角色</h2><p>'+Object.entries(labels).map(([k,n])=>n+' '+a.food[k]).join('　')+
+    '</p><p>只列出隨身材料與未穿戴裝備。確認後永久消耗，無法取回。</p>'+
+    Object.entries(offerings).filter(([k])=>p[k]).map(([k,[n,stat]])=>item(k,n+' × '+p[k],stat)).join('')+
+    Object.entries(gearItems).filter(([k])=>p.owned[k]&&!p.wear[k]).map(([k,v])=>item(k,v.name,v.slot==='weapon'?'power':['ring','charm'].includes(v.slot)?'bonus':'guard')).join('');
+}
+
+
+
+
+
+
+
+function packHint(p) {
+  const slot=bindingKeys.find((_,i)=>equippedArt(p,i)==='summon');
+  return slot?'按 '+slot+' 開啟萬靈契約，選擇召喚或收回。':'按 V 配置萬靈契約。';
+}
+function packPanel(p,tier) {
+  if(!p.pack) return '';
+  return packSummary(p)+'<div class="pactOptions">'+
+    '<button class="do" data-act="tab-contract">萬靈契約</button><a class="do" href=\'?training=summoner\' target="_blank" rel="noopener">0～9 轉實戰試演（不存檔）</a></div><p>'+packHint(p)+'　每轉保留之前所有夥伴。</p>'+
+    '<details class="summonGuide"><summary>各階召喚物 · 技能試演</summary>'+
+    '<div class="demoPick"><button type="button" aria-label="上一階">◀</button><select aria-label="選擇試演階級">'+
+    summonRoster.map((r,i)=>'<option value="'+i+'"'+(i===tier?' selected':'')+'>'+i+' 階　'+r.name+(i===p.pack.tier?'（當階）':'')+'</option>').join('')+
+    '</select><button type="button" aria-label="下一階">▶</button></div>'+
+    '<div class="demoStage"><canvas width="840" height="402" aria-label="召喚物普攻與自動技慢速試演"></canvas>'+
+    '<div aria-live="polite"></div></div><small>僅供試演，顯示基礎招式示意，實戰依屬性及技能變化。試玩數值暫定。滿級請至電梯公會二樓轉階。</small></details>';
+}
+
+function demoStats(tier) {
+  const group=summonRoster[tier];
+  const skills=group.members.map(s=>'<b>'+s.name+' · '+s.skill+'</b>'+(s.freeze?'　凍結 '+s.freeze+' 秒':'')).join('<br>');
+  const extra=tier?'<br>其他自動技　'+spiritList[tier+1].skills.slice(1).join('、'):'';
+  return skills+extra+'<br>未計屬性與專屬效果　每隻普攻 '+spiritDamage(tier,false)+'　自動技 '+spiritDamage(tier,true)+
+    '<br>射程 '+group.members[0].reach+'　技能冷卻 '+spiritTiming.cooldown+' 秒';
+}
+function setupSpiritDemo(root,drawSpiritDemo) {
+  const box=root.querySelector('.summonGuide');
+  if(!box) return null;
+  const select=box.querySelector('select'),info=box.querySelector('[aria-live]');
+  const c=box.querySelector('canvas').getContext('2d');
+  let start=null;
+  function reset() {
+    start=null;
+    info.innerHTML=demoStats(Number(select.value));
+  }
+  box.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+    select.selectedIndex=(select.selectedIndex+(i?1:-1)+select.length)%select.length;
+    reset();
+  });
+  select.onchange=reset;box.ontoggle=reset;
+  reset();
+  return now=>{
+    if(!box.open) return;
+    start??=now;
+    drawSpiritDemo(c,Number(select.value),(now-start)/1000);
+  };
+}
+
+
+// 試玩序章：只描述當前求生目標，電梯系統的身分與起源仍待確認。
+// 穩定 ID 可供後續世界、NPC 或任務對話引用；已發布的台詞順序不任意替換。
+const storyScenes={
+  ...Object.fromEntries(floorCourses.slice(1).map(unit=>['brief'+unit.n,{
+    title:unit.n+'F · '+unit.title,lines:[unit.intro]
+  }])),
+  wake:{title:'甦醒',lines:[
+    '喂……聽得見嗎？太好了。你剛才一動也不動，我還以為又只剩我了。',
+    '我叫小叮，負責帶路。識別卡亮了！先看看你的能力，剩下的點數可以留著。'
+  ]},
+  awakened:{title:'天賦覺醒',lines:[
+    '你手心那道光……原來天賦醒來是這個樣子。',
+    '門外好像有間超市。我在電梯左邊等你，點一下我頭上的驚嘆號吧。'
+  ]},
+  gate:{title:'門外的世界',lines:[
+    '聞到了嗎？超市的麵包香……好啦，我其實聞不到。',
+    '門關著時可以慢慢準備。第一次開門，這個世界的時間才會開始走。'
+  ]},
+  search:{title:'第一份物資',lines:[
+    '找到金色記號了！',
+    '靠近一點，我幫你照亮。'
+  ]},
+  returnCargo:{title:'返回庇護所',lines:[
+    '慢慢來，我替你看著門。'
+  ]},
+  combat:{title:'防身訓練',lines:[
+    '別怕，這隻不會還手。',
+    '我幫你望風！'
+  ]},
+  seal:{title:'準備離開',lines:[
+    '我進來了，關門吧！'
+  ]},
+  depart:{title:'首次穿越',lines:[
+    '這趟不用等。下一站，我有禮物給你。'
+  ]},
+  profession:{title:'新的力量',lines:[
+    '還記得我說的禮物嗎？你搬回東西，又帶著我換了樓。職業卡開了！',
+    '七個職業都能先試打。點選職業看演示，喜歡它的招式再確認就職！'
+  ]},
+  route:{title:'生存之道',lines:[
+    '職業選好了！你想先去打怪、探路，還是清路障？這個回來還能改。'
+  ]},
+  freedom:{title:'旅程開始',lines:[
+    '有人在無線電裡喊救命。聲音斷斷續續的……我想找到他。',
+    '開門後，去找頭上有驚嘆號的刀客岑鋒。他一直守在斷掉的電線旁。'
+  ]}
+};
+
+
+
+
+
+
+// 進度附在角色而非電梯。沒有欄位的舊存檔仍可讀取。
+function validStory(p) {
+  const value=p.story;
+  return value===undefined || !!value && typeof value==='object' && !Array.isArray(value) &&
+    Object.entries(value).every(([id,n])=>Object.hasOwn(storyScenes,id) &&
+      Number.isInteger(n) && n>=0 && n<=storyScenes[id].lines.length);
+}
+
+// 依真實任務狀態決定對話，不反向修改教學、世界或職業進度。
+// 舊檔直接從目前階段接續；危險及空手換樓不插入常規劇情。
+function currentStory(s,guide) {
+  if(s.dead || s.travel) return null;
+  const p=s.hero,stage=p.career.stage;
+  let id;
+  if(stage==='talent') id='wake';
+  else if(stage==='ready') id='awakened';
+  else if(stage==='job') id='profession';
+  else if(stage==='route') id='route';
+  else if(stage==='play' && p.story?.route===storyScenes.route.lines.length) id='freedom';
+  else if(!collapsing(s.floor) && guide?.step && s.elevator.door) {
+    if(guide.step<=3 && stage==='haul') id=['gate','search','returnCargo'][guide.step-1];
+    if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
+  }
+  const scene=storyScenes[id],index=p.story?.[id]??0;
+  if(id==='freedom' && p.divine && index<scene.lines.length) return {id,index,...scene,lines:[
+    '你拿到第一張面具了！開門找岑鋒，長按 J 揮動神兵，關羽放開 J 揮刀。K 可以借招，降神後 O 放大招。按 V 打開萬神錄，擊殺敵人或供奉祭品能累積香火。',
+    '按 6 演神、7 化神、8 成神，9 送神。也能點生命條上的按鈕。'+restHint
+  ]};
+  if(id==='freedom' && p.legion && index<scene.lines.length) return {id,index,...scene,lines:[
+    '開門找岑鋒接任務。長按 J 擊倒怪物，趁殘魂還在，按 1 或點「呼喊」說出「臣服吧，亡靈」。每個殘魂有三次機會。',
+    '有亡靈回應了嗎？按 2 派牠出征，牠會自己追擊。維持軍團會消耗 MP，按 3 撤回。按 H 或點「亡靈殿」就能查看亡靈庫。'
+  ]};
+  if(id==='freedom' && p.blood && index<scene.lines.length) return {id,index,...scene,lines:[
+    '看見血池了嗎？你沒有魔力。先按 K 獻血，存得越多，攻擊越強。靠近岑鋒旁的獵物，按 L 噬咬再長按 J。',
+    '命中先恢復生命，滿血就存進血池。按 1 獻血，2 回流，換掉技能也能用。你不會感冒或骨折，但要小心感染和中毒。'
+  ]};
+  if(id==='freedom' && p.assassin && index<scene.lines.length) return {id,index,...scene,lines:[
+    '看見岑鋒身後那道影子了嗎？按 K 隱匿，靠近敵人再按 L 瞬身到背後，長按 J 連刺。背刺必定暴擊。',
+    '擊殺能立刻刷新攻擊技能，接著按 L 追下一個。U 亂舞、I 暗影步，按 V 查看各階技能與配點。'
+  ]};
+  if(id==='freedom' && p.bow && index<scene.lines.length) return {id,index,...scene,lines:[
+    '岑鋒在門外等你。長按 J 邊走邊射，還能點怪物鎖定。每射一箭就有 1 箭意，連空射也算。',
+    'K 三連矢，L 按住蓄力，弓弦亮起再放。U 後躍、I 箭雨，O 收回敵人身上的箭。按 V 可以換鍵和看技能樹。'
+  ]};
+  if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
+    '門外那位刀客叫岑鋒。去跟他打聲招呼吧！先長按 J 普攻蓄劍心、回 MP，K 挑月斬後接 L 拔刀斬。看到「追斬」再按 L！',
+    '快被打中時按 U 精準閃避或 I 架劍。普攻免費，技能會花劍心，每段命中都能蓄回來。受擊會掉劍心。O 千鋒斬用來清場。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
+  ]};
+  if(id==='freedom' && p.pack && index<scene.lines.length) {
+    const name=summonRoster[p.pack.tier].name;
+    return {id,index,...scene,lines:[
+      '聽見門邊的動靜了嗎？那是你的'+name+'。'+packHint(p)+'出戰後會跟著你，自行攻擊和施放技能。',
+      '預設 L 集火、I 治療、O 解放。U 留給新招。按 V 進技能樹分配 SP。魔力不足會自動收回夥伴。開門找刀客岑鋒，帶著雙犬幫他清路。'
+    ]};
+  }
+  return scene && index<scene.lines.length?{id,index,...scene}:null;
+}
+function turnStory(p,scene,direction) {
+  if(!scene || !Object.hasOwn(storyScenes,scene.id) || ![-1,1].includes(direction)) return false;
+  const index=p.story?.[scene.id]??0,len=storyScenes[scene.id].lines.length;
+  if(index!==scene.index || index>=len || index+direction<0) return false;
+  p.story??={};
+  p.story[scene.id]=index+direction;
+  return true;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
+const SAVE_VERSION=25;
+const gameSaveKey='survivalworld:prototype:v1';
+const KEY=gameSaveKey;
+const backupKey=v=>KEY+':backup-v'+v;
+const count=n=>Number.isSafeInteger(n) && n>=0;
+const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
+const list=(a,check)=>Array.isArray(a) && a.every(check);
+const furnitureOK=o=>Number.isFinite(o?.x) && validUnit(o) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
+const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && (o.trail===undefined || [2,9,10].includes(o.trail)) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
+function zoneOK(z) {
+  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && validToss(o) && (RESOURCES.includes(o.type) || o.type==='coins' || Object.hasOwn(ingredients,o.type) || typeof o.type==='string' && isGearDrop(o.type)))
+    && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
+    && list(z.enemies,enemyOK) && (z.resting===undefined || list(z.resting,enemyOK));
+}
+function basic(s) {
+  if(!s?.hero || !s?.home || !s?.floor) return false;
+  const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
+  return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','repair','aperture']) && (f.limit===null || Number.isFinite(f.limit))
+    && Number.isFinite(s.travel) && Number.isFinite(c.door) && c.armor<=ARMOR.max
+    && [p.id,p.food,p.gear,p.kills,h.food,h.gear,c.armor,f.n,f.theme].every(count)
+    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<GENES.length) && (p.traits.length>0 || p.career?.stage==='talent')
+    && list(c.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
+}
+function migrate(s) {
+  const f=s.floor;
+  s.hero={...adventure(),points:0,paths:[0,0,0,0,0],...s.hero};
+  s.home={...baseCamp(),...s.home};
+  if(!s.elevator) s.home={tier:0,decks:[],...s.home};
+  if(!f.started && !s.travel && !s.dead) trialFloor(f,Math.random,monster,BASE,LENGTH);
+  else Object.assign(f,{room:-1,rooms:[],zones:[],end:LENGTH,sites:[],events:[],ev:0,float:0,recalled:false});
+  return s;
+}
+function upgradeRole(s) {
+  s.hero.career=career('job');
+  s.hero.career.slots=['echo','sprint'];
+  s.floor.mission=mission();
+  (s.elevator??s.home).decks=[];
+  return s;
+}
+// 舊編號僅在升級時轉換一次。保留當時已學會的技能，封存的點數不參與遊戲計算。
+const previousSkills=['wave','heal','frost','ward','pull'];
+const validTraining=t=>count(t?.points) && list(t.paths,count) && t.paths.length===previousSkills.length;
+function archiveTraining(s,version) {
+  const p=s.hero;
+  if(!validTraining(p) || !p.career) return false;
+  const {points,paths}=p;
+  if(version<4 && !upgradeTalents(s,paths[3]*10)) return false;
+  if(!validTalents(p,s.floor)) return false;
+  p.career.learned=previousSkills.filter((k,i)=>paths[i]>0);
+  if(points || paths.some(Boolean)) p.legacyTraining={points,paths};
+  delete p.points;
+  delete p.paths;
+  // 只截斷超出新上限的生命，不重置獻祭代價，也不復活已陣亡角色。
+  if(paths[3]) {
+    const hp=p.hp;
+    rankLife(p);
+    p.hp=Math.min(hp,p.max);
+  }
+  return true;
+}
+function validSlots(p,version) {
+  const a=p.career,slots=a.slots;
+  const canBindPrimary=version>=14 && a.stage==='play' && a.job!==null;
+  if(a.primary!==undefined && (!canBindPrimary || typeof a.primary!=='string')) return false;
+  if(a.legacyBasics!==undefined && (version<8 || a.legacyBasics!==true)) return false;
+  if(!slots.length) return version>=6 && a.job===null && !a.styleSlots && !a.legacyBasics;
+  if(version<8) return !a.styleSlots && slots.length===2 && slots[0]!==slots[1] &&
+    slots.every(k=>k==='echo' || k==='sprint' || Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k));
+  if(a.job===null && (a.stage!=='job' || !a.legacyBasics)) return false;
+  const keys=slots.filter(k=>k!==null);
+  if(a.primary!==undefined) keys.push(a.primary);
+  if(slots.length!==artKeys.length || new Set(keys).size!==keys.length ||
+    !keys.every(k=>Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k))) return false;
+  if(a.styleSlots===undefined) return true;
+  if(!a.styleSlots || typeof a.styleSlots!=='object' || Array.isArray(a.styleSlots)) return false;
+  const styles=Object.entries(a.styleSlots);
+  return new Set(Object.values(a.styleSlots)).size===styles.length &&
+    styles.every(([index,k])=>(canBindPrimary?bindingKeys:artKeys).some((_,i)=>String(i)===index) && Object.hasOwn(suitArts,k) && known(p,k));
+}
+function validRole(p,c,f,version) {
+  const a=p.career,m=f.mission;
+  const route=i=>count(i) && i<BRANCHES.length;
+  if(!a || !m || !Array.isArray(a.slots)) return false;
+  const newcomer=['ready','haul','loaded'].includes(a.stage);
+  if(newcomer && version<6) return false;
+  if(!newcomer && !['talent','job','route','play'].includes(a.stage)) return false;
+  if((a.stage==='talent')!==(p.traits.length===0)) return false;
+  if(newcomer || a.stage==='job' || a.stage==='talent') {
+    if(a.job!==null || a.branch!==null) return false;
+    if((newcomer || (version>=6 && a.stage==='talent')) &&
+      (a.slots.length || a.learned?.length || a.earned?.length)) return false;
+  } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
+  if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
+  if(!validLayout(widths(c),c.tier+1)) return false;
+  if(!validDivine(p)) return false;
+  if(p.divine && [...a.slots,a.primary].some(k=>divineArts[k]?.slot===4)) return false;
+  const allowedCast=k=>Object.hasOwn(divineArts,k)?hasMask(p,divineArts[k].god):Object.hasOwn(reaperArts,k) || Object.hasOwn(bloodArts,k) || Object.hasOwn(assassinArts,k) || Object.hasOwn(bowArts,k)?known(p,k):!Object.hasOwn(advancedSwordArts,k) || !!p.swordplay?.sp?.[k];
+  return validLegion(p) && validBlood(p) && validAssassin(p) && validBow(p) && validSword(p) && validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
+    && c.items.every((o,i)=>fitsCabin(c,o,i))
+    && validSlots(p,version)
+    && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && allowedCast(k) && Number.isFinite(v) && v>=0)
+    && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx) && allowedCast(a.fx))
+    && list(a.earned,route) && list(a.bonus,i=>p.traits.includes(i))
+    && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
+}
+function valid(s,version=SAVE_VERSION,archivedFloor=false) {
+  if(s?.floor?.frontierProgress!==undefined && (!Number.isFinite(s.floor.frontierProgress) || s.floor.frontierProgress<0 || s.floor.frontierProgress>LENGTH))return false;
+  if(s?.floor?.frontierSeed!==undefined && (s.floor.frontierSeed>>>0)!==s.floor.frontierSeed)return false;
+  if(!archivedFloor && s?.home && !validFrontier(s.home))return false;
+  if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s) || !validPort(s.floor) || !validMetro(s)) return false;
+  // 共用原有的逐層校驗。角色不會留在已離開的公會、房間或旅途中。
+  if(s.itinerary!==undefined) {
+    const hero={...s.hero,guild:undefined,salvage:undefined};
+    const archived={...s,hero,travel:0,destination:undefined,deathFloor:undefined,deathWorld:undefined,itinerary:undefined};
+    if(!validItinerary(s,floor=>valid({...archived,floor},SAVE_VERSION,true))) return false;
+  }
+  if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
+  if(!validSigils(s.hero.sigils) || !validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
+  if(typeof s.home.manualStorage!=='boolean' || !validClinicKit(s.home) || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
+  if(!archivedFloor && s.home.lodging!==undefined && (!Array.isArray(s.elevator?.decks) || !validLodging(s.home,widths(s.elevator))))return false;
+  if(s.calendarStart!==null && !count(s.calendarStart)) return false;
+  const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
+  const origin=metroZone(f)?{...f,room:-1,rooms:f.rooms.slice(0,-1)}:f;
+  if(h.marketStamp!==undefined && !count(h.marketStamp))return false;
+  if(!validPartners(p.partners) || p.partners?.freight.some(o=>!furnitureOK(o) || isSupplyCase(o)) || !validRevival(s) || !validParcels(p))return false;
+  if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
+    (!!p.health.zombie && !s.dead))) return false;
+  const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
+    && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
+  const targets=f.enemies.filter(m=>m.practice);
+  if(f.tutorial!==undefined && typeof f.tutorial!=='boolean') return false;
+  if(targets.length && (!f.tutorial || targets.length!==1 || targets[0].hp<=0 ||
+      p.career?.stage!=='loaded' || !f.open || f.room!==-1 || s.travel)) return false;
+  return (version<12 || validJourney(s) && validDisaster(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
+      (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && (s.deathFloor+1===f.n || s.itinerary?.top===f.n && s.deathFloor>0 && s.deathFloor<f.n)) &&
+      s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&
+    (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
+    && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
+    && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
+    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && validLocker(h) && p.color<DYES.length && p.rank>0
+    && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
+    && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
+    && (p.raidCards===undefined || count(p.raidCards)) && validStory(p) && validLessons(p) && validCourse(p) && validGear(p)
+    && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
+    && list(f.events,e=>count(e) && e<EVENTS.length)
+    && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])
+    && f.end===LENGTH+f.zones.length*WIDTH
+    && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
+    && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
+    && list(f.sites,knownSite) && validLiving(f) && validCity(origin) && validRift(origin) && validExploration(origin,worldById(f.world?.id));
+}
+// 領信時先核對完整的候選進度，不觸發讀檔補值或計時。
+const validMailSave=doc=>doc?.version===SAVE_VERSION && valid(doc.state);
+// 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
+function expandDoll(p) {
+  for(const field of ['owned','wear']) {
+    const items=p[field];
+    if(!items || !['coat','boots','focus'].every(k=>typeof items[k]==='boolean')) return false;
+    p[field]={...gearFlags(),...items};
+  }
+  if(p.look) {
+    if(!['hat','suit','back'].every(k=>Object.hasOwn(p.look,k))) return false;
+    p.look={...makeLook(),...p.look};
+  }
+  return true;
+}
+function storage(getStore,notify) {
+  let old=null,blocked=false,backup=false,observed=false,retired=false;
+  function stop(message) { blocked=true;notify(message);return false; }
+  function read() {
+    if(retired) return null;
+    try {
+      old=getStore().getItem(KEY);
+      observed=true;
+      if(old===null) return null;
+      const data=JSON.parse(old);
+      if(data.version===25) {
+        migratePossession(data.state.hero);
+        migrateGodRest(data.state.hero);
+      }
+      if(data.version<25 && !migrateSword(data.state.hero)) {
+        stop('舊刀客資料異常，已保留原檔。');return null;
+      }
+      if(data.version<22) data.state.home.manualStorage??=false;
+      if(data.version<21 && data.state.calendarStart===undefined) data.state.calendarStart=Date.now();
+      if(data.version<15) upgradeNeeds(data.state);
+      if(data.version<16) upgradeLiving(data.state);
+      if(data.version<17) upgradeSnacks(data.state);
+      if(data.version<18) upgradeMood(data.state);
+      if(data.version<20) {
+        const {hero,elevator}=data.state;
+        if(hero) hero.health??=freshHealth();
+        if(elevator) elevator.grid??=newGrid();
+      }
+      if(data.version<19) upgradeCondition(data.state);
+      if(data.version===13 && !migratePack(data.state.hero)) {
+        stop('契約資料異常，已保留原檔。');return null;
+      }
+      if([1,2,3,4].includes(data.version) && basic(data.state)) {
+        if(data.version===1) migrate(data.state);
+        if(data.version<3) upgradeRole(data.state);
+        if(!archiveTraining(data.state,data.version)) {
+          stop('舊存檔檢查失敗，已保留原檔。');
+          return null;
+        }
+      }
+      if(count(data.version) && data.version>=1 && data.version<9 && basic(data.state) && !expandDoll(data.state.hero)) {
+        stop('舊裝備或外觀欄位異常，已保留原檔。');
+        return null;
+      }
+      if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
+        if(data.version<SAVE_VERSION) backup=data.version;
+        if(data.version<11) {
+          const {hero,floor}=data.state;
+          hero.attributes??=legacyAttributes(old);
+          if(!Object.hasOwn(floor,'rich')) floor.rich=floor.started?false:null;
+          if(!validAttributes(hero) || !(floor.rich===null || typeof floor.rich==='boolean')) {
+            stop('舊角色屬性或樓層異常，已保留原檔。');
+            return null;
+          }
+          data.state.hero.look??=makeLook();
+          data.state.home.wardrobe??=newWardrobe();
+          if(!validFashion(data.state.hero,data.state.home)) {
+            stop('舊衣櫃資料異常，已保留原檔。');
+            return null;
+          }
+          // 舊版尚未出生的兩個通用技能欄只是預設值。已就職或待選職業的角色沿用原進度。
+          if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
+          else expandSlots(data.state.hero.career);
+          migrateElevator(data.state);
+          data.state.elevator.grid??=newGrid();
+          migrateWorld(floor,LENGTH);
+        }
+        if(data.version<12) {
+          migrateJourney(data.state);
+          if(!valid(data.state)) {
+            stop('舊存檔穿越資料異常，已保留原檔。');
+            return null;
+          }
+        }
+        if(data.version<13) fillJobArts(data.state.hero);
+        if(!valid(data.state)) {stop('生存資料異常，已保留原檔。');return null;}
+        // 舊角色可能已投入體質。只重算上限，避免讀檔反覆補血。
+        if(martialHealth(data.state.hero)) rankLife(data.state.hero,false);
+        migrateRacks(data.state.home);
+        const city=data.state.elevator.metropolis,owner=data.state.hero;
+        adjustAdamWait(city);
+        if(city?.until && !city.online)recoverAdamContribution(owner,city.score['p'+owner.id]);
+        settleHealth(data.state);
+        finishRevival(data.state);
+        return data.state;
+      }
+      stop('存檔格式不同，已保留原檔。本次僅暫存。');
+    } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
+    return null;
+  }
+  function write(state) {
+    if(blocked) return false;
+    try {
+      const store=getStore();
+      if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
+      if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
+      const next=JSON.stringify({version:SAVE_VERSION,state});
+      if(next===old) return true;
+      if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
+      backup=false;
+      store.setItem(KEY,next);
+      old=next;
+      observed=true;
+      return true;
+    } catch { return stop('無法寫入存檔。本次僅暫存。'); }
+  }
+  // 原分頁仍可能收到離開、失焦或自動存檔事件。清除後永久停用這個存檔實例。
+  function retire() {
+    retired=blocked=true;
+    old=null;
+    backup=false;
+  }
+  function removedElsewhere(event) {
+    if(retired || event.key!==KEY || event.newValue!==null) return false;
+    try {
+      if(event.storageArea!==getStore()) return false;
+    } catch {return false;}
+    retire();
+    return true;
+  }
+  function clearAccount() {
+    if(retired || !observed) return {ok:false,message:'無法核對本機存檔，請重新載入後再試。'};
+    const conflict='進度已在其他分頁變更，請重新載入後確認。';
+    let store;
+    const copies=new Map(),removed=[];
+    let mainRemoved=false;
+    // 只處理本作實際使用的升級備份。先讀齊再刪，保留主檔到最後一步。
+    try {
+      store=getStore();
+      if(store.getItem(KEY)!==old) return {ok:false,message:conflict};
+      for(let v=1;v<SAVE_VERSION;v++) {
+        const key=backupKey(v),raw=store.getItem(key);
+        if(raw!==null) copies.set(key,raw);
+      }
+      for(const [key,raw] of copies) {
+        if(store.getItem(key)!==raw || store.getItem(KEY)!==old) throw Error(conflict);
+        store.removeItem(key);
+        removed.push(key);
+        if(store.getItem(key)!==null) throw Error('備份未移除');
+      }
+      if(store.getItem(KEY)!==old) throw Error(conflict);
+      store.removeItem(KEY);
+      mainRemoved=true;
+      if(store.getItem(KEY)!==null) throw Error('主檔未移除');
+    } catch {
+      // 瀏覽器儲存不支援多鍵交易。失敗時只補回缺少的備份，不覆蓋其他分頁的新資料。
+      try {
+        if(removed.length) {
+          const current=store.getItem(KEY);
+          if(current===old || (!mainRemoved && current!==null)) {
+            for(const key of removed) if(store.getItem(key)===null) store.setItem(key,copies.get(key));
+          }
+        }
+      } catch {
+        return {ok:false,message:'清除中斷，部分備份可能未還原。請檢查瀏覽器儲存權限並重新載入。'};
+      }
+      return {ok:false,message:'無法確認清除完成。請關閉其他遊戲分頁，檢查儲存權限並重新載入。'};
+    }
+    retire();
+    return {ok:true};
+  }
+  return {read,write,clearAccount,removedElsewhere,get retired(){return retired;}};
+}
+
+
+
+
+
+
+
+
+
+
+
+
+// 只發放遊戲已定義的品項。客端不接受房主傳來的完整存檔或角色覆蓋。
+function creditCoop(s,key,n){
+  const p=s.hero,h=s.home;
+  if(!Number.isSafeInteger(n) || n<=0)return false;
+  if(key==='xp'){p.xp+=n;applyExperience(p);}
+  else if(key==='kills')p.kills+=n;
+  else if(key==='coins')h.elevatorCoins=(h.elevatorCoins??0)+n;
+  else if(Object.hasOwn(MATERIALS,key))p[key]+=n;
+  else if(Object.hasOwn(ingredients,key)){const bag=p.finds??={};bag[key]=(bag[key]??0)+n;}
+  else if(key.startsWith('prop:') && n<=256){
+    const type=key.slice(5);
+    if(!Object.hasOwn(GOODS,type) || isSupplyCase({type}))return false;
+    for(let i=0;i<n;i++)h.packed.push({type,id:'team-'+p.id+'-'+(++h.serial),x:310,packed:true});
+  }else if(key.startsWith('gear:') && n<=512){
+    const id=key.slice(5);
+    if(Object.hasOwn(raidItems,id))for(let i=0;i<n;i++)receiveRaidItem(p,raidItems[id]);
+    else if(Object.hasOwn(gearItems,id))p.gear+=n-Number(!!receiveGear(p,id));
+    else return false;
+  }else return false;
+  return true;
+}
+function receiveCoop(s,ticket,r,write){
+  if(!r || s.dead || r.ticket!==ticket || r.avatar!==s.hero.id || !Number.isSafeInteger(r.seq))return false;
+  const last=s.coopMark?.ticket===ticket?s.coopMark:null;
+  if(last && last.seq>=r.seq)return true;
+  const next=structuredClone(s),p=next.hero;
+  try{
+    for(const [key,count] of Object.entries(r.goods)){
+      const n=count-(last?.goods[key]??0);
+      if(!Number.isSafeInteger(count) || count<0 || n>1000000000 || n && !creditCoop(next,key,n))return false;
+    }
+    for(const k of ['food','kits']){
+      const paid=(r.spent?.[k]??0)-(last?.spent?.[k]??0);
+      if(!Number.isSafeInteger(paid) || paid<0 || paid>p[k])return false;
+      p[k]-=paid;
+      if(p.keep[k])p.keep[k]=Math.min(p.keep[k],p[k]);
+    }
+    if(Number.isFinite(r.hp))p.hp=Math.max(1,Math.min(p.max,r.hp));
+    if(r.needs && validNeeds({needs:r.needs},next.home))p.needs={...r.needs};
+    next.coopMark={ticket,seq:r.seq,goods:{...r.goods},spent:{...r.spent}};
+    if(r.death)coopDeath(next,r.death==='collapse'?'未能在世界崩塌前回到好友電梯':'共闖倒地後未獲救援');
+    if(!validMailSave({version:25,state:next}) || !write(next))return false;
+    Object.assign(s,next);return true;
+  }catch{return false;}
+}
+
+
+
+
+
+
+
+
+
+
+
+const coopScale=[0,1,1.8,2.5,3.2];
+// 在同一個房間中只推進一份首領時鐘與機關。每位參戰者以自己的技能、位置和防禦判定。
+function enterCoopRaid(team,tier){
+  if(!Number.isInteger(tier) || !raidRooms[tier] || team.length<2 || team.length>4 ||
+    team.some(a=>a.down || a.end || a.room!==-1 || a.s.hero.raidDrop || !guildTarget(a.s)?.raid))return null;
+  const runs=team.map(a=>beginRaid(a.s,{tier}));
+  if(runs.some(m=>!m))return null;
+  const scene=runs[0].battle,boss=scene.floor.enemies[0];
+  boss.hp=boss.max=Math.round(boss.max*coopScale[team.length]);
+  team.forEach((a,i)=>{
+    a.battle=runs[i].battle;
+    if(a.s.hero.divine)a.battle.hero.divine=a.s.hero.divine;
+    a.battle.floor=scene.floor;a.battle.duel=scene.duel;
+    a.battle.hero.x+=i*19;
+  });
+  return {runs,team:[...team],scene,tier,boss};
+}
+function playCoopRaid(raid,keys,down,random=Math.random){
+  const {team,boss,scene,tier,runs}=raid,d=scene.duel;
+  const alive=team.filter(a=>!a.down && !a.end);
+  if(!alive.length)return;
+  const lead=alive[0];
+  for(const a of alive.slice(1)){
+    const p=a.battle.hero,raw=keys(a),input=roomInput(d,p,raw);
+    if(tier===3)inspectMask(d,boss,p,input,a.emit);
+    fighterStep(a.battle,input,STEP,a.emit,random,raidDamage(d,a.emit));
+  }
+  const wind=d.wind;
+  const result=advanceRaid(runs[team.indexOf(lead)],keys(lead),lead.emit,random);
+  if(wind>0 && !d.wind && d.mark && boss.hp>0){
+    for(const a of alive.slice(1)){
+      const p=a.battle.hero;
+      if(tier?roomContact(d,p):raidContact(p,d.mark)){
+        const move=(tier?raidRooms[tier].moves:raidMoves)[d.mark.key];
+        if(move)raidHit(p,boss,move.hit,d.mark.shape==='jump' || d.mark.key==='wave',a.emit);
+      }
+    }
+  }
+  if(result==='lost')d.result='';
+  for(const a of alive){
+    const p=a.battle.hero;
+    if(p.hp<=0 && !lotusSave(p,a.s.floor.n,a.emit))down(a);
+  }
+  if(boss.hp>0 || !alive.some(a=>!a.down))return;
+  const item=rollRaidItem(lead.s.hero,tier,random);
+  for(const a of team){
+    if(a.end)continue;
+    for(const [key,n] of [['gear:'+item.id,1],['xp',raidXP(a.s.hero,tier)],['kills',1]]){
+      creditCoop(a.s,key,n);a.record(key,n);
+    }
+    a.emit('bank','全隊獲得 '+item.name);
+    delete a.battle;
+  }
+  return item;
+}
+
+
+
+
+
+
+
+
+
+
+
+// 只有實際安置的設備可供應資源。暫時收納只會斷開連接，庫存仍屬電梯。
+function domesticLock(s) {
+  if(s.dead || s.travel || !inProfession(s.hero) || s.floor.tutorial || s.floor.arena || s.duel) return '目前無法使用';
+  if(!inCabin(s)) return '請先回艙';
+  if(collapsing(s.floor)) return '崩塌中，請先撤離';
+  if(s.hero.carry) return '先放下家具';
+  return '';
+}
+function availableDishes(s) {
+  return Object.keys(provisions).filter(id=>provisions[id].full && !provisions[id].beverage && (s.hero[id] || s.home[id]));
+}
+
+// 產生按鈕時不更動資料，操作時在存檔副本上重新計算所有成本與上限。
+function careOptions(s,status=cabinStatus(s)) {
+  const {hero:p,floor:f,home:h}=s,u=s.elevator.utilities,n=p.condition,r=lifeRules;
+  const {installed,supply,power,tank,temp}=status,lock=domesticLock(s);
+  const list=[];
+  function add(type,cmd,label,reason,apply) {
+    if(type && !installed.has(type)) return;
+    list.push({type,cmd,label,reason:lock || reason || '',apply});
+  }
+  const cost=type=>applianceCost(s.elevator,type);
+  const noPower=type=>power<cost(type)?'需要家電用電':'';
+  const noWater=!tank && !h.water?'缺飲用水':'';
+  const drawPower=type=>{
+    const direct=Math.min(supply,cost(type));
+    u.supply-=direct;u.battery-=cost(type)-direct;
+  };
+  const drawWater=()=>{if(tank) u.tank--;else h.water--;};
+  const joy=amount=>Math.min(needRules.max-p.needs.mood,amount);
+  const watt=r.buffer-u.supply;
+  add('generator','generate','木材 1 → 發電 +'+watt,!watt?'發電機已滿':!h.wood?'缺木材':'',()=>{
+    h.wood--;u.supply+=watt;return '發電機已充滿 · 家電用電 +'+watt;
+  });
+  const amount=Math.min(supply,r.capacity-u.battery);
+  add('battery','store','轉存電力 '+amount,!supply?'請先發電':!amount?'蓄電池已滿':'',()=>{
+    u.supply-=amount;u.battery+=amount;return '已轉存 '+amount+' 點備用電力';
+  });
+  const fill=Math.min(h.water,r.tank-u.tank);
+  add('cooler','fill','注水 '+fill,u.tank===r.tank?'水箱已滿':!fill?'庫存缺水':'',()=>{
+    h.water-=fill;u.tank+=fill;return '已注入 '+fill+' 份飲用水';
+  });
+  add('cooler','drink','喝水 1 份',!tank?'先注水':p.needs.drink>=needRules.max?'水分已滿':'',()=>{
+    const before=p.needs.drink;
+    u.tank--;enjoyMeal(p.needs,provisions.water);
+    return '喝了飲用水 · 水分 +'+(p.needs.drink-before);
+  });
+  add('cooler','bottle','取回電梯箱 1 份',!tank?'水箱空了':!roomFor(h,'water')?'電梯箱已滿':'',()=>{
+    u.tank--;h.water++;return '已取回 1 份飲用水';
+  });
+  add('climate','adjust','調至 '+r.climate+'°C · 電 '+cost('climate'),temp===r.climate?'已達設定溫度':noPower('climate'),()=>{
+    drawPower('climate');f.ventilated=true;return '本層已調至 '+r.climate+'°C';
+  });
+  const bed=bedPlan(s);
+  add('bed','sleep','睡眠 · 生命 +'+bed.hp+' 疲勞 −'+bed.relief,bed.reason,()=>sleepInBed(s));
+  const relax=Math.min(n.stress,r.relief);
+  add('sofa','rest','休息 · 壓力 −'+relax,f.couched?'本層已歇息':!relax?'沒有壓力':'',()=>{
+    n.stress-=relax;f.couched=true;return '沙發休息 · 壓力 −'+relax;
+  });
+  const show=joy(r.showMood);
+  add('tv','watch','看電影 · 心情 +'+show+' · 電 '+cost('tv'),f.movie?'本層已看過':!show?'心情已滿':noPower('tv'),()=>{
+    drawPower('tv');p.needs.mood+=show;f.movie=true;return '電影散場 · 心情 +'+show;
+  });
+  const dishes=availableDishes(s);
+  for(const id of dishes) {
+    const item=provisions[id],increase=joy((item.mood??0)+r.heatMood);
+    const benefit=increase || p.needs.full<needRules.max || (item.drink && p.needs.drink<needRules.max) || (id==='food' && p.hp<p.max);
+    add('microwave','heat-'+id,item.name+' · 心情 +'+increase,!benefit?'已滿':noPower('microwave'),()=>{
+      drawPower('microwave');
+      const gain=eatDish(s,id),extra=joy(r.heatMood);
+      p.needs.mood+=extra;
+      return '吃了熱騰騰的'+item.name+' · 心情 +'+(gain+extra)+'（含美味 +'+extra+'）';
+    });
+  }
+  for(const [type,key,label,electric] of [['washer','clothes','洗衣',true],['shower','body','淋浴',false]]) {
+    const sponsored=h.clinicKit?.[key];
+    const price=sponsored?' · 白露供應'+(electric?'水電':'用水'):' · 水 1'+(electric?' 電 '+cost(type):'');
+    add(type,key,label+price,n[key]===100?'已清潔':sponsored?'':noWater || (electric && noPower(type)),()=>{
+      if(sponsored) h.clinicKit[key]=false;
+      else {drawWater();if(electric) drawPower(type);}
+      n[key]=100;
+      return label+'完成 · '+(electric?'衣物':'身體')+'清潔度 100';
+    });
+  }
+  const hp=Math.min(r.treatment,p.max-p.hp);
+  add('medicine','treat','治療 · 藥草 1',!hp && !n.ill?'健康無傷':!h.herb?'缺藥草':'',()=>{
+    const cured=n.ill;
+    h.herb--;p.hp+=hp;n.ill=false;
+    return '已治療'+(cured?' · 病症解除':'')+' · 生命 +'+hp;
+  });
+  const bonus=joy(r.comfortMood);
+  const problem=f.comfort?'本層已享受舒適':!f.outing?'先完成一輪出艙活動':n.ill || p.health.infection || p.health.poison || p.health.fracture?'需要治療':
+    n.fatigue>40?'疲勞偏高':n.stress>40?'壓力偏高':n.body<60?'需要淋浴':n.clothes<60?'需要洗衣':
+    temp<20 || temp>28?'艙溫不適':!bonus?'心情已滿':'';
+  add(null,'comfort','享受舒適 · 心情 +'+bonus,problem,()=>{
+    f.comfort=true;p.needs.mood+=bonus;return '舒適的家 · 心情 +'+bonus;
+  });
+  return list;
+}
+
+// 舊版已接單或交件者，可在艙內補領。同一座電梯不因角色更換重發。
+function claimClinicKit(s,write) {
+  if(domesticLock(s)) return '';
+  const next=structuredClone(s);
+  if(!deliverClinicKit(next) || !write(next)) return '';
+  s.home=next.home;s.elevator.items=next.elevator.items;
+  return clinicLocation(s);
+}
+
+function useDevice(s,cmd,write,onlyType) {
+  if(domesticLock(s)) return '';
+  const next=structuredClone(s);
+  const op=careOptions(next).find(o=>o.cmd===cmd);
+  if(!op || op.reason || (onlyType!==undefined && op.type!==onlyType)) return '';
+  const result=op.apply();
+  if(result && op.type && op.type!=='bed') worn(installedUnit(next.elevator,op.type));
+  if(!result || !write(next)) return '';
+  Object.assign(s.hero,next.hero);
+  s.elevator.utilities=next.elevator.utilities;
+  next.elevator.items.forEach((o,i)=>{if(o.life!==undefined) s.elevator.items[i].life=o.life;});
+  s.home=next.home;
+  for(const key of ['couched','movie','rested','ventilated','comfort']) {
+    if(next.floor[key]) s.floor[key]=true;
+  }
+  return result;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const coopRights={device:'使用家具',meal:'使用餐水',build:'安置庫存家具',move:'移動家具',remove:'收納家具',farm:'種植與養殖',npc:'補給居民',stock:'提取物資',drive:'換樓'};
+const coopHome=a=>!a.down && !a.end && !a.battle && !a.s.hero.guild && a.room===-1 && inside(a.s.hero);
+const coopActor=a=>a.battle?.hero??a.s.hero;
+const coopNear=(a,b)=>a.room===b.room && a.s.hero.guild?.level===b.s.hero.guild?.level && Math.abs(coopActor(a).x-coopActor(b).x)<90 && Math.abs(coopActor(a).y-coopActor(b).y)<68;
+function coopDoors(s){
+  return s.home.lodging?.rooms.filter(o=>o.ids.length).map(o=>o.key)??[];
+}
+const coopPrivate=(s,o)=>coopDoors(s).includes(Math.floor((o.rise??0)/170)+':'+Math.max(0,Math.floor((183-o.x)/170)));
+function coopOptions(world,a){
+  const s=world.state,p=a.s.hero,b={...s,hero:p},out=[];
+  const player=coopActor(a);
+  if(player.pack)out.push(['allOn','全體召喚'],['allOff','全體收回'],['saddle','騎乘／下座']);
+  if(player.legion)out.push(['send','亡靈出戰'],['back','全軍撤回'],['royal','御座']);
+  if(player.divine)out.push(['form-1','扮演'],['form-2','化神'],['form-3','成神'],['form-0','送神']);
+  if(!a.battle && player.partners?.active)out.push(['ride','上下坐騎']);
+  if(!coopHome(a) || s.travel || p.carry)return out;
+  const add=(flag,id,label)=>{if(!a.guest || a.rights[flag])out.push([id,label]);};
+  for(const o of careOptions(b))if(!o.reason && !o.cmd.startsWith('heat-') && o.cmd!=='sleep' && !s.elevator.items.some(i=>i.type===o.type && coopPrivate(s,i)))
+    add('device','device:'+o.cmd,o.label);
+  for(const k of ['food','water'])if(s.home[k])add('meal','meal:'+k,k==='food'?'吃罐頭':'喝水');
+  for(const k of Object.keys(MATERIALS))if(s.home[k])add('stock','stock:'+k,'取出 '+MATERIALS[k]+' ×1');
+  for(const [id,f] of Object.entries(farmKinds)){
+    add('farm','farm-start-'+id,(f.group==='plot'?'種植 ':'養殖 ')+f.name);
+    if(s.home.farm?.[id]?.[0])add('farm','farm-collect-'+id,'收成 '+f.name);
+  }
+  if(s.home.lodging)add('npc','npc','補充居民一日餐水');
+  const i=s.elevator.items.indexOf(nearestItem(b));
+  if(i>=0 && !coopPrivate(s,s.elevator.items[i])){
+    const name=GOODS[s.elevator.items[i].type].name;
+    add('remove','remove:'+i,'收納 '+name);
+    add('move','left:'+i,'← '+name);add('move','right:'+i,name+' →');
+  }
+  const known=new Set();
+  s.home.packed.forEach((o,i)=>{
+    if(!known.has(o.type))add('build','build:'+i,'在腳下安置 '+GOODS[o.type].name);
+    known.add(o.type);
+  });
+  return out;
+}
+// 訪客只送操作編號，主人以當下權限、人物位置和實際庫存重算。
+function coopUse(world,a,id){
+  if(!coopOptions(world,a).some(o=>o[0]===id))return '';
+  const s=world.state,p=a.s.hero,b={...s,hero:p},[kind,k]=id.split(':'),h=s.home;
+  if(kind==='stock' || kind==='meal'){
+    if(!h[k])return '';
+    moveBatch(h,p,k,1);h[k]--;p[k]++;
+    if(kind==='meal'){moveBatch(p,{},k,1);p[k]--;replenish(p,k);}
+    else {p.keep[k]=(p.keep[k]??0)+1;a.record(k,1);}
+    return MATERIALS[k]+' ×1';
+  }
+  if(kind==='device'){
+    const msg=useDevice(b,k,()=>true);
+    if(msg)s.home=b.home;
+    return msg;
+  }
+  if(kind==='npc'){
+    const msg=changeLodging({...b,hero:{...p,food:0,water:0}},'stock-both-1',t=>{s.home=t.home;return true;});
+    return msg;
+  }
+  if(id.startsWith('farm-'))return farmCommand(b,id);
+  const i=Number(k),o=s.elevator.items[i];
+  if(kind==='remove')return putAway(b,i)?'已收納':'';
+  const x=kind==='build'?Math.round(p.x):o.x+(kind==='left'?-12:12),rise=kind==='build'?footDeck(p)*170:o.rise;
+  if(coopPrivate(s,{x,rise}))return '';
+  return arrange(b,kind==='build'?'packed':'room',i,x,rise)?'已安置':'';
+}
+function coopWorld(s,me,emit){
+  const team=[];
+  const world={state:s,team,raid:null,vote:null,done:false,add,remove,run,call,report};
+  function add(info,send){
+    const guest=team.length>0;
+    if(team.length>=4 || team.some(a=>a.id===info.id) || world.done)return;
+    const r=info.init?.receipt,p=guest?info.init.hero:s.hero;
+    if(!p || p.career?.stage!=='play' || guest && (p.guild || p.carry) || p.hp<=0)return;
+    const personal=guest?{...start(),hero:p,elevator:s.elevator,floor:s.floor}:s;
+    if(guest){
+      Object.assign(p,{x:118-24*team.length,y:BASE,grounded:true,vx:0,vy:0});
+      personal.home.manualStorage=true;
+      if(p.partners){p.partners.freight=[];p.partners.delivery=0;}
+    }
+    const a={id:info.id,ticket:info.ticket,name:info.name,guest,s:personal,room:guest?-1:s.floor.room,emit:send,keys:{},seq:info.seq??0,
+      goods:{...r?.goods},spent:{...r?.spent},down:r?.down??0,end:false,ready:!guest,rights:{device:true,meal:true,...s.coopRights?.[info.id]},
+      record(k,n){if(guest)this.goods[k]=(this.goods[k]??0)+n;}};
+    team.push(a);return a;
+  }
+  const host=add({...me,id:me.id??me.me},emit);
+  if(!host)throw Error('共闖角色無法載入');
+  if(s.coopDown?.id===s.hero.id)host.down=s.coopDown.until;
+  function remove(a){
+    if(!a || a===host || !team.includes(a))return;
+    const p=a.s.hero;
+    if(fieldCargo(p.carry) && a.s.floor===s.floor){
+      const z=a.room<0?s.floor:s.floor.rooms[a.room];
+      if(z)z.objects.push(p.carry);
+    }
+    p.carry=null;a.end=true;team.splice(team.indexOf(a),1);
+    if(world.vote)world.vote=null;
+  }
+  function report(a){
+    return {ticket:a.ticket,avatar:a.s.hero.id,seq:++a.seq,goods:{...a.goods},spent:{...a.spent},hp:a.s.hero.hp,
+      needs:{...a.s.hero.needs},down:a.down,death:a.death,end:a.end};
+  }
+  function gain(from,key,n){
+    for(const b of team)if(!b.end && b.ready){
+      if(b!==from)creditCoop(b.s,key,n);
+      b.record(key,n);
+    }
+  }
+  function fatal(a,why){
+    if(a.end)return;
+    a.death=why;a.end=true;
+    if(!a.guest){
+      delete s.coopDown;coopActors.delete(s.hero);
+      coopDeath(s,why==='collapse'?'未能在世界崩塌前撤回':'共闖倒地後未獲救援',emit);
+      world.done=true;
+    }
+  }
+  function down(a,cause=''){
+    if(a.end || a.down)return true;
+    if(cause.includes('崩塌') || cause.includes('小時')){fatal(a,cause.includes('崩塌')?'collapse':'dead');return true;}
+    a.down=Date.now()+30000;coopActor(a).hp=1;
+    if(!a.guest)s.coopDown={id:s.hero.id,until:a.down};
+    world.vote=null;
+    emit('note',a.name+' 倒地！靠近按 E 救援');
+    return true;
+  }
+  function call(a,id){
+    if(!a || a.end || !a.ready || a.down || world.done || s.travel)return;
+    if(id==='rescue'){
+      const b=team.find(b=>b.down && !b.end && b.down>Date.now() && coopNear(a,b));
+      if(!b)return a.emit('note','靠近倒地隊友再救援');
+      if(!b.guest)delete s.coopDown;
+      const p=coopActor(b);b.down=0;p.hp=Math.ceil(p.max*.3);p.hurt=2;
+      return emit('note',b.name+' 已獲救');
+    }
+    const p=coopActor(a);
+    if(id==='quit' && a.guest){a.end=true;return;}
+    if(p.pack && ['allOn','allOff','saddle'].includes(id)){
+      const target=p.pack.saddle??(p.pack.units[4]?.out?4:p.pack.units.find(u=>u.out)?.id);
+      return a.emit('note',summonAction(p,id,target));
+    }
+    if(p.legion && ['send','back','royal'].includes(id))return a.emit('note',id==='royal'?courtOrder(p,'royal'):legionOrder(p,id));
+    if(p.divine && /^form-[0-3]$/.test(id))return a.emit('note',maskCommand(a.s,id,false,()=>true,a.battle));
+    if(world.raid)return;
+    if(id==='ride' && p.partners?.active)return a.emit('note',changePartner(a.s,'ride',p.partners.active,()=>true));
+    if(id==='return' && a===host){for(const b of team)b.emit('note','主人呼叫全員返回電梯');return;}
+    if(id==='cancel'){world.vote=null;return;}
+    if(/^raid:[0-9]$/.test(id) && a===host){
+      if(team.length<2 || team.some(b=>!b.ready || b.down || b.room!==-1 || !guildTarget(b.s)?.raid || b.s.hero.raidDrop))
+        return emit('note','全員須到公會三樓星門，先領完待撿裝備');
+      world.vote={tier:Number(id.slice(5)),yes:[a.id]};return;
+    }
+    if(id==='join' && world.vote){
+      if(!world.vote.yes.includes(a.id))world.vote.yes.push(a.id);
+      if(world.vote.yes.length===team.length){
+        world.raid=enterCoopRaid(team,world.vote.tier);world.vote=null;
+        if(!world.raid)emit('note','請全員站在三樓中央星門');
+      }
+      return;
+    }
+    if(id==='next'){
+      if(a!==host && !a.rights.drive)return a.emit('note','未獲換樓權限');
+      if(team.some(b=>!coopHome(b) || !b.ready || b.s.hero.carry))return a.emit('note','等全員空手返回電梯再換樓');
+      world.depart=true;return;
+    }
+    if(id==='search'){a.search=true;return;}
+    a.emit('note',coopUse(world,a,id)||'無法操作，請檢查權限、庫存及位置');
+  }
+  function run(inputs,now=Date.now()){
+    if(world.done)return;
+    const active=team.filter(a=>a.ready && !a.end);
+    if(!active.length)return;
+    if(host.down && team.some(a=>!a.ready && !a.end) && host.down>now)return;
+    const wiped=active.every(a=>a.down);
+    for(const a of active)if(a.down && (wiped || a.down<=now))fatal(a,'dead');
+    if(world.done)return;
+    const keys=new Map(active.map(a=>[a,a.down?{}:{...inputs(a)}]));
+    for(const [a,i] of keys){
+      if(i.rescue || i.door && active.some(b=>b.down && coopNear(a,b))){call(a,'rescue');i.door=false;}
+      if(i.next){call(a,'next');i.next=false;}
+    }
+    const before=active.map(a=>{
+      const p=coopActor(a);
+      if(!a.end && !a.down)coopSupport.set(p,active.filter(b=>a!==b && !b.down && !b.end &&
+        a.room===b.room && p.guild?.level===coopActor(b).guild?.level).map(coopActor));
+      return [a,p,p.food,p.kits];
+    });
+    try{advance(active,keys,before);}
+    finally{for(const [,p] of before)coopSupport.delete(p);}
+  }
+  function advance(active,keys,before){
+    if(world.raid){
+      if(playCoopRaid(world.raid,a=>keys.get(a)??{},down))world.raid=null;
+    }else if(s.travel){
+      step(s,{},STEP,emit);
+      if(!s.travel)resetFloor();
+    }else{
+      if(s.home.lodging){
+        advanceLodging(s.home,STEP);
+        if(!host.down && keys.get(host)?.attack)counterRebel(s,emit);
+        if(!host.down){
+          coopActors.set(s.hero,{fallen:cause=>down(host,cause)});
+          try{advanceUprising(s,STEP,emit);}finally{coopActors.delete(s.hero);}
+        }
+        if(s.dead){world.done=true;return;}
+      }
+      const old=s.floor,advanced=new Set(),ownerRoom=()=>host.room;
+      const collapse=()=>{for(const b of active)if(b!==host && !coopHome(b))fatal(b,'collapse');};
+      // 首位玩家推進怪物時就可能命中還沒輪到移動的隊友。
+      try{
+        for(const a of active)coopActors.set(a.s.hero,{fallen:reason=>down(a,reason),emit:a.emit});
+        for(const a of active){
+          if(a.end || a.down)continue;
+          const t=a.s,p=t.hero,f=s.floor,i=keys.get(a);
+          t.floor=f;t.elevator=s.elevator;f.room=a.room;
+          const inLift=inCabin(t);
+          if(a.guest && inLift)i.moveItem=false;
+          if(a.guest && i.moveItem && !p.carry && !fieldCargo(nearestItem(t)))i.moveItem=false;
+          if(i.door && guildTarget(t)?.raid){i.door=false;if(a.guest)a.emit('note','已抵達星門，等待主人選階');else world.select=true;}
+          if(i.door && guildTarget(t)?.to===4){a.emit('note','離開共闖後可進入全服星港');i.door=false;}
+          if(i.door && a.guest && !p.guild && a.room===-1 && p.x<235 && f.open)i.door=false;
+          if(i.door && !a.guest && f.open && !p.guild && a.room===-1 && p.x<235 && active.some(b=>b.guest && !coopHome(b))){
+            i.door=false;emit('note','先等隊友回到電梯');
+          }
+          if(i.next || a===host && world.depart){i.next=true;world.depart=false;}
+          const group={emit:a.emit,guest:a.guest && !host.down,gain:(k,n)=>gain(a,k,n),fallen:reason=>down(a,reason),collapse,
+            lead:()=>!advanced.has(f.room),
+            target:m=>active.filter(b=>!b.end && !b.down && !b.s.hero.guild && b.room===f.room)
+              .sort((u,v)=>Math.abs(u.s.hero.x-m.x)-Math.abs(v.s.hero.x-m.x))[0]?.s};
+          if(host.down && a.guest)group.guest=advanced.size>0;
+          coopActors.set(p,group);
+          if(a.search){
+            a.search=false;
+            const o=contextTarget(t);
+            if(o && !o.cabin && !o.done)a.emit('bank',searchFurniture(t,o.o,o.fixed,Math.random));
+          }
+          step(t,i,STEP,a.emit);
+          if(inCabin(t) && fieldCargo(p.carry) && !isSupplyCase(p.carry))pack(t);
+          if(!p.guild)advanced.add(f.room);
+          a.room=f.room;f.room=ownerRoom();
+          if(s.dead || s.travel || s.floor!==old || world.done)break;
+        }
+      }finally{
+        for(const a of active)coopActors.delete(a.s.hero);
+        old.room=host.room;
+      }
+      if(s.floor!==old)resetFloor();
+    }
+    for(const [a,p,food,kits] of before){
+      if(a.end || a.down)continue;
+      if(a.guest && !p.duel){
+        if(food>p.food)a.spent.food=(a.spent.food??0)+food-p.food;
+        if(kits>p.kits)a.spent.kits=(a.spent.kits??0)+kits-p.kits;
+      }
+    }
+  }
+  function resetFloor(){
+    world.vote=null;
+    for(const a of team){
+      a.room=-1;a.s.floor=s.floor;a.s.elevator=s.elevator;
+      if(a.guest)Object.assign(a.s.hero,{x:98,y:BASE,grounded:true,vx:0,vy:0});
+    }
+  }
+  return world;
+}
+
+
+
+
+
+const coopButtons=['attack','attackStart','pickup','jump','jumpHeld','down','moveItem','door','next','eat','giveBlood','takeBlood',...artInputs];
+function coopKeys(i){
+  const keys={axis:i?.axis===-1?-1:i?.axis===1?1:0,heldArts:(i?.heldArts|0)&63};
+  for(const k of coopButtons)if(i?.[k]===true)keys[k]=true;
+  return keys;
+}
+const heldCoop=i=>({axis:i.axis,attack:i.attack,down:i.down,jumpHeld:i.jumpHeld,pickup:i.pickup,heldArts:i.heldArts,giveBlood:i.giveBlood,takeBlood:i.takeBlood});
+const coopPose=p=>{
+  const q={};
+  for(const k of ['id','x','y','dir','vx','vy','hp','max','grounded','swing','combo','hurt','rank','career','wear','look','color','pulse','carry','pack','partners','assassin','bow','swordplay','divine','blood','guild','legion'])if(p[k]!=null)q[k]=p[k];
+  if(q.legion)q.legion={...q.legion,rows:q.legion.rows.filter(o=>o.out).slice(0,32)};
+  if(q.partners)q.partners={...q.partners,freight:[],filters:[[],[],[]],locks:[]};
+  if(p.raidGear)q.raidGear={wear:p.raidGear.wear};
+  return q;
+};
+function coopRoster(w){
+  return w.team.filter(b=>!b.end).map(b=>{
+    const p=(b.battle??b.s).hero;
+    return {id:b.id,label:starName(b.id,b.name),hp:Math.ceil(p.hp),max:p.max,down:b.down,
+      where:!b.ready?'連線中':b.battle?'副本':p.guild?p.guild.level+'F 公會':coopHome(b)?'已返回':b.room<0?'探索中':'室內'};
+  });
+}
+function coopPicture(w,a,options=false){
+  const t=a.battle??a.s,f=t.floor,h=w.state.home,deck=t.elevator,closed=coopDoors(w.state);
+  const cabin={tier:deck.tier,decks:deck.decks,grid:deck.grid,door:deck.door,armor:deck.armor,utilities:deck.utilities,
+    items:deck.items.filter(o=>!closed.includes(Math.floor((o.rise??0)/170)+':'+Math.max(0,Math.floor((183-o.x)/170))))};
+  const room=a.battle?-1:a.room;
+  const allies=w.team.filter(b=>b!==a && !b.end && b.ready && !!b.battle===!!a.battle && b.room===a.room && b.s.hero.guild?.level===a.s.hero.guild?.level)
+    .map(b=>({p:coopPose((b.battle??b.s).hero),name:b.name,down:b.down}));
+  const meta={allies,roster:coopRoster(w),vote:w.vote,options:options?coopOptions(w,a):[],raid:!!guildTarget(a.s)?.raid,
+    floor:f.n,down:a.down,drive:!a.guest || !!a.rights.drive};
+  if(!a.guest)return meta;
+  // 不傳航誌、家園倉庫、私人艙、好友與聊天資料。畫面只包含這一層。
+  const hero={...t.hero};
+  if(hero.legion)hero.legion={...hero.legion,rows:hero.legion.rows.filter(o=>o.out).slice(0,96)};
+  const floor={...f,room};
+  if(f.rooms.length)floor.rooms=f.rooms.map((r,i)=>i===room?r:{name:r.name,stair:r.stair,kind:r.kind,left:r.left,right:r.right,sites:r.sites});
+  const lodging={rooms:closed.map((key,i)=>({key,ids:[i+1]})),people:Object.fromEntries(closed.map((_,i)=>[i+1,{}]))};
+  return {...meta,scene:{hero,floor,elevator:cabin,dead:false,travel:w.state.travel,duel:t.duel,
+    home:{farmSites:h.farmSites,farmPins:h.farmPins,farmAlign:h.farmAlign,farm:h.farm,lodging}}};
+}
+// 差量只包含相對於上一幀的變更，缺幀或換樓時索取完整場景。
+const coopSafe=k=>!['__proto__','prototype','constructor'].includes(k);
+function coopDiff(old,next,path,out){
+  if(old===next)return;
+  if(!old || !next || typeof old!=='object' || typeof next!=='object' || Array.isArray(old)!==Array.isArray(next) ||
+      (Array.isArray(old) && old.length!==next.length)){
+    out.push([path,next]);return;
+  }
+  for(const k of Object.keys(old))if(!Object.hasOwn(next,k))out.push([[...path,k]]);
+  for(const k of Object.keys(next))if(old[k]!==next[k])coopDiff(old[k],next[k],[...path,k],out);
+}
+function coopEncoder(){
+  let prev,seq=0;
+  return (picture,full=false)=>{
+    const obj=JSON.parse(JSON.stringify(picture,(k,v)=>typeof v==='number' && !Number.isInteger(v)?Math.round(v*1000)/1000:v));
+    const edits=[];
+    if(!prev || full || obj.floor!==prev.floor || obj.scene.floor.room!==prev.scene.floor.room || !!obj.scene.duel!==!!prev.scene.duel)edits.push([[],obj]);
+    else coopDiff(prev,obj,[],edits);
+    prev=obj;
+    return {seq:++seq,edits};
+  };
+}
+function coopDecode(obj,packet,seq){
+  const {edits}=packet;
+  if(!Array.isArray(edits) || !Number.isSafeInteger(packet.seq) || packet.seq!==seq+1 && edits[0]?.[0]?.length!==0)return null;
+  for(const row of edits){
+    const [path,value]=row;
+    if(!Array.isArray(path) || !path.every(k=>typeof k==='string' && coopSafe(k)))return null;
+    if(!path.length){obj=value;continue;}
+    let node=obj;
+    for(const k of path.slice(0,-1)){
+      if(!node || !Object.hasOwn(node,k))return null;
+      node=node[k];
+    }
+    const key=path.at(-1);
+    if(row.length===1)delete node[key];else node[key]=value;
+  }
+  return obj;
+}
+
+
+
+function coopPanel(s,command,clear){
+  const el=document.createElement('aside');
+  el.id='coopPanel';el.hidden=true;el.setAttribute('aria-label','好友共闖');
+  el.innerHTML='<div class="teamLine"><button data-co="panel">共闖</button><button data-co="search">搜索</button><button data-co="rescue">救援</button></div><div class="teamAlert" role="status"></div><div class="teamList"></div><section hidden><div class="teamLine"><strong>電梯同行</strong><button data-co="panel">收合 ×</button></div><div class="teamOps"></div></section>';
+  document.getElementById('game').append(el);
+  const q=k=>el.querySelector(k),panel=q('section'),ops=q('.teamOps');
+  let detail=0,last='',rows='',status='',seen=false,lastVote=false;
+  function toggle(force){
+    panel.hidden=force===undefined?!panel.hidden:!force;
+    last='';clear();
+  }
+  function btn(id,title,active=false){
+    const b=document.createElement('button');b.dataset.co=id;b.textContent=title;
+    if(active)b.classList.add('teamOn');
+    ops.append(b);
+  }
+  function line(text){const p=document.createElement('p');p.textContent=text;ops.append(p);}
+  function sync(meta,w,me,message){
+    el.hidden=false;
+    const list=meta?.roster??[],vote=meta?.vote,isHost=!!w;
+    if(!seen){seen=true;document.getElementById('game').classList.add('inCoop');}
+    const boss=(w?.raid?.scene??meta?.scene)?.duel?.raid;
+    const danger=list.find(a=>a.down);
+    const text=message || (danger?danger.label+' · '+Math.max(0,Math.ceil((danger.down-Date.now())/1000))+' 秒內救援':vote?'等待確認 '+vote.yes.length+' / '+list.length:!meta?'正在連線…':'');
+    if(text!==status){q('.teamAlert').textContent=status=text;}
+    const tags=list.map(a=>a.label+'　'+(a.down?'倒地':a.where)+'　'+a.hp+'/'+a.max);
+    const next=tags.join('|');
+    if(next!==rows){
+      rows=next;q('.teamList').replaceChildren();
+      tags.forEach((t,i)=>{
+        const row=document.createElement('div');row.textContent=(i?'':'♛ ')+t;
+        row.style.setProperty('--hp',(list[i].down?0:Math.min(100,100*list[i].hp/list[i].max))+'%');
+        q('.teamList').append(row);
+      });
+      q('[data-co=panel]').textContent='共闖 '+list.length+'/4';
+      q('[data-co=rescue]').hidden=!danger;
+      q('[data-co=search]').hidden=!!boss;
+    }
+    if(!!vote!==lastVote){lastVote=!!vote;toggle(!!vote);}
+    if(w?.select){w.select=false;toggle(true);}
+    if(panel.hidden)return;
+    const sig=JSON.stringify([meta?.options,meta?.raid,meta?.drive,vote,detail,boss,list.map(a=>a.id),s.coopRights]);
+    if(last===sig)return;
+    last=sig;ops.replaceChildren();
+    if(vote){
+      line(vote.tier+' 階 · '+raidRooms[vote.tier].name);
+      if(!vote.yes.includes(me))btn('join','確認參戰',true);
+      else line('已準備');
+      btn('cancel','取消出戰');return;
+    }
+    if(isHost){
+      btn('return','呼叫全員返回');
+      for(const a of list.slice(1)){
+        btn('rights:'+a.id,'⚙ '+a.label,detail===a.id);
+        if(detail===a.id){
+          const actor=w.team.find(b=>b.id===a.id);
+          if(actor)for(const [k,title] of Object.entries(coopRights)){
+            const enabled=actor.rights[k];
+            btn('allow:'+a.id+':'+k,(enabled?'✓ ':'○ ')+title,enabled);
+          }
+          btn('kick:'+a.id,'送回自己的電梯');
+        }
+      }
+      if(list.length===1)line('已開放共闖，請好友在好友欄點「一起闖關」。');
+    }
+    if(meta?.raid && !boss){
+      line('全員站到公會三樓中央星門。');
+      if(isHost)for(const [i,o] of raidRooms.entries())btn('raid:'+i,i+'階 '+o.name);
+    }
+    if(meta?.drive && !boss)btn('next','全員換樓');
+    if(meta?.options?.length){
+      line('電梯操作');
+      for(const [key,label] of meta.options)btn(key,label);
+    }
+    line('E 開門／救援 · F 搬運 · X 搜索');
+    line('倒地 30 秒內救回 30% 生命。全隊倒地立即死亡，主人死亡會結束共闖。');
+    btn('exit',isHost?'結束共闖':'回自己電梯');
+  }
+  el.onclick=e=>{
+    const k=e.target.closest('[data-co]')?.dataset.co;if(!k)return;
+    if(k==='panel')return toggle();
+    if(k.startsWith('rights:')){const id=Number(k.slice(7));detail=detail===id?0:id;return;}
+    command(k);
+  };
+  function hide(){
+    el.hidden=true;panel.hidden=true;seen=false;detail=0;lastVote=false;rows=last=status='';
+    q('.teamList').replaceChildren();q('.teamAlert').textContent='';
+    document.getElementById('game').classList.remove('inCoop');
+  }
+  return {sync,toggle,hide,get open(){return !panel.hidden;}};
+}
+
+
+
+
+
+
+
+
+
+const coopStorage='survivalworld:coop:1';
+function setupCoop(s,api,controls,save,emit,onExit){
+  if(!api?.wire)return null;
+  const panel=coopPanel(s,command,controls.clear);
+  let session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
+  let message='',until=0,timer,online=0,delay=0,remoteAt=0,order=0,meta,dirty=false,quit=0;
+  const say=(text,ms=2300)=>{message=text;until=performance.now()+ms;emit('note',text);};
+  const request=(op,args)=>api.request('coop_'+op,args);
+  function remember(){
+    try{
+      if(session)sessionStorage.setItem(coopStorage,JSON.stringify({ticket:session.ticket,avatar:s.hero.id}));
+      else sessionStorage.removeItem(coopStorage);
+    }catch{}
+  }
+  function stop(text){
+    clearInterval(timer);
+    if(w && s.coopDown){
+      if(s.coopDown.id===s.hero.id && s.coopDown.until<=Date.now() && !s.dead)coopDeath(s,'共闖倒地後未獲救援',emit);
+      delete s.coopDown;
+    }
+    for(const a of w?.team??[])a.pipe?.close();
+    guest?.pipe.close();guest=null;session=null;meta=null;w=null;opening=leaving=inflight=false;
+    message='';delay=order=clock=paint=beat=remoteAt=quit=0;remember();panel.hide();controls.clear();
+    save.write(s);onExit();if(text)emit('note',text);
+  }
+  function command(id){
+    if(!session || leaving)return;
+    if(id==='panel')return panel.toggle();
+    if(id==='exit'){
+      if(guest && meta && !quit && !meta.down){
+        guest.cmd='quit';quit=performance.now()+5000;return say('正在結算物資…',5000);
+      }
+      if(meta?.down || w?.team[0]?.down)return say('倒地中，等待救援');
+      leaving=true;void pulse();return;
+    }
+    if(w){
+      const [op,num,key]=id.split(':'),a=w.team.find(o=>o.id===Number(num));
+      if(op==='allow' && a?.guest && Object.hasOwn(coopRights,key)){
+        a.rights[key]=!a.rights[key];(s.coopRights??={})[a.id]={...a.rights};
+        a.options=true;dirty=true;return;
+      }
+      if(op==='kick' && a?.guest){a.end=true;void pulse();return;}
+      w.call(w.team[0],id);
+    }else guest.cmd=id;
+  }
+  function linkPlayer(info){
+    const notes=[];
+    const a=w.add(info,(kind,text,x,y,cue,num)=>{
+      if(text)notes.push(String(text).slice(0,150));
+      if(num && ['hit','critical','hurt'].includes(kind))a.fx=[kind,x,y,Math.round(num.amount)];
+    });
+    if(!a)return;
+    a.notes=notes;a.encode=coopEncoder();a.keys={};a.reset=true;a.lag=performance.now();
+    a.pipe=api.wire(a.ticket,true,m=>{
+      if(!w || a.end || !m || !Number.isSafeInteger(m.serial))return;
+      if(a.serial>=m.serial && a.instance===m.instance)return;
+      a.serial=m.serial;a.instance=m.instance;
+      if(!a.ready && w.raid)return;
+      a.ready=true;a.lag=performance.now();a.options=!!m.panel;
+      a.reset||=!!m.reset;
+      a.held=heldCoop(coopKeys(m.keys));
+      a.keys={...a.keys,...coopKeys(m.keys)};
+      if(typeof m.cmd==='string' && m.cmd.length<75 && m.cmd!=='kick')a.cmd=m.cmd;
+    });
+  }
+  function clientView(r){
+    const local={reset:true,keys:{},serial:0,instance:crypto.randomUUID(),last:0};
+    local.pipe=api.wire(r.ticket,false,m=>{
+      if(guest!==local || !m)return;
+      try{
+        if(local.pos && meta)Object.assign(meta.scene.hero,local.pos);
+        const next=coopDecode(meta,m,order);
+        if(!next?.scene?.hero || !next.roster){local.reset=true;return;}
+        const fresh=next.scene.hero,prev=local.pos;
+        if(prev && Math.abs(prev.x-fresh.x)<140 && Math.abs(prev.y-fresh.y)<95)local.blend={...prev,start:performance.now()};
+        else local.blend=null;
+        local.pos={x:fresh.x,y:fresh.y};
+        meta=next;order=m.seq;local.reset=false;remoteAt=performance.now();
+        if(m.note)emit('note',String(m.note).slice(0,150));
+        if(m.fx)emit(m.fx[0],'',m.fx[1],m.fx[2],null,{amount:m.fx[3],source:'hero'});
+      }catch{local.reset=true;}
+    });
+    return local;
+  }
+  function sync(r){
+    online=performance.now();delay=r.delay??0;
+    if(!w){
+      if(r.receipt && !receiveCoop(s,session.ticket,r.receipt,save.write))say('同步未完成，正在重試');
+      if(r.receipt?.death || s.dead)leaving=true;
+    }
+    if(r.result!=='ok')return stop('共闖已結束 · 已返回自己電梯');
+    if(w){
+      for(const a of w.team.slice(1))if(!r.roster.some(b=>b.ticket===a.ticket)){
+        a.pipe.close();w.remove(a);
+      }
+      for(const row of r.roster)if(row.init && !w.team.some(a=>a.ticket===row.ticket))linkPlayer(row);
+    }
+  }
+  async function pulse(){
+    if(!session || inflight)return;
+    const current=session;inflight=true;
+    const args={ticket:session.ticket};
+    if(w){
+      args.known=w.team.slice(1).map(a=>a.ticket);
+      args.reports=w.team.slice(1).filter(a=>a.ready || a.end).flatMap(a=>{
+        const r=w.report(a),hash=JSON.stringify({...r,seq:0});
+        if(hash===a.published && !leaving)return [];
+        a.pendingHash=hash;
+        return [r];
+      });
+    }
+    const end=leaving;
+    try{
+      const result=await request(end?'leave':'tick',args);
+      if(current===session){
+        if(w && result.result==='ok')for(const a of w.team)if(a.pendingHash){a.published=a.pendingHash;a.pendingHash=null;}
+        sync(result);
+      }
+    }catch{
+      if(session===current && performance.now()-online>=60000)stop('連線逾時 · 已離開共闖');
+    }finally{
+      if(session===current){
+        inflight=false;
+        if(!end && leaving)void pulse();
+      }
+    }
+  }
+  async function open(op,args={}){
+    if(opening || session)return '已在共闖中';
+    if(s.dead || s.travel || s.hero.career.stage!=='play' || op!=='resume' && !canTeleport(s))return '請先空手返回自己的電梯，處理造反後再連線';
+    opening=true;
+    try{
+      if(api.save && await api.save()===false)return '請先完成雲端同步';
+      const r=await request(op,args);
+      if(r.result!=='ok'){
+        if(op==='resume' && r.result==='closed' && r.receipt)receiveCoop(s,args.ticket,r.receipt,save.write);
+        return ({closed:'主人未開放共闖或已離線',full:'這座電梯已滿 4 人',busy:'請先回電梯，或等待上一場連線逾時'})[r.result]??'暫時無法加入';
+      }
+      session={ticket:r.ticket,me:r.me};remoteAt=performance.now();remember();controls.clear();
+      if(r.me===r.host)w=coopWorld(s,r,emit);
+      else guest=clientView(r);
+      sync(r);
+      timer=setInterval(()=>{
+        if(!session)return;
+        // 主人分頁被瀏覽器凍結時，不要永久佔著隊友的席位。
+        if(!w || !document.hidden || leaving)void pulse();
+      },1900);
+      say(w?'共闖已開放 · 等待好友加入':'正在前往好友的世界');
+      return '';
+    }catch(e){if(session)stop();return '連線中斷，請重試';}
+    finally{opening=false;}
+  }
+  function drawGuest(now){
+    if(!meta)return s;
+    const scene=meta.scene;
+    if(guest.blend){
+      const t=Math.min(1,(now-guest.blend.start)/110);
+      for(const k of ['x','y'])scene.hero[k]=guest.blend[k]+(guest.pos[k]-guest.blend[k])*t;
+    }
+    return {...scene,home:{...s.home,...scene.home},calendarStart:s.calendarStart};
+  }
+  function sendKeys(now){
+    const k=panel.open?{}:controls.poll(),sig=JSON.stringify(heldCoop(k));
+    Object.assign(guest.keys,k);
+    if(now<guest.last+(guest.reset?350:55) || !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
+    if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
+      guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
+    }
+  }
+  function frame(dt,now){
+    if(!session)return;
+    const age=Math.max((now-online)/1000,delay+(now-online)/1000);
+    if(age>60)return stop('主人斷線逾時 · 已返回自己電梯');
+    if(w){
+      if(!leaving && age<7){
+        clock+=dt;
+        while(clock>=STEP && !w.done){
+          for(const a of w.team.slice(1)){
+            if(a.cmd){w.call(a,a.cmd);a.cmd='';}
+          }
+          w.run(a=>{
+            if(!a.guest)return panel.open?{}:controls.poll();
+            if(now-a.lag>1300){a.keys={};return {};}
+            const keys={...a.held,...a.keys};a.keys={};return keys;
+          });
+          clock-=STEP;
+        }
+      }
+      if(now>=paint && !leaving){
+        paint=now+120;
+        for(const a of w.team.slice(1)){
+          if(!a.ready || a.end || now-a.lag>5000)continue;
+          const packet=a.encode(coopPicture(w,a,a.options),a.reset);
+          packet.note=a.notes.at(-1);packet.fx=a.fx;
+          if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;}
+          else a.reset=true;
+        }
+      }
+      if(!leaving && (w.done || s.dead)){leaving=true;void pulse();}
+      if(!leaving && (dirty || now-lastSave>=1200)){
+        if(validMailSave({version:25,state:s}))save.write(s);
+        else say('目前無法存檔，請先返回電梯');
+        dirty=false;lastSave=now;
+      }
+      meta=coopPicture(w,w.team[0],panel.open);
+    }else if(!leaving){
+      if(quit && now>quit || now-remoteAt>60000){leaving=true;void pulse();}
+      if(now-remoteAt>2300)guest.reset=true;
+      sendKeys(now);
+    }
+    const status=leaving?'正在結算…':age>=7?'連線中斷 · 保留 '+Math.ceil(60-age)+' 秒':now<until?message:
+      guest && now-remoteAt>4000?'等候主人同步…':'';
+    panel.sync(meta,w,session.me,status);
+    return {scene:w?w.raid?.scene??s:drawGuest(now),allies:meta?.allies??[]};
+  }
+  window.addEventListener('keydown',e=>{
+    if(!session || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
+    const p=w?.team[0]?.battle?.hero??(w?s.hero:meta?.scene?.hero);
+    if(!p)return;
+    const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[e.code];
+    if(k){e.preventDefault();e.stopImmediatePropagation();command(k);}
+  },true);
+  function resume(){
+    let previous;
+    try{previous=JSON.parse(sessionStorage.getItem(coopStorage));}catch{}
+    if(!previous || previous.avatar!==s.hero.id || s.dead)return false;
+    void open('resume',{ticket:previous.ticket}).then(msg=>{if(msg){remember();emit('note',msg);onExit();}});
+    return true;
+  }
+  return {open,frame,command,resume,get busy(){return !!session || opening;},get active(){return !!session;}};
+}
+
 
 
 
@@ -31582,7 +33754,7 @@ function paintFriendRoom(canvas,w,p,t){
 
 
 const friendErrors={missing:'找不到旅人或好友關係已變動。',exists:'已有邀請或已是好友。',denied:'請檢查登入與好友狀態。',closed:'好友已關閉來訪。',busy:'尚未同步電梯。',slow:'操作太快，請稍候。',full:'名單已滿或電梯太大。',invalid:'請檢查旅人編號或訊息。'};
-function setupFriends(s,api,blocked,stop,note){
+function setupFriends(s,api,blocked,stop,note,coop){
   if(!api)return null;
   const key=document.createElement('button'),d=document.createElement('dialog');
   key.id='friendKey';key.className='mailEntry';key.title='好友與私聊';key.setAttribute('aria-label','好友與私聊');
@@ -31595,6 +33767,7 @@ function setupFriends(s,api,blocked,stop,note){
     '<section class="frRoom" hidden><canvas width="640" height="244"></canvas><div class="frBar"><button data-f="down">▼</button><strong></strong><button data-f="up">▲</button><button data-f="return">回自己電梯</button></div><small>點地面走動 · A / D 移動 · W / S 換層</small></section>'+
     '<section class="frChat" hidden><div class="frLines" role="log"></div><form><input maxlength="160" aria-label="私聊訊息" placeholder="只傳給這位好友" autocomplete="off"><button>送出</button></form><small>保留最近 100 則。解除好友會清除雙方紀錄。</small></section><div class="frNote" role="status"></div>';
   document.body.append(d);
+  if(coop)d.querySelector('.frBar').insertAdjacentHTML('afterend','<div class="frCoop"><button data-f="host">開放共闖</button><small>最多 4 人 · 共享掉落 · 倒地 30 秒後死亡。加入後由主人模擬角色戰鬥，限信任的好友。</small></div>');
   const q=k=>d.querySelector(k),say=text=>q('.frNote').textContent=text;
   const list=q('.frList'),room=q('.frRoom'),chat=q('.frChat'),canvas=q('canvas'),lines=q('.frLines'),add=q('.frAdd input'),input=q('.frChat input');
   let book,peer,walk,tracks=new Map(),retry,confirm,epoch=0,writing=false,last=0,next=0,pending=false,lastList=0,refreshAt=0;
@@ -31615,6 +33788,7 @@ function setupFriends(s,api,blocked,stop,note){
     badge.textContent=String(book.people.reduce((sum,p)=>sum+(p.status==='incoming'?1:p.unread),0)||'');
     if(!d.open || peer)return;
     q('.frTop strong').textContent='好友 · 我的編號 #'+book.me;
+    if(coop)q('[data-f=host]').disabled=!book.allow;
     q('[data-f=allow]').textContent=book.allow?'● 已開放好友來訪':'○ 不開放來訪';
     q('[data-f=allow]').setAttribute('aria-pressed',String(book.allow));
     const root=q('.frPeople');root.replaceChildren();
@@ -31631,6 +33805,7 @@ function setupFriends(s,api,blocked,stop,note){
         }else{
           if(friend){
             rowButton(row,'chat','私聊'+(p.unread?' · '+p.unread:''),p.id);
+            if(coop && book.worlds?.includes(p.id))rowButton(row,'join','一起闖關',p.id);
             rowButton(row,'visit',p.open?'傳送':'未開放',p.id,!p.open);
           }else if(incoming)rowButton(row,'accept','接受',p.id);
           rowButton(row,friend?'confirm':'remove',friend?'解除':incoming?'婉拒':'取消邀請',p.id);
@@ -31671,8 +33846,13 @@ function setupFriends(s,api,blocked,stop,note){
       if(!peer){
         const r=await call('list',{pose:canTeleport(s)?starPose(s.hero):null});
         if(epoch!==version)return;
+        if(coop && d.open){
+          const state=await api.request('coop_list',{});
+          if(epoch!==version)return;
+          r.worlds=state.worlds??[];
+        }
         tracks=friendTracks(tracks,r.visitors,performance.now());lastList=performance.now();
-        if(JSON.stringify(r.people)!==JSON.stringify(book?.people) || book?.allow!==r.allow){book=r;roster();}
+        if(JSON.stringify(r.people)!==JSON.stringify(book?.people) || book?.allow!==r.allow || String(r.worlds)!==String(book?.worlds)){book=r;roster();}
         else if(d.open && !q('.frPeople').childNodes.length)roster();
       }else{
         if(walk){
@@ -31731,12 +33911,21 @@ function setupFriends(s,api,blocked,stop,note){
   d.onclick=e=>{
     const b=e.target.closest('button[data-f]');if(!b)return;
     const op=b.dataset.f;
+    if(writing && coop?.busy)return;
     if(op==='close' || op==='return')return d.close();
     if(writing)return;
     if(op==='back')return display();
     if(op==='reload'){next=0;say('');return;}
     if(op==='up' || op==='down')return shift(op==='up'?1:-1);
     if(!book)return;
+    if(coop && (op==='host' || op==='join')){
+      const p=book.people.find(o=>o.id===Number(b.dataset.id));
+      if(op==='join' && !p)return;
+      writing=true;say('連線中…');
+      void coop.open(p?'join':'open',p?params(p):{}).then(err=>{
+        writing=false;if(err)say(err);else d.close();
+      });return;
+    }
     if(op==='allow')return void act('welcome',{allow:!book.allow});
     const p=book.people.find(o=>o.id===Number(b.dataset.id));if(!p)return;
     if(op==='confirm' || op==='cancel'){confirm=op==='confirm'?p.pair:null;roster();return;}
@@ -31998,119 +34187,6 @@ function starChat(box,cloud,view,note){
     input.value='';drafts.fill('');log.replaceChildren();who=0;alert=false;live=true;
   }
   return {show,submit,reset,tick:link.tick,get tracks(){return link.tracks;}};
-}
-
-
-
-
-
-
-
-
-
-
-// 對方的庫存與收購量跟隨這座安全層。聊天只傳身分與交易意向，不能指定價格或直接加物品。
-const portPrices={wood:[2,1],gear:[4,2],herb:[2,1],gem:[6,3]};
-const portSwaps={wood:['herb',1],gear:['wood',2],herb:['wood',1],gem:['gear',2]};
-const portLimits={buy:12,sell:12,swap:6,suit:1};
-const portName=key=>key==='elevatorCoins'?'電梯幣':MATERIALS[key]??raidItems[key]?.name;
-const portMember=id=>portPeople.find(o=>o.id===id);
-const amount=(h,k)=>k==='elevatorCoins'?coinBalance(h):h[k];
-const portStock=(f,id,op)=>portLimits[op]-(f.market?.used[id+'-'+op]??0);
-function validPort(f) {
-  if(!f) return false;
-  if(f.market===undefined) return true;
-  const m=f.market;
-  if(!atHaven(f) || !m || !m.used || typeof m.used!=='object' || Array.isArray(m.used) ||
-    !Number.isSafeInteger(m.rev) || m.rev<1) return false;
-  let n=0;
-  for(const [key,count] of Object.entries(m.used)) {
-    const [id,op]=key.split('-');
-    if(key!==id+'-'+op || !portMember(id) || !Object.hasOwn(portLimits,op) ||
-      !Number.isInteger(count) || count<1 || count>portLimits[op]) return false;
-    n+=count;
-  }
-  return n===m.rev;
-}
-function portReady(s) {
-  const p=s.hero,f=s.floor;
-  return atPort(p) && atHaven(f) && f.started && !f.tutorial && f.room===-1 && inProfession(p) &&
-    !s.dead && !s.travel && !s.duel && !p.carry;
-}
-function portAccess(s,o,channel) {
-  if(!o || !portReady(s)) return false;
-  return channel==='chat'?o.ai:channel==='street' && portTarget(s.hero,s.floor.elapsed,BASE)?.person===o.id;
-}
-// 只能用未穿戴的副本裝備交換同階同部位的其他套裝，不產生高階裝備。
-function portSpares(p) {
-  const g=p.raidGear;
-  if(!g) return [];
-  const keys=[];
-  for(const id of g.owned) {
-    const item=raidItems[id];
-    if(g.wear[item.slot]===id || lockedItem(p,id)) continue;
-    for(const next of raidPools[item.tier]) {
-      if(next.slot===item.slot && !g.owned.includes(next.id)) keys.push([item,next]);
-    }
-  }
-  return keys;
-}
-function portQuote(s,id,channel,op,qty=1,from='',to='') {
-  const o=portMember(id);
-  if(!portAccess(s,o,channel) || !Object.hasOwn(portLimits,op) || !Number.isSafeInteger(qty) || qty<1 || qty>12) return null;
-  const f=s.floor,h=s.home,key=o.goods,coins='elevatorCoins';
-  const [ask,bid]=portPrices[key],[other,units]=portSwaps[key];
-  const limit=portStock(f,id,op);
-  const q={id,channel,op,qty,n:f.n,owner:s.hero.id,rev:f.market?.rev??0,from,to,limit};
-  let reason=qty>limit?(limit?'本層只剩 '+limit+' 份':'本層已額滿'):'';
-  if(op==='suit') {
-    if(qty!==1 || !portSpares(s.hero).some(([a,b])=>a.id===from && b.id===to)) return null;
-    return {...q,give:from,take:to,pay:1,get:1,reason};
-  }
-  if(from!=='' || to!=='') return null;
-  const [give,take,pay,get]=op==='buy'?[coins,key,ask*qty,qty]:op==='sell'?[key,coins,qty,bid*qty]:[other,key,units*qty,qty];
-  const left=amount(h,give)-pay,right=amount(op==='buy'?s.hero:h,take)+get;
-  if(!reason && (!Number.isSafeInteger(left) || left<0)) reason=portName(give)+'不足';
-  if(!reason && (!Number.isSafeInteger(right) || right<0)) reason=portName(take)+'已達上限';
-  if(!reason && op==='swap') {
-    const next={...h,[give]:left,[take]:right};
-    if(stored(next)>capacity(h) && stored(next)>stored(h)) reason='倉庫格已滿';
-  }
-  return {...q,give,take,pay,get,reason};
-}
-// 星港每筆最多十二份。換物可能需先交出整格才能放下新品，依實際報價由大往小核對。
-function portMaximum(s,id,channel,op) {
-  if(!['buy','sell','swap'].includes(op))return 0;
-  for(let n=portStock(s.floor,id,op);n>0;n--){
-    const q=portQuote(s,id,channel,op,n);
-    if(q && !q.reason)return n;
-  }
-  return 0;
-}
-function settlePort(s,order,write) {
-  if(!order || !Number.isInteger(order.qty)) return {error:'請重新詢價'};
-  const {id,channel,op,qty,from,to}=order;
-  const q=portQuote(s,id,channel,op,qty,from,to);
-  if(!q || Object.keys(q).some(k=>q[k]!==order[k])) return {error:'交易條件已變更，請重新詢價'};
-  if(q.reason) return {error:q.reason};
-  const key=id+'-'+op,old=s.floor.market;
-  const used={...old?.used,[key]:(old?.used[key]??0)+qty};
-  const market={used,rev:q.rev+qty};
-  const next={...s,floor:{...s.floor,market}};
-  if(op==='suit') {
-    const g=s.hero.raidGear;
-    next.hero={...s.hero,raidGear:{...g,owned:g.owned.map(k=>k===from?to:k)}};
-  } else {
-    next.home={...s.home,[q.give]:amount(s.home,q.give)-q.pay};
-    if(op==='buy') {
-      next.hero=purchasedBag(s.hero,q.take,q.get);
-      if(!next.hero)return {error:'持有數量已達上限'};
-    } else next.home[q.take]=amount(s.home,q.take)+q.get;
-  }
-  if(!write(next)) return {error:'儲存失敗，物資、裝備及額度均未變動'};
-  s.floor.market=market;s.home=next.home;
-  if(next.hero!==s.hero)Object.assign(s.hero,next.hero);
-  return {message:'和'+portMember(id).name+'成交，交出'+portName(q.give)+' ×'+q.pay+(op==='buy'?'，隨身背包收到':'，收到')+portName(q.take)+' ×'+q.get};
 }
 
 
@@ -32709,50 +34785,6 @@ function journeyPlan(s,prefs,touch=false) {
   }
   return tip('繼續探索','查看本層路線與撤離條件');
 }
-// 就職後的功能教學與原首趟操作鎖定分離。完成代表已閱讀操作指引，不代表已消耗資源或完成任務。
-
-
-
-
-
-const lessons=[
-  {id:'arts',title:'技能配置',hint:'請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
-  {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
-  {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
-  {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B。滑鼠移到圖示看說明，點擊存取。手機先點查看，再按動作。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
-  {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
-  {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
-  {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。'},
-  {id:'gear',title:'裝備管理',hint:'商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
-  {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
-  {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
-  {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
-  {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
-  {id:'trials',title:'天賦活動',hint:'查看試煉條件與當前進度。奇數樓可在電梯報名地下診所試煉，請依實際畫面條件判斷是否參與。'},
-  {id:'fashion',title:'時裝與衣櫃',hint:'到「商店」選「時裝」可免費試穿。商店使用電梯幣，時裝也可選用試玩券。套用穿搭後才生效。'}
-];
-const lessonFor=id=>lessons.find(item=>item.id===id);
-const lessonDone=(p,id)=>p.lessons?.includes(id)??false;
-function validLessons(p) {
-  if(!validFieldProgress(p)) return false;
-  const ids=p.lessons;
-  return ids===undefined || Array.isArray(ids) && new Set(ids).size===ids.length && ids.every(id=>!!lessonFor(id));
-}
-function lessonAvailable(s,id) {
-  const topic=lessonFor(id);
-  return !!topic && inProfession(s.hero) && !s.dead && !s.travel && (!topic.cabin || s.floor.room<0 && inside(s.hero));
-}
-function nextLesson(s) {
-  if(!inProfession(s.hero) || s.dead || s.travel || collapsing(s.floor)) return null;
-  const todo=lessons.filter(item=>!lessonDone(s.hero,item.id));
-  return todo.find(item=>lessonAvailable(s,item.id))??null;
-}
-function markLesson(s,id,page) {
-  if(id!==page || !lessonAvailable(s,id) || lessonDone(s.hero,id)) return false;
-  s.hero.lessons=[...(s.hero.lessons??[]),id];
-  return true;
-}
-
 
 
 
@@ -33056,143 +35088,6 @@ function refreshHealth(s,el,now,hidden,practice=false) {
   if(practice) return;
   update(el('content').querySelector('[data-health-clock]'),message);
   update(el('content').querySelector('[data-walk]'),Math.round(100*walkFactor(s,now))+'%');
-}
-
-
-
-
-
-
-
-
-
-
-
-// 只有實際安置的設備可供應資源。暫時收納只會斷開連接，庫存仍屬電梯。
-function domesticLock(s) {
-  if(s.dead || s.travel || !inProfession(s.hero) || s.floor.tutorial || s.floor.arena || s.duel) return '目前無法使用';
-  if(!inCabin(s)) return '請先回艙';
-  if(collapsing(s.floor)) return '崩塌中，請先撤離';
-  if(s.hero.carry) return '先放下家具';
-  return '';
-}
-function availableDishes(s) {
-  return Object.keys(provisions).filter(id=>provisions[id].full && !provisions[id].beverage && (s.hero[id] || s.home[id]));
-}
-
-// 產生按鈕時不更動資料，操作時在存檔副本上重新計算所有成本與上限。
-function careOptions(s,status=cabinStatus(s)) {
-  const {hero:p,floor:f,home:h}=s,u=s.elevator.utilities,n=p.condition,r=lifeRules;
-  const {installed,supply,power,tank,temp}=status,lock=domesticLock(s);
-  const list=[];
-  function add(type,cmd,label,reason,apply) {
-    if(type && !installed.has(type)) return;
-    list.push({type,cmd,label,reason:lock || reason || '',apply});
-  }
-  const cost=type=>applianceCost(s.elevator,type);
-  const noPower=type=>power<cost(type)?'需要家電用電':'';
-  const noWater=!tank && !h.water?'缺飲用水':'';
-  const drawPower=type=>{
-    const direct=Math.min(supply,cost(type));
-    u.supply-=direct;u.battery-=cost(type)-direct;
-  };
-  const drawWater=()=>{if(tank) u.tank--;else h.water--;};
-  const joy=amount=>Math.min(needRules.max-p.needs.mood,amount);
-  const watt=r.buffer-u.supply;
-  add('generator','generate','木材 1 → 發電 +'+watt,!watt?'發電機已滿':!h.wood?'缺木材':'',()=>{
-    h.wood--;u.supply+=watt;return '發電機已充滿 · 家電用電 +'+watt;
-  });
-  const amount=Math.min(supply,r.capacity-u.battery);
-  add('battery','store','轉存電力 '+amount,!supply?'請先發電':!amount?'蓄電池已滿':'',()=>{
-    u.supply-=amount;u.battery+=amount;return '已轉存 '+amount+' 點備用電力';
-  });
-  const fill=Math.min(h.water,r.tank-u.tank);
-  add('cooler','fill','注水 '+fill,u.tank===r.tank?'水箱已滿':!fill?'庫存缺水':'',()=>{
-    h.water-=fill;u.tank+=fill;return '已注入 '+fill+' 份飲用水';
-  });
-  add('cooler','drink','喝水 1 份',!tank?'先注水':p.needs.drink>=needRules.max?'水分已滿':'',()=>{
-    const before=p.needs.drink;
-    u.tank--;enjoyMeal(p.needs,provisions.water);
-    return '喝了飲用水 · 水分 +'+(p.needs.drink-before);
-  });
-  add('cooler','bottle','取回電梯箱 1 份',!tank?'水箱空了':!roomFor(h,'water')?'電梯箱已滿':'',()=>{
-    u.tank--;h.water++;return '已取回 1 份飲用水';
-  });
-  add('climate','adjust','調至 '+r.climate+'°C · 電 '+cost('climate'),temp===r.climate?'已達設定溫度':noPower('climate'),()=>{
-    drawPower('climate');f.ventilated=true;return '本層已調至 '+r.climate+'°C';
-  });
-  const bed=bedPlan(s);
-  add('bed','sleep','睡眠 · 生命 +'+bed.hp+' 疲勞 −'+bed.relief,bed.reason,()=>sleepInBed(s));
-  const relax=Math.min(n.stress,r.relief);
-  add('sofa','rest','休息 · 壓力 −'+relax,f.couched?'本層已歇息':!relax?'沒有壓力':'',()=>{
-    n.stress-=relax;f.couched=true;return '沙發休息 · 壓力 −'+relax;
-  });
-  const show=joy(r.showMood);
-  add('tv','watch','看電影 · 心情 +'+show+' · 電 '+cost('tv'),f.movie?'本層已看過':!show?'心情已滿':noPower('tv'),()=>{
-    drawPower('tv');p.needs.mood+=show;f.movie=true;return '電影散場 · 心情 +'+show;
-  });
-  const dishes=availableDishes(s);
-  for(const id of dishes) {
-    const item=provisions[id],increase=joy((item.mood??0)+r.heatMood);
-    const benefit=increase || p.needs.full<needRules.max || (item.drink && p.needs.drink<needRules.max) || (id==='food' && p.hp<p.max);
-    add('microwave','heat-'+id,item.name+' · 心情 +'+increase,!benefit?'已滿':noPower('microwave'),()=>{
-      drawPower('microwave');
-      const gain=eatDish(s,id),extra=joy(r.heatMood);
-      p.needs.mood+=extra;
-      return '吃了熱騰騰的'+item.name+' · 心情 +'+(gain+extra)+'（含美味 +'+extra+'）';
-    });
-  }
-  for(const [type,key,label,electric] of [['washer','clothes','洗衣',true],['shower','body','淋浴',false]]) {
-    const sponsored=h.clinicKit?.[key];
-    const price=sponsored?' · 白露供應'+(electric?'水電':'用水'):' · 水 1'+(electric?' 電 '+cost(type):'');
-    add(type,key,label+price,n[key]===100?'已清潔':sponsored?'':noWater || (electric && noPower(type)),()=>{
-      if(sponsored) h.clinicKit[key]=false;
-      else {drawWater();if(electric) drawPower(type);}
-      n[key]=100;
-      return label+'完成 · '+(electric?'衣物':'身體')+'清潔度 100';
-    });
-  }
-  const hp=Math.min(r.treatment,p.max-p.hp);
-  add('medicine','treat','治療 · 藥草 1',!hp && !n.ill?'健康無傷':!h.herb?'缺藥草':'',()=>{
-    const cured=n.ill;
-    h.herb--;p.hp+=hp;n.ill=false;
-    return '已治療'+(cured?' · 病症解除':'')+' · 生命 +'+hp;
-  });
-  const bonus=joy(r.comfortMood);
-  const problem=f.comfort?'本層已享受舒適':!f.outing?'先完成一輪出艙活動':n.ill || p.health.infection || p.health.poison || p.health.fracture?'需要治療':
-    n.fatigue>40?'疲勞偏高':n.stress>40?'壓力偏高':n.body<60?'需要淋浴':n.clothes<60?'需要洗衣':
-    temp<20 || temp>28?'艙溫不適':!bonus?'心情已滿':'';
-  add(null,'comfort','享受舒適 · 心情 +'+bonus,problem,()=>{
-    f.comfort=true;p.needs.mood+=bonus;return '舒適的家 · 心情 +'+bonus;
-  });
-  return list;
-}
-
-// 舊版已接單或交件者，可在艙內補領。同一座電梯不因角色更換重發。
-function claimClinicKit(s,write) {
-  if(domesticLock(s)) return '';
-  const next=structuredClone(s);
-  if(!deliverClinicKit(next) || !write(next)) return '';
-  s.home=next.home;s.elevator.items=next.elevator.items;
-  return clinicLocation(s);
-}
-
-function useDevice(s,cmd,write,onlyType) {
-  if(domesticLock(s)) return '';
-  const next=structuredClone(s);
-  const op=careOptions(next).find(o=>o.cmd===cmd);
-  if(!op || op.reason || (onlyType!==undefined && op.type!==onlyType)) return '';
-  const result=op.apply();
-  if(result && op.type && op.type!=='bed') worn(installedUnit(next.elevator,op.type));
-  if(!result || !write(next)) return '';
-  Object.assign(s.hero,next.hero);
-  s.elevator.utilities=next.elevator.utilities;
-  next.elevator.items.forEach((o,i)=>{if(o.life!==undefined) s.elevator.items[i].life=o.life;});
-  s.home=next.home;
-  for(const key of ['couched','movie','rested','ventilated','comfort']) {
-    if(next.floor[key]) s.floor[key]=true;
-  }
-  return result;
 }
 
 
@@ -34870,186 +36765,6 @@ function setupHunterBar(current,restart) {
 
 
 
-
-
-
-
-
-
-
-
-// 第三條依職業及技能解鎖，沒有資源的角色不保留空槽。
-function specialGauge(p) {
-  if(p.legion) return {name:'亡靈槽',current:soulLoad(p.legion),max:legionLimit(p)};
-  if(p.blood) return {name:'血池',current:Math.floor(bloodAmount(p)),max:bloodLimit(p)};
-  if(p.assassin) return {name:'殺意',current:p.assassin.intent,max:intentLimit(p)};
-  if(p.bow) return {name:'箭意',current:p.bow.intent,max:bowCapacity(p)};
-  if(p.swordplay) return {name:'劍心',current:p.swordplay.focus,max:100};
-  if(learned(p,'reservoir')) return {name:'魂力',current:p.pack.souls,max:soulCapacity};
-  if(p.pack?.possession) return {name:'萬靈附生',current:Math.ceil(p.career.timers.possession),max:contractTree.possession.seconds};
-  return null;
-}
-function manaRateText(p) {
-  const net=manaGain(p)-manaDrain(p);
-  return (net>=0?'+':'')+net.toFixed(1)+'/秒';
-}
-function updateVitals(p,el,put) {
-  function fill(id,current,max) {
-    const style=el(id).style;
-    const width=Math.min(100,Math.max(0,100*current/max))+'%';
-    if(style.width!==width) style.width=width;
-  }
-  put('life',Math.ceil(p.hp)+' / '+p.max);
-  fill('health',p.hp,p.max);
-  const mana=el('mana'),resource=el('specialResource'),special=specialGauge(p);
-  const hideMana=!p.legion && !p.assassin && !p.bow && !p.pack && !p.swordplay,hideSpecial=!special;
-  const transfer=el('bloodTransfer');
-  if(transfer && transfer.hidden===!!p.blood) transfer.hidden=!p.blood;
-  if(mana.hidden!==hideMana) mana.hidden=hideMana;
-  if(resource.hidden!==hideSpecial) resource.hidden=hideSpecial;
-  if(p.legion) {
-    const a=p.legion,cap=reaperMana(p),rate=readReaper(p)?.end?0:reaperGain(p)-soulUpkeep(readReaper(p)?.b.nrWorld)*soulLoad(a,true);
-    put('manaValue',Math.floor(a.mp)+' / '+cap);
-    put('manaRate',(rate>0?'+':'')+Number(rate.toFixed(2))+'/秒');
-    fill('manaFill',a.mp,cap);
-  } else if(p.assassin || p.bow || p.swordplay) {
-    const a=p.assassin||p.bow||p.swordplay,cap=martialMana(p),motion=readMotion(p.swordplay);
-    const rate=martialRegen(p)-(p.bow && readBow(p.bow)?.rush?3:0);
-    put('manaValue',Math.floor(a.mp)+' / '+cap);
-    put('manaRate',motion?.stop?'時停':motion?.refund?'命中+'+motion.refund.amount:'+'+Number(rate.toFixed(3))+'/秒');
-    fill('manaFill',a.mp,cap);
-  } else if(p.pack) {
-    const max=maxMana(p);
-    put('manaValue',Math.floor(p.pack.mp)+' / '+max);
-    put('manaRate',manaRateText(p));
-    fill('manaFill',p.pack.mp,max);
-  }
-  if(special) {
-    resource.classList?.toggle('legionGauge',!!p.legion);
-    resource.classList?.toggle('bloodGauge',!!p.blood);
-    resource.classList?.toggle('shadowGauge',!!p.assassin);
-    resource.classList?.toggle('bowGauge',!!p.bow);
-    resource.classList?.toggle('swordGauge',!!p.swordplay);
-    resource.classList?.toggle('rippling',!!p.swordplay && special.current>=75);
-    resource.classList?.toggle('charged',!!p.swordplay && special.current===special.max);
-    const blood=readBlood(p.blood);
-    const cue=p.blood?(blood?.moon?'第'+blood.beat+'擊':blood?.shield?'盾'+Math.ceil(blood.shield):''):p.assassin?shadowCue(p):p.bow?bowCue(p):p.swordplay?bladeCue(p.swordplay):p.pack?.possession && special.name==='魂力'?'附生 '+Math.ceil(p.career.timers.possession)+'秒':'';
-    put('resourceName',cue && cue!==special.name?special.name+' · '+cue:special.name);
-    put('resourceValue',p.swordplay?special.current+'%':special.name==='萬靈附生'?special.current+' 秒':special.current+' / '+special.max);
-    fill('resourceFill',special.current,special.max);
-  }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function pactButton(cmd,label,off=false,style='') {
-  return '<button class="do '+style+'" data-act="'+cmd+'"'+(off?' disabled':'')+'>'+label+'</button>';
-}
-function manaLine(p) {
-  return 'MP '+Math.floor(p.pack.mp)+' / '+maxMana(p)+'　'+manaRateText(p);
-}
-function burstPreview(p) {
-  if(!learned(p,'soulBurst')) return '';
-  const {members,souls,power}=soulBurstStats(p);
-  const value=members.length && souls?'基礎傷害 '+Math.round(power).toLocaleString('zh-TW'):members.length?'靈魂不足':'尚無夥伴出戰';
-  return '<b>靈魂爆發 · '+members.length+' 隻 · '+value+'</b>';
-}
-function packSummary(p) {
-  const a=p.pack,{tier,level,max}=summonLevel(p.rank);
-  return '<div class="pactTop"><div><strong>'+tier+' 轉 · '+level+' / '+max+' 級</strong><b>'+activeUnits(p).length+' / '+a.units.length+' 出戰</b><b>'+(p.raidForm?'九階體驗':spLeft(p)+' SP')+'</b></div>'+
-    '<div class="pactGauge"><i style="width:'+100*a.mp/maxMana(p)+'%"></i></div><div><b>'+manaLine(p)+'</b>'+
-    (a.possession?'<b>萬靈附生 '+Math.ceil(p.career.timers.possession)+' 秒 · '+a.possession.ids.length+' 隻提供加成</b><b>'+(a.active||a.avatar?'同步主攻 ':'主人主攻 ')+heroAttackPower(p).toFixed(1)+'</b><b>攻擊 +'+a.possession.attack.toFixed(1)+'</b><b>生命上限 +'+a.possession.life+'</b>':'')+
-    (learned(p,'reservoir')?'<b>靈魂 '+a.souls+' / '+soulCapacity+'</b>':'')+(a.element>=0?'<b>'+elements[a.element]+'屬性</b>':'')+
-    burstPreview(p)+(a.buff.poison?'<b>中毒 · 回魔降低</b>':'')+(a.shield?'<b>護盾 '+Math.ceil(a.shield)+'</b>':'')+'</div></div>';
-}
-function skillTreePage(p,selected) {
-  if(p.legion) return reaperTreePage(p,selected);
-  if(p.blood) return bloodTreePage(p,selected);
-  if(p.assassin) return assassinTreePage(p,selected);
-  if(p.bow) return bowTreePage(p,selected);
-  if(p.swordplay) return swordTreePage(p,selected);
-  const t=skillTier(p,selected);
-  const rows=Object.values(contractTree).filter(d=>d.tier===t);
-  const progress=rows.filter(d=>!t||learned(p,d.key)).length+' / '+rows.length+' 已習得';
-  return tierFrame(p,t,'<div class="pactTree"><div class="skillProgress"><b>契約技能</b><span>'+progress+'</span></div>'+
-    rows.map(d=>{
-      const n=t?learned(p,d.key):1,reason=learnReason(p,d.key);
-      const prior=contractTree[d.requires];
-      return '<section class="entry"><div><b>'+artGlyph(d.key??'basic',d.name,d.color??'#86dfd9')+'<small>'+d.kind+'</small> '+d.name+'　'+n+'/'+d.max+'</b><span>'+d.desc+
-        (d.mp?'　'+d.mp+' MP'+(d.kind==='開關'?'/秒':''):'')+(d.seconds && d.key!=='possession'?' · '+d.seconds+' 秒':'')+'</span>'+
-        (prior&&!learned(p,d.requires)?'<em>前置 · '+prior.tier+' 階 '+prior.name+'</em>':'')+'</div>'+
-        (t?pactButton('learn-'+d.key,n===d.max?'已滿級':d.cost+' SP '+(n?'升級':'學習'),!!reason):'')+'</section>';
-    }).join('')+'</div>'+
-    (awaitingTrial(p)?'<p>本階已滿級 · 已累積 '+p.xp+' 經驗。到星燈商街電梯公會二樓挑戰轉階。</p>':'')+
-    '<p>每升 1 級獲得 1 SP。學習後可在技能配置換入主動招式，進化沿用原按鍵與冷卻。投入後無法退還。數值暫定。</p>'+packSummary(p),true);
-}
-function pactCard(p,u,select) {
-  const a=p.pack,d=spiritList[u.id],st=spiritStats(p,u),cost=entryCost(p,u),rest=u.egg||a.buff['legacy'+u.id];
-  const label=a.possession && u.out?'出戰 · 同步中':rest?'恢復中 '+Math.ceil(rest)+' 秒':!u.hp?'陣亡':u.out?'出戰':'待命';
-  const name=u.awake?d.awake:d.name;
-  const extra=u.id===9?' · '+phoenixForms[u.lives]:u.id===8?' · 吞噬 '+a.devour:u.id===4?' · '+elements[Math.floor(a.cycle/5)]:'';
-  const cmd=select?pactButton('choose-'+u.id,'選擇',!u.hp||select!=='avatar'&&!u.out):
-    u.out?pactButton('off-'+u.id,'收回'):pactButton((u.hp?'on-':'revive-')+u.id,(u.hp?'召喚 ':'復甦 ')+cost+' MP',rest||a.mp<cost||p.carry,u.hp?'':'warn');
-  return '<article class="pactCard'+(u.out?' deployed':'')+'"><div><canvas width="168" height="168" data-face="'+u.id+'" aria-label="'+name+'"></canvas>'+
-    '<section><strong>'+name+'</strong><small>'+label+extra+'</small><span>生命 '+Math.ceil(u.hp)+' / '+st.max+'　耗魔 '+unitDrain(p,u).toFixed(1)+'/秒</span></section>'+cmd+'</div>'+
-    (select?'':'<div class="pactRide"><small>'+saddleTraits[u.id]+'</small>'+
-      pactButton('saddle-'+u.id,a.riding && (a.saddle??4)===u.id?'下騎':a.saddle===u.id?'騎乘 · 5':'騎乘',!u.out || !!p.carry)+'</div>')+
-    '<details><summary>能力與招式</summary><p>物攻 '+st.physical.toFixed(1)+' · 魔攻 '+st.magic.toFixed(1)+' · 物防 '+st.armor.toFixed(2)+' · 魔防 '+st.resist.toFixed(2)+
-    '<br>攻速 '+(st.rate/.9).toFixed(2)+' · 移速 '+Math.round(st.speed)+' · 暴擊 '+Math.round(st.critical*100)+'% ×'+st.multiplier.toFixed(2)+' · 冷卻恢復 ×'+st.recovery.toFixed(2)+
-    '<br>主動　'+d.skills.map((s,i)=>s+(u[['skill','second','third'][i]]?' '+Math.ceil(u[['skill','second','third'][i]])+'秒':'')).join('、')+
-    (d.passives?'<br>被動　'+d.passives:'')+'<br>覺醒　'+d.awake+'（'+awakeningEffects[u.id]+'）<br>共生　'+d.bonus+'</p>'+
-    (select?'':pactButton('priority-'+u.id,'優先收回',a.order[0]===u.id))+'</details></article>';
-}
-function contractPage(p,selection='') {
-  const a=p.pack;
-  if(!a) return '';
-  if(selection==='imbue') return packSummary(p)+'<h2>選擇附魔元素</h2><div class="pactOptions">'+
-    elements.map((v,i)=>pactButton('choose-'+i,v+' · '+['灼燒','破甲','連鎖','加速','回血','衰弱','淨化護盾'][i])).join('')+'</div>';
-  const idle=a.units.filter(u=>!u.out&&u.hp),all=idle.reduce((n,v)=>n+entryCost(p,v),0);
-  return packSummary(p)+(selection?'<h2>'+contractTree[selection].name+' · 選擇目標</h2>':
-    '<div class="pactOptions">'+pactButton('allOn','全部召喚 · '+all+' MP',!idle.length||p.carry||a.mp<all)+pactButton('allOff','全部收回',!a.active&&!a.avatar)+
-    (a.units[8]?.out?pactButton('tab-feeding','餵食土螻'):'')+'</div><p>選騎乘可記住夥伴，按 5 上下騎。飛行時按住跳躍上升、方向下下降。全部召喚只含存活成員。復甦基礎耗魔為召喚的 5 倍。魔力不足時先關閉持續技能，再依序收回。</p>')+
-    '<div class="pactGrid">'+a.units.map(u=>pactCard(p,u,selection)).join('')+'</div>'+
-    (selection?'':'<p>收回順序　'+a.order.map(id=>spiritList[id].name).join(' → ')+'</p>');
-}
-function drawContractFaces(root) {
-  root.querySelectorAll('canvas[data-face]').forEach(canvas=>{
-    const id=Number(canvas.dataset.face),shape=id<2?(id?'frost':'night'):summonRoster[id-1].members[0].shape;
-    const image=spiritTexture(shape);
-    const paint=()=>{
-      const c=canvas.getContext('2d');c.save();c.translate(84,141);c.scale(2,2);
-      drawSpiritFrame(c,shape,0,1,false,'#ffffff');c.restore();
-    };
-    if(image?.complete) paint();else image?.addEventListener('load',paint,{once:true});
-  });
-}
-function feedingPage(p) {
-  const a=p.pack,labels={life:'生命',power:'物攻',guard:'防禦',magic:'魔攻',regen:'回血',bonus:'增傷'};
-  const item=(k,n,stat)=>'<div class="entry"><b>'+n+'<span>'+labels[stat]+'成長 +'+(gearItems[k]?4:1)+'</span></b><details><summary>餵食</summary>'+
-    pactButton('feed-'+k,'確認消耗一件',false,'warn')+'</details></div>';
-  return '<h2>永久成長 · 僅限本角色</h2><p>'+Object.entries(labels).map(([k,n])=>n+' '+a.food[k]).join('　')+
-    '</p><p>只列出隨身材料與未穿戴裝備。確認後永久消耗，無法取回。</p>'+
-    Object.entries(offerings).filter(([k])=>p[k]).map(([k,[n,stat]])=>item(k,n+' × '+p[k],stat)).join('')+
-    Object.entries(gearItems).filter(([k])=>p.owned[k]&&!p.wear[k]).map(([k,v])=>item(k,v.name,v.slot==='weapon'?'power':['ring','charm'].includes(v.slot)?'bonus':'guard')).join('');
-}
-
-
-
-
-
 const houndInk='#0d1129';
 const nightCoat={fur:'#29264d',shade:'#16152f',tuft:'#474175',rim:'#9789ed',eye:'#ffbd5e',
   muzzle:'#8278ad',light:'#fad7ff',aura:'#bd73ff',trim:'#d44f63'};
@@ -35799,58 +37514,6 @@ function drawSpiritDemo(c,tier,seconds) {
 
 
 
-function packHint(p) {
-  const slot=bindingKeys.find((_,i)=>equippedArt(p,i)==='summon');
-  return slot?'按 '+slot+' 開啟萬靈契約，選擇召喚或收回。':'按 V 配置萬靈契約。';
-}
-function packPanel(p,tier) {
-  if(!p.pack) return '';
-  return packSummary(p)+'<div class="pactOptions">'+
-    '<button class="do" data-act="tab-contract">萬靈契約</button><a class="do" href=\'?training=summoner\' target="_blank" rel="noopener">0～9 轉實戰試演（不存檔）</a></div><p>'+packHint(p)+'　每轉保留之前所有夥伴。</p>'+
-    '<details class="summonGuide"><summary>各階召喚物 · 技能試演</summary>'+
-    '<div class="demoPick"><button type="button" aria-label="上一階">◀</button><select aria-label="選擇試演階級">'+
-    summonRoster.map((r,i)=>'<option value="'+i+'"'+(i===tier?' selected':'')+'>'+i+' 階　'+r.name+(i===p.pack.tier?'（當階）':'')+'</option>').join('')+
-    '</select><button type="button" aria-label="下一階">▶</button></div>'+
-    '<div class="demoStage"><canvas width="840" height="402" aria-label="召喚物普攻與自動技慢速試演"></canvas>'+
-    '<div aria-live="polite"></div></div><small>僅供試演，顯示基礎招式示意，實戰依屬性及技能變化。試玩數值暫定。滿級請至電梯公會二樓轉階。</small></details>';
-}
-
-function demoStats(tier) {
-  const group=summonRoster[tier];
-  const skills=group.members.map(s=>'<b>'+s.name+' · '+s.skill+'</b>'+(s.freeze?'　凍結 '+s.freeze+' 秒':'')).join('<br>');
-  const extra=tier?'<br>其他自動技　'+spiritList[tier+1].skills.slice(1).join('、'):'';
-  return skills+extra+'<br>未計屬性與專屬效果　每隻普攻 '+spiritDamage(tier,false)+'　自動技 '+spiritDamage(tier,true)+
-    '<br>射程 '+group.members[0].reach+'　技能冷卻 '+spiritTiming.cooldown+' 秒';
-}
-function setupSpiritDemo(root,drawSpiritDemo) {
-  const box=root.querySelector('.summonGuide');
-  if(!box) return null;
-  const select=box.querySelector('select'),info=box.querySelector('[aria-live]');
-  const c=box.querySelector('canvas').getContext('2d');
-  let start=null;
-  function reset() {
-    start=null;
-    info.innerHTML=demoStats(Number(select.value));
-  }
-  box.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
-    select.selectedIndex=(select.selectedIndex+(i?1:-1)+select.length)%select.length;
-    reset();
-  });
-  select.onchange=reset;box.ontoggle=reset;
-  reset();
-  return now=>{
-    if(!box.open) return;
-    start??=now;
-    drawSpiritDemo(c,Number(select.value),(now-start)/1000);
-  };
-}
-
-
-
-
-
-
-
 
 
 
@@ -35950,126 +37613,6 @@ function showLessonCompletion(s) {
   panel.innerHTML='<div><strong>✓ 已閱讀功能指引</strong><p>'+(next?'下一項：'+next.title:'可返回指南查看剩餘或已閱讀的項目。')+'</p></div>'+
     '<button class="do" data-act="lesson-continue">下一項</button>';
   if(!next) panel.querySelector('button').textContent='返回指南';
-}
-
-
-// 試玩序章：只描述當前求生目標，電梯系統的身分與起源仍待確認。
-// 穩定 ID 可供後續世界、NPC 或任務對話引用；已發布的台詞順序不任意替換。
-const storyScenes={
-  ...Object.fromEntries(floorCourses.slice(1).map(unit=>['brief'+unit.n,{
-    title:unit.n+'F · '+unit.title,lines:[unit.intro]
-  }])),
-  wake:{title:'甦醒',lines:[
-    '喂……聽得見嗎？太好了。你剛才一動也不動，我還以為又只剩我了。',
-    '我叫小叮，負責帶路。識別卡亮了！先看看你的能力，剩下的點數可以留著。'
-  ]},
-  awakened:{title:'天賦覺醒',lines:[
-    '你手心那道光……原來天賦醒來是這個樣子。',
-    '門外好像有間超市。我在電梯左邊等你，點一下我頭上的驚嘆號吧。'
-  ]},
-  gate:{title:'門外的世界',lines:[
-    '聞到了嗎？超市的麵包香……好啦，我其實聞不到。',
-    '門關著時可以慢慢準備。第一次開門，這個世界的時間才會開始走。'
-  ]},
-  search:{title:'第一份物資',lines:[
-    '找到金色記號了！',
-    '靠近一點，我幫你照亮。'
-  ]},
-  returnCargo:{title:'返回庇護所',lines:[
-    '慢慢來，我替你看著門。'
-  ]},
-  combat:{title:'防身訓練',lines:[
-    '別怕，這隻不會還手。',
-    '我幫你望風！'
-  ]},
-  seal:{title:'準備離開',lines:[
-    '我進來了，關門吧！'
-  ]},
-  depart:{title:'首次穿越',lines:[
-    '這趟不用等。下一站，我有禮物給你。'
-  ]},
-  profession:{title:'新的力量',lines:[
-    '還記得我說的禮物嗎？你搬回東西，又帶著我換了樓。職業卡開了！',
-    '七個職業都能先試打。點選職業看演示，喜歡它的招式再確認就職！'
-  ]},
-  route:{title:'生存之道',lines:[
-    '職業選好了！你想先去打怪、探路，還是清路障？這個回來還能改。'
-  ]},
-  freedom:{title:'旅程開始',lines:[
-    '有人在無線電裡喊救命。聲音斷斷續續的……我想找到他。',
-    '開門後，去找頭上有驚嘆號的刀客岑鋒。他一直守在斷掉的電線旁。'
-  ]}
-};
-
-
-
-
-
-
-// 進度附在角色而非電梯。沒有欄位的舊存檔仍可讀取。
-function validStory(p) {
-  const value=p.story;
-  return value===undefined || !!value && typeof value==='object' && !Array.isArray(value) &&
-    Object.entries(value).every(([id,n])=>Object.hasOwn(storyScenes,id) &&
-      Number.isInteger(n) && n>=0 && n<=storyScenes[id].lines.length);
-}
-
-// 依真實任務狀態決定對話，不反向修改教學、世界或職業進度。
-// 舊檔直接從目前階段接續；危險及空手換樓不插入常規劇情。
-function currentStory(s,guide) {
-  if(s.dead || s.travel) return null;
-  const p=s.hero,stage=p.career.stage;
-  let id;
-  if(stage==='talent') id='wake';
-  else if(stage==='ready') id='awakened';
-  else if(stage==='job') id='profession';
-  else if(stage==='route') id='route';
-  else if(stage==='play' && p.story?.route===storyScenes.route.lines.length) id='freedom';
-  else if(!collapsing(s.floor) && guide?.step && s.elevator.door) {
-    if(guide.step<=3 && stage==='haul') id=['gate','search','returnCargo'][guide.step-1];
-    if(stage==='loaded') id=({4:'combat',5:'seal',6:'depart'})[guide.step];
-  }
-  const scene=storyScenes[id],index=p.story?.[id]??0;
-  if(id==='freedom' && p.divine && index<scene.lines.length) return {id,index,...scene,lines:[
-    '你拿到第一張面具了！開門找岑鋒，長按 J 揮動神兵，關羽放開 J 揮刀。K 可以借招，降神後 O 放大招。按 V 打開萬神錄，擊殺敵人或供奉祭品能累積香火。',
-    '按 6 演神、7 化神、8 成神，9 送神。也能點生命條上的按鈕。'+restHint
-  ]};
-  if(id==='freedom' && p.legion && index<scene.lines.length) return {id,index,...scene,lines:[
-    '開門找岑鋒接任務。長按 J 擊倒怪物，趁殘魂還在，按 1 或點「呼喊」說出「臣服吧，亡靈」。每個殘魂有三次機會。',
-    '有亡靈回應了嗎？按 2 派牠出征，牠會自己追擊。維持軍團會消耗 MP，按 3 撤回。按 H 或點「亡靈殿」就能查看亡靈庫。'
-  ]};
-  if(id==='freedom' && p.blood && index<scene.lines.length) return {id,index,...scene,lines:[
-    '看見血池了嗎？你沒有魔力。先按 K 獻血，存得越多，攻擊越強。靠近岑鋒旁的獵物，按 L 噬咬再長按 J。',
-    '命中先恢復生命，滿血就存進血池。按 1 獻血，2 回流，換掉技能也能用。你不會感冒或骨折，但要小心感染和中毒。'
-  ]};
-  if(id==='freedom' && p.assassin && index<scene.lines.length) return {id,index,...scene,lines:[
-    '看見岑鋒身後那道影子了嗎？按 K 隱匿，靠近敵人再按 L 瞬身到背後，長按 J 連刺。背刺必定暴擊。',
-    '擊殺能立刻刷新攻擊技能，接著按 L 追下一個。U 亂舞、I 暗影步，按 V 查看各階技能與配點。'
-  ]};
-  if(id==='freedom' && p.bow && index<scene.lines.length) return {id,index,...scene,lines:[
-    '岑鋒在門外等你。長按 J 邊走邊射，還能點怪物鎖定。每射一箭就有 1 箭意，連空射也算。',
-    'K 三連矢，L 按住蓄力，弓弦亮起再放。U 後躍、I 箭雨，O 收回敵人身上的箭。按 V 可以換鍵和看技能樹。'
-  ]};
-  if(id==='freedom' && p.swordplay && index<scene.lines.length) return {id,index,...scene,lines:[
-    '門外那位刀客叫岑鋒。去跟他打聲招呼吧！先長按 J 普攻蓄劍心、回 MP，K 挑月斬後接 L 拔刀斬。看到「追斬」再按 L！',
-    '快被打中時按 U 精準閃避或 I 架劍。普攻免費，技能會花劍心，每段命中都能蓄回來。受擊會掉劍心。O 千鋒斬用來清場。按 V 可以換鍵，轉階後能用升級取得的 SP 學新招。'
-  ]};
-  if(id==='freedom' && p.pack && index<scene.lines.length) {
-    const name=summonRoster[p.pack.tier].name;
-    return {id,index,...scene,lines:[
-      '聽見門邊的動靜了嗎？那是你的'+name+'。'+packHint(p)+'出戰後會跟著你，自行攻擊和施放技能。',
-      '預設 L 集火、I 治療、O 解放。U 留給新招。按 V 進技能樹分配 SP。魔力不足會自動收回夥伴。開門找刀客岑鋒，帶著雙犬幫他清路。'
-    ]};
-  }
-  return scene && index<scene.lines.length?{id,index,...scene}:null;
-}
-function turnStory(p,scene,direction) {
-  if(!scene || !Object.hasOwn(storyScenes,scene.id) || ![-1,1].includes(direction)) return false;
-  const index=p.story?.[scene.id]??0,len=storyScenes[scene.id].lines.length;
-  if(index!==scene.index || index>=len || index+direction<0) return false;
-  p.story??={};
-  p.story[scene.id]=index+direction;
-  return true;
 }
 
 
@@ -36909,146 +38452,6 @@ function setupSupplyShop(s,page,root,write,onSuccess) {
     onSuccess();
     render(item.name+' × '+n+' 已送到'+item.destination+'。','buy-'+id);
   };
-}
-
-// 每款各有一扇窗景、一種掛飾與兩種實體家具配置。價格均為暫定試玩值。
-const interiorModes={wall:'背景',standard:'標準樣板',deluxe:'豪華樣板',decor:'裝飾'};
-const interiorPrices={wall:24,decor:8,standard:28,deluxe:64};
-const interiorThemes={
-  palace:['中國古風','朱樓月影','宮燈','chair','bookcase','plant'],
-  greece:['希臘風','愛琴神殿','雙耳陶瓶','fridge','aquarium','plant'],
-  london:['英國風','霧都鐘樓','黃銅掛鐘','radio','bookcase','chair'],
-  loft:['歐美風','曼哈頓夜景','黑膠唱片','fridge','tv','radio'],
-  sakura:['和風','櫻雪鳥居','櫻花摺扇','plant','bookcase','radio'],
-  paris:['法式','塞納晚霞','玫瑰花束','chair','guitar','plant'],
-  alps:['瑞士木屋','雪峰晨光','鹿角掛飾','radio','fridge','bookcase'],
-  nile:['埃及古國','尼羅金砂','黃金聖甲蟲','plant','aquarium','chair'],
-  bazaar:['摩洛哥','星夜市集','琉璃吊燈','chair','fridge','plant'],
-  reef:['深海','珊瑚海溝','貝殼珍珠','fridge','aquarium','radio'],
-  neon:['賽博都市','霓虹雨巷','霓虹閃電','radio','computer','fridge'],
-  brass:['蒸汽工業','齒輪之城','蒸汽壓力錶','chair','toolbox','radio'],
-  bamboo:['江南園林','煙雨竹林','山水掛軸','plant','chair','bookcase'],
-  canyon:['美式西部','赤岩荒野','牛仔帽','radio','guitar','fridge'],
-  venice:['威尼斯','水都拱橋','舞會面具','chair','aquarium','guitar'],
-  aurora:['北歐','極光松林','冰晶雪花','fridge','bookcase','plant'],
-  castle:['哥德古堡','紫月尖塔','雙燭壁燈','radio','bookcase','guitar'],
-  orbit:['太空站','行星軌道','衛星模型','fridge','computer','radio'],
-  island:['南洋海島','椰林夕照','船錨','plant','fridge','guitar'],
-  mill:['荷蘭田園','風車花田','鬱金香','chair','plant','radio']
-};
-const interiorIds=Object.keys(interiorThemes);
-function suiteSpec(id,mode) {
-  const [,,,extra,a,b]=interiorThemes[id];
-  const rows=[['stove','bench',extra]];
-  if(mode==='deluxe') rows.push([a,'sofa',b]);
-  return rows;
-}
-
-
-
-
-
-
-
-
-
-const bareInterior=()=>({wall:'',left:'',right:'',walls:[],decor:[],plans:[]});
-const isTheme=id=>typeof id==='string' && Object.hasOwn(interiorThemes,id);
-function validInterior(d) {
-  if(d===undefined) return true;
-  const list=(a,fn)=>Array.isArray(a) && new Set(a).size===a.length && a.every(fn);
-  if(!d || !list(d.walls,isTheme) || !list(d.decor,isTheme)) return false;
-  return (d.wall==='' || d.walls.includes(d.wall)) && [d.left,d.right].every(x=>x==='' || d.decor.includes(x)) &&
-    list(d.plans,k=>typeof k==='string' && d.walls.some(id=>(k==='standard-'+id || k==='deluxe-'+id) && d.decor.includes(id)));
-}
-
-// 先排主艙，豪華版優先用左側相鄰艙，直向電梯用正上方。家具共用建造碰撞尺寸。
-function suitePositions(types) {
-  const gap=5,total=types.reduce((n,k)=>n+GOODS[k].w+gap,-gap);
-  let edge=Math.round(105-total/2);
-  return types.map(type=>{
-    const x=edge+GOODS[type].w/2;
-    edge+=GOODS[type].w+gap;
-    return {type,x};
-  });
-}
-function arrangeSuite(s,rows,owned) {
-  const {home:h,elevator:c}=s;
-  const upper=rows.length===2 && baseWidth(c)===1;
-  const cells=rows.map((types,i)=>({left:20-(upper?0:i*BAY),rise:upper?i*DECK:0,types}));
-  const moving=[],items=[],packed=h.packed.slice();
-  for(const o of c.items) {
-    const w=GOODS[o.type].w/2,y=o.rise??0;
-    const overlaps=cells.some(r=>y>=r.rise && y<r.rise+DECK && o.x+w>r.left && o.x-w<r.left+BAY);
-    (overlaps?moving:items).push(o);
-  }
-  let serial=h.serial;
-  const room={...c,items};
-  for(const cell of cells) for(const pos of suitePositions(cell.types)) {
-    const {type}=pos;
-    let src;
-    if(owned) {
-      const pool=moving.some(o=>o.type===type)?moving:packed;
-      const index=pool.findIndex(o=>o.type===type);
-      if(index<0) return {reason:'缺少'+GOODS[type].name+'，請先收納同款家具'};
-      src=pool.splice(index,1)[0];
-    } else {
-      if(!Number.isSafeInteger(++serial)) return {reason:'家具編號已滿'};
-      src={type,id:'工坊-'+serial};
-    }
-    const item={type,id:src.id,x:pos.x+cell.left-20,rise:cell.rise,...unitInfo(src)};
-    if(!fitsCabin(room,item)) return {reason:'請先移開跨艙家具'};
-    items.push(item);
-  }
-  return {items,packed:packed.concat(moving),serial,stored:moving.length,upper};
-}
-
-// 只建立候選資料。首次購買發放實物，重套只重排現有家具，不能重複領取或拆解刷資源。
-function interiorQuote(s,mode,id,side='left') {
-  const plan=mode==='standard' || mode==='deluxe',deco=mode==='decor';
-  if(!Object.hasOwn(interiorModes,mode) || !(isTheme(id) || !plan && id==='') ||
-    !['left','right'].includes(side) || !validInterior(s.elevator.interior)) return null;
-  const c=s.elevator,h=s.home,d=structuredClone(c.interior??bareInterior());
-  const slot=deco?side:'wall',key=mode+'-'+id;
-  const owned=plan?d.plans.includes(key):!id || (deco?d.decor:d.walls).includes(id);
-  const current=!plan && d[slot]===id;
-  const rows=plan?suiteSpec(id,mode):[];
-  let price=plan && !owned?interiorPrices[mode]:0;
-  if(!deco && id && !d.walls.includes(id)) {d.walls.push(id);price+=interiorPrices.wall;}
-  if((deco || plan) && id && !d.decor.includes(id)) {d.decor.push(id);price+=interiorPrices.decor;}
-  d[slot]=id;
-  if(plan) {
-    d.left=id;d.right=mode==='deluxe'?id:'';
-    if(!owned) d.plans.push(key);
-  }
-  let reason='';
-  if(s.dead || s.travel || s.duel || s.hero.guild || !inProfession(s.hero)) reason='暫時無法布置';
-  else if(current) reason='使用中';
-  else if(plan && !inCabin(s)) reason='請回電梯套用';
-  else if(plan && s.hero.carry) reason='請先放下手中物件';
-  else if(rows.length===2 && !c.tier) reason='豪華版需要兩間艙房';
-  const layout=plan && !reason?arrangeSuite(s,rows,owned):null;
-  if(layout?.reason) reason=layout.reason;
-  else if(layout && occupiedSlots({...h,packed:layout.packed})>rackCapacity(h)) reason='倉庫空格不足';
-  if(!reason && (!validCoins(h) || coinBalance(h)<price)) reason='電梯幣不足';
-  return {mode,id,side,price,owned,current,reason,rows,interior:d,layout};
-}
-
-function applyInterior(s,review,write) {
-  if(!review) return false;
-  const q=interiorQuote(s,review.mode,review.id,review.side);
-  if(!q || q.reason || q.price!==review.price || q.owned!==review.owned) return false;
-  const home=q.price?payCoins(s.home,q.price):{...s.home};
-  if(!home) return false;
-  const elevator={...s.elevator,interior:q.interior};
-  if(q.layout) {
-    const {items,packed,serial}=q.layout;
-    elevator.items=items;home.packed=packed;home.serial=serial;
-    home.hearth??=0;
-  }
-  if(!write({...s,home,elevator})) return false;
-  s.home=home;s.elevator=elevator;
-  return true;
 }
 
 
@@ -41436,7 +42839,7 @@ function makeView(canvas,fixed=false) {
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   let droneX,droneY;
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null,guests=null) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null,guests=null,allies=[]) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     const doors=[],curtains=[];
@@ -41658,6 +43061,27 @@ function makeView(canvas,fixed=false) {
       }
       if(m.ice>0) {glow(c,m.x,m.y-16,32,'#76d8ffb0');rect(c,m.x-17,m.y-3,34,3,'#b9f6ff');}
     }
+    for(const ally of allies){
+      const q={...ally.p};
+      if(!visible(q))continue;
+      c.save();
+      const stride=Math.min(1,Math.abs(q.vx)/110),gait=t*14;
+      drawSpirits(c,q,t,strikes,false);
+      const ride=q.pack?contractRide(c,q,t,stride,gait,strikes):q.legion?regalRide(c,q,t,stride,gait):null;
+      const lift=drawPartners(c,{...s,hero:q},q,t,stride,gait,cam,w)||ride?.lift||0;
+      q.y-=lift;q.seated=!!lift && !ride?.stand;
+      if(q.carry)prop(c,q.carry.type,q.x,q.y-65);
+      hero(c,q,t,!!ally.down,Math.sin(gait)*stride,stride,null);
+      if(!ally.down && (q.swing || q.career.flash)){
+        c.strokeStyle=q.career.flash?'#ffdb83':'#8fffea';c.lineWidth=2.5;
+        c.beginPath();c.ellipse(q.x+q.dir*27,q.y-22,24,16,0,q.dir===1?-1.4:1.7,q.dir===1?1.4:4.5);c.stroke();
+      }
+      c.fillStyle='#091b29';c.fillRect(q.x-22,q.y-69,44,4);
+      c.fillStyle=ally.down?'#ff9476':'#68ebcb';c.fillRect(q.x-22,q.y-69,44*q.hp/q.max,4);
+      c.font='bold 10px sans-serif';c.textAlign='center';c.strokeStyle='#06101b';c.lineWidth=3;
+      const tag=ally.down?'E 救援':ally.name;
+      c.strokeText(tag,q.x,q.y-72);c.fillText(tag,q.x,q.y-72);c.restore();
+    }
     if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers);
     if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);
     if(p.pulse) {
@@ -41816,524 +43240,6 @@ function makeView(canvas,fixed=false) {
       x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
   return { sync,advance,draw,effect,farmLayout };
-}
-
-
-
-// 第 14 版原檔沒有這些欄位。只校驗實際存在的增量資料，不為舊樓層補抽奇遇。
-function validDisaster(s) {
-  const {hero:p,floor:f,elevator:c,home:h}=s,d=f.disaster,b=p.salvage;
-  const whole=n=>Number.isSafeInteger(n) && n>=0;
-  const flag=n=>typeof n==='boolean';
-  const unique=(a,resolve)=>Array.isArray(a) && new Set(a).size===a.length && a.every(id=>!!resolve(id));
-  if(!c) return false;
-  if(c.logbook!==undefined && !unique(c.logbook,worldById)) return false;
-  if(c.radar!==undefined && ![1,2].includes(c.radar)) return false;
-  if(c.radar===2?(!whole(c.power) || c.power>3):c.power!==undefined) return false;
-  if(c.target!==undefined && (c.radar!==2 || !c.power || !knownCourse(c,c.target,h))) return false;
-  if([h.residents,h.research].some(n=>n!==undefined && !whole(n))) return false;
-  if(h.projects!==undefined && !unique(h.projects,disasterOf)) return false;
-  if(h.samples!==undefined && (!h.samples || typeof h.samples!=='object' || Array.isArray(h.samples) ||
-      !Object.entries(h.samples).every(([id,n])=>disasterOf(id) && whole(n)))) return false;
-  if(p.survivalArt!==undefined && !flag(p.survivalArt)) return false;
-  if(d===undefined) return b===undefined && (!disasterOf(f.world.id) || !!f.tutorial);
-  if(!d || !disasterOf(f.world.id) || !whole(d.signal) || !signals[d.signal] ||
-      !whole(d.visitor) || !encounters[d.visitor] || ![d.linked,d.met,d.used].every(flag) ||
-      !Number.isFinite(d.dose) || d.dose<0 || d.dose>=100 || !Number.isFinite(d.shield) || d.shield<0 || d.shield>45 ||
-      !['sealed','awake','won'].includes(d.boss) || (d.met && !d.linked) || (d.linked && !f.started) || (d.boss!=='sealed' && !d.met)) return false;
-  return b===undefined || !!b && !s.dead && b.id===f.world.id && d.linked && whole(b.samples) && b.samples<=5 &&
-    whole(b.research) && b.research<=6 && flag(b.resident) && (!b.resident || d.met && d.visitor===0);
-}
-
-
-
-
-
-const buffKeys=new Set(('sacrifice free regen avatar rage purify overload immortal sanctum wind poison moon rainbow drug thunder fog vortex eclipse flame storm defense haste power absorb refuge rabbit feast divine').split(' '));
-const range=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max;
-const dict=o=>o && typeof o==='object' && !Array.isArray(o);
-const natural=n=>Number.isSafeInteger(n)&&n>=0;
-function unitOK(p,u,id) {
-  if(!dict(u) || u.id!==id || typeof u.out!=='boolean' || u.out&&!u.hp ||
-    !range(u.hp,maxSpirit(p,u)) || !range(Math.abs(u.dx),240) || !range(Math.abs(u.aim),240) ||
-    !Number.isFinite(u.dx) || !Number.isFinite(u.aim)) return false;
-  return (u.slow===undefined || range(u.slow,10)) && ['attack','skill','second','third','flash','guard','awake','fed','revived','form','passive','egg'].every(k=>range(u[k],90))
-    && range(u.flash,.3) && range(u.shield,1000000) && natural(u.cast) && u.cast<=3 &&
-    natural(u.lives) && u.lives<=5 && (!u.egg || id===9 && !u.hp) && range(u.stack,100);
-}
-function validPack(p) {
-  const a=p.pack;
-  if(p.career.job!==SUMMONER) return a===undefined;
-  if(!dict(a) || a.tier!==summonLevel(p.rank).tier || !dict(a.sp) || !dict(a.buff) || !dict(a.food)) return false;
-  for(const [k,n] of Object.entries(a.sp)) {
-    const d=contractTree[k];
-    if(!Object.hasOwn(contractTree,k) || !d.tier || d.tier>a.tier || !natural(n) || !n || n>d.max ||
-      d.requires && !learned(p,d.requires)) return false;
-  }
-  const size=a.tier+2;
-  return spLeft(p)>=0 && range(a.mp,maxMana(p)) && range(a.focus,5) && range(a.rally,6) &&
-    ['active','riding','double','infuse','barrier'].every(k=>typeof a[k]==='boolean') &&
-    (!a.infuse || learned(p,'infuse')) && (!a.barrier || learned(p,'barrier')) &&
-    natural(a.souls) && a.souls<=soulCapacity && (!a.souls || learned(p,'reservoir')) &&
-    natural(a.devour) && natural(a.feast) && range(a.shield,1000000) &&
-    Number.isInteger(a.element) && a.element>=-1 && a.element<7 &&
-    (a.element===-1 || learned(p,'imbue')) && range(a.clock,1) && range(a.phase,24) && range(a.cycle,35) &&
-    ['life','guard','magic','bonus','power','regen'].every(k=>natural(a.food[k])) &&
-    Object.entries(a.buff).every(([k,v])=>buffKeys.has(k)?range(v,120):
-      /^legacy([0-9]|10)$/.test(k) && range(v,12) && a.units?.[Number(k.slice(6))]?.hp===0) &&
-    Array.isArray(a.order) && a.order.length===size && new Set(a.order).size===size &&
-    a.order.every(id=>natural(id)&&id<size) &&
-    Array.isArray(a.units) && a.units.length===size && a.units.every((u,id)=>unitOK(p,u,id)) &&
-    a.active===a.units.some(u=>u.out) && validPossession(p) && (a.saddle===undefined || natural(a.saddle) && a.saddle<size) &&
-    (!a.riding || a.units[a.saddle??4]?.out && (a.saddle!==undefined || learned(p,'ride'))) &&
-    (a.avatar===null || learned(p,'avatar') && a.buff.avatar>0 && a.avatar.id<size &&
-      natural(a.avatar.id) && unitOK(p,a.avatar,a.avatar.id));
-}
-// v0.58.0 附生會暫收全隊，夥伴生命當時不變。只在讀取這種舊檔時還原一次。
-function migratePossession(p) {
-  const a=p?.pack,form=a?.possession;
-  if(!dict(form) || Object.hasOwn(form,'hp') || a.active!==false || a.riding!==false || a.avatar!==null ||
-    !Array.isArray(form.ids) || !Array.isArray(a.units) || !a.units.every(u=>u.out===false) ||
-    !form.ids.every(id=>natural(id) && a.units[id]?.hp>0)) return;
-  const phoenix=a.units[9];
-  if(form.phoenix!==undefined && (form.phoenix!==true || form.ids.includes(9) || !phoenix?.hp || !phoenix.lives)) return;
-  form.hp=form.ids.reduce((n,id)=>n+a.units[id].hp,0);
-  for(const id of form.ids) a.units[id].out=true;
-  if(form.phoenix) phoenix.out=true;
-  delete form.phoenix;
-  a.active=true;
-}
-// 先檢查第十三版單組快照，再按原階級映射。只允許舊休養倒數自然跑完一次。
-function migratePack(p) {
-  const old=p.pack,c=p.career;
-  if(c?.job!==SUMMONER) return old===undefined;
-  const tier=summonLevel(p.rank).tier;
-  if(!dict(old) || old.sp!==undefined || old.tier!==tier || typeof old.active!=='boolean' ||
-    !range(old.focus,5) || !range(old.rally,6) || !Array.isArray(old.units) || old.units.length!==(tier?1:2)) return false;
-  delete p.pack;syncPack(p);
-  const a=p.pack;
-  a.focus=old.focus;a.rally=old.rally;
-  for(const [i,v] of old.units.entries()) {
-    if(!range(v.hp,spiritHealth(tier)) || !range(v.rest,12) || (v.hp===0)!==(v.rest>0) ||
-       !range(v.attack,1)||!range(v.skill,5)||!range(v.flash,.3)) return false;
-    const u=a.units[tier?tier+1:i];
-    for(const k of ['hp','attack','skill','flash','dx','aim']) u[k]=v[k];
-    u.out=old.active && u.hp>0;
-    if(v.rest) a.buff['legacy'+u.id]=v.rest;
-  }
-  refreshPack(p);
-  if(a.active!==old.active) return false;
-  const index=c.slots.indexOf('recallPack');
-  if(index>=0) c.slots[index]=c.slots.includes('summon')?null:'summon';
-  if(c.fx==='recallPack') c.fx='summon';
-  if(c.timers.recallPack!==undefined) {
-    c.timers.summon=Math.max(c.timers.summon||0,c.timers.recallPack);
-    delete c.timers.recallPack;
-  }
-  return true;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// 沿用同一把主鍵維持多分頁比對。第一次寫入新版前先保留舊快照。
-const SAVE_VERSION=25;
-const gameSaveKey='survivalworld:prototype:v1';
-const KEY=gameSaveKey;
-const backupKey=v=>KEY+':backup-v'+v;
-const count=n=>Number.isSafeInteger(n) && n>=0;
-const finite=(o,keys)=>keys.every(k=>Number.isFinite(o?.[k]));
-const list=(a,check)=>Array.isArray(a) && a.every(check);
-const furnitureOK=o=>Number.isFinite(o?.x) && validUnit(o) && typeof o.type==='string' && Object.hasOwn(GOODS,o.type) && (o.searched===undefined || typeof o.searched==='boolean');
-const enemyOK=o=>finite(o,['x','y','hp','max','wind','rest','knock','hurt','vx','vy']) && (o.trail===undefined || [2,9,10].includes(o.trail)) && validHunter(o) && validPatrol(o) && (o.duel===undefined || validDuel(o));
-function zoneOK(z) {
-  return list(z.objects,furnitureOK) && list(z.loot,o=>finite(o,['x','y']) && validToss(o) && (RESOURCES.includes(o.type) || o.type==='coins' || Object.hasOwn(ingredients,o.type) || typeof o.type==='string' && isGearDrop(o.type)))
-    && list(z.blocks,o=>finite(o,['x','w','h','hp','max'])) && list(z.ledges,o=>finite(o,['x','w','h']))
-    && list(z.enemies,enemyOK) && (z.resting===undefined || list(z.resting,enemyOK));
-}
-function basic(s) {
-  if(!s?.hero || !s?.home || !s?.floor) return false;
-  const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
-  return finite(p,['x','y','vx','vy','hp','max','hurt','swing']) && finite(f,['elapsed','repair','aperture']) && (f.limit===null || Number.isFinite(f.limit))
-    && Number.isFinite(s.travel) && Number.isFinite(c.door) && c.armor<=ARMOR.max
-    && [p.id,p.food,p.gear,p.kills,h.food,h.gear,c.armor,f.n,f.theme].every(count)
-    && f.n>0 && f.theme<3 && list(p.traits,n=>count(n) && n<GENES.length) && (p.traits.length>0 || p.career?.stage==='talent')
-    && list(c.items,furnitureOK) && (!p.carry || furnitureOK(p.carry)) && zoneOK(f);
-}
-function migrate(s) {
-  const f=s.floor;
-  s.hero={...adventure(),points:0,paths:[0,0,0,0,0],...s.hero};
-  s.home={...baseCamp(),...s.home};
-  if(!s.elevator) s.home={tier:0,decks:[],...s.home};
-  if(!f.started && !s.travel && !s.dead) trialFloor(f,Math.random,monster,BASE,LENGTH);
-  else Object.assign(f,{room:-1,rooms:[],zones:[],end:LENGTH,sites:[],events:[],ev:0,float:0,recalled:false});
-  return s;
-}
-function upgradeRole(s) {
-  s.hero.career=career('job');
-  s.hero.career.slots=['echo','sprint'];
-  s.floor.mission=mission();
-  (s.elevator??s.home).decks=[];
-  return s;
-}
-// 舊編號僅在升級時轉換一次。保留當時已學會的技能，封存的點數不參與遊戲計算。
-const previousSkills=['wave','heal','frost','ward','pull'];
-const validTraining=t=>count(t?.points) && list(t.paths,count) && t.paths.length===previousSkills.length;
-function archiveTraining(s,version) {
-  const p=s.hero;
-  if(!validTraining(p) || !p.career) return false;
-  const {points,paths}=p;
-  if(version<4 && !upgradeTalents(s,paths[3]*10)) return false;
-  if(!validTalents(p,s.floor)) return false;
-  p.career.learned=previousSkills.filter((k,i)=>paths[i]>0);
-  if(points || paths.some(Boolean)) p.legacyTraining={points,paths};
-  delete p.points;
-  delete p.paths;
-  // 只截斷超出新上限的生命，不重置獻祭代價，也不復活已陣亡角色。
-  if(paths[3]) {
-    const hp=p.hp;
-    rankLife(p);
-    p.hp=Math.min(hp,p.max);
-  }
-  return true;
-}
-function validSlots(p,version) {
-  const a=p.career,slots=a.slots;
-  const canBindPrimary=version>=14 && a.stage==='play' && a.job!==null;
-  if(a.primary!==undefined && (!canBindPrimary || typeof a.primary!=='string')) return false;
-  if(a.legacyBasics!==undefined && (version<8 || a.legacyBasics!==true)) return false;
-  if(!slots.length) return version>=6 && a.job===null && !a.styleSlots && !a.legacyBasics;
-  if(version<8) return !a.styleSlots && slots.length===2 && slots[0]!==slots[1] &&
-    slots.every(k=>k==='echo' || k==='sprint' || Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k));
-  if(a.job===null && (a.stage!=='job' || !a.legacyBasics)) return false;
-  const keys=slots.filter(k=>k!==null);
-  if(a.primary!==undefined) keys.push(a.primary);
-  if(slots.length!==artKeys.length || new Set(keys).size!==keys.length ||
-    !keys.every(k=>Object.hasOwn(ART,k) && !Object.hasOwn(suitArts,k) && known(p,k))) return false;
-  if(a.styleSlots===undefined) return true;
-  if(!a.styleSlots || typeof a.styleSlots!=='object' || Array.isArray(a.styleSlots)) return false;
-  const styles=Object.entries(a.styleSlots);
-  return new Set(Object.values(a.styleSlots)).size===styles.length &&
-    styles.every(([index,k])=>(canBindPrimary?bindingKeys:artKeys).some((_,i)=>String(i)===index) && Object.hasOwn(suitArts,k) && known(p,k));
-}
-function validRole(p,c,f,version) {
-  const a=p.career,m=f.mission;
-  const route=i=>count(i) && i<BRANCHES.length;
-  if(!a || !m || !Array.isArray(a.slots)) return false;
-  const newcomer=['ready','haul','loaded'].includes(a.stage);
-  if(newcomer && version<6) return false;
-  if(!newcomer && !['talent','job','route','play'].includes(a.stage)) return false;
-  if((a.stage==='talent')!==(p.traits.length===0)) return false;
-  if(newcomer || a.stage==='job' || a.stage==='talent') {
-    if(a.job!==null || a.branch!==null) return false;
-    if((newcomer || (version>=6 && a.stage==='talent')) &&
-      (a.slots.length || a.learned?.length || a.earned?.length)) return false;
-  } else if(!count(a.job) || !JOBS[a.job] || (a.branch===null ? a.stage==='play' : !route(a.branch))) return false;
-  if(!list(c.decks,i=>count(i) && i>0) || c.decks.length>c.tier) return false;
-  if(!validLayout(widths(c),c.tier+1)) return false;
-  if(!validDivine(p)) return false;
-  if(p.divine && [...a.slots,a.primary].some(k=>divineArts[k]?.slot===4)) return false;
-  const allowedCast=k=>Object.hasOwn(divineArts,k)?hasMask(p,divineArts[k].god):Object.hasOwn(reaperArts,k) || Object.hasOwn(bloodArts,k) || Object.hasOwn(assassinArts,k) || Object.hasOwn(bowArts,k)?known(p,k):!Object.hasOwn(advancedSwordArts,k) || !!p.swordplay?.sp?.[k];
-  return validLegion(p) && validBlood(p) && validAssassin(p) && validBow(p) && validSword(p) && validPack(p) && list(a.learned,k=>previousSkills.includes(k)) && new Set(a.learned).size===a.learned.length
-    && c.items.every((o,i)=>fitsCabin(c,o,i))
-    && validSlots(p,version)
-    && a.timers && Object.entries(a.timers).every(([k,v])=>Object.hasOwn(ART,k) && allowedCast(k) && Number.isFinite(v) && v>=0)
-    && finite(a,['ward','sprint','flash']) && (a.fx===''||Object.hasOwn(ART,a.fx) && allowedCast(a.fx))
-    && list(a.earned,route) && list(a.bonus,i=>p.traits.includes(i))
-    && list(m.counts,count) && m.counts.length===BRANCHES.length && typeof m.claimed==='boolean';
-}
-function valid(s,version=SAVE_VERSION,archivedFloor=false) {
-  if(s?.floor?.frontierProgress!==undefined && (!Number.isFinite(s.floor.frontierProgress) || s.floor.frontierProgress<0 || s.floor.frontierProgress>LENGTH))return false;
-  if(s?.floor?.frontierSeed!==undefined && (s.floor.frontierSeed>>>0)!==s.floor.frontierSeed)return false;
-  if(!archivedFloor && s?.home && !validFrontier(s.home))return false;
-  if(s?.duel || s?.hero?.duel || s?.hero?.raidForm!==undefined || !basic(s) || !validGuild(s) || !validPort(s.floor) || !validMetro(s)) return false;
-  // 共用原有的逐層校驗。角色不會留在已離開的公會、房間或旅途中。
-  if(s.itinerary!==undefined) {
-    const hero={...s.hero,guild:undefined,salvage:undefined};
-    const archived={...s,hero,travel:0,destination:undefined,deathFloor:undefined,deathWorld:undefined,itinerary:undefined};
-    if(!validItinerary(s,floor=>valid({...archived,floor},SAVE_VERSION,true))) return false;
-  }
-  if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
-  if(!validSigils(s.hero.sigils) || !validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
-  if(typeof s.home.manualStorage!=='boolean' || !validClinicKit(s.home) || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
-  if(!archivedFloor && s.home.lodging!==undefined && (!Array.isArray(s.elevator?.decks) || !validLodging(s.home,widths(s.elevator))))return false;
-  if(s.calendarStart!==null && !count(s.calendarStart)) return false;
-  const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
-  const origin=metroZone(f)?{...f,room:-1,rooms:f.rooms.slice(0,-1)}:f;
-  if(h.marketStamp!==undefined && !count(h.marketStamp))return false;
-  if(!validPartners(p.partners) || p.partners?.freight.some(o=>!furnitureOK(o) || isSupplyCase(o)) || !validRevival(s) || !validParcels(p))return false;
-  if(version>=20 && (!validGrid(c,f) || !validHealth(p.health) || !validBatches(h) || !validBatches(p) ||
-    (!!p.health.zombie && !s.dead))) return false;
-  const knownSite=o=>Number.isFinite(o?.x) && ['exit','cache','pet','crew','vault','enter'].includes(o.type)
-    && (o.type!=='enter' || count(o.to) && o.to<f.rooms.length);
-  const targets=f.enemies.filter(m=>m.practice);
-  if(f.tutorial!==undefined && typeof f.tutorial!=='boolean') return false;
-  if(targets.length && (!f.tutorial || targets.length!==1 || targets[0].hp<=0 ||
-      p.career?.stage!=='loaded' || !f.open || f.room!==-1 || s.travel)) return false;
-  return (version<12 || validJourney(s) && validDisaster(s)) && (version<11 || !!s.elevator && CABIN_FIELDS.every(k=>!Object.hasOwn(h,k)) && validWorld(f) &&
-      (s.deathFloor===undefined || count(s.deathFloor) && !!s.dead && (s.deathFloor+1===f.n || s.itinerary?.top===f.n && s.deathFloor>0 && s.deathFloor<f.n)) &&
-      s.travel>=0 && s.travel<=1.25 && c.door>=0 && c.door<=100) &&
-    (version<10 || validAttributes(p) && (f.rich===null || typeof f.rich==='boolean'))
-    && (version<7 || validFashion(p,h)) && validRole(p,c,f,version) && validTalents(p,f) && p.keep && RESOURCES.every(k=>count(p[k]) && count(h[k]) && (p.keep[k]===undefined || count(p.keep[k]) && p.keep[k]<=p[k]))
-    && [c.tier,h.store,h.serial,p.xp,p.rank,p.kits,p.color,f.ev].every(count)
-    && validPantry(p,h) && (p.escort===undefined || typeof p.escort==='boolean') && validNeeds(p,h) && (version<11 || validCondition(p,c,f)) && validCoins(h) && validInterior(c.interior) && validFarm(h,c) && validLocker(h) && p.color<DYES.length && p.rank>0
-    && list(h.packed,o=>furnitureOK(o) && !isSupplyCase(o)) && !Object.hasOwn(p,'paths') && !Object.hasOwn(p,'points')
-    && (p.legacyTraining===undefined || validTraining(p.legacyTraining))
-    && (p.raidCards===undefined || count(p.raidCards)) && validStory(p) && validLessons(p) && validCourse(p) && validGear(p)
-    && finite(p,['skill','pulse']) && finite(f,['end','float']) && f.end>=LENGTH
-    && list(f.events,e=>count(e) && e<EVENTS.length)
-    && list(f.zones,z=>finite(z,['left','right']) && count(z.kind) && DISTRICTS[z.kind])
-    && f.end===LENGTH+f.zones.length*WIDTH
-    && Array.isArray(f.rooms) && Number.isInteger(f.room) && f.room>=-1 && f.room<f.rooms.length
-    && list(f.rooms,r=>finite(r,['center','left','right']) && count(r.kind) && DISTRICTS[r.kind] && zoneOK(r) && list(r.sites,knownSite))
-    && list(f.sites,knownSite) && validLiving(f) && validCity(origin) && validRift(origin) && validExploration(origin,worldById(f.world?.id));
-}
-// 領信時先核對完整的候選進度，不觸發讀檔補值或計時。
-const validMailSave=doc=>doc?.version===SAVE_VERSION && valid(doc.state);
-// 舊資料只補新欄位，不替舊角色穿上新增時裝或製作裝備。
-function expandDoll(p) {
-  for(const field of ['owned','wear']) {
-    const items=p[field];
-    if(!items || !['coat','boots','focus'].every(k=>typeof items[k]==='boolean')) return false;
-    p[field]={...gearFlags(),...items};
-  }
-  if(p.look) {
-    if(!['hat','suit','back'].every(k=>Object.hasOwn(p.look,k))) return false;
-    p.look={...makeLook(),...p.look};
-  }
-  return true;
-}
-function storage(getStore,notify) {
-  let old=null,blocked=false,backup=false,observed=false,retired=false;
-  function stop(message) { blocked=true;notify(message);return false; }
-  function read() {
-    if(retired) return null;
-    try {
-      old=getStore().getItem(KEY);
-      observed=true;
-      if(old===null) return null;
-      const data=JSON.parse(old);
-      if(data.version===25) {
-        migratePossession(data.state.hero);
-        migrateGodRest(data.state.hero);
-      }
-      if(data.version<25 && !migrateSword(data.state.hero)) {
-        stop('舊刀客資料異常，已保留原檔。');return null;
-      }
-      if(data.version<22) data.state.home.manualStorage??=false;
-      if(data.version<21 && data.state.calendarStart===undefined) data.state.calendarStart=Date.now();
-      if(data.version<15) upgradeNeeds(data.state);
-      if(data.version<16) upgradeLiving(data.state);
-      if(data.version<17) upgradeSnacks(data.state);
-      if(data.version<18) upgradeMood(data.state);
-      if(data.version<20) {
-        const {hero,elevator}=data.state;
-        if(hero) hero.health??=freshHealth();
-        if(elevator) elevator.grid??=newGrid();
-      }
-      if(data.version<19) upgradeCondition(data.state);
-      if(data.version===13 && !migratePack(data.state.hero)) {
-        stop('契約資料異常，已保留原檔。');return null;
-      }
-      if([1,2,3,4].includes(data.version) && basic(data.state)) {
-        if(data.version===1) migrate(data.state);
-        if(data.version<3) upgradeRole(data.state);
-        if(!archiveTraining(data.state,data.version)) {
-          stop('舊存檔檢查失敗，已保留原檔。');
-          return null;
-        }
-      }
-      if(count(data.version) && data.version>=1 && data.version<9 && basic(data.state) && !expandDoll(data.state.hero)) {
-        stop('舊裝備或外觀欄位異常，已保留原檔。');
-        return null;
-      }
-      if(count(data.version) && data.version>=1 && data.version<=SAVE_VERSION && valid(data.state,data.version)) {
-        if(data.version<SAVE_VERSION) backup=data.version;
-        if(data.version<11) {
-          const {hero,floor}=data.state;
-          hero.attributes??=legacyAttributes(old);
-          if(!Object.hasOwn(floor,'rich')) floor.rich=floor.started?false:null;
-          if(!validAttributes(hero) || !(floor.rich===null || typeof floor.rich==='boolean')) {
-            stop('舊角色屬性或樓層異常，已保留原檔。');
-            return null;
-          }
-          data.state.hero.look??=makeLook();
-          data.state.home.wardrobe??=newWardrobe();
-          if(!validFashion(data.state.hero,data.state.home)) {
-            stop('舊衣櫃資料異常，已保留原檔。');
-            return null;
-          }
-          // 舊版尚未出生的兩個通用技能欄只是預設值。已就職或待選職業的角色沿用原進度。
-          if(data.state.hero.career.stage==='talent') data.state.hero.career.slots=[];
-          else expandSlots(data.state.hero.career);
-          migrateElevator(data.state);
-          data.state.elevator.grid??=newGrid();
-          migrateWorld(floor,LENGTH);
-        }
-        if(data.version<12) {
-          migrateJourney(data.state);
-          if(!valid(data.state)) {
-            stop('舊存檔穿越資料異常，已保留原檔。');
-            return null;
-          }
-        }
-        if(data.version<13) fillJobArts(data.state.hero);
-        if(!valid(data.state)) {stop('生存資料異常，已保留原檔。');return null;}
-        // 舊角色可能已投入體質。只重算上限，避免讀檔反覆補血。
-        if(martialHealth(data.state.hero)) rankLife(data.state.hero,false);
-        migrateRacks(data.state.home);
-        const city=data.state.elevator.metropolis,owner=data.state.hero;
-        adjustAdamWait(city);
-        if(city?.until && !city.online)recoverAdamContribution(owner,city.score['p'+owner.id]);
-        settleHealth(data.state);
-        finishRevival(data.state);
-        return data.state;
-      }
-      stop('存檔格式不同，已保留原檔。本次僅暫存。');
-    } catch {stop('無法讀取存檔，保留原檔。本次僅暫存。');}
-    return null;
-  }
-  function write(state) {
-    if(blocked) return false;
-    try {
-      const store=getStore();
-      if(store.getItem(KEY)!==old) return stop('另一分頁已更新進度，請重新載入。');
-      if(!valid(state)) return stop('進度檢查失敗，已保留原檔。本次僅暫存。');
-      const next=JSON.stringify({version:SAVE_VERSION,state});
-      if(next===old) return true;
-      if(backup && store.getItem(backupKey(backup))===null) store.setItem(backupKey(backup),old);
-      backup=false;
-      store.setItem(KEY,next);
-      old=next;
-      observed=true;
-      return true;
-    } catch { return stop('無法寫入存檔。本次僅暫存。'); }
-  }
-  // 原分頁仍可能收到離開、失焦或自動存檔事件。清除後永久停用這個存檔實例。
-  function retire() {
-    retired=blocked=true;
-    old=null;
-    backup=false;
-  }
-  function removedElsewhere(event) {
-    if(retired || event.key!==KEY || event.newValue!==null) return false;
-    try {
-      if(event.storageArea!==getStore()) return false;
-    } catch {return false;}
-    retire();
-    return true;
-  }
-  function clearAccount() {
-    if(retired || !observed) return {ok:false,message:'無法核對本機存檔，請重新載入後再試。'};
-    const conflict='進度已在其他分頁變更，請重新載入後確認。';
-    let store;
-    const copies=new Map(),removed=[];
-    let mainRemoved=false;
-    // 只處理本作實際使用的升級備份。先讀齊再刪，保留主檔到最後一步。
-    try {
-      store=getStore();
-      if(store.getItem(KEY)!==old) return {ok:false,message:conflict};
-      for(let v=1;v<SAVE_VERSION;v++) {
-        const key=backupKey(v),raw=store.getItem(key);
-        if(raw!==null) copies.set(key,raw);
-      }
-      for(const [key,raw] of copies) {
-        if(store.getItem(key)!==raw || store.getItem(KEY)!==old) throw Error(conflict);
-        store.removeItem(key);
-        removed.push(key);
-        if(store.getItem(key)!==null) throw Error('備份未移除');
-      }
-      if(store.getItem(KEY)!==old) throw Error(conflict);
-      store.removeItem(KEY);
-      mainRemoved=true;
-      if(store.getItem(KEY)!==null) throw Error('主檔未移除');
-    } catch {
-      // 瀏覽器儲存不支援多鍵交易。失敗時只補回缺少的備份，不覆蓋其他分頁的新資料。
-      try {
-        if(removed.length) {
-          const current=store.getItem(KEY);
-          if(current===old || (!mainRemoved && current!==null)) {
-            for(const key of removed) if(store.getItem(key)===null) store.setItem(key,copies.get(key));
-          }
-        }
-      } catch {
-        return {ok:false,message:'清除中斷，部分備份可能未還原。請檢查瀏覽器儲存權限並重新載入。'};
-      }
-      return {ok:false,message:'無法確認清除完成。請關閉其他遊戲分頁，檢查儲存權限並重新載入。'};
-    }
-    retire();
-    return {ok:true};
-  }
-  return {read,write,clearAccount,removedElsewhere,get retired(){return retired;}};
 }
 
 
@@ -44318,6 +45224,22 @@ function watchBetaLogin(api,uid,getGame){
   return stop;
 }
 
+// 兩個方向分別授權，插入與接收都使用私人頻道。掉線時不讓 SDK 退回逐封 HTTP。
+function coopWire(client,ticket,host,receive){
+  const paths=['keys','view'],ready=[false,false];
+  const channels=paths.map((path,i)=>{
+    const ch=client.channel('sw-coop:'+ticket+':'+path,{config:{private:true,broadcast:{self:false}}});
+    if(i===Number(!host))ch.on('broadcast',{event:'frame'},({payload})=>receive(payload));
+    ch.subscribe(status=>{ready[i]=status==='SUBSCRIBED';});
+    return ch;
+  });
+  return {send(payload){
+    if(!ready.every(Boolean))return false;
+    void channels[Number(host)].send({type:'broadcast',event:'frame',payload}).catch(()=>{});
+    return true;
+  },close(){for(const ch of channels)void client.removeChannel(ch);}};
+}
+
 // 網頁與兩個內測函式共用同一套格式規則。帳號由呼叫端去除前後空白並轉為小寫。
 const betaAccountAllowed=name=>typeof name==='string' && /^[a-z][a-z0-9_]{2,19}$/.test(name);
 
@@ -44329,6 +45251,7 @@ function betaExistingPasswordAllowed(value){
   return betaNewPasswordAllowed(value) || (typeof value==='string' && value.length>=10 &&
     value.length<=72 && !!value.trim() && new TextEncoder().encode(value).length<=72);
 }
+
 
 
 // 網頁只持有公開金鑰。管理權限、邀請碼驗證與帳號建立都在伺服器。
@@ -44383,9 +45306,9 @@ const connectBeta=async(onFallback)=>{
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends)_/.test(action)) args={...args,pageId};
-    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_');
-    const {data,error}=await client.rpc(friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends|coop)_/.test(action)) args={...args,pageId};
+    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_'),coop=action.startsWith('coop_');
+    const {data,error}=await client.rpc(coop?'sw_coop':friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:coop?action.slice(5):friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;
@@ -44394,7 +45317,7 @@ const connectBeta=async(onFallback)=>{
     rpc,
     onMail(fn){mailWake=fn;},
     refreshRoster(){portWake();},
-    starport:{request:rpc,signal(fn){portWake=fn;},connected:()=>linked},
+    starport:{request:rpc,wire:(...args)=>coopWire(client,...args),signal(fn){portWake=fn;},connected:()=>linked},
     onReplaced(fn){replaced=fn;},
     leavePage(){
       if(!access) return;
@@ -45553,6 +46476,7 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -45660,13 +46584,15 @@ const demoTier=state.hero.legion || state.hero.blood || state.hero.assassin || s
 const activeState=()=>match?.battle??state;
 const syncWorldMenu=worldMenu(document.querySelector('header [data-menu="pause"]'));
 const liveWorld=()=>sharedWorld(state,cloud,match);
-let friends=null;
+let friends=null,coop=null;
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
+  if(coop?.active)return !cloud?.locked;
   if(page || friends?.busy || story.open || state.dead || state.travel) return false;
   const guide=playerGuide();
   return !guide || key===guide.control;
 },sound,key=>{
+  if(coop?.active)return false;
   if(key!=='fifth' || !prayerSlot(activeState().hero,4))return false;
   if(!godBlocked()){
     sound.unlock();
@@ -46125,6 +47051,7 @@ function display(name,message='',review=null,draft=null) {
   }
 }
 function toggleMenu(name) {
+  if(coop?.busy){coop.command(name==='inspect'?'search':'panel');return;}
   if(terminal.busy || cloud?.locked || friends?.busy)return;
   if(name==='residents'){
     if(!canVisitPost(state))return ui.note('空手回電梯管理居民');
@@ -46928,13 +47855,18 @@ const sharedAdam=!trial && cloud?.starport?connectAdam(state,cloud.starport,emit
 const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
-friends=setupFriends(state,trial?null:cloud?.starport,
+const multiplayerAPI=trial?null:cloud?.starport;
+coop=setupCoop(state,multiplayerAPI,controls,save,emit,()=>{
+  tick=0;walkingTo=null;el("realmHUD").hidden=true;el("game").classList.remove("inRealm");view.sync(state);
+  if(state.dead)display('dead');
+});
+friends=setupFriends(state,multiplayerAPI,
   ()=>!!(page || story.open || save.retired || match || state.travel || cloud?.locked || state.home.lodging?.uprising || cityUI.modal() || playerGuide()),
-  ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg));
+  ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg),coop);
 const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
   ()=>!!(page || friends?.busy || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),friends?{...cloud.starport,addFriend:friends.open}:cloud?.starport);
 function godBlocked(){
-  return !!(page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
+  return !!(coop?.busy || page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
     match?.battle.duel.result || el('accountDialog').open);
 }
 function godCommand(cmd){
@@ -46947,7 +47879,7 @@ function godCommand(cmd){
 }
 const syncGod=setupGodBar(el('godBar'),activeState,godBlocked,!!lab,godCommand);
 const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
-  write:save.write,blocked:()=>story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
+  write:save.write,blocked:()=>coop?.busy || story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
 const zeroUI=setupZero(state,()=>page==='zero' && !save.retired,save.write,zeroDemo,el,sound);
 const trialBar=horizonDemo || adamDemo || portDemo || riftDemo || zeroDemo || signalDemo || outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
   raidChoice={};display('raid');
@@ -47005,6 +47937,7 @@ function idleWorld(dt,background){
 }
 // 單人保留玩家手動開啟的選單與劇情。公會星港和病毒原點由多人流程繼續同步。
 function backgroundActive(){
+  if(coop?.busy)return false;
   if(state.reviveAt)return !save.retired && !cloud?.suspended;
   if(save.retired || cloud?.suspended || state.dead)return false;
   if(liveWorld())return true;
@@ -47115,9 +48048,25 @@ function frame(now) {
   const live=liveWorld();
   syncWorldMenu(live);
   if(cloud?.locked)controls.clear();
-  friends?.sync(now);
+  if(!coop?.busy)friends?.sync(now);
   if(cloud?.suspended || cloud?.locked && !live || backgroundBusy()) {
     prev=now;requestAnimationFrame(frame);return;
+  }
+  if(coop?.busy){
+    const delta=Math.max(0,Math.min(.1,(now-prev)/1000));prev=now;
+    try{
+      const frameData=coop.frame(delta,now);
+      if(frameData){
+        const t=frameData.scene;
+        el("realmHUD").hidden=!t.duel;
+        el("game").classList.toggle("inRealm",!!t.duel);
+        if(t.duel){el("realmHUD").classList.add("raidHUD");refreshRaid({battle:t});}
+        time+=delta;view.advance(t);
+        const point=view.draw(t,time,delta,1,null,null,null,false,null,null,frameData.allies);
+        ui.update(t,point,null,null,null,true);cloud?.checkpoint(state);
+      }
+    }catch(e){console.error(e);ui.note('連線異常，正在返回');coop.command('exit');}
+    requestAnimationFrame(frame);return;
   }
   sharedAdam?.tick();
   checkDeadline();
@@ -47209,6 +48158,7 @@ view.sync(state);
 persist();
 cloud?.attach(persist,state);
 if(state.dead) display('dead');
+else if(coop?.resume())display('');
 // 限第六層獨立教學試演，方便直接檢查改版畫面，不改正式遊戲的初始選單。
 else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid'].includes(params.get('panel'))) display(params.get('panel'));
 else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journalChapter(6);
