@@ -25,6 +25,7 @@ export function input(menu,active,sound,instant) {
     document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
   }
   window.addEventListener('keydown',e=>{
+    if(e.target?.closest?.('#friendDialog'))return;
     if(e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
     if(e.code==='Digit0' || e.code==='Numpad0'){
       e.preventDefault();if(!e.repeat)menu('horizon');return;

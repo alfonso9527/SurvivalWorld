@@ -24,7 +24,7 @@ const warBeasts=[
   ['幽冥戰馬',10000,300,250,200,180,['冥界奔襲','靈魂踐踏','幽冥護盾','死亡宣判'],['靈魂汲取','幽冥之軀','恐懼光環','冥王庇護'],'擊殺聚盾、緩速、閃避，機率以 1 HP 存活'],
   ['蒼穹神龍',30000,500,500,300,250,['神龍吐息','九天雷劫','龍爪裂空','天龍降世','萬龍朝宗'],['真龍威壓','龍鱗護體','龍血沸騰','神龍賜福','龍魂共鳴'],'雷劫、龍魂追擊，主人攻防提升']
 ];
-export const warpNames={point:'定點傳送',home:'返回電梯',world:'跨世界',friend:'玩家傳送'};
+export const warpNames={point:'定點傳送',home:'返回電梯',world:'跨世界',friend:'好友電梯'};
 const warpBeasts=[
   ['幻影白鹿',1000,150,60,['point']],
   ['歸途靈狐',2000,180,45,['home']],
@@ -34,7 +34,7 @@ const warpBeasts=[
 ];
 export const mountBook=[
   ...warBeasts.map(([name,price,life,attack,guard,speed,skills,traits,tip],i)=>({id:'w'+i,group:3,i,name,price,life,attack,guard,speed,skills,traits,tip})),
-  ...warpBeasts.map(([name,price,speed,cool,ports],i)=>({id:'t'+i,group:4,i,name,price,speed,cool,ports,tip:ports.map(v=>warpNames[v]+(v==='friend'?'（待開放）':'')).join('、')}))
+  ...warpBeasts.map(([name,price,speed,cool,ports],i)=>({id:'t'+i,group:4,i,name,price,speed,cool,ports,tip:ports.map(v=>warpNames[v]).join('、')}))
 ];
 export const partnersById=Object.fromEntries([...petBook,...mountBook].map(o=>[o.id,o]));
 export const mountCardPrice=1000;

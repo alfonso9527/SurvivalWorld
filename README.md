@@ -1,16 +1,24 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.106.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.107.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
+### v0.107.0 自動進艙、造反反擊與好友來訪
+
+[敲門進艙](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=door&v=0.107.0) · [反擊造反者](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=quarters&v=0.107.0) · [低血量試演](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=lethal&v=0.107.0) · [多人內測](https://alfonso9527.github.io/SurvivalWorld/?beta=1&v=0.107.0)
+
+- 點「敲門」，聽到「請進」會自動走入艙內。等黑幕消失即可交談。離開後要再敲門。
+- 兩個造反試演都要點兩次「快轉一天」。第二次後立刻按住 J 或普攻鍵可反擊，跳開可閃避。低血量試演只有 8 點生命，沒有復活卡，站著不動可測試陣亡。上述試演不寫入正式存檔。
+- 多人內測點「好友」，輸入對方的旅人編號，或從星港真人名單邀請。接受後就能私聊。空手回到自己的電梯，點好友旁的「傳送」到訪，點地面或按 A／D 走動、W／S 換層，按「回自己電梯」離開。
+
 ### v0.106.0 敲門拜訪與造反突襲
 
 [敲門拜訪](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=door&v=0.106.0) · [突襲與搶物](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=quarters&v=0.106.0) · [高忠誠缺水](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=thirst&v=0.106.0)
 
-- 點「敲門」，看到「請進」後按 A 或手機左鍵走進黑色艙房。進去才看得到住戶，點「交談」可聊天。走出房間會關門。值班或飢渴時可先在生活艙安排下班或補給。
+- 點「敲門」，看到「請進」後會自動走進黑色艙房。進去才看得到住戶，點「交談」可聊天。走出房間會關門。值班或飢渴時可先在生活艙安排下班或補給。
 - 突襲試演點兩次「快轉一天」會自動回到電梯。站著不動可觀察命中扣血。想閃避時，等「快跳開」出現再跳。事後到空艙看損失。
 - 高忠誠缺水試演點三次快轉可測試渴死及安葬。試演不寫入正式存檔。
 
@@ -953,7 +961,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html` 和 `assets/play.js`。建置時會從 `src/boot.js`、`tools/boot.html`、`tools/boot.css` 和主樣式產生首頁啟動區塊，從 `src/main.js` 合併遊戲程式，依內容更新快取網址和完整性驗證值。請修改來源檔，勿手改產生的區塊與合併檔。`node tools/build.js --check` 可檢查公開檔案是否同步。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.106.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.107.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

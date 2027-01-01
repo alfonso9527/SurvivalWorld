@@ -79,7 +79,7 @@ function residentCard(p,station,action,clock,insideRoom){
       uiGlyph(k)+'<meter max="'+residentRules[k]+'" value="'+left+'" aria-label="'+(k==='food'?'飽足':'水分')+'"></meter></span>';
   }).join('');
   const danger=c.water || c.food?'<strong>'+(c.food?'飢餓 ':'')+(c.water?'缺水 ':'')+' · '+Math.min(c.food?residentRules.food-c.food:Infinity,c.water?residentRules.water-c.water:Infinity)+' 天後死亡</strong>':'';
-  const controls=c.rebel?'<strong>回電梯跳開紅區！對方會搶物逃跑</strong>':
+  const controls=c.rebel?'<strong>按住普攻反擊，或跳開紅區</strong>':
     p.duty?(p.deck===undefined || station?'<details><summary>安排下班</summary>'+action('berth-rest-'+p.id,'停止值班並回艙')+'</details>':''):
     insideRoom?action('berth-talk-'+p.id,uiGlyph('heart')+' 聊聊'):'<small>私人艙房</small>';
   return '<article'+(urgent?' class="berthRisk"':'')+'><b>'+p.name+'</b><small>'+p.job+'</small><span class="'+(urgent?'danger':p.duty?'':'atBerth')+'">'+status+'</span>'+
@@ -103,7 +103,7 @@ export function quartersPanel(s,selection,action,itemStamp=uiGlyph) {
   const picker=selection?.pick!==undefined;
   const visit=selection?.visit,guest=visit?.room===room && visit.id===list[0]?.id && visit.key===r?.key;
   const insideRoom=guest && visit.entered,closed=list.length && !list[0].lost && !insideRoom;
-  const knock=closed && !list[0].care.rebel?action('berth-knock',guest?'回電梯走入':'敲門'):'';
+  const knock=closed && !list[0].care.rebel?action('berth-knock',guest?'自動進門':'敲門'):'';
   const nav=end?'<div class="quick">'+action('berth-prev','‹',!room)+action('berth-next','›',room===end)+'</div>':'';
   return '<section id="quarters" data-room="'+room+'"><div class="berthTitle"><b>'+uiGlyph('door')+(r?' '+roomLabel(r.key):' 選一間擴建艙')+'</b>'+nav+
     '<span>待入住 '+waiting+' 人</span></div>'+
@@ -115,7 +115,7 @@ export function quartersPanel(s,selection,action,itemStamp=uiGlyph) {
         (list.length<berthLimit?action('berth-pick-0','＋ 搬入<small>'+list.length+' / '+berthLimit+' 床</small>',survivingResidents(h)<=list.filter(p=>!p.lost).length,'berthVacant'):'')+'</div></div>':'')+
       residentStores(s,v,n,action,itemStamp)+(r?openDoors(s,v,action):'')+
       '<p id="berthChat" role="status">'+(n?'每日每人 1 罐頭、1 飲用水 · 先扣電梯箱，再扣背包':'每艙限住一人。選擇搬入後才開始用餐。')+'</p>'+
-      '<details class="careRules"><summary>補給與造反規則</summary>實玩 1 小時算一天，離線不扣。補給由全艙共用，先救飢渴，再存入餐櫃。當天吃飽喝足，忠誠 +1。缺一項 −8，連缺 2 天且忠誠低於 40 會造反。回電梯時閃開紅區，命中扣 15% 生命上限，至少留 1 HP。對方會帶走至多 1 罐頭和 1 水，兩者皆無改搶 1 零件，隨即離開。連續 3 天沒水或 4 天沒食物會永久死亡。</details>'+
+      '<details class="careRules"><summary>補給與造反規則</summary>實玩 1 小時算一天，離線不扣。補給由全艙共用，先救飢渴，再存入餐櫃。當天吃飽喝足，忠誠 +1。缺一項 −8，連缺 2 天且忠誠低於 40 會造反。按住普攻近距離命中兩次能擊倒造反者。突襲扣 15% 生命上限，可能致死。對方會帶走至多 1 罐頭和 1 水，兩者皆無改搶 1 零件，隨即離開。連續 3 天沒水或 4 天沒食物會永久死亡。</details>'+
       '<div class="quick">'+action('tab-outpost',uiGlyph('outpost')+' 星燈家園')+(station?action('tab-horizon',uiGlyph('horizon')+' 航站'):'')+'</div>')+'</section>';
 }
 export function greetResident(person) {

@@ -3376,3 +3376,38 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 #quarters .berthTrust{color:#ffa2b6}
 #quarters .careTrial{margin:0;justify-content:space-between;color:#e7bd7f}
 @media (max-width:540px){#quarters .berthCards,#quarters .berthSupply,#quarters .berthPick{font-size:.88em;gap:.26em}}
+
+/* 好友、雙人私聊與訪客視窗 */
+#friendKey[hidden]{display:none!important}
+#radar nav #friendKey{color:#8ff3d5;background:#133f44;border-color:#427876}
+#radar nav #friendKey svg{stroke:none;fill:currentColor}
+#friendDialog{box-sizing:border-box;width:min(550px,95vw);max-height:92dvh;overflow:auto;border-radius:16px;border:1px solid #547e91;background:linear-gradient(#142f41,#091626);color:#f4f6fc;padding:16px;box-shadow:0 20px 65px #0009;font-size:15px;margin:auto}
+#friendDialog.isGuest{width:min(780px,96vw)}
+#friendDialog::backdrop{background:#020812b8;backdrop-filter:blur(3px)}
+#friendDialog [hidden]{display:none!important}
+#friendDialog :is(.frTop,.frBar,article,form){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#friendDialog .frTop{padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #486070}
+#friendDialog .frTop strong{flex:1;color:#ffdf95;font-size:1.1em;overflow-wrap:anywhere}
+#friendDialog .frBar{justify-content:space-between;margin:10px 0 6px}
+#friendDialog :is(button,input){min-height:39px;box-sizing:border-box;padding:.45em .75em;font:inherit;color:#eef5ff;background:#19394e;border:1px solid #466680;border-radius:8px}
+#friendDialog form input{background:#08192a;flex:1;width:7em;min-width:0;font-size:16px}
+#friendDialog :is(form button,[data-f=visit],[data-f=accept],[aria-pressed=true]){color:#92f3d8;background:#14433f;border-color:#448e7e}
+#friendDialog button:hover{border-color:#ffdc88}
+#friendDialog button:disabled{opacity:.48}
+#friendDialog small{font-size:.82em;color:#acbfd0}
+#friendDialog .frPeople{margin-top:12px;color:#b3cddd;max-height:48dvh;overflow:auto}
+#friendDialog article{padding:9px;border-radius:9px;background:#0b2132;border:1px solid #25455a;margin:5px 0}
+#friendDialog article strong{flex:1;min-width:124px;overflow-wrap:anywhere}
+#friendDialog article[data-online=true] strong{color:#95f8d4}
+#friendDialog .frLines{height:min(40vh,330px);overflow:auto;padding:8px;border-radius:10px;background:#061525;margin-bottom:10px;scrollbar-width:thin}
+#friendDialog .frLines div{border-radius:10px;padding:.65em .85em;max-width:79%;width:fit-content;overflow-wrap:anywhere;margin:.4em 0;line-height:1.45;background:#19384f}
+#friendDialog .frLines .frMine{margin-left:auto;background:#11514b}
+#friendDialog .frLines small{display:block;margin-bottom:3px}
+#friendDialog .frRoom canvas{width:100%;display:block;image-rendering:pixelated;border-radius:10px;cursor:pointer}
+#friendDialog .frRoom:not([hidden])+.frChat .frLines{height:14dvh;margin-top:10px}
+#friendDialog .frNote:not(:empty){padding:.75em;background:#3d3023;color:#ffde9b;border-radius:7px;margin-top:9px}
+@media(max-width:540px){
+  #friendDialog{padding:10px;font-size:14px}
+  #friendDialog article strong{flex-basis:100%}
+  #radar nav:has(#friendKey:not([hidden])){flex-wrap:wrap;justify-content:flex-end}
+}

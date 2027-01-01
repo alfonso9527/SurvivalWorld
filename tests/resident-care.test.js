@@ -107,7 +107,7 @@ test('跳開或跑離預警區不扣血，無餐水時只搶一個零件，無�
     if(escape==='jump')p.y-=55;
     else if(escape!=='low')p.x-=100;
     advanceUprising(s,3,()=>{});
-    assert.equal(p.hp,escape==='low'?1:hp);assert.equal(h.gear,escape==='empty'?0:1);
+    assert.equal(p.hp,escape==='low'?0:hp);assert.equal(h.gear,escape==='empty'?0:1);
     assert.equal(h.lodging.lastEscape.id,1);
   }
 });

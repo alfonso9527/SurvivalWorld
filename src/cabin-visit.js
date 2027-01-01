@@ -18,23 +18,18 @@ export function knockCabin(s,room){
   const refused=visitRefusal(s,room);
   if(refused)return {message:refused};
   const r=s.home.lodging.rooms[room],id=r.ids[0],[deck,bay]=r.key.split(':').map(Number);
-  const visit={room,id,key:r.key,x:hatchX(bay),y:BASE-DECK*deck,from:s.hero.x,startY:s.hero.y,entered:false};
-  return {visit,message:frontierPerson(s.home,id).name+'「請進！」 '+visitHint(s.hero,visit)};
+  const visit={room,id,key:r.key,x:hatchX(bay),y:BASE-DECK*deck,progress:0,entered:false};
+  return {visit,message:frontierPerson(s.home,id).name+'「請進！」'};
 }
-export function visitHint(p,v){
-  if(v.entered)return '交談';
-  if(p.y>v.y+5)return '↑ 上樓進門';
-  if(p.y<=v.y-DECK)return '↓ 下樓進門';
-  return Math.abs(p.x-v.x)<12?'走一步進門':p.x<v.x?'向右進門 →':'← 向左進門';
-}
-export function stepCabinVisit(s,v){
+export const visitHint=(p,v)=>v.entered?'交談':'進門中';
+export function stepCabinVisit(s,v,dt=0){
   if(!v)return null;
   const r=s.home.lodging?.rooms[v.room],p=s.hero;
   if(r?.key!==v.key || r.ids[0]!==v.id || visitRefusal(s,v.room) || s.home.lodging.uprising)return null;
-  const dx=Math.abs(p.x-v.x),dy=v.y-p.y;
-  if(v.entered)return dx<BAY/2 && dy>=-1 && dy<DECK?v:null;
-  // 站在門口時獲准仍須移動，走過其他樓層或跳過艙門不會揭開房間。
-  if(p.grounded && dy>=-1 && dy<DECK && dx<54 &&
-     (Math.abs(p.x-v.from)>=4 || Math.abs(p.y-v.startY)>=DECK/2))return {...v,entered:true};
-  return v;
+  if(v.entered)return Math.abs(p.x-v.x)<BAY/2 && v.y-p.y>=-1 && v.y-p.y<DECK?v:null;
+  if(dt<=0)return v;
+  // 從門口往內走，座標直接對齊目標門，演出不模擬左右鍵或穿越其他艙。
+  Object.assign(p,{x:v.x,y:v.y,vx:0,vy:0,grounded:true,jumpBuffer:0});
+  const progress=Math.min(1,v.progress+dt/.56);
+  return {...v,progress,entered:progress>=1};
 }

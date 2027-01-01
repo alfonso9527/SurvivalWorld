@@ -1,8 +1,24 @@
+import { residentStrikeDeath } from './game.js';
 import { bloodDefense } from './blood-state.js';
 import { inside } from './physics.js';
 import { frontierPerson } from './horizon.js';
-import { rebelEnd, rebelHit, rebelRange, roomOf } from './resident-care.js';
+import { rebelEnd, rebelHit, rebelRange, rebelX, roomOf } from './resident-care.js';
 
+// 反擊不產生樓層擊殺數、掉落或亡靈。本人近距離按普攻，兩次命中解除威脅。
+export function counterRebel(s,emit){
+  const v=s.home.lodging,a=v?.uprising,p=s.hero;
+  if(!a || s.dead || s.travel || s.duel || s.floor.room!==-1 || p.guild || p.carry || !inside(p) ||
+     Math.abs(p.y-a.y)>55 || Math.abs(rebelX(a)-p.x)>100 || (a.hitAt!==undefined && a.at-a.hitAt<.42))return false;
+  const x=rebelX(a);
+  p.dir=x<p.x?-1:1;
+  if(a.hitAt===undefined){
+    a.hitAt=a.at;emit('hit','造反者 · 再擊中一次',x,a.y-30);
+  }else{
+    v.fallen[a.id]='戰死';delete v.people[a.id];delete v.uprising;
+    emit('break','已擊倒造反者 · 物資保住了',x,a.y-30);
+  }
+  return true;
+}
 export function rebelReceipt(e){
   return (e.result?(e.damage?'生命 −'+Math.ceil(e.damage):e.result)+' · ':'')+stolenGoods(e);
 }
@@ -19,7 +35,7 @@ export function advanceUprising(s,dt,emit){
     const id=Number(Object.keys(v.people).find(i=>v.people[i].rebel));
     if(!id)return false;
     a=v.uprising={id,x:p.x,y:p.y,dir:p.x>100?1:-1,at:0};
-    emit('note',frontierPerson(h,id).name+' 造反！跳起或離開紅區',p.x,p.y-54);
+    emit('note',frontierPerson(h,id).name+' 造反！按住普攻反擊或跳開',p.x,p.y-54);
     return true;
   }
   const prev=a.at;
@@ -31,16 +47,16 @@ export function advanceUprising(s,dt,emit){
   a.at+=dt;
   if(prev<rebelHit && a.at>=rebelHit){
     const hit=inside(p) && Math.abs(p.x-a.x)<=rebelRange && Math.abs(p.y-a.y)<38;
-    let loss=hit && !p.hurt && !p.career.ward?Math.max(0,Math.min(p.hp-1,Math.ceil(p.max*.15))):0;
+    let loss=hit && !p.hurt && !p.career.ward?Math.max(0,Math.min(p.hp,Math.ceil(p.max*.15))):0;
     if(p.blood && loss)loss=bloodDefense(p,loss,emit);
     a.damage=loss;
-    a.result=loss>0?'命中':!hit?'閃避':p.hp<=1?'保留生命':'抵擋';
+    a.result=loss>0?'命中':!hit?'閃避':'抵擋';
     if(loss>0){
-      p.hp=Math.max(1,p.hp-loss);p.hurt=.72;
+      p.hp=Math.max(0,p.hp-loss);p.hurt=.72;
       emit('hurt','居民突襲 · 生命 −'+Math.ceil(loss),p.x,p.y-24,null,{amount:loss,source:'hurt'});
     }else emit('note',a.result+' · 居民突襲',p.x,p.y-30);
   }
-  if(a.at<rebelEnd)return prev<rebelHit && a.at>=rebelHit;
+  if(p.hp>0 && a.at<rebelEnd)return prev<rebelHit && a.at>=rebelHit;
   const id=a.id,name=frontierPerson(h,id).name;
   // 餐水先拿電梯箱，沒有才拿餐櫃，零件只能從電梯箱拿。
   const take=k=>{
@@ -53,6 +69,7 @@ export function advanceUprising(s,dt,emit){
   if(a.result)Object.assign(e,{result:a.result,damage:a.damage});
   v.rooms[roomOf(v,id)].ids=[];
   delete v.people[id];delete v.uprising;v.fallen[id]='逃離';
-  emit('note',name+' 逃離 · '+rebelReceipt(e),p.x,p.y-25);
+  if(!p.hp)residentStrikeDeath(s,emit);
+  else emit('note',name+' 逃離 · '+rebelReceipt(e),p.x,p.y-25);
   return true;
 }

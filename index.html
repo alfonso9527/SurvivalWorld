@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.106.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.107.0</title>
   <link rel="icon" href="data:,">
   <!-- start:head --><style>
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -362,9 +362,9 @@ const connectBeta=async(onFallback)=>{
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange)_/.test(action)) args={...args,pageId};
-    const exchange=action.startsWith('exchange_');
-    const {data,error}=await client.rpc(exchange?'sw_exchange':'sw_beta',{action:exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends)_/.test(action)) args={...args,pageId};
+    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_');
+    const {data,error}=await client.rpc(friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;
@@ -622,7 +622,7 @@ function bootGame(config){
   }
 }
 
-bootGame({"version":"0.106.0","css":{"url":"style.css?v=9a3cc88dffee","integrity":"sha384-2P65H65ywIinNT58xnVrD7+Iagbc97+pRXT/6L+WMCjHKZFSYuXr0Z/GkqFVwow1","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=6114b78690e5","integrity":"sha384-bicvOzeXWkIyhRwMsGJjGphTvILpeTIwM4JhkE8dJb+/y+9mVi/ay+lDVoh5rBti","title":"遊戲","code":"GAME"}});
+bootGame({"version":"0.107.0","css":{"url":"style.css?v=3acc33f39fa4","integrity":"sha384-iM1BSKB8vmqLdl5zorXNcu1AcWHQvmDjQv+1/rT8IzYZeOffwhHL6n2y35OOHMAV","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=a0dd4c036b38","integrity":"sha384-dNA8mDAKoTxoX2Xi1RBTgWz+Gt0EfVXlIHcc2g3f8g1E71kXN15+6s2OVNTOjuc1","title":"遊戲","code":"GAME"}});
 })();
 </script><!-- end:script -->
 </body>

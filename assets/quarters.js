@@ -1,4 +1,4 @@
-import { rebelEnd, rebelHit, rebelRange } from '../src/resident-care.js';
+import { rebelX, rebelHit, rebelRange } from '../src/resident-care.js';
 import { hero } from './actors.js';
 import { rect, line, glow, fade, textAt } from './paint.js';
 import { prop } from './props.js';
@@ -104,12 +104,9 @@ export function privateCabin(c,x,y,t,approved,width){
   rect(c,x-width/2+2,y-154,width-4,2,approved?'#6bdab6':'#42382f');
   quartersHatch(c,t,x,y);
   if(approved){
+    rect(c,x-21,y-80,42,80,'#071d26');
     glow(c,x,y-28,60,'#6df4b554');
-    for(const side of [-1,1]){
-      const dx=side*(43+(t*14)%12);
-      line(c,x+dx,y-38,x+dx-side*7,y-31,'#91efc6',3);
-      line(c,x+dx,y-24,x+dx-side*7,y-31,'#91efc6',3);
-    }
+    for(const side of [-1,1])line(c,x+side*8,y-52,x,y-59,'#91efc6',3);
   }else{
     rect(c,x-5,y-29,10,11,'#e7bf83');rect(c,x-3,y-27,6,9,'#261c1b');
     rect(c,x-8,y-23,16,12,'#f6cc8a');rect(c,x-1,y-20,3,6,'#332331');
@@ -119,8 +116,9 @@ export function privateCabin(c,x,y,t,approved,width){
 export function drawRebel(c,a,person,t){
   const wait=a.at<rebelHit,escape=a.at>rebelHit+.4;
   const dash=Math.max(0,Math.min(1,(a.at-rebelHit+.22)/.22));
-  const run=escape?(a.at-rebelHit-.4)/(rebelEnd-rebelHit-.4):0;
-  const x=a.x-a.dir*(68-48*dash)+(214-a.x+20*a.dir)*run;
+  const x=rebelX(a);
+  rect(c,x-26,a.y-68,52,6,'#32151a');
+  rect(c,x-25,a.y-67,a.hitAt===undefined?50:25,4,'#ef6356');
   c.save();
   if(wait){
     rect(c,a.x-rebelRange,a.y-8,rebelRange*2,9,'#ff452582');

@@ -8,7 +8,7 @@ import { horizonTrial } from './horizon-trial.js';
 import { createHorizon } from './horizon-ui.js';
 import { advanceLodging, careAlert, careCount } from './resident-care.js';
 import { knockCabin, stepCabinVisit, visitHint } from './cabin-visit.js';
-import { advanceUprising } from './uprising.js';
+import { advanceUprising, counterRebel } from './uprising.js';
 import { changeLodging } from './lodging.js';
 import { frontierPerson, frontierUnlocked } from './horizon.js';
 import { quickNavigation, syncFrontierHud } from './quick-menu.js';
@@ -81,6 +81,7 @@ import { bindWorldFocus, sharedWorld, worldMenu } from './shared-play.js';
 import { connectAdam } from './world-adam.js';
 import { setupMetro } from './metro-ui.js';
 import { metroTrial } from './metro-trial.js';
+import { setupFriends } from './friends.js';
 import { setupPlaza } from './plaza-ui.js';
 import { plazaTrial, havenTrial, setupHavenBar, bazaarTrial, setupBazaarBar, returnTrial, setupReturnBar } from './haven-trial.js';
 import { havenAction, shopAtHero } from './haven.js';
@@ -262,9 +263,10 @@ const demoTier=state.hero.legion || state.hero.blood || state.hero.assassin || s
 const activeState=()=>match?.battle??state;
 const syncWorldMenu=worldMenu(document.querySelector('header [data-menu="pause"]'));
 const liveWorld=()=>sharedWorld(state,cloud,match);
+let friends=null;
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
-  if(page || story.open || state.dead || state.travel) return false;
+  if(page || friends?.busy || story.open || state.dead || state.travel) return false;
   const guide=playerGuide();
   return !guide || key===guide.control;
 },sound,key=>{
@@ -327,7 +329,7 @@ function syncStory() {
 let cabinVisit=null;
 let residentsInView=[],doorRoom=0,nextCareBadge=0;
 const hatchButtons=[el('quartersDoor')];
-const careTrial=horizonDemo && ['quarters','care','door','thirst'].includes(params.get('panel'));
+const careTrial=horizonDemo && ['quarters','care','door','thirst','lethal'].includes(params.get('panel'));
 if(careTrial){
   Object.assign(state.home,{food:12,water:12});
   if(params.get('panel')!=='care'){
@@ -335,6 +337,7 @@ if(careTrial){
     const visitDemo=params.get('panel')==='door';
     changeLodging(state,visitDemo?'move-2-0':'move-1-0',()=>true);
     if(params.get('panel')==='thirst')state.home.lodging.people[1].loyalty=100;
+    if(params.get('panel')==='lethal'){state.hero.hp=8;state.hero.reviveCards=0;}
     state.hero.x=visitDemo?38:-64;
   }
 }
@@ -725,7 +728,7 @@ function display(name,message='',review=null,draft=null) {
   }
 }
 function toggleMenu(name) {
-  if(terminal.busy || cloud?.locked)return;
+  if(terminal.busy || cloud?.locked || friends?.busy)return;
   if(name==='residents'){
     if(!canVisitPost(state))return ui.note('空手回電梯管理居民');
     const v=state.home.lodging;
@@ -1191,6 +1194,11 @@ modal.addEventListener('click',event=>{
     content.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
     return;
   }
+  if(partnerAction && cmd==='pal-warp-friend'){
+    display('');
+    if(friends)friends.open();else ui.note('好友傳送需登入多人內測');
+    return;
+  }
   if(partnerAction && cmd.startsWith('pal-')){if(event.detail<=1)partnerAction(cmd);return;}
   if(tradeAction && cmd.startsWith('trade-')){if(event.detail<=1)tradeAction(cmd);return;}
   if(page==='gear' && ['gear-preview-pet','gear-preview-mount'].includes(cmd)){
@@ -1523,8 +1531,11 @@ const sharedAdam=!trial && cloud?.starport?connectAdam(state,cloud.starport,emit
 const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
   ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
+friends=setupFriends(state,trial?null:cloud?.starport,
+  ()=>!!(page || story.open || save.retired || match || state.travel || cloud?.locked || state.home.lodging?.uprising || cityUI.modal() || playerGuide()),
+  ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg));
 const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
-  ()=>!!(page || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),cloud?.starport);
+  ()=>!!(page || friends?.busy || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),friends?{...cloud.starport,addFriend:friends.open}:cloud?.starport);
 function godBlocked(){
   return !!(page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
     match?.battle.duel.result || el('accountDialog').open);
@@ -1600,7 +1611,7 @@ function backgroundActive(){
   if(state.reviveAt)return !save.retired && !cloud?.suspended;
   if(save.retired || cloud?.suspended || state.dead)return false;
   if(liveWorld())return true;
-  if(cloud?.locked || story.open || plaza.busy() || cityUI.busy())return false;
+  if(cloud?.locked || friends?.busy || story.open || plaza.busy() || cityUI.busy())return false;
   return page==='zero'?zeroUI.running():!page;
 }
 function backgroundWorld(dt){
@@ -1621,7 +1632,7 @@ function runScene(dt,now,live,background){
     else if(kind!=='jump' && kind!=='swing' && kind!=='note')dirty=true;
   }:emit;
   const talking=syncStory();
-  if(page || talking || plaza.busy() || cityUI.busy() || cloud?.locked) {
+  if(page || friends?.busy || talking || plaza.busy() || cityUI.busy() || cloud?.locked) {
     if(live)idleWorld(dt,background);
   }else{
     if(!background && !document.hidden && !state.dead && state.home.lodging && state.hero.career.stage==='play'){
@@ -1632,6 +1643,13 @@ function runScene(dt,now,live,background){
         ui.note(frontierPerson(state.home,event.id).name+' · '+event.result+'　按 T 查看生活艙');
         dirty=true;
       }
+    }
+    if(cabinVisit && !cabinVisit.entered && !background && !match && !state.dead){
+      const first=!cabinVisit.progress;
+      cabinVisit=stepCabinVisit(state,cabinVisit,dt);
+      controls.clear();
+      if(first && cabinVisit)view.sync(state);
+      if(cabinVisit?.entered){ui.note('已進入生活艙 · 點選交談');dirty=true;}
     }
     if(!timeStop(activeState().hero)) time+=dt;
     tick+=dt;
@@ -1675,6 +1693,7 @@ function runScene(dt,now,live,background){
       if(inputFrame.door && shopAtHero(state)) {
         tick=0;display('inspect');break;
       }
+      if(inputFrame.attack && counterRebel(state,notify))dirty=true;
       step(state,inputFrame,STEP,notify);
       if(hallRequest) {
         tick=0;display(hallRequest);hallRequest='';break;
@@ -1699,6 +1718,7 @@ function frame(now) {
   const live=liveWorld();
   syncWorldMenu(live);
   if(cloud?.locked)controls.clear();
+  friends?.sync(now);
   if(cloud?.suspended || cloud?.locked && !live || backgroundBusy()) {
     prev=now;requestAnimationFrame(frame);return;
   }
@@ -1711,11 +1731,9 @@ function frame(now) {
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
   if(cabinVisit){
-    const prior=cabinVisit;
     cabinVisit=match?null:stepCabinVisit(state,cabinVisit);
-    if(cabinVisit?.entered && !prior.entered)ui.note('進入生活艙 · 點艙門交談');
   }
-  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused(),cabinVisit);
+  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused(),cabinVisit,friends?.visitors);
   story.render(now);
   audition?.update(now);
   trialBar?.sync?.();
@@ -1743,6 +1761,7 @@ function frame(now) {
     if(hatch.hidden)continue;
     hatch.style.left='clamp(54px,'+door.x+'%,100% - 54px)';hatch.style.top=door.y+'%';
     const guest=cabinVisit?.room===door.index;
+    hatch.disabled=!!guest && !cabinVisit.entered;
     const label=guest?visitHint(state.hero,cabinVisit):door.closed?'敲門':'生活艙 '+(door.index+1)+' ›';
     if(hatch.dataset.room!==String(door.index) || hatch.textContent!==label){
       hatch.dataset.room=door.index;
@@ -1802,7 +1821,7 @@ else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，
 else if(farmDemo && params.get('panel')==='farm') display('farm');
 else if(farmDemo && params.get('panel')==='build') display('build');
 else if(careTrial && params.get('panel')!=='door') display('quarters');
-else if(horizonDemo && params.get('panel')==='door') ui.note('點左側黑色艙門敲門，獲准後向左走進門');
+else if(horizonDemo && params.get('panel')==='door') ui.note('點黑色艙門敲門，獲准後自動進門');
 else if(horizonDemo) display('horizon');
 else if(returnDemo) display('stops');
 else if(riftDemo) {

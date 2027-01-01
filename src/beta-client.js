@@ -52,9 +52,9 @@ export const connectBeta=async(onFallback)=>{
   // 分頁卸載時不能再等非同步讀取。沿用登入元件目前的權杖，不另存到瀏覽器。
   client.auth.onAuthStateChange((_event,session)=>{access=session?.access_token??'';});
   const rpc=async(action,args={})=>{
-    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange)_/.test(action)) args={...args,pageId};
-    const exchange=action.startsWith('exchange_');
-    const {data,error}=await client.rpc(exchange?'sw_exchange':'sw_beta',{action:exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
+    if(action==='claim' || action==='takeover' || action==='rename' || /^(port|adam|mail|exchange|friends)_/.test(action)) args={...args,pageId};
+    const exchange=action.startsWith('exchange_'),friends=action.startsWith('friends_');
+    const {data,error}=await client.rpc(friends?'sw_friends':exchange?'sw_exchange':'sw_beta',{action:friends?action.slice(8):exchange?action.slice(9):action,args}).abortSignal(AbortSignal.timeout(/^(port|adam)_/.test(action)?5500:16000));
     if(error || !data) throw Error('連線中斷，請重試。');
     if(data.result==='replaced' && !changing) replaced(data.reason);
     return data;

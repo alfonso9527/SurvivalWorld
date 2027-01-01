@@ -39,7 +39,7 @@ function portalTools(s,m){
   return '<section class="palTools"><b>'+m.name+' · <span data-wait>'+(left?'冷卻 '+left+' 秒':'傳送就緒')+'</span></b>'+
     (m.ports.includes('point')?'<label>地圖位置 <output data-coord></output>'+strip+'<input aria-label="地圖位置" type="range" min="'+lo+'" max="'+Math.max(lo,hi)+'" value="'+Math.round((lo+hi)/2)+'" data-point></label><small>'+lo+'　← 點選位置 →　'+hi+'　綠色為自己，橘色為敵人</small>':'')+
     (m.ports.includes('world')?'<select aria-label="末日都市已探索區域" data-world>'+metroNames.slice(0,(s.hero.metroChart??0)+1).map((v,i)=>'<option value="'+i+'">末日都市 · '+v+'</option>').join('')+'</select>':'')+
-    '<div class="palNav">'+m.ports.map(k=>palButton('warp-'+k,warpNames[k]+(k==='friend'?'（待開放）':''),false,k==='friend')).join('')+'</div>'+
+    '<div class="palNav">'+m.ports.map(k=>palButton('warp-'+k,warpNames[k],false,false)).join('')+'</div>'+
     (m.ports.includes('world')?'<small>跨世界需先搭電梯發現都市。原樓層崩塌倒數持續。</small>':'')+'</section>';
 }
 function partnerDetail(p,o){

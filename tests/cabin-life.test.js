@@ -96,7 +96,7 @@ test('航站和星燈值班有床位，下班寫入失敗、艙外操作和連�
 });
 test('前十層筆記與回顧都說明搬移與生活艙',()=>{
   const s=farmTrial(),steps=floorCourses.flatMap(f=>f.steps);
-  for(const [id,pattern] of [['farm',/搬移/],['navigation',/生活艙/]]){
+  for(const [id,pattern] of [['farm',/搬移/],['navigation',/自動進門.*普攻反擊/],['haven',/好友.*私聊.*傳送/]]){
     const step=steps.find(t=>t.id===id);
     for(const line of [step.text,noteAction(s,step).line]) assert.match(line,pattern);
   }

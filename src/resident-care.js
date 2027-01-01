@@ -2,6 +2,11 @@ import { gameDayMs } from './calendar.js';
 
 // residents 是最後一位獲救者的編號，不能因為有人死亡而重編航誌或工作名冊。
 export const rebelHit=1.6,rebelEnd=2.8,rebelRange=50;
+export function rebelX(a){
+  const dash=Math.max(0,Math.min(1,(a.at-rebelHit+.22)/.22));
+  const run=Math.max(0,(a.at-rebelHit-.4)/(rebelEnd-rebelHit-.4));
+  return a.x-a.dir*(68-48*dash)+(214-a.x+20*a.dir)*run;
+}
 export const berthLimit=1;
 export const careDay=gameDayMs/1000;
 export const residentRules={initial:50,gain:1,loss:8,rebellion:40,food:4,water:3};
@@ -101,7 +106,7 @@ export function validLodging(h,plan){
     }
   }
   for(const [key,reason] of Object.entries(v.fallen)){
-    if(String(Number(key))!==key || !registeredResident(h,Number(key)) || !['渴死','餓死','逃離'].includes(reason) || reason==='逃離' && used.has(Number(key)))return false;
+    if(String(Number(key))!==key || !registeredResident(h,Number(key)) || !['渴死','餓死','逃離','戰死'].includes(reason) || reason==='逃離' && used.has(Number(key)))return false;
   }
   for(const [key,p] of Object.entries(v.people)){
     if(!p || String(Number(key))!==key || !used.has(Number(key)) || v.fallen[key] ||
@@ -114,6 +119,7 @@ export function validLodging(h,plan){
     if(!['命中','閃避','保留生命','抵擋'].includes(event.result) || !Number.isFinite(event.damage) ||
        event.damage<0 || (event.result==='命中')!==(event.damage>0))return false;
   }
+  if(a?.hitAt!==undefined && (!Number.isFinite(a.hitAt) || a.hitAt<0 || a.hitAt>a.at))return false;
   if(a!==undefined && (!a || !registeredResident(h,a.id) || !v.people[a.id]?.rebel ||
       ![a.x,a.y,a.at].every(Number.isFinite) || a.at<0 || a.at>=rebelEnd || ![-1,1].includes(a.dir)))return false;
   if(e!==undefined && (!e || !registeredResident(h,e.id) || v.fallen[e.id]!=='逃離' ||

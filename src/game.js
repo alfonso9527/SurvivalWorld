@@ -285,6 +285,9 @@ function arrive(s, random, emit) {
   radioArrival(s,fresh,emit);
   zeroArrival(s,fresh,emit);
 }
+export function residentStrikeDeath(s,emit){
+  if(!s.hero.hp && !lotusSave(s.hero,s.floor.n,emit))die(s,emit,'遭造反居民擊倒');
+}
 function die(s, emit, cause, now=Date.now()) {
   if(s.dead) return;
   if(metroZone(s.floor)) metroLeave(s,false);

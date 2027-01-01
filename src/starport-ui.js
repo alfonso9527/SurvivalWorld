@@ -65,15 +65,19 @@ export function starChat(box,cloud,view,note){
     }
     const entries=rows.map(([id,job,rank,,pose,here,nickname])=>{
       const place=pose?portDistricts[portIndex(pose[0])].name:here?'星港':'遠端聊天';
-      return [starName(id,nickname)+(id===me?'（我）':''),starRole(job,rank)+' · '+place];
+      return [starName(id,nickname)+(id===me?'（我）':''),starRole(job,rank)+' · '+place,id];
     });
     const key=JSON.stringify([status,entries]);
     if(key===stamp)return;
     stamp=key;list.replaceChildren();
     if(!me)list.textContent=status+'，恢復後自動更新。';
-    for(const [name,role] of entries){
+    for(const [name,role,id] of entries){
       const row=document.createElement('div'),tag=document.createElement('b');
-      tag.textContent=name;row.append(tag,document.createTextNode(role));list.append(row);
+      tag.textContent=name;row.append(tag,document.createTextNode(role));
+      if(id!==me && cloud.addFriend){
+        const b=document.createElement('button');b.textContent='＋ 好友';b.onclick=()=>cloud.addFriend(id);row.append(b);
+      }
+      list.append(row);
     }
     caption();
   }

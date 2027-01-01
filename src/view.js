@@ -153,7 +153,7 @@ export function makeView(canvas,fixed=false) {
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   let droneX,droneY;
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null,guests=null) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
     const doors=[],curtains=[];
@@ -173,8 +173,10 @@ export function makeView(canvas,fixed=false) {
     if(s.travel || s.dead) feedback.clear();
     shake=Math.max(0,shake-24*dt);
     const stop=!s.dead && !s.travel && timeStop(s.hero);
-    const {cam:baseCam,lift:cameraLift,x,y,walk,stride,gait}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
+    let {cam:baseCam,lift:cameraLift,x,y,walk,stride,gait}=motion.sample(s,w,stop?1:alpha,stop?0:shake*Math.sin(115*t));
     // 直向小螢幕預留神明操作列與夥伴腳下的血條，場景與互動提示同步抬高。
+    const entering=visit && !visit.entered;
+    if(entering){stride=1;walk=Math.sin(visit.progress*Math.PI*4);}
     const pals=s.hero.partners;
     const godInset=s.hero.divine && w<360 && canvas.clientHeight?Math.max(0,Math.min(56,(s.duel?274:249)*360/canvas.clientHeight-100)):0;
     const inset=pals && (pals.active || pals.slots.some(Boolean))?Math.max(godInset,partnerInset):godInset;
@@ -413,6 +415,10 @@ export function makeView(canvas,fixed=false) {
     const saddle=drawPartners(c,s,p,t,stride,gait,cam,w)||ridePose?.lift||0;
     p.rideLift=saddle;
     if(!list && !vanished)skillAccent(c,p,p.gesture,saddle+(frameBlood?.pose?.rise||0));
+    if(entering){
+      const depth=visit.progress;
+      c.save();c.translate(p.x,p.y-depth*16);c.scale(1-depth*.22,1-depth*.22);c.translate(-p.x,-p.y);
+    }
     p.y-=saddle;p.seated=!!saddle && !ridePose?.stand;
     if(ridePose?.stand)p.grounded=true;
     if(!p.swing || s.travel || s.dead) shot=null;
@@ -437,6 +443,8 @@ export function makeView(canvas,fixed=false) {
       if(!s.duel?.result) godFront(c,p,a,t);
     }
     else if(!stop && !vanished) hero(c,p,t,s.dead,ridePose?0:walk,ridePose?0:stride,shot);
+    if(entering)c.restore();
+    if(guests?.size && !s.duel && !p.guild && f.room===-1 && !s.travel)drawTravelers(c,p,t,cam,w,guests);
     const revolt=s.home?.lodging?.uprising;
     if(revolt && !s.duel && !p.guild && f.room===-1 && !s.travel)drawRebel(c,revolt,frontierPerson(s.home,revolt.id),t);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
