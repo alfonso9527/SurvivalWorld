@@ -1,3 +1,4 @@
+import { survivingResidents, unfitResident } from './resident-care.js';
 import { frontierRealms, frontierJobs, frontierStories, frontierTech, frontierEffects, frontierPerks } from './horizon-data.js';
 import { frontierSite, horizonOf, frontierPerson, frontierYield, frontierAction, frontierPrice, frontierReward, frontierDeal, frontierUnlocked } from './horizon.js';
 import { horizonCanvas } from '../assets/horizon.js';
@@ -55,6 +56,7 @@ function hzHabitat(s,v,m,away){
   const people=[];
   const start=Math.min(Math.max(0,n-1),m.first);
   for(let id=start+1;id<=Math.min(start+24,n);id++){
+    if(unfitResident(h,id))continue;
     const p=frontierPerson(h,id),busy=h.outpost?.crew.some(r=>r.id===id);
     const seat=v.staff.find(r=>r.person===id);
     people.push('<option value="'+id+'" '+(busy?'disabled':'')+(id===(m.person||current?.person)?' selected':'')+'>'+p.name+'　'+p.job+
@@ -68,7 +70,7 @@ function hzHabitat(s,v,m,away){
   return '<div class="hzScout"><aside>'+hzTitle('電梯樓板',plan.length+' 層')+
     (plan.length>7?hzButton('deck-'+(plan.length-1),'頂樓 ↑'):'')+list+(plan.length>7?hzButton('deck-0','底層 ↓'):'')+
     (n?hzButton('go-quarters','居民生活艙　›',away,'hzMint'):'')+hzButton('go-build','自由建造　›',away)+hzButton('go-home','電梯管理　›')+'</aside><article>'+
-    hzTitle((deck+1)+'F · '+(current?frontierRealms[current.kind].room:'樓層用途'),n+' 位居民')+
+    hzTitle((deck+1)+'F · '+(current?frontierRealms[current.kind].room:'樓層用途'),survivingResidents(h)+' 位居民')+
     hzCanvas(current?.kind??deck%3)+
     (current?'<p>'+frontierPerson(h,current.person).name+' 值班，每個新站產出 '+hzCargo(current.kind,frontierYield(h,current))+dutyNote(h,current,v.turn)+'</p>':'')+
     (n?'<div class="hzRow">'+hzButton('people-'+Math.max(0,start-24),'‹',!start)+'<select id="hzPerson" aria-label="選擇居民">'+people.join('')+'</select>'+hzButton('people-'+(start+24),'›',start+24>=n)+'</div>'+

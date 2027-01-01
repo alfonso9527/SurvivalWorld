@@ -1,3 +1,4 @@
+import { survivingResidents } from './resident-care.js';
 import { hasMask } from './divine-data.js';
 import { nextFloorNumber } from './floor-log.js';
 import { voyageReport } from './voyage-ui.js';
@@ -104,7 +105,7 @@ export function shelterPanel(s,{sectionTitle,row,entry,action,intro}) {
       entry('星蝕密庫',relicAccess(c)?'低重力、快速崩塌 · 消耗 1 格導航電力':'到訪四種一般世界後解鎖',
         action('course-relic','指定密庫',fixed || !aboard || !canNavigate(c,f.world,'relic'),c.target==='relic'?'chosen':'')))+
     entry('電梯農牧場',farmSummary(h,c),action('tab-farm','種植與養殖'))+
-    sectionTitle('永久家園 · 居民 '+(h.residents??0)+' 人')+
+    sectionTitle('永久家園 · 居民 '+survivingResidents(h)+' 人')+
     intro('每座設施需要對應樣本 1 份。就職後主動換樓才生產，有居民時另得 1 零件。')+
     disasterProfiles.map(w=>{
       const built=h.projects?.includes(w.id),amount=h.samples?.[w.id]??0;

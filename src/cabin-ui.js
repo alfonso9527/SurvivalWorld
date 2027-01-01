@@ -1,3 +1,4 @@
+import { survivingResidents } from './resident-care.js';
 import { cabinSymbols } from '../assets/interface-icons.js';
 import { canVisitPost } from './outpost.js';
 import { farmSummary } from './farm-ui.js';
@@ -24,7 +25,7 @@ export function cabinLinks(s){
       ['outpost','星燈家園','空手回艙安排居民工作，查看歷代紀錄',!canVisitPost(s)]])+
     group('探索',[
       ['stops','回訪樓層','查看安全層與尚未崩塌的舊世界'],
-      ['shelter','家園與導航','研究資料 '+(h.research??0)+' · 居民 '+(h.residents??0)+' 人'],
+      ['shelter','家園與導航','研究資料 '+(h.research??0)+' · 居民 '+survivingResidents(h)+' 人'],
       ['signal','異常訊號','按 Y 查閱本次訊息、約定與共生狀態'],
       ['zero','零號航線','抵達 11 樓後可進化電梯，搜尋失聯的七號貨梯']])+'</div>';
 }

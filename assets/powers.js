@@ -11,7 +11,7 @@ import { BASE, GATE } from '../src/data.js';
 import { rect, glow, fade, textAt, line } from './paint.js';
 import { stripe } from './city.js';
 
-export function upstairs(c,h,cam,width,lift,scene,lit=true) {
+export function upstairs(c,h,cam,width,lift,scene,lit=true,hatch) {
   // 只畫進入鏡頭的樓層和艙房。
   const first=Math.max(0,Math.floor((BASE+lift-530)/DECK));
   const last=Math.min(h.decks.length,Math.ceil((BASE+lift)/DECK)+1);
@@ -37,6 +37,7 @@ export function upstairs(c,h,cam,width,lift,scene,lit=true) {
       rect(c,x,y,192,6,'#233749');stripe(c,x,y,192,4,'#78b3be');
     }
     if(h.interior) for(let i=from;i<=to;i++) paintInterior(c,h.interior,23-i*BAY,y);
+    if(hatch)for(let i=from;i<=to;i++) hatch(j,i,y);
     if(scene) for(let i=from;i<=to;i++) drawFarmBay(c,scene,j,i,y,h.items);
     rect(c,GATE-7,y-162,7,167,'#243c51');
   }

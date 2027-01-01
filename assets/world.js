@@ -169,7 +169,7 @@ export function landscape(zone,indoor,worldRoom) {
   return c.canvas;
 }
 
-export function extension(c,h,cam,width,scene,lit=true) {
+export function extension(c,h,cam,width,scene,lit=true,hatch) {
   const last=Math.min(baseWidth(h)-1,Math.floor((192-cam)/BAY));
   const first=Math.max(1,Math.ceil(-(cam+width)/BAY));
   for(let n=first;n<=last;n++) {
@@ -193,6 +193,7 @@ export function extension(c,h,cam,width,scene,lit=true) {
     for(let n=first;n<=last;n++) paintInterior(c,h.interior,23-BAY*n,BASE);
     paintInterior(c,h.interior,23,BASE);
   }
+  if(hatch)for(let n=first;n<=last;n++) hatch(0,n,BASE);
   if(scene) for(let n=first;n<=last;n++) drawFarmBay(c,scene,0,n,BASE,h.items);
 }
 export function companion(c,x,y,t,person=false) {

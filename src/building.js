@@ -66,6 +66,11 @@ export function reshape(s,plan) {
   const hand=s.hero.carry;
   if(hand && hand.x<GATE && !hand.packed && !fitsCabin(temp,hand)) return false;
   if(s.floor.enemies.some(m=>m.x<deckLeft(temp)+22)) return false;
+  if(s.home.lodging){
+    const rooms=s.home.lodging.rooms;
+    const relocated=rearrangeFarm(Object.fromEntries(rooms.map((r,i)=>[r.key,i])),widths(s.elevator),plan);
+    for(const [key,i] of Object.entries(relocated)) rooms[i].key=key;
+  }
   for(const field of ['farmSites','farmPins','farmAlign']) {
     if(s.home[field]) s.home[field]=rearrangeFarm(s.home[field],widths(s.elevator),plan);
   }

@@ -1,3 +1,4 @@
+import { careAlert, survivingResidents } from './resident-care.js';
 import { itemStamp, panelPortrait, streetChart, keyMap } from './visual-ui.js';
 import { uiGlyph } from '../assets/interface-icons.js';
 import { inCabin } from './survival.js';
@@ -112,7 +113,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
-    (h.residents?action('tab-quarters',uiGlyph('door')+' 生活艙 · '+h.residents+' 人　'+(canVisitPost(s)?'進入 ›':'空手回艙'),!canVisitPost(s),'quartersLink'):'')+
+    action('tab-quarters',uiGlyph('door')+' 生活艙 · '+survivingResidents(h)+' 人　'+(canVisitPost(s)?(careAlert(h) || (h.lodging?.rooms.length?'管理 ›':'開艙 ›')):'空手回艙'),!canVisitPost(s),'quartersLink')+
     cabinLinks(s)+carrying(s)+happinessPanel(s)+
     '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
     '<div class="stockCompact">電梯箱　'+itemStamp('wood')+'木材 '+h.wood+'　'+itemStamp('gear')+'零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
@@ -233,7 +234,7 @@ export function panel(s,page,message='',plan=null) {
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s,plan):
     page==='aid'?aidPanel(s,action):page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
-    page==='quarters'?quartersPanel(s,plan??0,action):
+    page==='quarters'?quartersPanel(s,plan??0,action,itemStamp):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='zero'||page==='horizon'?'':page==='signal'?signalPanel(s,!!plan,escapeText):
     page==='stops'?stopList(s,{entry,action,intro,sectionTitle}):

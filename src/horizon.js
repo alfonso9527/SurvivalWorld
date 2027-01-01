@@ -1,3 +1,4 @@
+import { unfitResident } from './resident-care.js';
 import { frontierRealms, frontierJobs, frontierStories } from './horizon-data.js';
 import { canVisitPost, residentName } from './outpost.js';
 import { roomFor } from './warehouse.js';
@@ -137,7 +138,7 @@ function frontierChange(s,cmd){
   if(op==='work'){
     const person=Number(b),kind=Number(c);
     if(!horizonWhole(k) || k>s.elevator.decks.length || !horizonKind(kind) || !horizonWhole(person) ||
-       !person || !(person<=h.residents) || h.outpost?.crew.some(r=>r.id===person))return '';
+       !person || unfitResident(h,person) || !(person<=h.residents) || h.outpost?.crew.some(r=>r.id===person))return '';
     v.staff=v.staff.filter(r=>r.person!==person && r.deck!==k);
     v.staff.push({deck:k,person,kind});
     return frontierPerson(h,person).name+' 已到 '+(k+1)+'F '+frontierRealms[kind].room+' 值班';

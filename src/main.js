@@ -6,7 +6,10 @@ import { keepSoul } from './legion.js';
 import { graveField } from './legion-battle.js';
 import { horizonTrial } from './horizon-trial.js';
 import { createHorizon } from './horizon-ui.js';
-import { frontierUnlocked } from './horizon.js';
+import { advanceLodging, careAlert, careCount } from './resident-care.js';
+import { advanceUprising } from './uprising.js';
+import { changeLodging } from './lodging.js';
+import { frontierPerson, frontierUnlocked } from './horizon.js';
 import { quickNavigation, syncFrontierHud } from './quick-menu.js';
 import { setupPartners } from './partner-ui.js';
 import { setupBroker } from './broker-ui.js';
@@ -320,7 +323,17 @@ function syncStory() {
   story.close();
   return false;
 }
-let residentsInView=[];
+let residentsInView=[],doorRoom=0,nextCareBadge=0;
+const hatchButtons=[el('quartersDoor')];
+const careTrial=horizonDemo && ['quarters','care','door'].includes(params.get('panel'));
+if(careTrial){
+  Object.assign(state.home,{food:12,water:12});
+  if(params.get('panel')!=='care'){
+    changeLodging(state,'open-1',()=>true);
+    changeLodging(state,'move-1-0',()=>true);
+    state.hero.x=-64;
+  }
+}
 let farmPreview=null,spiritDemo=null,contractRequest='';
 let partnerAction=null,partnerGroup=0,tradeAction=null;
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
@@ -445,7 +458,11 @@ function refreshPanel(...args) {
     };
   }
   if(page==='quarters'){
-    residentsInView=quartersRoster(state.home,Number(el('quarters').dataset.room));
+    doorRoom=Number(el('quarters').dataset.room);
+    residentsInView=quartersRoster(state.home,doorRoom);
+    if(careTrial){
+      el('quarters').insertAdjacentHTML('afterbegin','<div class="quick careTrial"><small>試演不存檔</small><button class="do" data-act="berth-day"'+(careCount(state.home)?'':' disabled')+'>快轉一天 ›</button></div>');
+    }
     el('confirm').textContent=parents.length?'返回':'回電梯';
   }
   if(page==='inspect') setupCardOrder(state,root);
@@ -679,7 +696,7 @@ function display(name,message='',review=null,draft=null) {
   if(page) {
     if(Object.hasOwn(talentPages,page)) state.hero.talent.read=state.hero.talent.seq;
     if(page==='map' && !state.floor.tutorial && !state.floor.arena) finishFieldStep(state,'scan');
-    persist();refreshPanel(page,message,review?.plan??(livingDemo && page==='farm'?2:null));
+    persist();refreshPanel(page,message,review?.plan??(page==='quarters'?doorRoom:livingDemo && page==='farm'?2:null));
     if(!modal.open) modal.showModal();
     if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
     if(page==='studio') supplyAction=setupStudio(state,el('content'),save.write,()=>sound.play('bank'));
@@ -701,6 +718,13 @@ function display(name,message='',review=null,draft=null) {
 }
 function toggleMenu(name) {
   if(terminal.busy || cloud?.locked)return;
+  if(name==='residents'){
+    if(!canVisitPost(state))return ui.note('空手回電梯管理居民');
+    const v=state.home.lodging;
+    const urgent=v?.rooms.findIndex(r=>r.ids.some(id=>v.fallen[id] || v.people[id]?.rebel || v.people[id]?.food || v.people[id]?.water));
+    if(urgent>=0)doorRoom=urgent;
+    name='quarters';
+  }
   if(name==='horizon' && !frontierUnlocked(state))return ui.note('11F 起開放航站，請先就職並離開戰鬥或公會');
   if(state.dead)return;
   if(timeStop(activeState().hero) && name!=='pause') return;
@@ -919,13 +943,22 @@ modal.addEventListener('click',event=>{
     if(event.detail>1 || checkDeadline() || !canVisitPost(state))return;
     const room=Number(el('quarters').dataset.room),[_,op,num]=cmd.split('-'),id=Number(num);
     if(op==='prev' || op==='next')return refreshPanel(page,'',Math.min(lastQuarters(state.home),Math.max(0,room+(op==='next'?1:-1))));
+    if(op==='pick')return refreshPanel(page,'',{room,pick:id});
+    if(op==='close')return refreshPanel(page,'',room);
     if(op==='talk'){
       const greeting=greetResident(residentsInView.find(p=>p.id===id));
       if(!greeting)return;
       el('berthChat').textContent=greeting;
       Object.assign(el('berthScene').dataset,{speaker:id,until:performance.now()/1000+3});
+      return;
     }
     if(op==='rest')return refreshPanel(page,quartersRest(state,room,id,save.write)||'未能下班，原值班安排已保留。',room);
+    const input=op==='create'?'open-'+el('berthBay')?.valueAsNumber:cmd.slice(6);
+    const before=state.home;
+    const result=changeLodging(state,input,save.write,careTrial);
+    const dest=state.home!==before && input.startsWith('open-')?lastQuarters(state.home):room;
+    refreshPanel(page,result || '請檢查艙號、床位與補給數量。',dest);
+    if(op!=='stock')el('content').scrollTop=0;
     return;
   }
   if(page==='outpost' && cmd.startsWith('spot-')) return selectPostSlot(Number(cmd.slice(5)));
@@ -1574,6 +1607,15 @@ function runScene(dt,now,live,background){
   if(page || talking || plaza.busy() || cityUI.busy() || cloud?.locked) {
     if(live)idleWorld(dt,background);
   }else{
+    if(!background && !document.hidden && !state.dead && state.home.lodging && state.hero.career.stage==='play'){
+      const reports=advanceLodging(state.home,dt);
+      if(!match && advanceUprising(state,dt,emit))dirty=true;
+      if(reports.length){
+        const event=reports.find(e=>e.result.endsWith('死'))??reports.find(e=>e.result==='造反')??reports[0];
+        ui.note(frontierPerson(state.home,event.id).name+' · '+event.result+'　按 T 查看生活艙');
+        dirty=true;
+      }
+    }
     if(!timeStop(activeState().hero)) time+=dt;
     tick+=dt;
     while(tick>=STEP && !state.dead && !plaza.busy() && !cityUI.busy()) {
@@ -1667,15 +1709,34 @@ function frame(now) {
     const label=(q.close?'互動 · ':'走近並互動 · ')+q.destination;
     if(marker.title!==label) {marker.title=label;marker.setAttribute('aria-label',label);}
   }
-  const hatch=el('quartersDoor'),door=point.hatch;
-  hatch.hidden=!door || !!(page || lock || story.open || match || walkingTo) || door.x<3 || door.x>97 || door.y<8 || door.y>93;
-  if(!hatch.hidden){hatch.style.left=door.x+'%';hatch.style.top=door.y+'%';}
+  const visibleDoors=page || lock || story.open || match || walkingTo || state.home.lodging?.uprising?[]:point.doors??[];
+  for(let i=0;i<Math.max(visibleDoors.length,hatchButtons.length);i++){
+    const door=visibleDoors[i];
+    if(!hatchButtons[i]){
+      const extra=hatchButtons[0].cloneNode(false);
+      extra.removeAttribute('id');el('scene').append(extra);hatchButtons.push(extra);
+    }
+    const hatch=hatchButtons[i];
+    hatch.hidden=!door || door.x<3 || door.x>97 || door.y<8 || door.y>93;
+    if(hatch.hidden)continue;
+    hatch.style.left=door.x+'%';hatch.style.top=door.y+'%';
+    if(hatch.dataset.room!==String(door.index)){
+      hatch.dataset.room=door.index;
+      hatch.textContent='生活艙 '+(door.index+1)+' ›';
+      hatch.setAttribute('aria-label','進入生活艙 '+(door.index+1));
+      hatch.onclick=()=>{doorRoom=door.index;toggleMenu('quarters');};
+    }
+  }
   const button=el('resumeCourse'),action=el('questAction');
   button.hidden=!!(lock || !courseEnabled || match || story.open || state.dead || state.travel ||
     state.hero.career.stage!=='play');
   const call=walkingTo?'停止帶路':mission?.page?'前往'+titles[mission.page]+'　›':travelButton(state,mission);
   action.hidden=button.hidden || !call;
   if(!action.hidden && action.textContent!==call) action.textContent=call;
+  if(now>=nextCareBadge){
+    const alert=careAlert(state.home),badge=el('residentAlert');
+    badge.hidden=!alert;badge.textContent=alert;nextCareBadge=now+750;
+  }
   const realNow=Date.now();
   refreshCalendar(state,el,realNow);
   refreshHealth(state,el,realNow,!!(page || story.open || match),false);
@@ -1708,8 +1769,8 @@ else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點�
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
 else if(farmDemo && params.get('panel')==='farm') display('farm');
 else if(farmDemo && params.get('panel')==='build') display('build');
-else if(horizonDemo && params.get('panel')==='quarters') display('quarters');
-else if(horizonDemo && params.get('panel')==='door') ui.note('點主艙的生活艙門拜訪居民');
+else if(careTrial && params.get('panel')!=='door') display('quarters');
+else if(horizonDemo && params.get('panel')==='door') ui.note('點擴建艙的生活艙門拜訪居民');
 else if(horizonDemo) display('horizon');
 else if(returnDemo) display('stops');
 else if(riftDemo) {

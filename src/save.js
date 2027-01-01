@@ -1,3 +1,4 @@
+import { validLodging } from './resident-care.js';
 import { validFrontier } from './horizon.js';
 import { ingredients } from './pantry.js';
 import { validPartners } from './partners.js';
@@ -190,6 +191,7 @@ function valid(s,version=SAVE_VERSION,archivedFloor=false) {
   if(s.destination?.returnFloor!==undefined && (!inCabin(s) || !stayReady(s.floor))) return false;
   if(!validSigils(s.hero.sigils) || !validZero(s.elevator?.zero) || (s.floor.weave!==undefined && (!s.elevator?.zero || !canWeave(s.floor,s.floor.weave)))) return false;
   if(typeof s.home.manualStorage!=='boolean' || !validClinicKit(s.home) || !validOutpost(s.home) || !validRadio(s.elevator?.radio)) return false;
+  if(!archivedFloor && s.home.lodging!==undefined && (!Array.isArray(s.elevator?.decks) || !validLodging(s.home,widths(s.elevator))))return false;
   if(s.calendarStart!==null && !count(s.calendarStart)) return false;
   const {hero:p,home:h,floor:f}=s,c=s.elevator??h;
   const origin=metroZone(f)?{...f,room:-1,rooms:f.rooms.slice(0,-1)}:f;

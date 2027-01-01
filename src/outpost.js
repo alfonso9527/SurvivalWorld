@@ -1,3 +1,4 @@
+import { unfitResident } from './resident-care.js';
 import { roomFor } from './warehouse.js';
 import { inside } from './physics.js';
 import { soulSpec, soulSignature, soulBook } from './soul-index.js';
@@ -83,7 +84,7 @@ function campWork(h,o,cmd,slot) {
   const m=/^duty-([1-8])-(food|gear|research|rest)$/.exec(cmd);
   if(!m) return '';
   const id=Number(m[1]),job=m[2],before=o.crew.find(r=>r.id===id);
-  if(h.frontier?.staff.some(r=>r.person===id))return '';
+  if(unfitResident(h,id) || h.frontier?.staff.some(r=>r.person===id))return '';
   if(job==='rest'?!before:before?.job===job) return '';
   o.crew=o.crew.filter(r=>r.id!==id);
   if(job!=='rest') o.crew.push({id,job});

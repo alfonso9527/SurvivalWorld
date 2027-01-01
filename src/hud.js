@@ -376,7 +376,7 @@ export function hud(avatar,cloud=null) {
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
     const hint=el('hint'),bloodStage=readBlood(p.blood);
     const prompt=primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
-    const action=readReaper(p)?.end || readMotion(p.swordplay)?.stop || bloodStage?.moon?null:prompt;
+    const action=s.home?.lodging?.uprising || readReaper(p)?.end || readMotion(p.swordplay)?.stop || bloodStage?.moon?null:prompt;
     el('notice').classList.toggle('royalNote',!!(bloodStage?.moon || bloodStage?.buff.bnRealm));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;

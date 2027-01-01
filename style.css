@@ -3332,12 +3332,17 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 .farmDest strong{grid-column:1/-1}
 .farmDest small{display:block;color:var(--mint)}
 .farmDest .swapBay small{color:var(--gold)}
-#scene #quartersDoor{position:absolute;transform:translate(-50%,-50%);font-size:clamp(11px,1.65dvh,15px);background:#112735ed;color:#ffedbf;border:1px solid #c39460;border-radius:6px;padding:.48em .72em;box-shadow:0 0 12px #ffbb6644;pointer-events:auto;z-index:2}
-#scene #quartersDoor:is(:hover,:focus-visible){background:#684b2c;outline:2px solid #ffdf92}
+#scene .quarterPortal{position:absolute;transform:translate(-50%,-50%);font-size:clamp(11px,1.65dvh,15px);background:#112735ed;color:#ffedbf;border:1px solid #c39460;border-radius:6px;padding:.48em .72em;box-shadow:0 0 12px #ffbb6644;pointer-events:auto;z-index:2}
+#scene .quarterPortal:is(:hover,:focus-visible){background:#684b2c;outline:2px solid #ffdf92}
 #content .quartersLink{width:100%;margin:.5em 0;color:#ffe3a5;border-color:#bd9252;background:linear-gradient(100deg,#48322a,#173745)}
 #quarters .berthTitle{display:flex;justify-content:space-between;align-items:center;color:var(--gold);padding:.5em .1em}
 #berthScene{display:block;width:100%;image-rendering:pixelated;border-radius:8px;border:1px solid #b68e64}
-.berthCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em;margin:.5em 0;text-align:center}
+.berthSuite{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:.6em;margin:.5em 0}
+.berthSuite:has(.berthPick){display:block}
+.berthSuite:has(.berthPick) #berthScene{display:none}
+.berthCards{display:grid;text-align:center}
+.berthCards article{justify-content:center}
+.berthCards .berthVacant{min-height:100px}
 .berthCards article{padding:.55em .18em;background:#112b3b;border:1px solid #375160;border-radius:8px;display:flex;gap:.42em;flex-direction:column;align-items:center;overflow-wrap:anywhere}
 .berthCards small,#berthChat{color:#bdd5da}
 .berthCards span,.berthCards summary{color:var(--gold);font-size:.87em}
@@ -3345,3 +3350,27 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 .berthCards summary{cursor:pointer;padding:.68em .1em}
 .berthCards .do{padding:.52em .38em;min-height:40px;white-space:normal}
 #berthChat{margin:.5em 0;padding:.65em;background:#0a1a29;border-left:3px solid #85dac2}
+
+#scene #residentAlert{position:absolute;bottom:23%;left:2%;border:1px solid #ffb886;border-radius:.48em;padding:.6em;background:#52232af2;color:#ffe5c2;pointer-events:auto;z-index:2}
+#quarters .berthTitle{gap:.4em;flex-wrap:wrap}
+#quarters .berthTitle .quick{margin:0}
+#quarters .berthTitle button{padding:.42em .72em;min-height:36px}
+.berthBuild,.careRules{margin:.45em 0;border:1px solid #38576d;border-radius:.52em;padding:.62em .8em;background:#102436;color:#b6d1dd;line-height:1.55}
+.berthBuild summary,.careRules summary{cursor:pointer;font-weight:bold;color:#94e5d7}
+.berthBuild input{width:6em}
+.berthPick,.berthSupply{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em;margin:.55em 0}
+#quarters .berthPick button,#quarters .berthSupply button,#quarters .berthVacant{padding:.62em .18em;white-space:normal}
+.berthSupply .itemStamp{display:block;margin:auto}
+.berthSupply small,.berthPick small,.berthVacant small{display:block;color:#b4ccdb;font-size:.86em}
+#quarters .berthVacant{background:#143134;border:1px dashed #7cd9b6;color:var(--mint)}
+#quarters .berthRisk,#quarters .bereaved{background:#34222b;border-color:#c66657}
+#quarters .berthRisk strong,#quarters .danger,#quarters .bereaved strong{color:#ffb098;font-size:.87em}
+#quarters .needBar{display:flex;justify-content:center;align-items:center;width:90%;gap:.28em}
+.needBar meter{width:62%;height:1.05em;min-width:0}
+.needBar meter::-webkit-meter-bar{border:none;background:#314050}
+.needBar.food meter::-webkit-meter-optimum-value{background:#edb761}
+.needBar.water meter::-webkit-meter-optimum-value{background:#67caff}
+#quarters .needBar.water{color:#67caff}
+#quarters .berthTrust{color:#ffa2b6}
+#quarters .careTrial{margin:0;justify-content:space-between;color:#e7bd7f}
+@media (max-width:540px){#quarters .berthCards,#quarters .berthSupply,#quarters .berthPick{font-size:.88em;gap:.26em}}

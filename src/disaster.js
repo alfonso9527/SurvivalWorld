@@ -1,3 +1,4 @@
+import { productiveResidents } from './resident-care.js';
 import { deliverStock } from './warehouse.js';
 import { shiftOutpost } from './outpost.js';
 import { nextFloorNumber } from './floor-log.js';
@@ -40,8 +41,9 @@ export function travelBenefits(s,previous,manual) {
   if(built.includes('outbreak')) p.kits++;
   if(built.includes('fallout') && c.radar===2) c.power=Math.min(3,c.power+1);
   if(built.includes('frost')) deliverStock(s,'food',1);
-  if(built.includes('dunes') && h.residents) deliverStock(s,'food',2);
-  if(h.residents) deliverStock(s,'gear',1);
+  const helpers=productiveResidents(h);
+  if(built.includes('dunes') && helpers) deliverStock(s,'food',2);
+  if(helpers) deliverStock(s,'gear',1);
   shiftOutpost(h);
 }
 export function fieldCommand(s,cmd) {

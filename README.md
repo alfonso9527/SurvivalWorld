@@ -1,19 +1,27 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.104.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.105.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
+### v0.105.0 一艙一人與居民補給
+
+[選艙與搬家](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=care&v=0.105.0) · [斷糧與造反](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=quarters&v=0.105.0) · [電梯內的艙門](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=door&v=0.105.0)
+
+- 空手回電梯按 T → 生活艙 → 選擴建艙 → 搬入。每艙一人，舊居民等你安排。也能點電梯裡的艙門進房。
+- 每人實玩滿一小時吃一份罐頭、喝一份水。點餐櫃補給，食水充足會逐日提高忠誠。離線不扣。
+- 獨立試演可快轉一天。選「斷糧與造反」連按兩次快轉，回電梯跳開突襲，再進房看損失。若留在試演面板直接快轉第三天，可測試渴死及安葬。重整重試，不寫入正式進度。
+
 ### v0.104.0 農牧搬移與居民生活艙
 
-[農牧搬移](https://alfonso9527.github.io/SurvivalWorld/?training=farm&panel=farm&v=0.104.0) · [自由建造](https://alfonso9527.github.io/SurvivalWorld/?training=farm&panel=build&v=0.104.0) · [主艙入口](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=door&v=0.104.0) · [居民生活艙](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=quarters&v=0.104.0)
+[農牧搬移](https://alfonso9527.github.io/SurvivalWorld/?training=farm&panel=farm&v=0.104.0) · [自由建造](https://alfonso9527.github.io/SurvivalWorld/?training=farm&panel=build&v=0.104.0) · [擴建艙入口](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=door&v=0.104.0) · [居民生活艙](https://alfonso9527.github.io/SurvivalWorld/?training=horizon&panel=quarters&v=0.104.0)
 
 試玩使用獨立角色，不寫入正式進度。
 
 - 就職後回電梯，按 T 進「種植與養殖」，點已建場地選左右或目的艙。也能按 N 在自由建造拖曳，選樓層後按「套用位置」。遇到同類設施可交換。
-- 有居民後，空手回電梯點「生活艙」或按 T 進入。每間顯示三位，接回的居民自動入住。下班會停止原有工作，先確認再操作。
+- 有居民後，空手回電梯點「生活艙」或按 T 進入。入住方式已依 v0.105.0 更新。下班會停止原有工作，先確認再操作。
 
 ### v0.103.0 圖像選單
 
@@ -937,7 +945,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html` 和 `assets/play.js`。建置時會從 `src/boot.js`、`tools/boot.html`、`tools/boot.css` 和主樣式產生首頁啟動區塊，從 `src/main.js` 合併遊戲程式，依內容更新快取網址和完整性驗證值。請修改來源檔，勿手改產生的區塊與合併檔。`node tools/build.js --check` 可檢查公開檔案是否同步。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.104.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.105.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

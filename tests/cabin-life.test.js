@@ -9,6 +9,7 @@ import { farmBoxes } from '../assets/farm-scene.js';
 import { reshape } from '../src/building.js';
 import { horizonTrial } from '../src/horizon-trial.js';
 import { outpostTrial } from '../src/disaster-trial.js';
+import { changeLodging } from '../src/lodging.js';
 import { quartersRoster, quartersRest, greetResident, lastQuarters } from '../src/quarters.js';
 import { frontierAction, frontierPerson } from '../src/horizon.js';
 import { floorCourses } from '../src/course-data.js';
@@ -65,9 +66,11 @@ test('主艙、越界、未知、外出和重複搬空不改存檔，拒絕損�
   delete s.home.farmAlign;s.home.farmPins['0:3'].plot.left=200;
   assert.equal(validFarm(s.home,s.elevator),false);
 });
-test('接回新居民後自動入住下一間生活艙，沒有複製居民或物資',()=>{
+test('接回新居民先待安置，指定入住第二艙，不複製居民或物資',()=>{
   const s=horizonTrial();
   assert.ok(frontierAction(s,'aid-11-21',()=>true));
+  assert.deepEqual(quartersRoster(s.home,0),[]);
+  for(const cmd of ['open-1','open-2','move-4-1']) assert.ok(changeLodging(s,cmd,()=>true));
   const a=reload(s),before=structuredClone(a.home);
   assert.equal(lastQuarters(a.home),1);
   const [p]=quartersRoster(a.home,1);
@@ -75,10 +78,12 @@ test('接回新居民後自動入住下一間生活艙，沒有複製居民或�
   assert.ok(greetResident(p));assert.deepEqual(a.home,before);
   assert.deepEqual(quartersRoster(a.home,2),[]);
   assert.deepEqual(quartersRoster({},0),[]);
-  assert.equal(quartersRoster({residents:3000000},999999)[2].id,3000000);
+  assert.deepEqual(quartersRoster({residents:3000000},999999),[]);
 });
 test('航站和星燈值班有床位，下班寫入失敗、艙外操作和連點不改工作',()=>{
   for(const s of [horizonTrial(),outpostTrial()]){
+    s.elevator.tier=Math.max(1,s.elevator.tier);
+    for(const cmd of ['open-1','move-1-0']) assert.ok(changeLodging(s,cmd,()=>true));
     const before=structuredClone(s.home),read=()=>quartersRoster(s.home,0)[0];
     assert.ok(read().duty);assert.equal(greetResident(read()),'');
     assert.equal(quartersRest(s,0,1,()=>false),'');

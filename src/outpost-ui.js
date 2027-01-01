@@ -1,3 +1,4 @@
+import { survivingResidents, unfitResident } from './resident-care.js';
 import { frontierPerson, frontierStationed } from './horizon.js';
 import { canVisitPost, readPost, campPlans, campDuties, campHonours, atlasSpecies } from './outpost.js';
 import { echoRules, floorEcho, echoSpot, echoTalent } from './echo.js';
@@ -32,6 +33,7 @@ export function outpostPanel(s,slot,{entry,intro,sectionTitle,action}) {
   const list=Array.from({length:Math.min(8,h.residents??0)},(_,i)=>{
     const id=i+1,current=o.crew.find(r=>r.id===id)?.job;
     const name=frontierPerson(h,id).name;
+    if(unfitResident(h,id))return '';
     if(frontierStationed(h,id))return '<div class="dutyLine"><b>'+name+' · 航站值班中</b></div>';
     return '<div class="dutyLine"><b>'+name+' · '+(current?campDuties[current][0]:'休息')+'</b><div class="quick">'+
       jobs.map(([key,[who,tool]])=>action('camp-duty-'+id+'-'+key,who,current===key || !o.lots.includes(tool) || !current && beds<=o.crew.length)).join('')+
@@ -45,7 +47,7 @@ export function outpostPanel(s,slot,{entry,intro,sectionTitle,action}) {
     '<div class="campLine"><b>'+(slot+1)+' 號 · '+(lot?campPlans[lot][0]:'空地')+'</b><span>點格子或按 A、D 移動</span></div>'+
     '<div class="quick lotActions">'+build+'</div>'+intro('每位值班者需要一張床。爐灶做罐頭、工具台做零件、觀測儀產出研究資料。收回設施可免費換位置。')+
     entry('待領物資　·　每種限存 60',jobs.map(([k,d])=>d[2]+' '+o.stock[k]).join('　'),action('camp-collect','全部入庫',!Object.values(o.stock).some(Boolean)))+
-    sectionTitle('值班 '+o.crew.length+' / '+beds+' 床　·　居民 '+(h.residents??0)+' 人')+
+    sectionTitle('值班 '+o.crew.length+' / '+beds+' 床　·　居民 '+survivingResidents(h)+' 人')+
     intro(list?'每次手動前往新樓層，每人交付 1 份。最多編入前八位居民，其餘繼續原有支援。':'護送居民回艙，或在 12 樓後解讀回聲、選擇救援。')+
     list+'<div class="quick">'+(h.residents?action('tab-quarters','居民生活艙'):'')+action('tab-atlas','旅途圖鑑')+action('tab-shelter','研發與導航')+action('tab-map','查看回聲')+'</div></div>';
 }

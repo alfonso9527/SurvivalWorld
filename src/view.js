@@ -53,7 +53,8 @@ import { paintErrand } from '../assets/errand.js';
 import { guideDrone } from '../assets/navigation.js';
 import { guidePoint, companionPose } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
-import { quartersHatch } from '../assets/quarters.js';
+import { frontierPerson } from './horizon.js';
+import { quartersHatch, drawRebel } from '../assets/quarters.js';
 import { canVisitPost } from './outpost.js';
 import { makeFarmScene } from './farm-scene.js';
 import { drawFarm } from '../assets/farm.js';
@@ -73,7 +74,7 @@ import { worldById } from './destinations.js';
 import { collapsing } from './world.js';
 import { dollLayout } from '../assets/doll.js';
 import { upstairs, artEffect } from '../assets/powers.js';
-import { bottom, fieldCargo } from './building.js';
+import { bottom, fieldCargo, BAY } from './building.js';
 import { landscape, extension, landmark } from '../assets/world.js';
 import { passageClosed, hiddenEntrance } from './expedition.js';
 import { area } from './regions.js';
@@ -154,7 +155,7 @@ export function makeView(canvas,fixed=false) {
   function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
-    const hatch=!!s.home?.residents && !s.duel && !s.hero.guild && s.floor.room===-1;
+    const doors=[];
     if(streetWorld!==f.world || streetLit!==lit) {
       streetLit=lit;
       streetWorld=f.world;
@@ -231,11 +232,18 @@ export function makeView(canvas,fixed=false) {
       if(atHaven(f) && skyX+sky.width<cam+w) c.drawImage(sky,skyX+sky.width,0);
       c.drawImage(street,0,0);
       const farm=s.home.farmSites?{layout:farmLayout(s.home),align:s.home.farmAlign,paint,time:t}:null;
-      extension(c,s.elevator,cam,w,farm,lit);
+      const rooms=s.home.lodging?.rooms;
+      const hatch=rooms?.length && !s.duel && !p.guild && f.room===-1?(level,bay,y)=>{
+        const index=rooms.findIndex(r=>r.key===level+':'+bay);
+        if(index<0)return;
+        const x=98-bay*BAY;
+        quartersHatch(c,t,x,y);
+        if(canVisitPost(s))doors.push({x:hudX(x),y:hudY(y-92),index});
+      }:null;
+      extension(c,s.elevator,cam,w,farm,lit,hatch);
       gate(c,f,s.elevator,t,lit);
-      if(hatch)quartersHatch(c,t);
       drawFarm(c,s.home,t);
-      upstairs(c,s.elevator,cam,w,lift,farm,lit);
+      upstairs(c,s.elevator,cam,w,lift,farm,lit,hatch);
     }
     if(streetZone) metroScene(c,s,t,cam-(w/factor-w)/2,w/factor);
     else if(rift) drawRift(c,f,rift,cam,w,t);
@@ -421,6 +429,8 @@ export function makeView(canvas,fixed=false) {
       if(!s.duel?.result) godFront(c,p,a,t);
     }
     else if(!stop && !vanished) hero(c,p,t,s.dead,ridePose?0:walk,ridePose?0:stride,shot);
+    const revolt=s.home?.lodging?.uprising;
+    if(revolt && !s.duel && !p.guild && f.room===-1 && !s.travel)drawRebel(c,revolt,frontierPerson(s.home,revolt.id),t);
     if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
     if(royal && !stop && !vanished)artEffect(c,p,t);
     p.y+=saddle;
@@ -502,7 +512,7 @@ export function makeView(canvas,fixed=false) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
       radioTransit(c,s,w,t);
     }
-    return {aura:!!aura,hatch:hatch && canVisitPost(s)?{x:hudX(58),y:hudY(BASE-95)}:null,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
+    return {aura:!!aura,doors,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
       x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
