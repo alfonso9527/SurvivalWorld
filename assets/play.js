@@ -3215,7 +3215,7 @@ const errandStories=[
     brief:'塔裡的路線圖還沒修好，幫我搭個工作台吧。',
     ask:'我在修塔裡的路線圖，可這裡連張桌子都沒有。同樣的東西一格能放 99 件，放不下就擴倉。找回維修箱，進工坊選工作台。木材排在零件上面，一邊兩份，我來出材料。',
     goal:'拾回維修箱，回艙製作並放下工作台，擴建一間艙房。已有的設施也算。',
-    end:'圖拼好了。紅線通往一間診所，最後一筆歪得厲害，像是畫圖的人受了傷。',coins:2,flags:['parts','bench','expand']},
+    end:'圖拼好了。多的家具先收納，就能在工作台批量拆解。紅線通往一間診所，最後一筆歪得厲害，像是畫圖的人受了傷。',coins:2,flags:['parts','bench','expand']},
   {title:'白袍上的血跡',name:'白露',role:'受傷的醫師',x:289,look:2,coat:'#e4e6de',hair:'#64496d',color:'#ff8f9a',
     brief:'手抖得調不了藥，能幫我帶一劑解毒劑回來嗎？',
     ask:'我的手一直在抖，量不準藥。請把藍箱裡的藥草帶回電梯，照急救配方調一劑給我。你也要照顧好自己，別穿著髒衣服到處跑。',
@@ -5697,7 +5697,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.109.0';
+const VERSION = '0.110.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -9074,20 +9074,23 @@ function craft(s,key) {
 }
 // 安置後不再標記為手持製作品，但編輯、搬放及舊存檔都保留工坊編號。
 const workshopMade=item=>!!item?.crafted || item?.id==='工坊-壁爐' || /^工坊-\d+$/.test(item?.id);
+// 手持與工作台共用每件回收量。工坊成品不重複取得探索加成。
+function salvageYield(p,item) {
+  const k=item.type;
+  let wood=k==='box'||k==='shelf'||GOODS[k].wood?1:0;
+  let gear=(wood?0:1)+(k==='shelf'||k==='bench'?1:0);
+  if(!workshopMade(item)) {
+    wood+=talentStat(p,'wood');
+    gear+=talentStat(p,'gear')+(p.career.job===4?1:0);
+  }
+  return {wood,gear};
+}
 function salvage(s) {
   const p=s.hero;
   if(!p.carry || isSupplyCase(p.carry) || s.dead || s.travel) return false;
-  const k=p.carry.type,made=workshopMade(p.carry),wood=p.wood,gear=p.gear;
-  p.carry=null;
-  if(k==='box'||k==='shelf'||GOODS[k].wood) p.wood++;
-  else p.gear++;
-  if(k==='shelf'||k==='bench') p.gear++;
-  if(!made) {
-    p.wood+=talentStat(p,'wood');
-    p.gear+=talentStat(p,'gear');
-    if(p.career.job===4) p.gear++;
-  }
-  coopGain(p,'wood',p.wood-wood);coopGain(p,'gear',p.gear-gear);
+  const {wood,gear}=salvageYield(p,p.carry);
+  p.carry=null;p.wood+=wood;p.gear+=gear;
+  coopGain(p,'wood',wood);coopGain(p,'gear',gear);
   deposit(s);
   return true;
 }
@@ -15319,6 +15322,9 @@ function moveStack(s,k,out,size,index=0){
 
 
 
+
+
+
 function brokerSite(s){
   if(s.travel || s.dead || s.duel || s.hero.guild)return '';
   if(inCabin(s) && hasDevice(s.elevator,'bench'))return 'bench';
@@ -15338,21 +15344,52 @@ function saleList(s){
   }
   return rows;
 }
+// 同款家電依品級、耐久和製作來源分列，避免選取老舊品時拆到高階品。
+function furnitureKey(item){
+  const {grade,life}=unitInfo(item);
+  return ['packed',item.type,grade,life,Number(workshopMade(item))].join('-');
+}
+function furnitureList(s){
+  if(brokerSite(s)!=='bench')return [];
+  const groups=new Map();
+  for(const item of s.home.packed){
+    if(!Object.hasOwn(GOODS,item.type) || isSupplyCase(item))continue;
+    const key=furnitureKey(item);
+    if(!groups.has(key))groups.set(key,{
+      key,id:cargoKey(item.type),name:GOODS[item.type].name,count:0,made:workshopMade(item),
+      ...unitInfo(item),materials:salvageYield(s.hero,item)
+    });
+    groups.get(key).count++;
+  }
+  return [...groups.values()];
+}
+// 每種只保留一件。先留可運作的，再比較品級與剩餘耐久。
+function spareFurniture(rows){
+  const best=new Map();
+  const rank=r=>(r.life===0?0:1000)+(r.grade??0)*100+(r.life??0);
+  for(const row of rows){
+    if(!best.has(row.id) || rank(row)>rank(best.get(row.id)))best.set(row.id,row);
+  }
+  return rows.map(r=>({key:r.key,n:r.count-Number(best.get(r.id)===r)})).filter(v=>v.n>0);
+}
 function saleQuote(s,order,op){
-  const site=brokerSite(s),parts=op==='parts';
-  if(!site || (parts?site!=='bench':op!=='sell') || !Array.isArray(order) || !order.length)return null;
-  const stock=new Map(saleList(s).map(row=>[row.key,row]));
-  const q={count:0,gold:0,gear:0,gem:0,rows:[]};
+  const site=brokerSite(s),parts=op==='parts',furniture=op==='furniture';
+  if(!site || !Array.isArray(order) || !order.length)return null;
+  if(op!=='sell' && (site!=='bench' || !(parts || furniture)))return null;
+  const stock=new Map((furniture?furnitureList(s):saleList(s)).map(row=>[row.key,row]));
+  const q={count:0,gold:0,wood:0,gear:0,gem:0,rows:[]};
   for(const line of order){
     const row=stock.get(line?.key),n=line?.n;
     if(!row || row.locked || !Number.isSafeInteger(n) || n<1 || n>row.count || (parts && !row.gear))return null;
     stock.delete(row.key);
     q.count+=n;
-    if(parts){q.gear+=gearParts[row.tier]*n;q.gem+=gearGems[row.tier]*n;}
+    if(furniture){q.wood+=row.materials.wood*n;q.gear+=row.materials.gear*n;}
+    else if(parts){q.gear+=gearParts[row.tier]*n;q.gem+=gearGems[row.tier]*n;}
     else q.gold+=row.price*n;
     q.rows.push({...row,n});
   }
-  return [q.count,coinBalance(s.home)+q.gold,s.hero.gear+q.gear,s.hero.gem+q.gem].every(Number.isSafeInteger)?q:null;
+  const totals=[q.count,coinBalance(s.home)+q.gold,s.hero.wood+q.wood,s.hero.gear+q.gear,s.hero.gem+q.gem,(s.home.marketStamp??0)+1];
+  return totals.every(Number.isSafeInteger)?q:null;
 }
 function removeSale(p,h,{id,source,n}){
   const box=source==='box',bag=box?h:p;
@@ -15375,13 +15412,26 @@ function removeSale(p,h,{id,source,n}){
   }
 }
 // 重新查價、核對每一列後才在副本扣貨。整單僅存一次。
-function settleSale(s,order,op,write){
+function settleSale(s,order,op,write,preview){
   const q=saleQuote(s,order,op);
-  if(!q)return false;
+  if(!q || preview && JSON.stringify(q)!==JSON.stringify(preview))return false;
   const p=structuredClone(s.hero),h=structuredClone(s.home);
-  for(const row of q.rows)removeSale(p,h,row);
+  if(op==='furniture'){
+    const left=new Map(q.rows.map(row=>[row.key,row.n]));
+    h.packed=h.packed.filter(item=>{
+      const key=furnitureKey(item),n=left.get(key);
+      if(!n)return true;
+      left.set(key,n-1);return false;
+    });
+    for(const k of ['wood','gear']){
+      if(h.manualStorage)p[k]+=q[k];
+      else deliverStock({hero:p,home:h},k,q[k]);
+    }
+  }else{
+    for(const row of q.rows)removeSale(p,h,row);
+    h.elevatorCoins=coinBalance(h)+q.gold;p.gear+=q.gear;p.gem+=q.gem;
+  }
   h.marketStamp=(h.marketStamp??0)+1;
-  h.elevatorCoins=coinBalance(h)+q.gold;p.gear+=q.gear;p.gem+=q.gem;
   if(!write({...s,hero:p,home:h}))return false;
   Object.assign(s.hero,p);s.home=h;
   return true;
@@ -22157,38 +22207,52 @@ function drawWarehouseItem(canvas,k){
 
 
 
-const tradeText=(q,parts)=>q.count+' 件 · '+(parts?'零件 +'+q.gear+'　晶石 +'+q.gem:'電梯幣 +'+q.gold);
-function setupBroker(s,root,write,notify){
-  let page='all',parts=false,order=null;
+
+const recycled=(v,n=1)=>[v.wood?'木材 +'+v.wood*n:'',v.gear?'零件 +'+v.gear*n:'',v.gem?'晶石 +'+v.gem*n:''].filter(Boolean).join('　');
+const tradeText=(q,op)=>q.count+' 件 · '+(op==='sell'?'電梯幣 +'+q.gold:recycled(q));
+const itemDetail=r=>[r.made?'製作品':'',r.grade===undefined?'':deviceGrades[r.grade]+' '+(r.life?'耐久 '+r.life:'已損壞')].filter(Boolean).join(' · ');
+const itemName=r=>[r.name,itemDetail(r)].filter(Boolean).join(' · ');
+const tradeIcon=r=>'<canvas width="36" height="36" data-ware="'+r.id+'" aria-hidden="true"></canvas>';
+function paintTrade(root){
+  for(const canvas of root.querySelectorAll('[data-ware]'))drawWarehouseItem(canvas,canvas.dataset.ware);
+}
+function setupBroker(s,root,write,notify,initial){
+  let page='all',op=initial==='furniture'?'furniture':'sell',order=null,preview=null;
   const quantities=new Map();
   function basket(){
     return [...quantities].map(([key,n])=>({key,n}));
   }
   function refresh(){
-    const q=saleQuote(s,basket(),parts?'parts':'sell');
-    root.querySelector('[data-total]').textContent=q?tradeText(q,parts):quantities.size?'請檢查數量':'請選擇物品';
+    const q=saleQuote(s,basket(),op);
+    root.querySelector('[data-total]').textContent=q?tradeText(q,op):quantities.size?'請檢查數量':'請選擇物品';
     root.querySelector('[data-act="trade-review"]').disabled=!q;
   }
-  function draw(){
-    order=null;
-    const rows=saleList(s).filter(r=>(!parts || r.gear) && (page==='all' || (page==='gear')===r.gear));
-    const controls='<nav class="palNav">'+(parts?'':[['all','全部'],['gear','裝備'],['goods','物資']].map(([k,v])=>
-      '<button data-act="trade-type-'+k+'" aria-pressed="'+(page===k)+'">'+v+'</button>').join(''))+
-      '<button data-act="trade-all">全選本頁</button><button data-act="trade-reset">清空</button>'+
-      (brokerSite(s)==='bench'?'<button data-act="trade-parts" aria-pressed="'+parts+'">'+(parts?'切回出售':'切換拆解')+'</button>':'')+'</nav>';
-    root.innerHTML='<div class="partnerWrap">'+controls+
-      '<div class="palHead"><b data-total></b><button class="do" data-act="trade-review">預覽'+(parts?'拆解':'出售')+'</button></div>'+
-      '<small>餘額 '+coinBalance(s.home)+' 幣　穿戴中不列入，鎖定保護同款裝備。</small>'+
+  function draw(message=''){
+    order=preview=null;
+    const furniture=op==='furniture',sell=op==='sell';
+    const rows=furniture?furnitureList(s):saleList(s).filter(r=>(sell || r.gear) && (page==='all' || (page==='gear')===r.gear));
+    const modes=brokerSite(s)==='bench'?'<nav class="palNav primary" aria-label="工作台回收">'+
+      [['sell','批量出售'],['parts','裝備拆解'],['furniture','家具拆解']].map(([k,v])=>
+        '<button data-act="trade-'+k+'" aria-pressed="'+(op===k)+'">'+v+'</button>').join('')+'</nav>':'';
+    const controls='<nav class="palNav">'+(sell?[['all','全部'],['gear','裝備'],['goods','物資']].map(([k,v])=>
+      '<button data-act="trade-type-'+k+'" aria-pressed="'+(page===k)+'">'+v+'</button>').join(''):'')+
+      (furniture?'<button data-act="trade-spares">每種留 1 件</button>':'')+
+      '<button data-act="trade-all">全選本頁</button><button data-act="trade-reset">清空</button></nav>';
+    root.innerHTML='<div class="partnerWrap">'+modes+controls+
+      '<div class="palHead"><b data-total aria-live="polite"></b><button class="do" data-act="trade-review">預覽'+(sell?'出售':'拆解')+'</button></div>'+
+      (message?'<strong class="tradeResult" role="status">'+message+'</strong>':'')+
+      '<small>'+(furniture?'只拆收納家具，優先保留可用、高品級、高耐久的家具。':'餘額 '+coinBalance(s.home)+' 幣　穿戴中不列入，鎖定保護同款裝備。')+'</small>'+
       (rows.map(r=>{
-        const n=quantities.get(r.key)??0,d=r.locked?' disabled':'';
-        return '<div class="tradeRow"><input type="checkbox" aria-label="選取'+r.name+'" data-pick="'+r.key+'"'+(n?' checked':'')+d+'>'+
-          '<canvas width="32" height="32" data-ware="'+r.id+'" aria-hidden="true"></canvas><div title="'+(lockerItem(r.id)[1]||r.name)+'"><b>'+r.name+'</b><small>'+
-          (r.source==='bag'?'背包':'倉庫')+' × '+r.count+(parts?'':'　'+r.price+' 幣／件')+'</small></div>'+
-          '<input type="number" inputmode="numeric" aria-label="'+r.name+'數量" min="0" max="'+r.count+'" value="'+n+'" data-qty="'+r.key+'"'+d+'>'+
+        const n=quantities.get(r.key)??0,d=r.locked?' disabled':'',name=itemName(r);
+        const detail=furniture?'每件 '+recycled(r.materials):(r.source==='bag'?'背包':'倉庫')+(sell?'　'+r.price+' 幣／件':'');
+        return '<div class="tradeRow"><input type="checkbox" aria-label="選取'+name+'" data-pick="'+r.key+'"'+(n?' checked':'')+d+'>'+
+          tradeIcon(r)+'<div title="'+(furniture?name:lockerItem(r.id)[1]||name)+'"><b>'+r.name+' × '+r.count+'</b>'+
+          (itemDetail(r)?'<small class="tradeGrade">'+itemDetail(r)+'</small>':'')+'<small>'+detail+'</small></div>'+
+          '<input type="number" inputmode="numeric" aria-label="'+name+'數量" min="0" max="'+r.count+'" value="'+n+'" data-qty="'+r.key+'"'+d+'>'+
           (r.gear?'<button data-act="trade-lock-'+r.id+'" aria-pressed="'+r.locked+'">'+(r.locked?'解鎖':'鎖定')+'</button>':
             '<button data-act="trade-max-'+r.key+'">最多</button>')+'</div>';
-      }).join('')||'<p>目前沒有符合的物品</p>')+'</div>';
-    for(const canvas of root.querySelectorAll('[data-ware]'))drawWarehouseItem(canvas,canvas.dataset.ware);
+      }).join('')||'<p>'+(furniture?'倉庫沒有家具。可按 N 收納已擺放的家具。':'目前沒有符合的物品')+'</p>')+'</div>';
+    paintTrade(root);
     for(const box of root.querySelectorAll('[data-qty]')){
       const check=root.querySelector('[data-pick="'+box.dataset.qty+'"]');
       box.oninput=()=>{
@@ -22204,28 +22268,37 @@ function setupBroker(s,root,write,notify){
   }
   draw();
   return cmd=>{
-    const key=cmd.slice(10),op=parts?'parts':'sell';
+    const key=cmd.slice(10);
     if(cmd==='trade-review'){
       const q=saleQuote(s,basket(),op);
       if(!q)return notify('庫存已變動，請重新選取');
-      order=basket();
-      root.innerHTML='<div class="partnerWrap"><div class="palHead"><b>'+tradeText(q,parts)+'</b><button data-act="trade-back">返回</button></div>'+
-        q.rows.map(r=>'<p>'+(r.source==='box'?'倉庫':'背包')+' · '+r.name+' × '+r.n+(parts?'':'　+'+r.n*r.price+' 幣')+'</p>').join('')+
-        '<button class="do" data-act="trade-pay">確認'+(parts?'拆解':'出售')+' '+q.count+' 件</button></div>';
-      root.scrollTop=0;return;
+      order=basket();preview=q;
+      root.innerHTML='<div class="partnerWrap"><div class="palHead"><b>'+tradeText(q,op)+'</b><button data-act="trade-back">返回</button></div>'+
+        (op==='furniture'?'<small>拆解後無法復原。'+(s.home.manualStorage?'材料放入背包。':'材料自動入倉，放不下的留在背包。')+'</small>':'')+
+        q.rows.map(r=>'<div class="tradeCheck">'+tradeIcon(r)+'<b>'+(r.materials?'':r.source==='box'?'倉庫 · ':'背包 · ')+itemName(r)+' × '+r.n+'</b>'+
+          '<span>'+(r.materials?recycled(r.materials,r.n):op==='sell'?'+'+r.n*r.price+' 幣':'')+'</span></div>').join('')+
+        '<button class="do" data-act="trade-pay">確認'+(op==='sell'?'出售':'拆解')+' '+q.count+' 件</button></div>';
+      paintTrade(root);root.scrollTop=0;return;
     }
     if(cmd==='trade-pay'){
       if(!order)return;
-      const q=saleQuote(s,order,op);
-      notify(q && settleSale(s,order,op,write)?'已完成 '+tradeText(q,parts):'交易失敗，整批保留');
+      const success=settleSale(s,order,op,write,preview);
+      const message=success?'已完成 '+tradeText(preview,op):'庫存變動或存檔失敗，整批保留，請重新確認';
       quantities.clear();
+      notify(message);return draw(message);
     }else if(cmd.startsWith('trade-type-'))page=cmd.slice(11);
     else if(cmd.startsWith('trade-lock-')){
       for(const src of ['bag','box'])quantities.delete(src+'-'+cmd.slice(11));
       notify(changePartner(s,'lock',cmd.slice(11),write)||'無法儲存');
     }else if(cmd==='trade-reset')quantities.clear();
-    else if(cmd==='trade-parts'){parts=!parts;page='all';quantities.clear();}
-    else if(cmd==='trade-all' || cmd.startsWith('trade-max-')){
+    else if(['trade-sell','trade-parts','trade-furniture'].includes(cmd)){
+      if(op===cmd.slice(6))return;
+      op=cmd.slice(6);page='all';quantities.clear();
+    }else if(cmd==='trade-spares' && op==='furniture'){
+      quantities.clear();
+      for(const line of spareFurniture(furnitureList(s)))quantities.set(line.key,line.n);
+      if(!quantities.size)return draw('每種家具都只剩 1 件');
+    }else if(cmd==='trade-all' || cmd.startsWith('trade-max-')){
       for(const field of root.querySelectorAll('[data-qty]:enabled'))
         if(cmd==='trade-all' || key===field.dataset.qty)quantities.set(field.dataset.qty,Number(field.max));
     }
@@ -26112,7 +26185,7 @@ const floorCourses=[
   {n:4,title:'把電梯變成家',intro:guideMeet.cabin[0],steps:[
     visitLesson('cabin','幸福度與擴建','home','按 T 打開電梯管理，核對家具圖與升級材料。建設可製作與擺家具，日常能洗衣、做飯，探索可回訪樓層。帶維修箱回艙後，從建設進工坊製作工作台，按 F 放下再擴建。安置不同種類的家具，提升舒適、飲食、娛樂、收納和工作分數。達標並存好材料後可向左或向上擴建，也能加大電梯箱或強化門板。','[data-act="tab-build"]'),
     visitLesson('layout','安置與收納','build','按 N 查看艙房及重排功能，選擇手中、收納或已放下的家具。拖曳預覽，避開碰撞再確認。空艙可先看可用區域。按 B 開啟背包可收納家具。選擇拆解會消耗家具。'),
-    visitLesson('bench','找到工作台配方','craft','點功能列的製作，或從背包、電梯管理進入工坊。選電梯箱材料再點 3×3 格子，也可拖放。上排兩份木材、下排兩份零件對齊就能做工作台。點配方簿可自動排料，清空不扣料。確認製作後點「放下」或按 F 安置，才能做裝備、發電機與回程信標。','[data-act="make-bench"]'),
+    visitLesson('bench','找到工作台配方','craft','點功能列的製作，或從背包、電梯管理進入工坊。選電梯箱材料再點 3×3 格子，也可拖放。上排兩份木材、下排兩份零件對齊就能做工作台。點配方簿可自動排料，清空不扣料。確認製作後點「放下」或按 F 安置，才能做裝備、發電機與回程信標。工坊的「批量拆解家具」只拆已收納的家具。選「每種留 1 件」或輸入數量，預覽材料後再確認。','[data-act="make-bench"]'),
     caseLesson('furnish','設備為什麼沒反應','搬運時不能攻擊。靠近已安置的沙發、電視等按 X 放鬆，床鋪可睡眠。收進電梯的家具要重新擺放才有效。',1,'收納能保住家具，安置後才提供效果。')
   ]},
   {n:5,title:'守住生命線',intro:guideMeet.power[0],steps:[
@@ -26329,7 +26402,9 @@ function noteAction(s,t) {
     case 'scavenge':return show('先看圖例，找到綠門和黃點。讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
     case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');
-    case 'bench':return cabin(hasDevice(c,'bench')?'工作台已啟用，點發電機配方可預排材料。':'點配方簿的工作台，或上排放兩份木材、下排放兩份零件。確認製作並搬起後，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
+    case 'bench':
+      if(hasDevice(c,'bench') && h.packed.length)return cabin('點「批量拆解家具」，勾選收納家具或每種留 1 件，預覽回收量。確認才會拆解。',act('salvage-stock'));
+      return cabin(hasDevice(c,'bench')?'工作台已啟用，點發電機配方可預排材料。多餘家具按 N 收納，回工坊選「批量拆解家具」預覽，確認才會消耗。':'點配方簿的工作台，或上排放兩份木材、下排放兩份零件。確認製作並搬起後，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
     case 'power':return cabin(gridPower(c)?'目前還有 '+gridPower(c)+' 格電。檢查抵達時是否要自動補給。':'手搖復電後再看驅動電力。',act(gridPower(c)?'aid-auto':'aid-crank'));
     case 'care':
       if(clinicEligible(s)) return cabin('在電梯生活補領白露的洗衣機和淋浴間。',act('clinic-claim'));
@@ -31887,7 +31962,7 @@ const lessons=[
   {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B。滑鼠移到圖示看說明，點擊存取。手機先點查看，再按動作。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
   {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
   {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
-  {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。'},
+  {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。點「批量拆解家具」可選倉庫家具，預覽木材和零件再確認。'},
   {id:'gear',title:'裝備管理',hint:'商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
   {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
   {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
@@ -35593,9 +35668,18 @@ function domesticTrial() {
 
 // 試演只使用獨立記憶體，收納與取出仍走正式交易。
 // 只供合成試演。起步先做工作台，放下後可試裝備與家電。
-function assemblyTrial(){
+function assemblyTrial(recycle=false){
   const s=kitchenTrial();
   Object.assign(s.home,{gear:36,wood:20,herb:8,gem:8,store:3,hearth:0});
+  if(recycle){
+    s.hero.x=80;
+    s.elevator.items.push({type:'bench',id:'試演工作台',x:80});
+    const add=(type,n,extra={})=>{
+      for(let i=0;i<n;i++)s.home.packed.push({type,id:'試演-'+s.home.packed.length,x:310,...extra});
+    };
+    add('chair',8);add('shelf',4);add('box',6,{crafted:true});
+    add('generator',2,{grade:0,life:1});add('generator',1,{grade:3,life:22});add('sofa',1);
+  }
   return s;
 }
 
@@ -44327,7 +44411,7 @@ function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) {
   }
   if(o.type==='barrel') return title+intro('全艙每層可接取 '+rainYield+' 份生水，送入壁爐煮沸後才能飲用。')+
     '<div class="quick">'+action('site-rain',f.collected?'本層已取水':'接取生水',!!f.collected)+action('tab-kitchen','前往煮沸')+'</div>';
-  if(o.type==='bench') return title+action('tab-craft','開啟製作工坊');
+  if(o.type==='bench') return title+action('tab-craft','開啟製作工坊')+action('salvage-stock','批量拆解家具',!works(o));
   return title+intro(o.type==='fridge'?(cooling(s).cold?'冰箱運轉中，括號表示最早到期的趟數。':'未冷藏，請確認電力及耐久。'):'使用電梯箱中的木材添柴，將鮮食煮成可攜口糧。')+
     intro(pantryText(s))+'<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-provisions','飲食補給')+'</div>';
 }
@@ -44715,7 +44799,9 @@ function packedList(s) {
     action('take-'+i,'取出',!!s.hero.carry||!inside(s.hero)))).join('')||intro('目前沒有收納的家具。');
 }
 function workshop(s,model) {
-  return (inCabin(s) && hasDevice(s.elevator,'bench')?action('tab-broker','批量出售與裝備拆解'):'')+(s.hero.carry?carrying(s):'')+assemblyPanel(s,model)+
+  const links=inCabin(s) && !s.hero.guild && hasDevice(s.elevator,'bench')?
+    '<div class="benchRecovery">'+action('salvage-stock','批量拆解家具')+action('tab-broker','出售與裝備拆解')+'</div>':'';
+  return links+(s.hero.carry?carrying(s):'')+assemblyPanel(s,model)+
     '<div class="benchLinks">'+action('tab-home','電梯管理')+action('tab-gear','裝備管理')+action('tab-kitchen','壁爐料理')+'</div>';
 }
 function recreationPage(s) {
@@ -46755,7 +46841,8 @@ const havenDemo=training==='haven',bazaarDemo=havenDemo && params.get('start')==
 const portDemo=havenDemo && params.get('start')==='plaza';
 const returnDemo=havenDemo && params.get('start')==='return';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
-const assemblyDemo=livingDemo && params.get('start')==='craft';
+const recycleDemo=livingDemo && params.get('start')==='recycle';
+const assemblyDemo=recycleDemo || livingDemo && params.get('start')==='craft';
 const bagDemo=livingDemo && params.get('start')==='bag';
 const emergencyDemo=livingDemo && params.get('start')==='emergency';
 const domesticDemo=emergencyDemo || livingDemo && params.get('start')==='domestic';
@@ -46784,7 +46871,7 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
   labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
-const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial():bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial(recycleDemo):bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 const rideTrial=trial && params.has('ride') && (training==='summoner' || reaperDemo);
 if(rideTrial){
   const p=state.hero,id=Number(params.get('ride'));
@@ -47245,7 +47332,7 @@ function questCommand(cmd) {
   if(reply.bank) sound.play('bank');
   display('');ui.note(reply.note);
 }
-function openSubpage(name) {
+function openSubpage(name,draft=null) {
   if(name===page || !guideMenu(openingLock(),name)) return;
   const index=parents.findIndex(item=>item.page===name);
   // 裝備和工坊可以互相前往，回到已開過的上層時避免循環。
@@ -47254,7 +47341,7 @@ function openSubpage(name) {
     return returnToParent();
   }
   parents.push({page,scroll:el('content').scrollTop,skillTier:selectedSkillTier,assembly});
-  display(name);
+  display(name,'',null,draft);
 }
 function returnToParent(message='') {
   const previous=parents.pop();
@@ -47313,7 +47400,7 @@ function display(name,message='',review=null,draft=null) {
       }
       display('');coop.command('warp:'+key+':'+val);
     }:null);
-    if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note);
+    if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note,draft);
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout,save.write);
     if(['shop','materials','studio','fashion','gear','build'].includes(page)) followNote();
@@ -47803,6 +47890,7 @@ modal.addEventListener('click',event=>{
     return;
   }
   if(partnerAction && cmd.startsWith('pal-')){if(event.detail<=1)partnerAction(cmd);return;}
+  if(cmd==='salvage-stock')return openSubpage('broker','furniture');
   if(tradeAction && cmd.startsWith('trade-')){if(event.detail<=1)tradeAction(cmd);return;}
   if(page==='gear' && ['gear-preview-pet','gear-preview-mount'].includes(cmd)){
     partnerGroup=cmd.endsWith('mount')?(state.hero.partners?.active?.startsWith('t')?4:3):0;

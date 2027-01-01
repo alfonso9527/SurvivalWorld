@@ -40,7 +40,7 @@ export function inspectPanel(s,{sectionTitle,action,intro,entry},confirm=false) 
   }
   if(o.type==='barrel') return title+intro('全艙每層可接取 '+rainYield+' 份生水，送入壁爐煮沸後才能飲用。')+
     '<div class="quick">'+action('site-rain',f.collected?'本層已取水':'接取生水',!!f.collected)+action('tab-kitchen','前往煮沸')+'</div>';
-  if(o.type==='bench') return title+action('tab-craft','開啟製作工坊');
+  if(o.type==='bench') return title+action('tab-craft','開啟製作工坊')+action('salvage-stock','批量拆解家具',!works(o));
   return title+intro(o.type==='fridge'?(cooling(s).cold?'冰箱運轉中，括號表示最早到期的趟數。':'未冷藏，請確認電力及耐久。'):'使用電梯箱中的木材添柴，將鮮食煮成可攜口糧。')+
     intro(pantryText(s))+'<div class="quick">'+action('tab-kitchen','壁爐料理')+action('tab-provisions','飲食補給')+'</div>';
 }

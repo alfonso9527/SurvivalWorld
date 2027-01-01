@@ -164,20 +164,23 @@ export function craft(s,key) {
 }
 // 安置後不再標記為手持製作品，但編輯、搬放及舊存檔都保留工坊編號。
 export const workshopMade=item=>!!item?.crafted || item?.id==='工坊-壁爐' || /^工坊-\d+$/.test(item?.id);
+// 手持與工作台共用每件回收量。工坊成品不重複取得探索加成。
+export function salvageYield(p,item) {
+  const k=item.type;
+  let wood=k==='box'||k==='shelf'||GOODS[k].wood?1:0;
+  let gear=(wood?0:1)+(k==='shelf'||k==='bench'?1:0);
+  if(!workshopMade(item)) {
+    wood+=talentStat(p,'wood');
+    gear+=talentStat(p,'gear')+(p.career.job===4?1:0);
+  }
+  return {wood,gear};
+}
 export function salvage(s) {
   const p=s.hero;
   if(!p.carry || isSupplyCase(p.carry) || s.dead || s.travel) return false;
-  const k=p.carry.type,made=workshopMade(p.carry),wood=p.wood,gear=p.gear;
-  p.carry=null;
-  if(k==='box'||k==='shelf'||GOODS[k].wood) p.wood++;
-  else p.gear++;
-  if(k==='shelf'||k==='bench') p.gear++;
-  if(!made) {
-    p.wood+=talentStat(p,'wood');
-    p.gear+=talentStat(p,'gear');
-    if(p.career.job===4) p.gear++;
-  }
-  coopGain(p,'wood',p.wood-wood);coopGain(p,'gear',p.gear-gear);
+  const {wood,gear}=salvageYield(p,p.carry);
+  p.carry=null;p.wood+=wood;p.gear+=gear;
+  coopGain(p,'wood',wood);coopGain(p,'gear',gear);
   deposit(s);
   return true;
 }

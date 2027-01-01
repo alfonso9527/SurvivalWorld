@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2027-01-01 | v0.110.0 | 接續 [be82f1e](https://github.com/alfonso9527/SurvivalWorld/commit/be82f1e52b06e39a30a8ef9685349520b7c72d8f)。工作台新增批量拆解收納家具、每種保留一件、整單預覽及第四層操作說明。 | [家具拆解試玩](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=recycle&v=0.110.0) |
 | 2027-01-01 | v0.109.0 | 接續 [04481d3](https://github.com/alfonso9527/SurvivalWorld/commit/04481d3ef73460de97170dca0cc57e495a9a19c0)。好友共闖副本外恢復多人選單、快捷鍵與星港。訪客可配裝、換招、購物及使用補給，保留個人進度和電梯權限。 |
 | 2027-01-01 | v0.108.1 | 接續 [695f04c](https://github.com/alfonso9527/SurvivalWorld/commit/695f04c96b47348696ee23f4496a8e73c007b30b)。修正主人切換分頁導致訪客無法移動和連線逾時，補上切頁放鍵、背景同步與教學。 | 本地雙視窗模擬切頁與計時測試通過。CI、Pages 見本次 Actions。 |
 | 2027-01-01 | v0.108.0 | 接續 [6c56e92](https://github.com/alfonso9527/SurvivalWorld/commit/6c56e923da90458929e9186e5acd7bd2aa256791)。四人好友世界、拾取與搬運分送、救援、家園權限、共用裝備副本與教學。 | Supabase 已遷移，隔離資料庫與本地雙視窗已驗。CI 與部署以本次提交的 Actions 為準。 |

@@ -43,7 +43,9 @@ export function noteAction(s,t) {
     case 'scavenge':return show('先看圖例，找到綠門和黃點。讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
     case 'layout':return cabin('選一件家具移到空位。確認沒有碰撞再套用，取消可保留原位。');
-    case 'bench':return cabin(hasDevice(c,'bench')?'工作台已啟用，點發電機配方可預排材料。':'點配方簿的工作台，或上排放兩份木材、下排放兩份零件。確認製作並搬起後，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
+    case 'bench':
+      if(hasDevice(c,'bench') && h.packed.length)return cabin('點「批量拆解家具」，勾選收納家具或每種留 1 件，預覽回收量。確認才會拆解。',act('salvage-stock'));
+      return cabin(hasDevice(c,'bench')?'工作台已啟用，點發電機配方可預排材料。多餘家具按 N 收納，回工坊選「批量拆解家具」預覽，確認才會消耗。':'點配方簿的工作台，或上排放兩份木材、下排放兩份零件。確認製作並搬起後，找到空位按 F。',act(hasDevice(c,'bench')?'make-generator':'make-bench'));
     case 'power':return cabin(gridPower(c)?'目前還有 '+gridPower(c)+' 格電。檢查抵達時是否要自動補給。':'手搖復電後再看驅動電力。',act(gridPower(c)?'aid-auto':'aid-crank'));
     case 'care':
       if(clinicEligible(s)) return cabin('在電梯生活補領白露的洗衣機和淋浴間。',act('clinic-claim'));

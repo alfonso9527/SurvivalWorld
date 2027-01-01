@@ -2,6 +2,10 @@
 
 [內測入口](https://alfonso9527.github.io/SurvivalWorld/?beta=1) · [單機試玩](https://alfonso9527.github.io/SurvivalWorld/)
 
+## v0.110.0 工作台批量拆解家具
+
+[家具拆解試玩](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=recycle&v=0.110.0)使用獨立記憶體。選「每種留 1 件」會選中 17 件，兩台老舊發電機列入拆解，商用發電機保留。返回修改不消耗家具。一般內測在自己的電梯安置工作台後即可操作。
+
 ## v0.109.0 好友世界的多人選單
 
 副本外按 B 開背包、C 看角色、V 配技能、G 看地圖、Esc 開多人選單。手機可點「功能」。開選單時世界繼續運作，角色仍會受傷。個人裝備、消耗與購物記在自己身上，右上「共闖」管理隊伍和主人電梯的操作權限。

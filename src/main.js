@@ -194,7 +194,8 @@ const havenDemo=training==='haven',bazaarDemo=havenDemo && params.get('start')==
 const portDemo=havenDemo && params.get('start')==='plaza';
 const returnDemo=havenDemo && params.get('start')==='return';
 const livingDemo=training==='living',haulDemo=livingDemo && params.get('start')==='haul';
-const assemblyDemo=livingDemo && params.get('start')==='craft';
+const recycleDemo=livingDemo && params.get('start')==='recycle';
+const assemblyDemo=recycleDemo || livingDemo && params.get('start')==='craft';
 const bagDemo=livingDemo && params.get('start')==='bag';
 const emergencyDemo=livingDemo && params.get('start')==='emergency';
 const domesticDemo=emergencyDemo || livingDemo && params.get('start')==='domestic';
@@ -223,7 +224,7 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
   labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
-const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial():bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial(recycleDemo):bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 const rideTrial=trial && params.has('ride') && (training==='summoner' || reaperDemo);
 if(rideTrial){
   const p=state.hero,id=Number(params.get('ride'));
@@ -684,7 +685,7 @@ function questCommand(cmd) {
   if(reply.bank) sound.play('bank');
   display('');ui.note(reply.note);
 }
-function openSubpage(name) {
+function openSubpage(name,draft=null) {
   if(name===page || !guideMenu(openingLock(),name)) return;
   const index=parents.findIndex(item=>item.page===name);
   // 裝備和工坊可以互相前往，回到已開過的上層時避免循環。
@@ -693,7 +694,7 @@ function openSubpage(name) {
     return returnToParent();
   }
   parents.push({page,scroll:el('content').scrollTop,skillTier:selectedSkillTier,assembly});
-  display(name);
+  display(name,'',null,draft);
 }
 function returnToParent(message='') {
   const previous=parents.pop();
@@ -752,7 +753,7 @@ function display(name,message='',review=null,draft=null) {
       }
       display('');coop.command('warp:'+key+':'+val);
     }:null);
-    if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note);
+    if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note,draft);
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout,save.write);
     if(['shop','materials','studio','fashion','gear','build'].includes(page)) followNote();
@@ -1242,6 +1243,7 @@ modal.addEventListener('click',event=>{
     return;
   }
   if(partnerAction && cmd.startsWith('pal-')){if(event.detail<=1)partnerAction(cmd);return;}
+  if(cmd==='salvage-stock')return openSubpage('broker','furniture');
   if(tradeAction && cmd.startsWith('trade-')){if(event.detail<=1)tradeAction(cmd);return;}
   if(page==='gear' && ['gear-preview-pet','gear-preview-mount'].includes(cmd)){
     partnerGroup=cmd.endsWith('mount')?(state.hero.partners?.active?.startsWith('t')?4:3):0;

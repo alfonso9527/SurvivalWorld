@@ -167,9 +167,18 @@ export function domesticTrial() {
 
 // 試演只使用獨立記憶體，收納與取出仍走正式交易。
 // 只供合成試演。起步先做工作台，放下後可試裝備與家電。
-export function assemblyTrial(){
+export function assemblyTrial(recycle=false){
   const s=kitchenTrial();
   Object.assign(s.home,{gear:36,wood:20,herb:8,gem:8,store:3,hearth:0});
+  if(recycle){
+    s.hero.x=80;
+    s.elevator.items.push({type:'bench',id:'試演工作台',x:80});
+    const add=(type,n,extra={})=>{
+      for(let i=0;i<n;i++)s.home.packed.push({type,id:'試演-'+s.home.packed.length,x:310,...extra});
+    };
+    add('chair',8);add('shelf',4);add('box',6,{crafted:true});
+    add('generator',2,{grade:0,life:1});add('generator',1,{grade:3,life:22});add('sofa',1);
+  }
   return s;
 }
 

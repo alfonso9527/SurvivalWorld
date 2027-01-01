@@ -132,7 +132,9 @@ function packedList(s) {
     action('take-'+i,'取出',!!s.hero.carry||!inside(s.hero)))).join('')||intro('目前沒有收納的家具。');
 }
 function workshop(s,model) {
-  return (inCabin(s) && hasDevice(s.elevator,'bench')?action('tab-broker','批量出售與裝備拆解'):'')+(s.hero.carry?carrying(s):'')+assemblyPanel(s,model)+
+  const links=inCabin(s) && !s.hero.guild && hasDevice(s.elevator,'bench')?
+    '<div class="benchRecovery">'+action('salvage-stock','批量拆解家具')+action('tab-broker','出售與裝備拆解')+'</div>':'';
+  return links+(s.hero.carry?carrying(s):'')+assemblyPanel(s,model)+
     '<div class="benchLinks">'+action('tab-home','電梯管理')+action('tab-gear','裝備管理')+action('tab-kitchen','壁爐料理')+'</div>';
 }
 function recreationPage(s) {

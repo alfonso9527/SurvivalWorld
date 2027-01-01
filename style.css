@@ -2849,6 +2849,15 @@ dialog.betaBackups[open]{width:min(540px,94vw);gap:12px}
 .palRule,.palChoices{margin-top:.35rem}
 .palRevive{grid-template-columns:auto 1fr auto}
 .palLock{min-height:28px;padding:.15em .65em;font-size:.8em}
+.benchRecovery{display:flex;gap:.5em;margin-bottom:.55em}
+.benchRecovery .do{flex:1;padding:.52em .2em}
+.benchRecovery .do:first-child{background:#154339;color:#a6f7de;border-color:#4dbba5}
+.tradeCheck{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:.6em;padding:.5em;border-bottom:1px solid #32495b}
+.tradeCheck canvas{width:36px;height:auto;image-rendering:pixelated}
+.tradeCheck span,.tradeResult{color:#9bf0d4}
+.tradeCheck span{font-size:.88em;max-width:12em;text-align:right}
+.tradeRow small{display:block}
+.tradeRow small.tradeGrade{color:#ffd897}
 .tradeRow{grid-template-columns:26px 34px 1fr minmax(4em,7em) 4.5em}
 .tradeRow input[type=checkbox]{width:23px;height:23px;accent-color:#6adbba;margin:0;cursor:pointer}
 .tradeRow input[type=number]{min-width:0;width:100%;text-align:center;box-sizing:border-box}

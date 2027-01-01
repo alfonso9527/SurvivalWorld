@@ -1,9 +1,12 @@
 import { marketCatalog } from './catalog.js';
 import { shopAtHero } from './haven.js';
 import { inCabin } from './survival.js';
-import { hasDevice, RESOURCES } from './workshop.js';
+import { GOODS } from './data.js';
+import { isSupplyCase } from './supplies.js';
+import { unitInfo } from './grid.js';
+import { hasDevice, RESOURCES, salvageYield, workshopMade } from './workshop.js';
 import { carriedCounts, lockerItem } from './locker.js';
-import { warehouseCounts, roomFor, batchSize } from './warehouse.js';
+import { warehouseCounts, roomFor, batchSize, cargoKey, deliverStock } from './warehouse.js';
 import { moveBatch } from './expiry.js';
 import { coinBalance } from './coins.js';
 import { gearItems, receiveRaidItem } from './equipment.js';
@@ -30,21 +33,52 @@ export function saleList(s){
   }
   return rows;
 }
+// 同款家電依品級、耐久和製作來源分列，避免選取老舊品時拆到高階品。
+function furnitureKey(item){
+  const {grade,life}=unitInfo(item);
+  return ['packed',item.type,grade,life,Number(workshopMade(item))].join('-');
+}
+export function furnitureList(s){
+  if(brokerSite(s)!=='bench')return [];
+  const groups=new Map();
+  for(const item of s.home.packed){
+    if(!Object.hasOwn(GOODS,item.type) || isSupplyCase(item))continue;
+    const key=furnitureKey(item);
+    if(!groups.has(key))groups.set(key,{
+      key,id:cargoKey(item.type),name:GOODS[item.type].name,count:0,made:workshopMade(item),
+      ...unitInfo(item),materials:salvageYield(s.hero,item)
+    });
+    groups.get(key).count++;
+  }
+  return [...groups.values()];
+}
+// 每種只保留一件。先留可運作的，再比較品級與剩餘耐久。
+export function spareFurniture(rows){
+  const best=new Map();
+  const rank=r=>(r.life===0?0:1000)+(r.grade??0)*100+(r.life??0);
+  for(const row of rows){
+    if(!best.has(row.id) || rank(row)>rank(best.get(row.id)))best.set(row.id,row);
+  }
+  return rows.map(r=>({key:r.key,n:r.count-Number(best.get(r.id)===r)})).filter(v=>v.n>0);
+}
 export function saleQuote(s,order,op){
-  const site=brokerSite(s),parts=op==='parts';
-  if(!site || (parts?site!=='bench':op!=='sell') || !Array.isArray(order) || !order.length)return null;
-  const stock=new Map(saleList(s).map(row=>[row.key,row]));
-  const q={count:0,gold:0,gear:0,gem:0,rows:[]};
+  const site=brokerSite(s),parts=op==='parts',furniture=op==='furniture';
+  if(!site || !Array.isArray(order) || !order.length)return null;
+  if(op!=='sell' && (site!=='bench' || !(parts || furniture)))return null;
+  const stock=new Map((furniture?furnitureList(s):saleList(s)).map(row=>[row.key,row]));
+  const q={count:0,gold:0,wood:0,gear:0,gem:0,rows:[]};
   for(const line of order){
     const row=stock.get(line?.key),n=line?.n;
     if(!row || row.locked || !Number.isSafeInteger(n) || n<1 || n>row.count || (parts && !row.gear))return null;
     stock.delete(row.key);
     q.count+=n;
-    if(parts){q.gear+=gearParts[row.tier]*n;q.gem+=gearGems[row.tier]*n;}
+    if(furniture){q.wood+=row.materials.wood*n;q.gear+=row.materials.gear*n;}
+    else if(parts){q.gear+=gearParts[row.tier]*n;q.gem+=gearGems[row.tier]*n;}
     else q.gold+=row.price*n;
     q.rows.push({...row,n});
   }
-  return [q.count,coinBalance(s.home)+q.gold,s.hero.gear+q.gear,s.hero.gem+q.gem].every(Number.isSafeInteger)?q:null;
+  const totals=[q.count,coinBalance(s.home)+q.gold,s.hero.wood+q.wood,s.hero.gear+q.gear,s.hero.gem+q.gem,(s.home.marketStamp??0)+1];
+  return totals.every(Number.isSafeInteger)?q:null;
 }
 function removeSale(p,h,{id,source,n}){
   const box=source==='box',bag=box?h:p;
@@ -67,13 +101,26 @@ function removeSale(p,h,{id,source,n}){
   }
 }
 // 重新查價、核對每一列後才在副本扣貨。整單僅存一次。
-export function settleSale(s,order,op,write){
+export function settleSale(s,order,op,write,preview){
   const q=saleQuote(s,order,op);
-  if(!q)return false;
+  if(!q || preview && JSON.stringify(q)!==JSON.stringify(preview))return false;
   const p=structuredClone(s.hero),h=structuredClone(s.home);
-  for(const row of q.rows)removeSale(p,h,row);
+  if(op==='furniture'){
+    const left=new Map(q.rows.map(row=>[row.key,row.n]));
+    h.packed=h.packed.filter(item=>{
+      const key=furnitureKey(item),n=left.get(key);
+      if(!n)return true;
+      left.set(key,n-1);return false;
+    });
+    for(const k of ['wood','gear']){
+      if(h.manualStorage)p[k]+=q[k];
+      else deliverStock({hero:p,home:h},k,q[k]);
+    }
+  }else{
+    for(const row of q.rows)removeSale(p,h,row);
+    h.elevatorCoins=coinBalance(h)+q.gold;p.gear+=q.gear;p.gem+=q.gem;
+  }
   h.marketStamp=(h.marketStamp??0)+1;
-  h.elevatorCoins=coinBalance(h)+q.gold;p.gear+=q.gear;p.gem+=q.gem;
   if(!write({...s,hero:p,home:h}))return false;
   Object.assign(s.hero,p);s.home=h;
   return true;
