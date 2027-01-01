@@ -20,6 +20,13 @@ export function radioOffer(s) {
   const index=(f.n+f.world.visit+f.world.region+f.world.id.length)%6;
   return broadcasts[index]??null;
 }
+// 堆肥和加餵只加速一格，同步搬移過的場地提示。
+function speedFarmBatch(h,id,batch,index) {
+  batch[index]--;batch[index-1]++;
+  if(!h.farmPins)return;
+  const tile=Object.values(h.farmPins).map(g=>g[farmKinds[id].group]).find(t=>t?.id===id && t.left===index);
+  if(tile)tile.left--;
+}
 export function campOptions(s,add) {
   const h=s.home,f=s.floor,p=s.hero;
   const offer=radioOffer(s);
@@ -44,11 +51,11 @@ export function campOptions(s,add) {
     if(index<1) continue;
     if(farmKinds[id].group==='plot') {
       if(h.spoiled>=2) add('compost-'+id,'腐敗食物 2 做堆肥 · '+farmKinds[id].name+'加速 1 趟','',()=>{
-        h.spoiled-=2;batch[index]--;batch[index-1]++;
+        h.spoiled-=2;speedFarmBatch(h,id,batch,index);
       });
     } else if(stockOf(h,'carrot') && h.water) {
       add('feed-'+id,'胡蘿蔔、水各 1 · 加餵'+farmKinds[id].name+'加速 1 趟','',()=>{
-        spendIngredient(h,'carrot',1);h.water--;batch[index]--;batch[index-1]++;
+        spendIngredient(h,'carrot',1);h.water--;speedFarmBatch(h,id,batch,index);
       });
     }
   }

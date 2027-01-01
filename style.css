@@ -3326,3 +3326,22 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
   .giftBlock{padding:.67em}
   .giftBlock>div{flex:1 1 55%}
 }
+
+.bayChoices .installed b,.farmDest strong{color:var(--gold)}
+.farmDest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8em,100%),1fr));gap:.4em}
+.farmDest strong{grid-column:1/-1}
+.farmDest small{display:block;color:var(--mint)}
+.farmDest .swapBay small{color:var(--gold)}
+#scene #quartersDoor{position:absolute;transform:translate(-50%,-50%);font-size:clamp(11px,1.65dvh,15px);background:#112735ed;color:#ffedbf;border:1px solid #c39460;border-radius:6px;padding:.48em .72em;box-shadow:0 0 12px #ffbb6644;pointer-events:auto;z-index:2}
+#scene #quartersDoor:is(:hover,:focus-visible){background:#684b2c;outline:2px solid #ffdf92}
+#content .quartersLink{width:100%;margin:.5em 0;color:#ffe3a5;border-color:#bd9252;background:linear-gradient(100deg,#48322a,#173745)}
+#quarters .berthTitle{display:flex;justify-content:space-between;align-items:center;color:var(--gold);padding:.5em .1em}
+#berthScene{display:block;width:100%;image-rendering:pixelated;border-radius:8px;border:1px solid #b68e64}
+.berthCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em;margin:.5em 0;text-align:center}
+.berthCards article{padding:.55em .18em;background:#112b3b;border:1px solid #375160;border-radius:8px;display:flex;gap:.42em;flex-direction:column;align-items:center;overflow-wrap:anywhere}
+.berthCards small,#berthChat{color:#bdd5da}
+.berthCards span,.berthCards summary{color:var(--gold);font-size:.87em}
+.berthCards .atBerth{color:var(--mint)}
+.berthCards summary{cursor:pointer;padding:.68em .1em}
+.berthCards .do{padding:.52em .38em;min-height:40px;white-space:normal}
+#berthChat{margin:.5em 0;padding:.65em;background:#0a1a29;border-left:3px solid #85dac2}

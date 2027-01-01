@@ -4,9 +4,11 @@ import { storeIngredient } from './pantry.js';
 import { widths } from './building.js';
 import { validFarmBay } from './farm-bays.js';
 import { farmKinds, farmSites } from './farm-data.js';
-import { inProfession } from './progression.js';
-import { inside } from './physics.js';
+import { relocationLocked, validFarmPositions, shiftFarm, commitFarmMove } from './farm-move.js';
+import { makeFarmScene } from './farm-scene.js';
 import { MATERIALS } from './workshop.js';
+
+export const farmLocked=relocationLocked;
 
 // 同品種、同剩餘趟數合併一批。第零格已成熟，整座家園只需固定數量的計數格。
 export function farmSpace(home,group) {
@@ -15,9 +17,6 @@ export function farmSpace(home,group) {
     if(spec.group===group) for(const n of home.farm?.[id]??[]) used+=n;
   }
   return used;
-}
-export function farmLocked(s) {
-  return !!(s.dead || s.travel || !inProfession(s.hero) || !inside(s.hero) || s.floor.room!==-1);
 }
 export function farmCapacity(h,group) {
   return Object.values(h.farmSites??{}).filter(site=>site[group]).length;
@@ -32,6 +31,7 @@ export function validFarm(h,c) {
         !Object.keys(site).length || !Object.entries(site).every(([k,v])=>Object.hasOwn(farmSites,k) && v===true)) return false;
     }
   }
+  if(!validFarmPositions(h)) return false;
   // v0.20.2 以前主艙也能生產。容許原有批次成熟和收成，不補發場地。
   if(h.farm===undefined) return true;
   if(!h.farm || typeof h.farm!=='object' || Array.isArray(h.farm)) return false;
@@ -42,6 +42,7 @@ export function validFarm(h,c) {
   return Object.keys(farmSites).every(group=>farmSpace(h,group)<=c.tier+1);
 }
 export function advanceFarm(h) {
+  for(const groups of Object.values(h.farmPins??{})) for(const tile of Object.values(groups)) if(tile.left) tile.left--;
   for(const batch of Object.values(h.farm??{})) {
     batch[0]+=batch[1];
     for(let i=1;i<batch.length;i++) batch[i]=batch[i+1]??0;
@@ -64,8 +65,14 @@ export function farmOrder(s,id) {
   }
   return {amount,ready,harvest,free,locked,fresh};
 }
-export function farmCommand(s,cmd) {
+export function farmCommand(s,cmd,{layout,selected,write}={}) {
+  const move=/^farm-move-(plot|pen)-(\d+:\d+)-(\d+:\d+)-(left|right|auto)$/.exec(cmd);
+  if(move) {
+    const change=write?commitFarmMove:shiftFarm;
+    return change(s,move[1],move[2],move[3],{left:-1,right:1,auto:0}[move[4]],layout,write);
+  }
   const result=farmOperation(s,cmd),p=s.hero;
+  if(result && s.home.farmPins) s.home.farmPins=makeFarmScene()(s.home,selected);
   if(result && p.commission===6 && questHas(p,'crop')) {
     if(cmd.startsWith('farm-build-plot-')) questMark(p,'plot');
     if(cmd.startsWith('farm-start-carrot')) questMark(p,'plant');
@@ -78,7 +85,8 @@ function farmOperation(s,cmd) {
     const [,group,key]=build,h=s.home;
     if(farmLocked(s) || !Object.hasOwn(farmSites,group) || !validFarmBay(widths(s.elevator),key) ||
        h.farmSites?.[key]?.[group]) return '';
-    const site=(h.farmSites??={})[key]??={};
+    h.farmSites={...h.farmSites};
+    const site=h.farmSites[key]??={};
     site[group]=true;
     return '已建造'+farmSites[group].name+' · '+farmSites[group].activity+'空間 +1 格';
   }

@@ -13,7 +13,23 @@ export function farmSummary(h,c) {
     '土地 '+farmCapacity(h,'plot')+' 格　養殖場 '+farmCapacity(h,'pen')+' 格';
   return summary+(ready?'　可收成 '+ready+' 格':'');
 }
-function bayPanel(s,action,index) {
+function destinations(s,action,index,from,group) {
+  const plan=widths(s.elevator),total=s.elevator.tier;
+  const move=(to,side='auto')=>'farm-move-'+group+'-'+from+'-'+to+'-'+side;
+  const choices=[];
+  const start=Math.max(1,Math.min(index-2,total-5));
+  for(let i=start;i<=Math.min(start+5,total);i++){
+    const key=addedBay(plan,i),[l,b]=key.split(':').map(Number);
+    if(key===from) continue;
+    const swap=s.home.farmSites?.[key]?.[group];
+    choices.push(action(move(key),'<b>'+(l+1)+'F · 艙 '+(b+1)+'</b><small>'+(swap?'⇄ 交換':'移到這裡')+'</small>',false,swap?'swapBay':''));
+  }
+  const [floor,bay]=from.split(':').map(Number);
+  return '<div class="farmDest" data-from="'+from+'" data-group="'+group+'"><strong>'+(floor+1)+'F · 艙 '+(bay+1)+' '+farmSites[group].name+' · 搬到哪裡？</strong>'+
+    action(move(from,'left'),'◀ 靠左')+action(move(from,'right'),'靠右 ▶')+
+    choices.join('')+action('farm-cancel','取消')+'</div>';
+}
+function bayPanel(s,action,index,moving) {
   const total=s.elevator.tier;
   if(!total) return '<div class="farmBay"><b>起始艙無法建造農牧設施</b><span>請先在電梯管理向左或向上擴建一間電梯。</span>'+
     action('tab-home','前往電梯管理')+'</div>';
@@ -24,14 +40,16 @@ function bayPanel(s,action,index) {
     action('farm-go','定位')+action('farm-next','下一間',index===total):'';
   return '<div class="farmBay">'+(controls?'<div class="bayNav">'+controls+'</div>':'')+
     '<b>第 '+(level+1)+' 層 · '+(bay+1)+' 號艙'+(!current?'　尚無農牧設施':'')+'</b>'+
+    (moving?destinations(s,action,index,moving.from,moving.group):'')+
     '<div class="bayChoices" data-bay="'+key+'">'+Object.entries(farmSites).map(([group,site])=>{
       const done=current?.[group];
-      const content=done?'<canvas width="76" height="56" data-farm-tile="'+group+'" aria-hidden="true"></canvas><span>'+site.name+'已建造</span>':
+      const content=done?'<canvas width="76" height="56" data-farm-tile="'+group+'" aria-hidden="true"></canvas><span>'+site.name+'已建造</span><b>↔ 移動'+site.name+'</b>':
         farmIcon(group)+'建造'+site.name;
-      return action('farm-build-'+group+'-'+key,content,done || farmLocked(s),done?'installed':'');
+      return action((done?'farm-pick-':'farm-build-')+group+'-'+key,content,!!moving || farmLocked(s),done?'installed':'');
     }).join('')+'</div><span>土地和養殖場各限一格，可單建、兩種都建或留空。暫不另收材料。</span></div>';
 }
-export function farmPanel(s,{sectionTitle,action,intro},index) {
+export function farmPanel(s,{sectionTitle,action,intro},selection) {
+  const moving=selection?.from?selection:null,index=moving?moving.index:selection;
   const h=s.home;
   const groupPanel=([group,site])=>{
     const built=farmCapacity(h,group),used=farmSpace(h,group);
@@ -53,10 +71,10 @@ export function farmPanel(s,{sectionTitle,action,intro},index) {
       }).join('');
   };
   const legacy=Object.keys(farmSites).some(group=>farmSpace(h,group)>farmCapacity(h,group));
-  const header=bayPanel(s,action,index??1)+
+  const header=bayPanel(s,action,index??1,moving)+
     (farmLocked(s)?intro('就職後回電梯內操作。'):'')+
     (legacy?intro('原有批次可繼續成長與收成。使用格數低於已建格數後才能開始下一批。'):'');
-  if(!s.elevator.tier && !legacy) return header;
+  if(moving || !s.elevator.tier && !legacy) return header;
   return header+'<div class="farmStock">電梯箱　罐頭 '+h.food+'　藥草 '+h.herb+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
     Object.entries(farmSites).map(groupPanel).join('')+
     action('tab-kitchen','查看食材與料理')+

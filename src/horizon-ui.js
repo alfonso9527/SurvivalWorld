@@ -67,7 +67,7 @@ function hzHabitat(s,v,m,away){
   }).reverse().join('');
   return '<div class="hzScout"><aside>'+hzTitle('電梯樓板',plan.length+' 層')+
     (plan.length>7?hzButton('deck-'+(plan.length-1),'頂樓 ↑'):'')+list+(plan.length>7?hzButton('deck-0','底層 ↓'):'')+
-    hzButton('go-build','自由建造　›',away)+hzButton('go-home','電梯管理　›')+'</aside><article>'+
+    (n?hzButton('go-quarters','居民生活艙　›',away,'hzMint'):'')+hzButton('go-build','自由建造　›',away)+hzButton('go-home','電梯管理　›')+'</aside><article>'+
     hzTitle((deck+1)+'F · '+(current?frontierRealms[current.kind].room:'樓層用途'),n+' 位居民')+
     hzCanvas(current?.kind??deck%3)+
     (current?'<p>'+frontierPerson(h,current.person).name+' 值班，每個新站產出 '+hzCargo(current.kind,frontierYield(h,current))+dutyNote(h,current,v.turn)+'</p>':'')+

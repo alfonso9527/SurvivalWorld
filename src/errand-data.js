@@ -44,7 +44,7 @@ export const errandStories=[
   {title:'還能吃到熱飯嗎',name:'阿穗',role:'農夫',x:298,look:0,coat:'#527647',hair:'#87522f',color:'#bfe490',
     ask:'白露的種子還在！救援隊今晚就到，等不及收成。田邊還有一根胡蘿蔔，你能先熬碗湯嗎？',
     goal:'找回種苗和胡蘿蔔，回艙播種，用現成的胡蘿蔔煮湯帶回來。播下的種子下次主動換樓才成長。',
-    end:'喝了湯，他終於肯開口了。他說，塔裡有人在收集能改變天賦的碎片。',coins:3,flags:['crop','bench','expand','plot','plant','stove','fire','soup']},
+    end:'農田要搬家，點場地就行。喝了湯，他終於肯開口了。他說，塔裡有人在收集能改變天賦的碎片。',coins:3,flags:['crop','bench','expand','plot','plant','stove','fire','soup']},
   {title:'兩道指紋',name:'雁博士',role:'研究員',x:288,look:4,coat:'#bcbada',hair:'#375369',color:'#89ffe3',
     ask:'樣本上有兩道指紋，卻只屬於一個人。幫我把兩片樣本帶回來，看看你的天賦有沒有相同的紋路。',
     goal:'採集兩份樣本，在融合頁依序放入兩種樣本，比對融合結果。也可預覽自己的有效配方。',

@@ -1,7 +1,10 @@
 import { paintInterior } from '../assets/interior.js';
 import { cabinHappiness, happinessPreview } from './happiness.js';
 import { placementBenefit } from './happiness-ui.js';
-import { drawFarmBay, drawFarmTile } from '../assets/farm-scene.js';
+import { commitFarmMove, relocationLocked } from './farm-move.js';
+import { farmSites } from './farm-data.js';
+import { bayKey, validFarmBay } from './farm-bays.js';
+import { drawFarmBay, drawFarmTile, farmBoxes } from '../assets/farm-scene.js';
 import { GOODS, GATE } from './data.js';
 import { prop } from '../assets/props.js';
 import { rect, fade, textAt } from '../assets/paint.js';
@@ -10,14 +13,16 @@ import {
 } from './building.js';
 
 // 拖曳只改預覽。套用時重新檢查同一件物品、艙房界線與兩軸碰撞。
-export function setupEditor(s,persist,farmLayout) {
+export function setupEditor(s,persist,farmLayout,write) {
   const h=s.elevator,host=document.getElementById('content');
-  let offset=0;
+  let offset=0,crop=null;
+  const aim=(bay,side=0)=>{crop.bay=bay;crop.side=side;};
   let level=Math.min(h.decks.length,footDeck(s.hero)),pick=null,zoom=false;
   const control=(key,text,on=false)=>'<button class="do'+(on?' current':'')+'" data-edit="'+key+'">'+text+'</button>';
   function choose(kind,index) {
     const src=sourceItem(s,kind,index);
     if(!src) return;
+    crop=null;
     if(kind==='room') {
       level=deckOf(src);
       offset=Math.max(0,Math.floor((GATE-src.x)/BAY)-2);
@@ -45,13 +50,19 @@ export function setupEditor(s,persist,farmLayout) {
       '<label>艙號 <input type="number" id="bayNumber" min="1" max="'+plan[level]+'" value="'+(offset+1)+'"> / '+plan[level]+'</label>'+
       control('goBay','前往')+control('next','往右')+control('near','門邊')+'</div>':'';
     const bank=(list,k)=>list.map((o,i)=>control(k+'-'+i,GOODS[o.type].name+(k==='room'?' · '+(deckOf(o)+1)+' 層':''),pick?.src===o)).join('');
+    const tools=[];
+    if(!relocationLocked(s)) for(let b=offset;b<offset+span;b++) {
+      const key=bayKey(level,b);
+      for(const g of Object.keys(s.home.farmSites?.[key]??{})) tools.push(control('crop-'+b+'-'+g,'艙 '+(b+1)+' · '+farmSites[g].name,crop?.key===key && crop.group===g));
+    }
     const message=document.getElementById('feedback');
     message.textContent=notice;
     host.innerHTML='<div id="atelier"><div class="editrow">'+levels+
       (plan[level]>1?control('zoom',zoom?'縮小檢視':'放大檢視')+(zoom?control('west','左移視野')+control('east','右移視野'):''):'')+
       '</div>'+pages+'<div class="draftWindow"><canvas id="board" tabindex="0" aria-label="家具擺放預覽，可拖曳或用方向鍵移動"></canvas></div>'+
       '<div class="editrow" id="editTools">'+control('left','←')+control('right','→')+control('up','↑')+control('down','↓')+
-      control('floor','落地')+control('place','套用位置')+control('store','收納')+'</div>'+
+      (crop?control('place','套用位置')+control('cancel','取消搬移'):control('floor','落地')+control('place','套用位置')+control('store','收納'))+'</div>'+
+      (tools.length?'<div class="editrow">農牧 '+tools.join('')+'</div>':'')+
       '<div class="joyEdit">電梯幸福度 '+score+detail+'</div><p id="editNote"></p><div class="editrow">'+(s.hero.carry?control('hand-0','手中 · '+GOODS[s.hero.carry.type].name,pick?.kind==='hand'):'')+
       bank(h.items,'room')+'</div>'+(s.home.packed.length?'<h2>收納家具</h2><div class="editrow">'+bank(s.home.packed,'packed')+'</div>':'')+
       '<h2>重排艙房　·　數字由底層往上排列</h2><div class="editrow">'+plans.map((q,i)=>control('shape-'+i,q.join(' + '),q.join()===plan.join())).join('')+'</div>'+
@@ -65,10 +76,12 @@ export function setupEditor(s,persist,farmLayout) {
     const c=board.getContext('2d');
     // 建造時遊戲暫停，預覽固定在目前生長階段，使用與遊戲相同的地板座標。
     const farm=s.home.farmSites && farmLayout?{
-      layout:farmLayout(s.home),time:0,paint:(ctx,group,tile)=>drawFarmTile(ctx,group,tile,0,3)
+      layout:farmLayout(s.home),align:s.home.farmAlign,time:0,paint:(ctx,group,tile)=>drawFarmTile(ctx,group,tile,0,3)
     }:null;
     const draft=()=>pick && {type:pick.src.type,x:pick.x,rise:level*DECK+pick.alt};
     const ok=()=>pick && fitsCabin(h,draft(),pick.kind==='room'?pick.index:-1);
+    const target=()=>bayKey(level,crop.bay);
+    const available=()=>validFarmBay(plan,target()) && (target()!==crop.key || crop.side!==0);
     function paint() {
       fade(c,0,0,field,board.height,'#0c1b2a','#1b3242');
       if(h.interior) {
@@ -98,6 +111,19 @@ export function setupEditor(s,persist,farmLayout) {
         c.strokeStyle=valid?'#79ffbc':'#ff6e68';c.lineWidth=2;
         c.strokeRect(x-d.w/2-1,y-d.h-1,d.w+2,d.h+2);
       }
+      if(crop){
+        const legal=available(),swap=target()!==crop.key && s.home.farmSites[target()]?.[crop.group];
+        const x=100-crop.bay*BAY-left+(crop.side||0)*39;
+        c.strokeStyle=legal?'#7effcc':'#f09977';c.lineWidth=2;
+        c.strokeRect(x-39,ground-58,78,58);
+        if(legal){
+          c.save();c.globalAlpha=.68;c.translate(x-38,ground-56);
+          farm.paint(c,crop.group,farm.layout[crop.key][crop.group]);c.restore();
+        }
+        root.querySelector('[data-edit="place"]').disabled=!legal;
+        document.getElementById('editNote').textContent=farmSites[crop.group].name+' · '+(target()==='0:0'?'主艙不能施工':!legal?'拖曳、點選位置或切換樓層':(swap?'交換至 ':'搬到 ')+(level+1)+'F · 艙 '+(crop.bay+1)+(crop.side<0?' 左側':crop.side>0?' 右側':''));
+        return;
+      }
       root.querySelector('[data-edit="place"]').disabled=!valid;
       root.querySelector('[data-edit="store"]').disabled=pick?.kind!=='room';
       document.getElementById('editNote').textContent=pick?
@@ -116,10 +142,23 @@ export function setupEditor(s,persist,farmLayout) {
       const b=board.getBoundingClientRect();
       return [left+(e.clientX-b.left)*field/b.width,ground-(e.clientY-b.top)*board.height/b.height];
     }
+    function aimAt(x) {
+      const b=Math.max(offset,Math.min(offset+span-1,Math.round((100-x)/BAY)));
+      aim(b,x<100-b*BAY?-1:1);
+    }
     board.onpointerdown=e=>{
       if(e.button!==0) return;
       e.preventDefault();board.focus({preventScroll:true});
       const [x,y]=point(e);
+      if(crop) {aimAt(x);drag='crop';board.setPointerCapture(e.pointerId);paint();return;}
+      if(farm && !relocationLocked(s) && y>=0 && y<=56) {
+        const b=Math.round((100-x)/BAY);
+        const tile=farmBoxes(farm,level,b,h.items).find(box=>x>=box.x && x<box.x+box.width);
+        if(tile) {
+          crop={key:tile.key,group:tile.group,bay:b,side:0};pick=null;
+          drag='crop';board.setPointerCapture(e.pointerId);paint();return;
+        }
+      }
       const hit=h.items.findIndex(o=>deckOf(o)===level && Math.abs(x-o.x)<=GOODS[o.type].w/2 &&
         y>=(o.rise||0)%DECK && y<=(o.rise||0)%DECK+GOODS[o.type].h);
       const inPreview=pick && Math.abs(x-pick.x)<=GOODS[pick.src.type].w/2 && y>=pick.alt && y<=pick.alt+GOODS[pick.src.type].h;
@@ -131,10 +170,28 @@ export function setupEditor(s,persist,farmLayout) {
       if(hit<0 && !inPreview) move(x,y-GOODS[pick.src.type].h/2);
       drag=[x-pick.x,y-pick.alt];board.setPointerCapture(e.pointerId);paint();
     };
-    board.onpointermove=e=>{if(drag) {const [x,y]=point(e);move(x-drag[0],y-drag[1]);}};
-    board.onlostpointercapture=board.onpointercancel=board.onpointerup=()=>{drag=null;};
+    board.onpointermove=e=>{
+      if(!drag)return;
+      const [x,y]=point(e);
+      if(drag==='crop'){aimAt(x);paint();}
+      else move(x-drag[0],y-drag[1]);
+    };
+    board.onlostpointercapture=board.onpointercancel=board.onpointerup=()=>{
+      const refresh=drag==='crop';drag=null;if(refresh)render();
+    };
     const shifts={left:[-1,0],right:[1,0],up:[0,1],down:[0,-1]};
     function nudge(dir,step) {
+      if(crop) {
+        if(shifts[dir][1]) {
+          level=Math.max(0,Math.min(plan.length-1,level+shifts[dir][1]));
+          aim(Math.min(crop.bay,plan[level]-1));offset=Math.max(0,crop.bay-2);
+        } else {
+          const dx=shifts[dir][0];
+          if(crop.side!==dx)aim(crop.bay,dx);
+          else {aim(Math.max(0,Math.min(plan[level]-1,crop.bay-dx)),-dx);offset=Math.max(0,crop.bay-2);}
+        }
+        return render();
+      }
       if(pick) move(pick.x+step*shifts[dir][0],pick.alt+step*shifts[dir][1]);
     }
     board.onkeydown=e=>{
@@ -145,6 +202,17 @@ export function setupEditor(s,persist,farmLayout) {
       const cmd=e.target.closest('[data-edit]')?.dataset.edit;
       if(!cmd) return;
       const [op,index]=cmd.split('-'),i=Number(index);
+      if(op==='crop'){
+        pick=null;crop={key:bayKey(level,i),group:cmd.split('-')[2],bay:i,side:0};
+        return render();
+      }
+      if(op==='cancel'){crop=null;return render();}
+      if(op==='place' && crop){
+        if(!available())return;
+        const msg=commitFarmMove(s,crop.group,crop.key,target(),crop.side,farm.layout,write);
+        if(!msg) return render('此處無法搬移');
+        crop=null;return render(msg);
+      }
       if(op==='zoom') {zoom=!zoom;return render();}
       if(op==='west'||op==='east') {box.scrollLeft+=box.clientWidth*(op==='west'?-.65:.65);return;}
       if(shifts[op]) return nudge(op,2);
@@ -153,6 +221,7 @@ export function setupEditor(s,persist,farmLayout) {
         const next=op==='prev'?offset+span-1:op==='next'?offset-span+1:op==='near'?0:op==='far'?maxOffset:document.getElementById('bayNumber').valueAsNumber-1;
         if(!Number.isSafeInteger(next)) return;
         offset=Math.min(maxOffset,Math.max(0,next));
+        if(crop) aim(offset);
         if(pick) pick.x=105-offset*BAY;
         return render();
       }
@@ -161,7 +230,7 @@ export function setupEditor(s,persist,farmLayout) {
         if(selected.join()===plan.join()) return;
         if(!validLayout(selected,h.tier+1)) {message.textContent='請核對總間數，並由大到小填寫各層正整數。';return;}
         if(!reshape(s,selected)) {message.textContent='有家具或怪物超出新範圍，請先移開。';return;}
-        level=0;offset=0;pick=null;persist();return render('艙房已重排，角色回到底層');
+        level=0;offset=0;pick=null;crop=null;persist();return render('艙房已重排，角色回到底層');
       }
       if(op==='place' || op==='store') {
         if(!pick || pick.src!==sourceItem(s,pick.kind,pick.index)) return;
@@ -173,7 +242,7 @@ export function setupEditor(s,persist,farmLayout) {
       if(op==='level' || op==='goLevel') {
         const target=op==='level'?i:document.getElementById('deckNumber').valueAsNumber-1;
         if(!Number.isInteger(target) || target<0 || target>=plan.length) return;
-        level=target;offset=0;if(pick) pick.x=105;
+        level=target;offset=0;if(crop) aim(0);if(pick) pick.x=105;
       }
       else choose(op,i);
       render();
@@ -183,7 +252,7 @@ export function setupEditor(s,persist,farmLayout) {
     };
     paint();
     const box=board.parentElement;
-    box.scrollLeft=box.scrollWidth*((pick?.x??105)-left)/field-box.clientWidth/2;
+    box.scrollLeft=box.scrollWidth*((crop?100-crop.bay*BAY:pick?.x??105)-left)/field-box.clientWidth/2;
   }
   render();
 }

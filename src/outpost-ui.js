@@ -47,7 +47,7 @@ export function outpostPanel(s,slot,{entry,intro,sectionTitle,action}) {
     entry('待領物資　·　每種限存 60',jobs.map(([k,d])=>d[2]+' '+o.stock[k]).join('　'),action('camp-collect','全部入庫',!Object.values(o.stock).some(Boolean)))+
     sectionTitle('值班 '+o.crew.length+' / '+beds+' 床　·　居民 '+(h.residents??0)+' 人')+
     intro(list?'每次手動前往新樓層，每人交付 1 份。最多編入前八位居民，其餘繼續原有支援。':'護送居民回艙，或在 12 樓後解讀回聲、選擇救援。')+
-    list+'<div class="quick">'+action('tab-atlas','旅途圖鑑')+action('tab-shelter','研發與導航')+action('tab-map','查看回聲')+'</div></div>';
+    list+'<div class="quick">'+(h.residents?action('tab-quarters','居民生活艙'):'')+action('tab-atlas','旅途圖鑑')+action('tab-shelter','研發與導航')+action('tab-map','查看回聲')+'</div></div>';
 }
 export function atlasPanel(s,{entry,intro,sectionTitle,action,row}) {
   const o=readPost(s.home),worlds=s.elevator.logbook??[],species=atlasSpecies();

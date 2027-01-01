@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#070f1d">
-  <title>SurvivalWorld · 電梯求生 v0.103.0</title>
+  <title>SurvivalWorld · 電梯求生 v0.104.0</title>
   <link rel="icon" href="data:,">
   <!-- start:head --><style>
 *{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -86,6 +86,7 @@ dialog.betaSheet[open]{width:min(410px,93vw)}
 
       <button id="signalBadge" type="button" data-menu="signal" aria-haspopup="dialog" hidden><b>Y</b><span></span></button>
       <button id="questHost" type="button" hidden></button>
+      <button id="quartersDoor" type="button" data-menu="quarters" aria-label="進入居民生活艙" hidden>生活艙 ›</button>
       <button id="approach" type="button" hidden></button>
       <button id="hint" hidden></button>
       <output id="notice" aria-live="polite"></output>
@@ -620,7 +621,7 @@ function bootGame(config){
   }
 }
 
-bootGame({"version":"0.103.0","css":{"url":"style.css?v=8b99769f4210","integrity":"sha384-zZAfiEEqiEMKD/+uJVqMtddc+5DbQmbxojigeZcCN5I+pmBx/vJi858CMx1GR+K/","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=1808fe853147","integrity":"sha384-SFZeJQD6xk5vHXS3OgNeV8aq58pt9HayvzKrsAfCidZKUk0Ymum5PRzBIcqLdH2L","title":"遊戲","code":"GAME"}});
+bootGame({"version":"0.104.0","css":{"url":"style.css?v=4eda6bc6f816","integrity":"sha384-ehZq+YPkxrLTclvjJ6nBN9uE1h1HqWyZoaysIGW/kwjMp1APzKFST1i1It5PyJrW","title":"介面","code":"CSS"},"game":{"url":"assets/play.js?v=23ee8d6a4515","integrity":"sha384-TIJ5U2d1vDnkC4XfxIVaSlDH0KejDkkKWM63ikofb+ZbYhfXqmOuluaS6Px2t6ss","title":"遊戲","code":"GAME"}});
 })();
 </script><!-- end:script -->
 </body>

@@ -285,13 +285,24 @@ export function farmFootprints(level,bay,items,count) {
   const [a,b]=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]??[left,right];
   return b-a>=count*48+2*(count-1)?place(a,b,count):place(left,right,count);
 }
+export function farmBoxes(scene,level,bay,items=[]) {
+  const key=bayKey(level,bay),site=scene?.layout[key],align=scene?.align?.[key];
+  if(!site) return [];
+  const groups=['plot','pen'].filter(group=>site[group]);
+  if(align?.plot===1 || align?.pen===-1) groups.reverse();
+  let bounds=farmFootprints(level,bay,items,groups.length);
+  const side=align?.[groups[0]];
+  if(groups.length===1 && side) {
+    const pair=farmFootprints(level,bay,items,2),choice=pair[side===-1?0:1];
+    if(items.every(o=>deckOf(o)!==level || (o.rise||0)%DECK>=56 || Math.abs(o.x-choice.x-choice.width/2)>=(GOODS[o.type].w+choice.width)/2+2)) bounds=[choice];
+  }
+  return groups.map((group,i)=>({...bounds[i],group,key}));
+}
 export function drawFarmBay(c,scene,level,bay,ground,items=[]) {
   const site=scene?.layout[bayKey(level,bay)];
   if(!site) return;
-  const groups=['plot','pen'].filter(group=>site[group]);
-  const bounds=farmFootprints(level,bay,items,groups.length);
-  groups.forEach((group,i)=>{
-    const {x,width}=bounds[i],scale=width/76;
+  farmBoxes(scene,level,bay,items).forEach(({group,x,width})=>{
+    const scale=width/76;
     // 以地板為原點縮放，底座最後一列永遠緊貼腳底線。
     rect(c,x,ground,width,2,'#090d19ae');
     c.save();

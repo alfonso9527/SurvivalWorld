@@ -5,7 +5,7 @@ const quickRoutes=[
   ['horizon','航站','0'],['home','電梯','T'],['inventory','背包','B'],['craft','製作',''],
   ['gear','裝備',''],['arts','技能','V'],['talents','天賦','P'],['character','角色','C'],['map','地圖','G'],['shop','商店','']
 ];
-const quickPages=new Set([...quickRoutes.map(row=>row[0]),'pause','aid','provisions','build','domestic','farm','outpost','stops','shelter','kitchen','help','atlas','routes','signal','tree','broker','partners','fashion','materials','studio']);
+const quickPages=new Set([...quickRoutes.map(row=>row[0]),'pause','aid','provisions','build','domestic','farm','quarters','outpost','stops','shelter','kitchen','help','atlas','routes','signal','tree','broker','partners','fashion','materials','studio']);
 export function quickNavigation(root,page,s,blocked){
   const show=!blocked && quickPages.has(page) && s.hero.career.stage==='play' && !s.dead && !s.travel;
   root.hidden=!show;

@@ -5,6 +5,8 @@ import { roomFor, cargoKey } from './warehouse.js';
 import { assemblyPanel } from './assembly-ui.js';
 import { signalPanel } from './anomaly-ui.js';
 import { outpostPanel, atlasPanel, echoPanel } from './outpost-ui.js';
+import { quartersPanel } from './quarters.js';
+import { canVisitPost } from './outpost.js';
 import { cabinLinks } from './cabin-ui.js';
 import { bloodPower } from './blood-state.js';
 import { materialHelp } from './material-guide.js';
@@ -64,7 +66,7 @@ import {
   stored, capacity, hasDevice, attackPower, pulsePower, homeSize,
 } from './workshop.js';
 
-export const titles={horizon:'萬界航站',partners:'夥伴商店與裝備',broker:'批量出售與回收',zero:'零號航線',signal:'電梯異常訊號',outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+export const titles={quarters:'居民生活艙',horizon:'萬界航站',partners:'夥伴商店與裝備',broker:'批量出售與回收',zero:'零號航線',signal:'電梯異常訊號',outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -110,6 +112,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
+    (h.residents?action('tab-quarters',uiGlyph('door')+' 生活艙 · '+h.residents+' 人　'+(canVisitPost(s)?'進入 ›':'空手回艙'),!canVisitPost(s),'quartersLink'):'')+
     cabinLinks(s)+carrying(s)+happinessPanel(s)+
     '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
     '<div class="stockCompact">電梯箱　'+itemStamp('wood')+'木材 '+h.wood+'　'+itemStamp('gear')+'零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
@@ -230,6 +233,7 @@ export function panel(s,page,message='',plan=null) {
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s,plan):
     page==='aid'?aidPanel(s,action):page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
+    page==='quarters'?quartersPanel(s,plan??0,action):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='zero'||page==='horizon'?'':page==='signal'?signalPanel(s,!!plan,escapeText):
     page==='stops'?stopList(s,{entry,action,intro,sectionTitle}):
@@ -241,11 +245,11 @@ export function panel(s,page,message='',plan=null) {
   byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'請先選擇職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
   if(!message || gift) byId('content').scrollTop=0;
 }
-export function menuCommand(s,cmd) {
+export function menuCommand(s,cmd,farmOptions) {
   if(s.dead || s.travel || !exploring(s.hero)) return '';
   const guide=openingGuide(s);
   if(guide && cmd!==guideCommand(s,guide)) return '';
-  const result=farmCommand(s,cmd) || fieldCommand(s,cmd) || routeAction(s,cmd);
+  const result=farmCommand(s,cmd,farmOptions) || fieldCommand(s,cmd) || routeAction(s,cmd);
   if(result) return result;
   const [task,k]=cmd.split('-'),p=s.hero;
   if(task==='make' && craft(s,k)) return RECIPES[k][0]+(GOODS[k]?'已完成，回遊戲按 F 放下':EQUIP[k]?'已穿戴':'完成');

@@ -3139,7 +3139,7 @@ const signalRoutes={
 
 
 const riftHint='短按跳躍可小跳，長按跳得高，下鍵穿平台，普攻可稍早按。12 樓起部分世界能按 E 進雙塔裂隙，點亮兩塔、消滅精英、找右上隱星，再進星門打王。拾取星印後到角色裝備頁強化、鑑定或分解。';
-const campHint='回電梯按 T 進入星燈家園，安床後可安排居民值班。12 樓起留意主街光柱，按 G 查回聲，回艙選救人或研究。集滿四種殘頁後用二級導航到失落天文台，8 秒內接收星圖。星門可直接秒殺首領。'+raidDamageHint+'深層閃避後有 4 秒反擊增傷，正式首勝點亮圖鑑星印。七職試打能選首領與套裝，點開成績看各來源傷害。'+signalLesson+zeroHint+riftHint;
+const campHint='接回的居民會入住生活艙。空手回電梯點艙門或按 T 進入，能聊天、安排下班。進星燈家園安床後可安排居民值班。12 樓起留意主街光柱，按 G 查回聲，回艙選救人或研究。集滿四種殘頁後用二級導航到失落天文台，8 秒內接收星圖。星門可直接秒殺首領。'+raidDamageHint+'深層閃避後有 4 秒反擊增傷，正式首勝點亮圖鑑星印。七職試打能選首領與套裝，點開成績看各來源傷害。'+signalLesson+zeroHint+riftHint;
 
 
 // 暫定試玩值。各敵的留矢分開計，由命中或萬箭歸宗累積。射日每輪最多引爆十二組。
@@ -3216,7 +3216,7 @@ const errandStories=[
   {title:'還能吃到熱飯嗎',name:'阿穗',role:'農夫',x:298,look:0,coat:'#527647',hair:'#87522f',color:'#bfe490',
     ask:'白露的種子還在！救援隊今晚就到，等不及收成。田邊還有一根胡蘿蔔，你能先熬碗湯嗎？',
     goal:'找回種苗和胡蘿蔔，回艙播種，用現成的胡蘿蔔煮湯帶回來。播下的種子下次主動換樓才成長。',
-    end:'喝了湯，他終於肯開口了。他說，塔裡有人在收集能改變天賦的碎片。',coins:3,flags:['crop','bench','expand','plot','plant','stove','fire','soup']},
+    end:'農田要搬家，點場地就行。喝了湯，他終於肯開口了。他說，塔裡有人在收集能改變天賦的碎片。',coins:3,flags:['crop','bench','expand','plot','plant','stove','fire','soup']},
   {title:'兩道指紋',name:'雁博士',role:'研究員',x:288,look:4,coat:'#bcbada',hair:'#375369',color:'#89ffe3',
     ask:'樣本上有兩道指紋，卻只屬於一個人。幫我把兩片樣本帶回來，看看你的天賦有沒有相同的紋路。',
     goal:'採集兩份樣本，在融合頁依序放入兩種樣本，比對融合結果。也可預覽自己的有效配方。',
@@ -5682,7 +5682,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.103.0';
+const VERSION = '0.104.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -7438,7 +7438,9 @@ function reshape(s,plan) {
   const hand=s.hero.carry;
   if(hand && hand.x<GATE && !hand.packed && !fitsCabin(temp,hand)) return false;
   if(s.floor.enemies.some(m=>m.x<deckLeft(temp)+22)) return false;
-  if(s.home.farmSites) s.home.farmSites=rearrangeFarm(s.home.farmSites,widths(s.elevator),plan);
+  for(const field of ['farmSites','farmPins','farmAlign']) {
+    if(s.home[field]) s.home[field]=rearrangeFarm(s.home[field],widths(s.elevator),plan);
+  }
   s.elevator.decks=temp.decks;
   Object.assign(s.hero,{x:140,y:BASE,vx:0,vy:0,grounded:true});
   return true;
@@ -8249,6 +8251,45 @@ const farmKinds={
 };
 
 
+// 生產依全家園批次結算。畫面按施工順序分配，優先保留上一幕仍在生長的品種。
+// 僅記錄實際建好的位置，舊檔多出的批次仍可在農牧頁收成。
+function makeFarmScene() {
+  let sites,stamp,layout={};
+  return function update(h,selected) {
+    if(!h.farmSites) {
+      sites=undefined;
+      return layout={};
+    }
+    const signature=JSON.stringify(h.farm);
+    if(sites===h.farmSites && stamp===signature) return layout;
+    const advanced=sites===h.farmSites && stamp!==signature;
+    sites=h.farmSites;
+    stamp=signature;
+    const next={},keys=Object.keys(sites);
+    for(const key of keys) next[key]={};
+    const batches=[];
+    for(const [id,spec] of Object.entries(farmKinds)) {
+      h.farm?.[id]?.forEach((count,left)=>{
+        if(count) batches.push({id,left,count,group:spec.group});
+      });
+    }
+    for(const key of keys) for(const group of Object.keys(sites[key])) {
+      const pin=h.farmPins?.[key]?.[group],prev=pin??layout[key]?.[group];
+      const left=advanced && !pin?Math.max(0,prev?.left-1):prev?.left;
+      const match=prev?.id && batches.find(b=>b.id===prev.id && b.left===left && b.count);
+      if(match) {match.count--;next[key][group]=!pin && prev.left===left?prev:{id:prev.id,left};}
+      else next[key][group]={};
+    }
+    if(next[selected]) keys.unshift(selected);
+    for(const key of keys) for(const group of Object.keys(next[key])) {
+      if(next[key][group].id) continue;
+      const b=batches.find(v=>v.count && v.group===group);
+      if(b) {b.count--;next[key][group]={id:b.id,left:b.left};}
+    }
+    layout=next;
+    return layout;
+  };
+}
 
 
 
@@ -8256,6 +8297,76 @@ const farmKinds={
 
 
 
+function relocationLocked(s) {
+  return !!(s.dead || s.travel || !inProfession(s.hero) || !inside(s.hero) || s.floor.room!==-1);
+}
+
+// 僅記位置與畫面對應。收成、數量和進度仍只取自全家園批次。
+function validFarmPositions(h) {
+  for(const [field,check] of [
+    ['farmPins',(tile,g)=>tile && typeof tile==='object' && !Array.isArray(tile) &&
+      (!Object.keys(tile).length || Object.hasOwn(farmKinds,tile.id) && farmKinds[tile.id].group===g &&
+       Number.isInteger(tile.left) && tile.left>=0 && tile.left<=farmKinds[tile.id].trips)],
+    ['farmAlign',side=>side===-1 || side===1]
+  ]) {
+    const data=h[field];
+    if(data===undefined) continue;
+    if(!data || typeof data!=='object' || Array.isArray(data)) return false;
+    for(const [key,groups] of Object.entries(data)) {
+      if(!Object.hasOwn(h.farmSites??{},key) || !groups || typeof groups!=='object' || Array.isArray(groups)) return false;
+      for(const [g,value] of Object.entries(groups)) if(!Object.hasOwn(farmSites,g) || !h.farmSites[key][g] || !check(value,g)) return false;
+    }
+  }
+  return true;
+}
+// 自由建造和農牧頁共用同一個提交點，未成功存檔時不移動設施。
+function commitFarmMove(s,group,from,to,side,layout,write) {
+  const next={...s,home:structuredClone(s.home)};
+  const msg=shiftFarm(next,group,from,to,side,layout);
+  if(!msg)return '';
+  if(!write(next))return '儲存失敗，已保留原有場地、物資與進度。';
+  s.home=next.home;
+  return msg;
+}
+function shiftFarm(s,group,from,to,side=0,layout) {
+  const h=s.home,sites=h.farmSites,plan=widths(s.elevator);
+  if(relocationLocked(s) || !Object.hasOwn(farmSites,group) || !validFarmBay(plan,from) || !validFarmBay(plan,to) ||
+    !sites?.[from]?.[group] || ![-1,0,1].includes(side) || (from===to && !side)) return '';
+  const other=group==='plot'?'pen':'plot',name=farmSites[group].name;
+  const align=h.farmAlign??={},next={...sites},pins=structuredClone(layout??makeFarmScene()(h));
+  const swap=from!==to && !!sites[to]?.[group];
+  const setSide=(key,value)=>{
+    if(value) (align[key]??={})[group]=value;
+    else if(align[key]) delete align[key][group];
+    if(next[key]?.[other] && value) align[key][other]=-value;
+    if(align[key] && !Object.keys(align[key]).length) delete align[key];
+  };
+  if(from!==to) {
+    const tile=pins[from][group],old=align[from]?.[group],target=align[to]?.[group];
+    if(swap) pins[from][group]=pins[to][group];
+    else {
+      next[from]={...sites[from]};delete next[from][group];delete pins[from][group];
+      if(!Object.keys(next[from]).length) {delete next[from];delete pins[from];}
+    }
+    next[to]={...sites[to],[group]:true};
+    (pins[to]??={})[group]=tile;
+    setSide(from,swap?old:0);
+    setSide(to,side || target || 0);
+  } else setSide(from,side);
+  h.farmSites=next;h.farmPins=pins;
+  return name+(swap?'已交換位置':'已移動')+' · 生長進度保留';
+}
+
+
+
+
+
+
+
+
+
+
+const farmLocked=relocationLocked;
 
 // 同品種、同剩餘趟數合併一批。第零格已成熟，整座家園只需固定數量的計數格。
 function farmSpace(home,group) {
@@ -8264,9 +8375,6 @@ function farmSpace(home,group) {
     if(spec.group===group) for(const n of home.farm?.[id]??[]) used+=n;
   }
   return used;
-}
-function farmLocked(s) {
-  return !!(s.dead || s.travel || !inProfession(s.hero) || !inside(s.hero) || s.floor.room!==-1);
 }
 function farmCapacity(h,group) {
   return Object.values(h.farmSites??{}).filter(site=>site[group]).length;
@@ -8281,6 +8389,7 @@ function validFarm(h,c) {
         !Object.keys(site).length || !Object.entries(site).every(([k,v])=>Object.hasOwn(farmSites,k) && v===true)) return false;
     }
   }
+  if(!validFarmPositions(h)) return false;
   // v0.20.2 以前主艙也能生產。容許原有批次成熟和收成，不補發場地。
   if(h.farm===undefined) return true;
   if(!h.farm || typeof h.farm!=='object' || Array.isArray(h.farm)) return false;
@@ -8291,6 +8400,7 @@ function validFarm(h,c) {
   return Object.keys(farmSites).every(group=>farmSpace(h,group)<=c.tier+1);
 }
 function advanceFarm(h) {
+  for(const groups of Object.values(h.farmPins??{})) for(const tile of Object.values(groups)) if(tile.left) tile.left--;
   for(const batch of Object.values(h.farm??{})) {
     batch[0]+=batch[1];
     for(let i=1;i<batch.length;i++) batch[i]=batch[i+1]??0;
@@ -8313,8 +8423,14 @@ function farmOrder(s,id) {
   }
   return {amount,ready,harvest,free,locked,fresh};
 }
-function farmCommand(s,cmd) {
+function farmCommand(s,cmd,{layout,selected,write}={}) {
+  const move=/^farm-move-(plot|pen)-(\d+:\d+)-(\d+:\d+)-(left|right|auto)$/.exec(cmd);
+  if(move) {
+    const change=write?commitFarmMove:shiftFarm;
+    return change(s,move[1],move[2],move[3],{left:-1,right:1,auto:0}[move[4]],layout,write);
+  }
   const result=farmOperation(s,cmd),p=s.hero;
+  if(result && s.home.farmPins) s.home.farmPins=makeFarmScene()(s.home,selected);
   if(result && p.commission===6 && questHas(p,'crop')) {
     if(cmd.startsWith('farm-build-plot-')) questMark(p,'plot');
     if(cmd.startsWith('farm-start-carrot')) questMark(p,'plant');
@@ -8327,7 +8443,8 @@ function farmOperation(s,cmd) {
     const [,group,key]=build,h=s.home;
     if(farmLocked(s) || !Object.hasOwn(farmSites,group) || !validFarmBay(widths(s.elevator),key) ||
        h.farmSites?.[key]?.[group]) return '';
-    const site=(h.farmSites??={})[key]??={};
+    h.farmSites={...h.farmSites};
+    const site=h.farmSites[key]??={};
     site[group]=true;
     return '已建造'+farmSites[group].name+' · '+farmSites[group].activity+'空間 +1 格';
   }
@@ -20421,7 +20538,7 @@ function hzHabitat(s,v,m,away){
   }).reverse().join('');
   return '<div class="hzScout"><aside>'+hzTitle('電梯樓板',plan.length+' 層')+
     (plan.length>7?hzButton('deck-'+(plan.length-1),'頂樓 ↑'):'')+list+(plan.length>7?hzButton('deck-0','底層 ↓'):'')+
-    hzButton('go-build','自由建造　›',away)+hzButton('go-home','電梯管理　›')+'</aside><article>'+
+    (n?hzButton('go-quarters','居民生活艙　›',away,'hzMint'):'')+hzButton('go-build','自由建造　›',away)+hzButton('go-home','電梯管理　›')+'</aside><article>'+
     hzTitle((deck+1)+'F · '+(current?frontierRealms[current.kind].room:'樓層用途'),n+' 位居民')+
     hzCanvas(current?.kind??deck%3)+
     (current?'<p>'+frontierPerson(h,current.person).name+' 值班，每個新站產出 '+hzCargo(current.kind,frontierYield(h,current))+dutyNote(h,current,v.turn)+'</p>':'')+
@@ -20753,7 +20870,7 @@ const quickRoutes=[
   ['horizon','航站','0'],['home','電梯','T'],['inventory','背包','B'],['craft','製作',''],
   ['gear','裝備',''],['arts','技能','V'],['talents','天賦','P'],['character','角色','C'],['map','地圖','G'],['shop','商店','']
 ];
-const quickPages=new Set([...quickRoutes.map(row=>row[0]),'pause','aid','provisions','build','domestic','farm','outpost','stops','shelter','kitchen','help','atlas','routes','signal','tree','broker','partners','fashion','materials','studio']);
+const quickPages=new Set([...quickRoutes.map(row=>row[0]),'pause','aid','provisions','build','domestic','farm','quarters','outpost','stops','shelter','kitchen','help','atlas','routes','signal','tree','broker','partners','fashion','materials','studio']);
 function quickNavigation(root,page,s,blocked){
   const show=!blocked && quickPages.has(page) && s.hero.career.stage==='play' && !s.dead && !s.travel;
   root.hidden=!show;
@@ -23596,6 +23713,135 @@ function drawPost(canvas,s,t,walk) {
 
 
 
+// 房號依接回次序固定。值班只會暫時離開住處，床位不會占用家園的工作名額。
+const cabinsPerPage=3;
+const lastQuarters=h=>Math.max(0,Math.ceil((h.residents??0)/cabinsPerPage)-1);
+function quartersRoster(h,room) {
+  if(!Number.isSafeInteger(room) || room<0 || room>lastQuarters(h)) return [];
+  const start=room*cabinsPerPage;
+  return Array.from({length:Math.min(cabinsPerPage,(h.residents??0)-start)},(_,i)=>{
+    const id=start+i+1,p=frontierPerson(h,id);
+    const station=h.frontier?.staff.find(r=>r.person===id),post=h.outpost?.crew.find(r=>r.id===id);
+    const duty=station?(station.deck+1)+'F · '+frontierRealms[station.kind].room:post?'星燈 · '+campDuties[post.job][0]:'';
+    return {...p,id,duty,deck:station?.deck};
+  });
+}
+function quartersRest(s,room,id,write) {
+  if(!canVisitPost(s))return '';
+  const p=quartersRoster(s.home,room).find(p=>p.id===id);
+  if(!p?.duty)return '';
+  const result=p.deck===undefined?campAction(s,'duty-'+id+'-rest',0,write):frontierAction(s,'rest-'+p.deck,write);
+  return result?p.name+' 已下班回艙':'';
+}
+const homeChats=[
+  '剛剛那顆種子發芽了，等長大就移到窗邊。','電梯轉彎時那個喀啦聲？我找到鬆掉的螺絲了。','透過這扇舷窗，能看見好多以前沒見過的星星。',
+  '今天曬的薄荷很香，要聞聞看嗎？','總算有地方能把這身工作服掛起來了。','下次出發前叫我一聲，我想看看路上的風景。',
+  '我把小蘑菇藏到床底下了。它們喜歡暗一點。','床頭燈修好了，晚上再也不用摸黑了。','我把走過的路都畫下來了，以後就不會迷路。',
+  '大家湊了幾張椅子，晚點來一起吃飯吧。'
+];
+function quartersPanel(s,room,action) {
+  const list=quartersRoster(s.home,room),end=lastQuarters(s.home),station=frontierUnlocked(s);
+  const cards=list.map(p=>'<article><b>'+p.name+'</b><small>'+p.job+'</small>'+
+    (p.duty?'<span>'+p.duty+' 值班</span>'+(p.deck===undefined || station?
+      '<details><summary>安排下班</summary>'+action('berth-rest-'+p.id,'停止值班並回艙')+'</details>':''):
+      '<span class="atBerth">● 在家</span>'+action('berth-talk-'+p.id,uiGlyph('heart')+' 聊聊'))+'</article>').join('');
+  return '<section id="quarters" data-room="'+room+'"><div class="berthTitle"><b>'+uiGlyph('door')+' 生活艙 '+(room+1)+' / '+(end+1)+'</b><span>居民 '+(s.home.residents??0)+' 人</span></div>'+
+    '<canvas id="berthScene" width="600" height="194" aria-label="居民生活區，有床鋪、窗戶和休息空間"></canvas>'+
+    (list.length?'<div class="berthCards">'+cards+'</div><p id="berthChat" role="status">值班時會保留床位</p>':'<p>還沒有人入住。救回居民後，他們會自己搬進來。</p>')+
+    '<div class="quick">'+(end?action('berth-prev','‹ 上一間',room===0)+action('berth-next','下一間 ›',room===end):'')+
+    action('tab-outpost',uiGlyph('outpost')+' 星燈家園')+(station?action('tab-horizon',uiGlyph('horizon')+' 航站'):'')+'</div></section>';
+}
+function greetResident(person) {
+  return person && !person.duty?person.name+'　「'+homeChats[person.index]+'」':'';
+}
+
+
+
+
+
+
+
+function quartersHatch(c,t){
+  c.save();c.translate(58,BASE);
+  rect(c,-28,-90,56,90,'#151b29');rect(c,-25,-87,50,87,'#82634b');
+  fade(c,-22,-82,44,82,'#27425a','#102231');
+  for(const x of [-19,3]){
+    rect(c,x,-76,16,32,'#0c1925');rect(c,x+2,-74,12,27,'#bb7456');
+    rect(c,x+2,-74,12,14,'#ffda92');rect(c,x+7,-74,2,28,'#634349');
+    rect(c,x,-35,16,26,'#345067');
+  }
+  rect(c,-1,-82,2,82,'#0d1827');
+  rect(c,22,-46,8,16,'#192131');rect(c,24,-44,4,6,'#7af2ca');
+  glow(c,0,-87,32,'#f8ae664d',.64+.1*Math.sin(t*2));c.restore();
+}
+function berthRoom(c,i,t,night){
+  const accent=['#82e5c9','#ffc173','#caabf4'][i];
+  fade(c,0,0,200,166,'#263348','#503c40');
+  for(let j=0;j<10;j++)rect(c,j*20,0,2,160,'#141e2c66');
+  rect(c,0,0,200,13,'#19192a');rect(c,0,12,200,3,'#997457');
+  rect(c,3,0,6,166,'#171c2d');rect(c,9,15,2,151,'#906557');
+  rect(c,26,31,94,63,'#171d32');rect(c,29,34,88,57,'#926259');
+  fade(c,32,37,82,51,night?'#152655':'#508bbb',night?'#965989':'#ffd598');
+  for(let j=0;j<14;j++)rect(c,35+(j*29+i*11)%77,40+j*13%42,2,2,'#ffecbb');
+  for(let j=0;j<12;j++){
+    const y=67+(j*9+i*7)%17;
+    rect(c,32+j*7,y,5,88-y,'#283753');rect(c,34+j*7,y+3,1,3,accent);
+  }
+  rect(c,71,35,4,54,'#282538');rect(c,31,63,86,3,'#282538');
+  rect(c,20,91,106,5,'#bb8054');rect(c,20,96,106,3,'#38202b');
+  for(const x of [21,111]) {
+    rect(c,x,26,15,56,'#6c3650');rect(c,x+3,28,3,54,'#ad5c63');rect(c,x,65,15,4,'#edac69');
+  }
+  rect(c,133,81,59,5,'#c38155');
+  for(let j=0;j<6;j++)rect(c,137+j*8,63+j%3*3,6,18-j%3*3,[accent,'#e68568','#6ca1b0'][j%3]);
+  line(c,154,10,154,28,'#241f30',3);rect(c,143,26,23,7,'#a66946');rect(c,147,33,15,6,'#fff2b8');
+  glow(c,154,35,49+Math.sin(t*2+i),'#ffd0786b');
+  rect(c,0,154,200,40,'#251f31');
+  for(let j=0;j<4;j++) for(let k=0;k<5;k++)rect(c,k*40,158+j*9,39,8,['#a16449','#86503e','#6d4339','#4e3434'][j]);
+  rect(c,12,161,171,13,'#523343');rect(c,14,163,167,2,'#be8362');
+  prop(c,'bed',51,157,true,t);
+  prop(c,['plant','stove','bookcase'][i],166,157,true,t);
+  rect(c,24,18,57,3,accent);
+}
+function drawQuarters(canvas,s,people,t) {
+  if(!canvas)return;
+  const c=canvas.getContext('2d'),{hour}=calendarAt(s),night=hour<6 || hour>=21;
+  for(let i=0;i<3;i++){
+    c.save();c.translate(i*200,0);berthRoom(c,i,t,night);
+    const p=people[i],talk=p && Number(canvas.dataset.speaker)===p.id && t<Number(canvas.dataset.until);
+    if(p && !p.duty){
+      const cycle=(t+p.id%13*6)%24;
+      const sleep=night && !talk && cycle<8,reading=!night && !talk && cycle<8;
+      const walking=cycle>=8 && cycle<12 || cycle>=20;
+      const x=cycle<8?58:cycle<12?58+18*(cycle-8):cycle<20?130:130-18*(cycle-20);
+      const y=sleep?136:reading?144:163;
+      const dir=cycle>=20?-1:1,kind=p.kind<0?i:p.kind;
+      c.save();c.translate(x,y);c.scale(.87,.87);
+      if(sleep){c.translate(23,-1);c.rotate(-Math.PI/2);}
+      hero(c,{x:0,y:0,dir,wear:{},look:{suit:frontierRealms[kind].suit},color:p.index%3,grounded:true,swing:0,
+        seated:reading,bloodPose:sleep?{closed:true}:undefined},t+i,false,walking?Math.sin(11*t):0,walking?1:0);
+      c.restore();
+      if(sleep){
+        rect(c,44,122,38,18,'#467c90');rect(c,44,122,5,18,'#afd1bc');
+        textAt(c,'z Z',36,95+Math.sin(t*2)*4,13,'#ffe8ad');
+      }else if(reading){
+        rect(c,x+4,y-19,17,12,'#693c2d');rect(c,x+5,y-18,15,8,'#ffdc8c');rect(c,x+12,y-18,1,9,'#a07a53');
+      }else if(!walking && !talk && i===0) {
+        for(let j=0;j<3;j++)rect(c,145+j*4,136+(t*26+j*3)%13,2,3,'#84e8ff');
+      }
+      const label=talk?'♥':sleep?'熟睡':reading?'看書':walking?'散步':['澆水','煮茶','整理書架'][i];
+      rect(c,x-30,68,60,19,'#12192aeb');textAt(c,label,x,78,12,talk?'#ff939b':'#fff4cf');
+    }else {
+      rect(c,49,107,100,20,'#141b2ced');textAt(c,p?'值班中':'空床',99,117,12,p?'#ffc279':'#9ab5c7');
+    }
+    c.restore();
+  }
+}
+
+
+
+
+
 
 // 僅給九階隔離試演。每種副本王保留獨立招式，普通亡靈按群組計算。
 function fullTrialLegion(p,withAdam=false) {
@@ -25372,7 +25618,7 @@ const floorCourses=[
     caseLesson('deadline','離線也在倒數','遊戲 1 天是現實 1 小時。沒有隨身復活卡時，感染逾時屍變死亡，中毒逾時也會永久死亡。兩者都從各自發病時刻算起。',0,'選單、睡眠與離線都不會暫停解毒期限。看頭像下的倒數，先處理最急的一項。')
   ]},
   {n:6,title:'下一餐的來源',intro:guideMeet.farm[0],steps:[
-    visitLesson('farm','種植與養殖','farm','在擴建艙選空位，建土地播種或建養殖場投餵。小麥、胡蘿蔔、薄荷和雞、魚、牛各有產物。查看成熟所需趟數，收成後可再次使用。'),
+    visitLesson('farm','種植與養殖','farm','在擴建艙建土地播種或建養殖場投餵。點場地可左右移動、跨艙搬移或交換，進度不變。小麥、胡蘿蔔、薄荷和雞、魚、牛各有產物。查看成熟所需趟數，收成後可再次使用。'),
     visitLesson('cooking','從生水到熱湯','kitchen','核對料理圖與食材後再烹調。靠近集雨桶按 X 取生水。從電梯管理進壁爐，用電梯箱的材料解鎖、添柴，再煮沸生水或烹調。注意配方和剩餘火力。阿穗的湯可直接用烹調配方，任務食材單獨封裝。'),
     visitLesson('cold','管理保存期限','provisions','看易腐餐點的剩餘趟數。鮮收可煮料理，也可選擇製罐。冰箱冷藏空間有限，背包不冷藏，存取時先移動較早到期的食品。微波爐能加熱餐點提高心情。'),
     caseLesson('growth','等待收成','農牧成長和食品腐敗都跟著主動換樓抵達結算。',1,'待在原地、重新讀檔或崩塌強制撤離都不會推進農牧。')
@@ -25589,7 +25835,7 @@ function noteAction(s,t) {
       const action=!farmCapacity(h,'plot')?['建一塊土地。','farm-build-plot-']:
         farmSpace(h,'plot')<farmCapacity(h,'plot')?['在空地播種胡蘿蔔。','farm-start-carrot']:
         !farmCapacity(h,'pen')?['種好了！在同一間擴建艙建養殖場。','farm-build-pen-']:
-        !farmSpace(h,'pen')?['準備罐頭，餵一隻蛋雞。','farm-start-hen']:['主動換樓至成熟後，選鮮收交給壁爐。','farm-fresh-'];
+        !farmSpace(h,'pen')?['準備罐頭，餵一隻蛋雞。','farm-start-hen']:['點場地可搬移或交換。主動換樓至成熟後，選鮮收交給壁爐。','farm-fresh-'];
       return cabin(c.tier?action[0]:'先在電梯管理擴建一間艙房。',c.tier?'[data-act^="'+action[1]+'"]:enabled':act('tab-home'));
     }
     case 'cooking':return cabin(h.hearth===undefined?'備妥材料解鎖壁爐。':!h.hearth?'投入一根木材生火。':'在料理清單烹調胡蘿蔔湯。缺料時展開配方下方的來源。',act(h.hearth===undefined?'meal-unlock':h.hearth?'meal-cook-soup':'meal-light'));
@@ -26017,6 +26263,13 @@ function radioOffer(s) {
   const index=(f.n+f.world.visit+f.world.region+f.world.id.length)%6;
   return broadcasts[index]??null;
 }
+// 堆肥和加餵只加速一格，同步搬移過的場地提示。
+function speedFarmBatch(h,id,batch,index) {
+  batch[index]--;batch[index-1]++;
+  if(!h.farmPins)return;
+  const tile=Object.values(h.farmPins).map(g=>g[farmKinds[id].group]).find(t=>t?.id===id && t.left===index);
+  if(tile)tile.left--;
+}
 function campOptions(s,add) {
   const h=s.home,f=s.floor,p=s.hero;
   const offer=radioOffer(s);
@@ -26041,11 +26294,11 @@ function campOptions(s,add) {
     if(index<1) continue;
     if(farmKinds[id].group==='plot') {
       if(h.spoiled>=2) add('compost-'+id,'腐敗食物 2 做堆肥 · '+farmKinds[id].name+'加速 1 趟','',()=>{
-        h.spoiled-=2;batch[index]--;batch[index-1]++;
+        h.spoiled-=2;speedFarmBatch(h,id,batch,index);
       });
     } else if(stockOf(h,'carrot') && h.water) {
       add('feed-'+id,'胡蘿蔔、水各 1 · 加餵'+farmKinds[id].name+'加速 1 趟','',()=>{
-        spendIngredient(h,'carrot',1);h.water--;batch[index]--;batch[index-1]++;
+        spendIngredient(h,'carrot',1);h.water--;speedFarmBatch(h,id,batch,index);
       });
     }
   }
@@ -32720,13 +32973,24 @@ function farmFootprints(level,bay,items,count) {
   const [a,b]=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]??[left,right];
   return b-a>=count*48+2*(count-1)?place(a,b,count):place(left,right,count);
 }
+function farmBoxes(scene,level,bay,items=[]) {
+  const key=bayKey(level,bay),site=scene?.layout[key],align=scene?.align?.[key];
+  if(!site) return [];
+  const groups=['plot','pen'].filter(group=>site[group]);
+  if(align?.plot===1 || align?.pen===-1) groups.reverse();
+  let bounds=farmFootprints(level,bay,items,groups.length);
+  const side=align?.[groups[0]];
+  if(groups.length===1 && side) {
+    const pair=farmFootprints(level,bay,items,2),choice=pair[side===-1?0:1];
+    if(items.every(o=>deckOf(o)!==level || (o.rise||0)%DECK>=56 || Math.abs(o.x-choice.x-choice.width/2)>=(GOODS[o.type].w+choice.width)/2+2)) bounds=[choice];
+  }
+  return groups.map((group,i)=>({...bounds[i],group,key}));
+}
 function drawFarmBay(c,scene,level,bay,ground,items=[]) {
   const site=scene?.layout[bayKey(level,bay)];
   if(!site) return;
-  const groups=['plot','pen'].filter(group=>site[group]);
-  const bounds=farmFootprints(level,bay,items,groups.length);
-  groups.forEach((group,i)=>{
-    const {x,width}=bounds[i],scale=width/76;
+  farmBoxes(scene,level,bay,items).forEach(({group,x,width})=>{
+    const scale=width/76;
     // 以地板為原點縮放，底座最後一列永遠緊貼腳底線。
     rect(c,x,ground,width,2,'#090d19ae');
     c.save();
@@ -32797,7 +33061,23 @@ function farmSummary(h,c) {
     '土地 '+farmCapacity(h,'plot')+' 格　養殖場 '+farmCapacity(h,'pen')+' 格';
   return summary+(ready?'　可收成 '+ready+' 格':'');
 }
-function bayPanel(s,action,index) {
+function destinations(s,action,index,from,group) {
+  const plan=widths(s.elevator),total=s.elevator.tier;
+  const move=(to,side='auto')=>'farm-move-'+group+'-'+from+'-'+to+'-'+side;
+  const choices=[];
+  const start=Math.max(1,Math.min(index-2,total-5));
+  for(let i=start;i<=Math.min(start+5,total);i++){
+    const key=addedBay(plan,i),[l,b]=key.split(':').map(Number);
+    if(key===from) continue;
+    const swap=s.home.farmSites?.[key]?.[group];
+    choices.push(action(move(key),'<b>'+(l+1)+'F · 艙 '+(b+1)+'</b><small>'+(swap?'⇄ 交換':'移到這裡')+'</small>',false,swap?'swapBay':''));
+  }
+  const [floor,bay]=from.split(':').map(Number);
+  return '<div class="farmDest" data-from="'+from+'" data-group="'+group+'"><strong>'+(floor+1)+'F · 艙 '+(bay+1)+' '+farmSites[group].name+' · 搬到哪裡？</strong>'+
+    action(move(from,'left'),'◀ 靠左')+action(move(from,'right'),'靠右 ▶')+
+    choices.join('')+action('farm-cancel','取消')+'</div>';
+}
+function bayPanel(s,action,index,moving) {
   const total=s.elevator.tier;
   if(!total) return '<div class="farmBay"><b>起始艙無法建造農牧設施</b><span>請先在電梯管理向左或向上擴建一間電梯。</span>'+
     action('tab-home','前往電梯管理')+'</div>';
@@ -32808,14 +33088,16 @@ function bayPanel(s,action,index) {
     action('farm-go','定位')+action('farm-next','下一間',index===total):'';
   return '<div class="farmBay">'+(controls?'<div class="bayNav">'+controls+'</div>':'')+
     '<b>第 '+(level+1)+' 層 · '+(bay+1)+' 號艙'+(!current?'　尚無農牧設施':'')+'</b>'+
+    (moving?destinations(s,action,index,moving.from,moving.group):'')+
     '<div class="bayChoices" data-bay="'+key+'">'+Object.entries(farmSites).map(([group,site])=>{
       const done=current?.[group];
-      const content=done?'<canvas width="76" height="56" data-farm-tile="'+group+'" aria-hidden="true"></canvas><span>'+site.name+'已建造</span>':
+      const content=done?'<canvas width="76" height="56" data-farm-tile="'+group+'" aria-hidden="true"></canvas><span>'+site.name+'已建造</span><b>↔ 移動'+site.name+'</b>':
         farmIcon(group)+'建造'+site.name;
-      return action('farm-build-'+group+'-'+key,content,done || farmLocked(s),done?'installed':'');
+      return action((done?'farm-pick-':'farm-build-')+group+'-'+key,content,!!moving || farmLocked(s),done?'installed':'');
     }).join('')+'</div><span>土地和養殖場各限一格，可單建、兩種都建或留空。暫不另收材料。</span></div>';
 }
-function farmPanel(s,{sectionTitle,action,intro},index) {
+function farmPanel(s,{sectionTitle,action,intro},selection) {
+  const moving=selection?.from?selection:null,index=moving?moving.index:selection;
   const h=s.home;
   const groupPanel=([group,site])=>{
     const built=farmCapacity(h,group),used=farmSpace(h,group);
@@ -32837,10 +33119,10 @@ function farmPanel(s,{sectionTitle,action,intro},index) {
       }).join('');
   };
   const legacy=Object.keys(farmSites).some(group=>farmSpace(h,group)>farmCapacity(h,group));
-  const header=bayPanel(s,action,index??1)+
+  const header=bayPanel(s,action,index??1,moving)+
     (farmLocked(s)?intro('就職後回電梯內操作。'):'')+
     (legacy?intro('原有批次可繼續成長與收成。使用格數低於已建格數後才能開始下一批。'):'');
-  if(!s.elevator.tier && !legacy) return header;
+  if(moving || !s.elevator.tier && !legacy) return header;
   return header+'<div class="farmStock">電梯箱　罐頭 '+h.food+'　藥草 '+h.herb+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
     Object.entries(farmSites).map(groupPanel).join('')+
     action('tab-kitchen','查看食材與料理')+
@@ -36598,15 +36880,20 @@ function happinessPanel(s) {
 
 
 
+
+
+
 // 拖曳只改預覽。套用時重新檢查同一件物品、艙房界線與兩軸碰撞。
-function setupEditor(s,persist,farmLayout) {
+function setupEditor(s,persist,farmLayout,write) {
   const h=s.elevator,host=document.getElementById('content');
-  let offset=0;
+  let offset=0,crop=null;
+  const aim=(bay,side=0)=>{crop.bay=bay;crop.side=side;};
   let level=Math.min(h.decks.length,footDeck(s.hero)),pick=null,zoom=false;
   const control=(key,text,on=false)=>'<button class="do'+(on?' current':'')+'" data-edit="'+key+'">'+text+'</button>';
   function choose(kind,index) {
     const src=sourceItem(s,kind,index);
     if(!src) return;
+    crop=null;
     if(kind==='room') {
       level=deckOf(src);
       offset=Math.max(0,Math.floor((GATE-src.x)/BAY)-2);
@@ -36634,13 +36921,19 @@ function setupEditor(s,persist,farmLayout) {
       '<label>艙號 <input type="number" id="bayNumber" min="1" max="'+plan[level]+'" value="'+(offset+1)+'"> / '+plan[level]+'</label>'+
       control('goBay','前往')+control('next','往右')+control('near','門邊')+'</div>':'';
     const bank=(list,k)=>list.map((o,i)=>control(k+'-'+i,GOODS[o.type].name+(k==='room'?' · '+(deckOf(o)+1)+' 層':''),pick?.src===o)).join('');
+    const tools=[];
+    if(!relocationLocked(s)) for(let b=offset;b<offset+span;b++) {
+      const key=bayKey(level,b);
+      for(const g of Object.keys(s.home.farmSites?.[key]??{})) tools.push(control('crop-'+b+'-'+g,'艙 '+(b+1)+' · '+farmSites[g].name,crop?.key===key && crop.group===g));
+    }
     const message=document.getElementById('feedback');
     message.textContent=notice;
     host.innerHTML='<div id="atelier"><div class="editrow">'+levels+
       (plan[level]>1?control('zoom',zoom?'縮小檢視':'放大檢視')+(zoom?control('west','左移視野')+control('east','右移視野'):''):'')+
       '</div>'+pages+'<div class="draftWindow"><canvas id="board" tabindex="0" aria-label="家具擺放預覽，可拖曳或用方向鍵移動"></canvas></div>'+
       '<div class="editrow" id="editTools">'+control('left','←')+control('right','→')+control('up','↑')+control('down','↓')+
-      control('floor','落地')+control('place','套用位置')+control('store','收納')+'</div>'+
+      (crop?control('place','套用位置')+control('cancel','取消搬移'):control('floor','落地')+control('place','套用位置')+control('store','收納'))+'</div>'+
+      (tools.length?'<div class="editrow">農牧 '+tools.join('')+'</div>':'')+
       '<div class="joyEdit">電梯幸福度 '+score+detail+'</div><p id="editNote"></p><div class="editrow">'+(s.hero.carry?control('hand-0','手中 · '+GOODS[s.hero.carry.type].name,pick?.kind==='hand'):'')+
       bank(h.items,'room')+'</div>'+(s.home.packed.length?'<h2>收納家具</h2><div class="editrow">'+bank(s.home.packed,'packed')+'</div>':'')+
       '<h2>重排艙房　·　數字由底層往上排列</h2><div class="editrow">'+plans.map((q,i)=>control('shape-'+i,q.join(' + '),q.join()===plan.join())).join('')+'</div>'+
@@ -36654,10 +36947,12 @@ function setupEditor(s,persist,farmLayout) {
     const c=board.getContext('2d');
     // 建造時遊戲暫停，預覽固定在目前生長階段，使用與遊戲相同的地板座標。
     const farm=s.home.farmSites && farmLayout?{
-      layout:farmLayout(s.home),time:0,paint:(ctx,group,tile)=>drawFarmTile(ctx,group,tile,0,3)
+      layout:farmLayout(s.home),align:s.home.farmAlign,time:0,paint:(ctx,group,tile)=>drawFarmTile(ctx,group,tile,0,3)
     }:null;
     const draft=()=>pick && {type:pick.src.type,x:pick.x,rise:level*DECK+pick.alt};
     const ok=()=>pick && fitsCabin(h,draft(),pick.kind==='room'?pick.index:-1);
+    const target=()=>bayKey(level,crop.bay);
+    const available=()=>validFarmBay(plan,target()) && (target()!==crop.key || crop.side!==0);
     function paint() {
       fade(c,0,0,field,board.height,'#0c1b2a','#1b3242');
       if(h.interior) {
@@ -36687,6 +36982,19 @@ function setupEditor(s,persist,farmLayout) {
         c.strokeStyle=valid?'#79ffbc':'#ff6e68';c.lineWidth=2;
         c.strokeRect(x-d.w/2-1,y-d.h-1,d.w+2,d.h+2);
       }
+      if(crop){
+        const legal=available(),swap=target()!==crop.key && s.home.farmSites[target()]?.[crop.group];
+        const x=100-crop.bay*BAY-left+(crop.side||0)*39;
+        c.strokeStyle=legal?'#7effcc':'#f09977';c.lineWidth=2;
+        c.strokeRect(x-39,ground-58,78,58);
+        if(legal){
+          c.save();c.globalAlpha=.68;c.translate(x-38,ground-56);
+          farm.paint(c,crop.group,farm.layout[crop.key][crop.group]);c.restore();
+        }
+        root.querySelector('[data-edit="place"]').disabled=!legal;
+        document.getElementById('editNote').textContent=farmSites[crop.group].name+' · '+(target()==='0:0'?'主艙不能施工':!legal?'拖曳、點選位置或切換樓層':(swap?'交換至 ':'搬到 ')+(level+1)+'F · 艙 '+(crop.bay+1)+(crop.side<0?' 左側':crop.side>0?' 右側':''));
+        return;
+      }
       root.querySelector('[data-edit="place"]').disabled=!valid;
       root.querySelector('[data-edit="store"]').disabled=pick?.kind!=='room';
       document.getElementById('editNote').textContent=pick?
@@ -36705,10 +37013,23 @@ function setupEditor(s,persist,farmLayout) {
       const b=board.getBoundingClientRect();
       return [left+(e.clientX-b.left)*field/b.width,ground-(e.clientY-b.top)*board.height/b.height];
     }
+    function aimAt(x) {
+      const b=Math.max(offset,Math.min(offset+span-1,Math.round((100-x)/BAY)));
+      aim(b,x<100-b*BAY?-1:1);
+    }
     board.onpointerdown=e=>{
       if(e.button!==0) return;
       e.preventDefault();board.focus({preventScroll:true});
       const [x,y]=point(e);
+      if(crop) {aimAt(x);drag='crop';board.setPointerCapture(e.pointerId);paint();return;}
+      if(farm && !relocationLocked(s) && y>=0 && y<=56) {
+        const b=Math.round((100-x)/BAY);
+        const tile=farmBoxes(farm,level,b,h.items).find(box=>x>=box.x && x<box.x+box.width);
+        if(tile) {
+          crop={key:tile.key,group:tile.group,bay:b,side:0};pick=null;
+          drag='crop';board.setPointerCapture(e.pointerId);paint();return;
+        }
+      }
       const hit=h.items.findIndex(o=>deckOf(o)===level && Math.abs(x-o.x)<=GOODS[o.type].w/2 &&
         y>=(o.rise||0)%DECK && y<=(o.rise||0)%DECK+GOODS[o.type].h);
       const inPreview=pick && Math.abs(x-pick.x)<=GOODS[pick.src.type].w/2 && y>=pick.alt && y<=pick.alt+GOODS[pick.src.type].h;
@@ -36720,10 +37041,28 @@ function setupEditor(s,persist,farmLayout) {
       if(hit<0 && !inPreview) move(x,y-GOODS[pick.src.type].h/2);
       drag=[x-pick.x,y-pick.alt];board.setPointerCapture(e.pointerId);paint();
     };
-    board.onpointermove=e=>{if(drag) {const [x,y]=point(e);move(x-drag[0],y-drag[1]);}};
-    board.onlostpointercapture=board.onpointercancel=board.onpointerup=()=>{drag=null;};
+    board.onpointermove=e=>{
+      if(!drag)return;
+      const [x,y]=point(e);
+      if(drag==='crop'){aimAt(x);paint();}
+      else move(x-drag[0],y-drag[1]);
+    };
+    board.onlostpointercapture=board.onpointercancel=board.onpointerup=()=>{
+      const refresh=drag==='crop';drag=null;if(refresh)render();
+    };
     const shifts={left:[-1,0],right:[1,0],up:[0,1],down:[0,-1]};
     function nudge(dir,step) {
+      if(crop) {
+        if(shifts[dir][1]) {
+          level=Math.max(0,Math.min(plan.length-1,level+shifts[dir][1]));
+          aim(Math.min(crop.bay,plan[level]-1));offset=Math.max(0,crop.bay-2);
+        } else {
+          const dx=shifts[dir][0];
+          if(crop.side!==dx)aim(crop.bay,dx);
+          else {aim(Math.max(0,Math.min(plan[level]-1,crop.bay-dx)),-dx);offset=Math.max(0,crop.bay-2);}
+        }
+        return render();
+      }
       if(pick) move(pick.x+step*shifts[dir][0],pick.alt+step*shifts[dir][1]);
     }
     board.onkeydown=e=>{
@@ -36734,6 +37073,17 @@ function setupEditor(s,persist,farmLayout) {
       const cmd=e.target.closest('[data-edit]')?.dataset.edit;
       if(!cmd) return;
       const [op,index]=cmd.split('-'),i=Number(index);
+      if(op==='crop'){
+        pick=null;crop={key:bayKey(level,i),group:cmd.split('-')[2],bay:i,side:0};
+        return render();
+      }
+      if(op==='cancel'){crop=null;return render();}
+      if(op==='place' && crop){
+        if(!available())return;
+        const msg=commitFarmMove(s,crop.group,crop.key,target(),crop.side,farm.layout,write);
+        if(!msg) return render('此處無法搬移');
+        crop=null;return render(msg);
+      }
       if(op==='zoom') {zoom=!zoom;return render();}
       if(op==='west'||op==='east') {box.scrollLeft+=box.clientWidth*(op==='west'?-.65:.65);return;}
       if(shifts[op]) return nudge(op,2);
@@ -36742,6 +37092,7 @@ function setupEditor(s,persist,farmLayout) {
         const next=op==='prev'?offset+span-1:op==='next'?offset-span+1:op==='near'?0:op==='far'?maxOffset:document.getElementById('bayNumber').valueAsNumber-1;
         if(!Number.isSafeInteger(next)) return;
         offset=Math.min(maxOffset,Math.max(0,next));
+        if(crop) aim(offset);
         if(pick) pick.x=105-offset*BAY;
         return render();
       }
@@ -36750,7 +37101,7 @@ function setupEditor(s,persist,farmLayout) {
         if(selected.join()===plan.join()) return;
         if(!validLayout(selected,h.tier+1)) {message.textContent='請核對總間數，並由大到小填寫各層正整數。';return;}
         if(!reshape(s,selected)) {message.textContent='有家具或怪物超出新範圍，請先移開。';return;}
-        level=0;offset=0;pick=null;persist();return render('艙房已重排，角色回到底層');
+        level=0;offset=0;pick=null;crop=null;persist();return render('艙房已重排，角色回到底層');
       }
       if(op==='place' || op==='store') {
         if(!pick || pick.src!==sourceItem(s,pick.kind,pick.index)) return;
@@ -36762,7 +37113,7 @@ function setupEditor(s,persist,farmLayout) {
       if(op==='level' || op==='goLevel') {
         const target=op==='level'?i:document.getElementById('deckNumber').valueAsNumber-1;
         if(!Number.isInteger(target) || target<0 || target>=plan.length) return;
-        level=target;offset=0;if(pick) pick.x=105;
+        level=target;offset=0;if(crop) aim(0);if(pick) pick.x=105;
       }
       else choose(op,i);
       render();
@@ -36772,7 +37123,7 @@ function setupEditor(s,persist,farmLayout) {
     };
     paint();
     const box=board.parentElement;
-    box.scrollLeft=box.scrollWidth*((pick?.x??105)-left)/field-box.clientWidth/2;
+    box.scrollLeft=box.scrollWidth*((crop?100-crop.bay*BAY:pick?.x??105)-left)/field-box.clientWidth/2;
   }
   render();
 }
@@ -38895,47 +39246,6 @@ function paintErrand(c,q,cam,w,t,s,host=null) {
 }
 
 
-// 生產依全家園批次結算。畫面按施工順序分配，優先保留上一幕仍在生長的品種。
-// 僅記錄實際建好的位置，舊檔多出的批次仍可在農牧頁收成。
-function makeFarmScene() {
-  let sites,stamp,layout={};
-  return function update(h,selected) {
-    if(!h.farmSites) {
-      sites=undefined;
-      return layout={};
-    }
-    const signature=JSON.stringify(h.farm);
-    if(sites===h.farmSites && stamp===signature) return layout;
-    const advanced=sites===h.farmSites && stamp!==signature;
-    sites=h.farmSites;
-    stamp=signature;
-    const next={},keys=Object.keys(sites);
-    for(const key of keys) next[key]={};
-    const batches=[];
-    for(const [id,spec] of Object.entries(farmKinds)) {
-      h.farm?.[id]?.forEach((count,left)=>{
-        if(count) batches.push({id,left,count,group:spec.group});
-      });
-    }
-    for(const key of keys) for(const group of Object.keys(sites[key])) {
-      const prev=layout[key]?.[group];
-      const left=advanced?Math.max(0,prev?.left-1):prev?.left;
-      const match=prev?.id && batches.find(b=>b.id===prev.id && b.left===left && b.count);
-      if(match) {match.count--;next[key][group]=prev.left===left?prev:{id:prev.id,left};}
-      else next[key][group]={};
-    }
-    if(next[selected]) keys.unshift(selected);
-    for(const key of keys) for(const group of Object.keys(next[key])) {
-      if(next[key][group].id) continue;
-      const b=batches.find(v=>v.count && v.group===group);
-      if(b) {b.count--;next[key][group]={id:b.id,left:b.left};}
-    }
-    layout=next;
-    return layout;
-  };
-}
-
-
 
 
 
@@ -40305,6 +40615,8 @@ function drawTravelers(c,p,t,cam,w,tracks){
 
 
 
+
+
 function makeView(canvas,fixed=false) {
   const c=canvas.getContext('2d',{alpha:false});
   let aimMap;
@@ -40371,6 +40683,7 @@ function makeView(canvas,fixed=false) {
   function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
+    const hatch=!!s.home?.residents && !s.duel && !s.hero.guild && s.floor.room===-1;
     if(streetWorld!==f.world || streetLit!==lit) {
       streetLit=lit;
       streetWorld=f.world;
@@ -40446,9 +40759,10 @@ function makeView(canvas,fixed=false) {
       c.drawImage(sky,skyX,0);
       if(atHaven(f) && skyX+sky.width<cam+w) c.drawImage(sky,skyX+sky.width,0);
       c.drawImage(street,0,0);
-      const farm=s.home.farmSites?{layout:farmLayout(s.home),paint,time:t}:null;
+      const farm=s.home.farmSites?{layout:farmLayout(s.home),align:s.home.farmAlign,paint,time:t}:null;
       extension(c,s.elevator,cam,w,farm,lit);
       gate(c,f,s.elevator,t,lit);
+      if(hatch)quartersHatch(c,t);
       drawFarm(c,s.home,t);
       upstairs(c,s.elevator,cam,w,lift,farm,lit);
     }
@@ -40717,7 +41031,7 @@ function makeView(canvas,fixed=false) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
       radioTransit(c,s,w,t);
     }
-    return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
+    return {aura:!!aura,hatch:hatch && canVisitPost(s)?{x:hudX(58),y:hudY(BASE-95)}:null,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
       x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
@@ -41995,7 +42309,7 @@ function outpostPanel(s,slot,{entry,intro,sectionTitle,action}) {
     entry('待領物資　·　每種限存 60',jobs.map(([k,d])=>d[2]+' '+o.stock[k]).join('　'),action('camp-collect','全部入庫',!Object.values(o.stock).some(Boolean)))+
     sectionTitle('值班 '+o.crew.length+' / '+beds+' 床　·　居民 '+(h.residents??0)+' 人')+
     intro(list?'每次手動前往新樓層，每人交付 1 份。最多編入前八位居民，其餘繼續原有支援。':'護送居民回艙，或在 12 樓後解讀回聲、選擇救援。')+
-    list+'<div class="quick">'+action('tab-atlas','旅途圖鑑')+action('tab-shelter','研發與導航')+action('tab-map','查看回聲')+'</div></div>';
+    list+'<div class="quick">'+(h.residents?action('tab-quarters','居民生活艙'):'')+action('tab-atlas','旅途圖鑑')+action('tab-shelter','研發與導航')+action('tab-map','查看回聲')+'</div></div>';
 }
 function atlasPanel(s,{entry,intro,sectionTitle,action,row}) {
   const o=readPost(s.home),worlds=s.elevator.logbook??[],species=atlasSpecies();
@@ -42400,7 +42714,9 @@ function artsPage(p,selected) {
 
 
 
-const titles={horizon:'萬界航站',partners:'夥伴商店與裝備',broker:'批量出售與回收',zero:'零號航線',signal:'電梯異常訊號',outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
+
+
+const titles={quarters:'居民生活艙',horizon:'萬界航站',partners:'夥伴商店與裝備',broker:'批量出售與回收',zero:'零號航線',signal:'電梯異常訊號',outpost:'星燈家園',atlas:'旅途圖鑑',stops:'回訪樓層',course:'任務日誌',aid:'生存急救',domestic:'電梯生活',inspect:'現場互動',provisions:'飲食補給',kitchen:'壁爐料理',farm:'電梯農牧場',shelter:'永久家園與導航',contract:'萬靈契約',tree:'轉職技能樹',feeding:'土螻餵食',help:'生存嚮導',attributes:'屬性配點',gear:'我的裝備',shop:'商店',fashion:'商店',materials:'商店',studio:'電梯布置',recreate:'重新創角',review:'天賦確認',talents:'天賦',fusion:'天賦融合',trials:'天賦活動',journal:'天賦紀錄',build:'自由建造',arts:'技能配置',routes:'職業與玩法分支',inventory:'背包',home:'電梯管理',craft:'製作工坊',character:'角色資訊',map:'樓層路線',pause:'已暫停'};
 const escapeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const row=(name,v)=>'<div class="row"><span>'+name+'</span><b>'+v+'</b></div>';
 const intro=msg=>'<p>'+msg+'</p>';
@@ -42446,6 +42762,7 @@ function elevator(s) {
     action('tab-build','自由建造',!inside(p))+row('已安置',c.items.map(o=>GOODS[o.type].name).join('、')||'尚無家具')+
     sectionTitle('收納的家具')+packedList(s);
   return '<div class="cabinReadout"><strong>電梯 Lv.'+(c.tier+1)+'</strong><span>'+(c.decks.length+1)+' 層 · 底層 '+homeSize(c)+' m</span><span>門板 '+c.door+'%</span></div>'+
+    (h.residents?action('tab-quarters',uiGlyph('door')+' 生活艙 · '+h.residents+' 人　'+(canVisitPost(s)?'進入 ›':'空手回艙'),!canVisitPost(s),'quartersLink'):'')+
     cabinLinks(s)+carrying(s)+happinessPanel(s)+
     '<div class="cabinUpgrades">'+sectionTitle('擴建與強化')+action('upper','向上加蓋',!!quote(s,'tier').reason)+'</div>'+
     '<div class="stockCompact">電梯箱　'+itemStamp('wood')+'木材 '+h.wood+'　'+itemStamp('gear')+'零件 '+h.gear+'　倉庫格 '+stored(h)+' / '+capacity(h)+'</div>'+
@@ -42566,6 +42883,7 @@ function panel(s,page,message='',plan=null) {
     page==='inventory' && command?intro(guide.text)+action(command,command==='pack'?'收進電梯':'使用回程信標',false,'guided'):
     page==='inventory'?inventory(s,plan):
     page==='aid'?aidPanel(s,action):page==='domestic'?domesticPanel(s,action):page==='inspect'?inspectPanel(s,{sectionTitle,action,intro,entry},plan):page==='provisions'?provisionPanel(s,{action,entry,intro}):page==='kitchen'?kitchenPanel(s,{action,entry,intro,sectionTitle}):
+    page==='quarters'?quartersPanel(s,plan??0,action):
     page==='farm'?farmPanel(s,{sectionTitle,action,intro},plan):
     page==='zero'||page==='horizon'?'':page==='signal'?signalPanel(s,!!plan,escapeText):
     page==='stops'?stopList(s,{entry,action,intro,sectionTitle}):
@@ -42577,11 +42895,11 @@ function panel(s,page,message='',plan=null) {
   byId('confirm').textContent=page==='attributes'?'確認分配':recreate?'取消，保留角色':draft?({talent:'確認配點並免費抽取天賦',ready:'開始探索',job:'請先選擇職業',route:'繼續探索'})[stage]:death?'建立新角色':'繼續遊戲';
   if(!message || gift) byId('content').scrollTop=0;
 }
-function menuCommand(s,cmd) {
+function menuCommand(s,cmd,farmOptions) {
   if(s.dead || s.travel || !exploring(s.hero)) return '';
   const guide=openingGuide(s);
   if(guide && cmd!==guideCommand(s,guide)) return '';
-  const result=farmCommand(s,cmd) || fieldCommand(s,cmd) || routeAction(s,cmd);
+  const result=farmCommand(s,cmd,farmOptions) || fieldCommand(s,cmd) || routeAction(s,cmd);
   if(result) return result;
   const [task,k]=cmd.split('-'),p=s.hero;
   if(task==='make' && craft(s,k)) return RECIPES[k][0]+(GOODS[k]?'已完成，回遊戲按 F 放下':EQUIP[k]?'已穿戴':'完成');
@@ -44440,6 +44758,9 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
+
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -44609,6 +44930,7 @@ function syncStory() {
   story.close();
   return false;
 }
+let residentsInView=[];
 let farmPreview=null,spiritDemo=null,contractRequest='';
 let partnerAction=null,partnerGroup=0,tradeAction=null;
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
@@ -44731,6 +45053,10 @@ function refreshPanel(...args) {
       link.searchParams.set('event',el('signalCase').value);
       location.href=link.href;
     };
+  }
+  if(page==='quarters'){
+    residentsInView=quartersRoster(state.home,Number(el('quarters').dataset.room));
+    el('confirm').textContent=parents.length?'返回':'回電梯';
   }
   if(page==='inspect') setupCardOrder(state,root);
   if(page==='aid' || page==='domestic')bindOrders(root,(_,n)=>antidoteQuote(state,n));
@@ -44947,6 +45273,7 @@ function display(name,message='',review=null,draft=null) {
   supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !(name==='course' && study.phase) && !guideMenu(openingLock(),name)) return;
+  if(name==='quarters' && !canVisitPost(state))return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   if(name==='horizon' && !frontierUnlocked(state))return;
   if(!name)scrollMemory.clear();
@@ -44970,7 +45297,7 @@ function display(name,message='',review=null,draft=null) {
     if(page==='partners')partnerAction=setupPartners(state,el('content'),save.write,ui.note,()=>{display('');ui.note('傳送完成');},partnerGroup);
     if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note);
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
-    if(page==='build') setupEditor(state,persist,view.farmLayout);
+    if(page==='build') setupEditor(state,persist,view.farmLayout,save.write);
     if(['shop','materials','studio','fashion','gear','build'].includes(page)) followNote();
     // 尚未選職業或分支時，先聚焦可選項目，避免 Enter 開啟清除帳號。
     const focus=page==='course'?el('content').querySelector('.studyGo,.studyChoices button'):page==='arrival' && el('confirm').disabled?
@@ -45196,6 +45523,19 @@ modal.addEventListener('click',event=>{
     }
     el('content').scrollTop=0;
     el('confirm').focus({preventScroll:true});
+    return;
+  }
+  if(page==='quarters' && cmd.startsWith('berth-')){
+    if(event.detail>1 || checkDeadline() || !canVisitPost(state))return;
+    const room=Number(el('quarters').dataset.room),[_,op,num]=cmd.split('-'),id=Number(num);
+    if(op==='prev' || op==='next')return refreshPanel(page,'',Math.min(lastQuarters(state.home),Math.max(0,room+(op==='next'?1:-1))));
+    if(op==='talk'){
+      const greeting=greetResident(residentsInView.find(p=>p.id===id));
+      if(!greeting)return;
+      el('berthChat').textContent=greeting;
+      Object.assign(el('berthScene').dataset,{speaker:id,until:performance.now()/1000+3});
+    }
+    if(op==='rest')return refreshPanel(page,quartersRest(state,room,id,save.write)||'未能下班，原值班安排已保留。',room);
     return;
   }
   if(page==='outpost' && cmd.startsWith('spot-')) return selectPostSlot(Number(cmd.slice(5)));
@@ -45548,9 +45888,16 @@ modal.addEventListener('click',event=>{
   if(cmd.startsWith('farm-')) {
     if(page!=='farm' || event.detail>1) return;
     const selector=el('farmBay'),index=Number(selector?.dataset.index??1);
-    if(selector && cmd.startsWith('farm-build-') && selector.valueAsNumber!==index) {
+    const moving=el('content').querySelector('.farmDest')?.dataset;
+    const selection=i=>moving?{index:i,group:moving.group,from:moving.from}:i;
+    if(cmd==='farm-cancel') return refreshPanel(page,'',index);
+    if(selector && /^(farm-build|farm-pick|farm-move)-/.test(cmd) && selector.valueAsNumber!==index) {
       el('feedback').textContent='請先按「定位」確認要施工的艙房。';
       return;
+    }
+    if(cmd.startsWith('farm-pick-')) {
+      const [,,group,from]=cmd.split('-');
+      return refreshPanel(page,'',{index,group,from});
     }
     if(cmd==='farm-prev' || cmd==='farm-next' || cmd==='farm-go') {
       const target=cmd==='farm-go'?selector?.valueAsNumber:index+(cmd==='farm-prev'?-1:1);
@@ -45558,18 +45905,29 @@ modal.addEventListener('click',event=>{
         el('feedback').textContent='請輸入有效的擴建艙編號。';
         return;
       }
-      return refreshPanel(page,'',target);
+      return refreshPanel(page,'',selection(target));
+    }
+    if(cmd.startsWith('farm-move-')){
+      if(!moving || !cmd.startsWith('farm-move-'+moving.group+'-'+moving.from+'-') || checkDeadline())return;
+      const before=state.home,message=menuCommand(state,cmd,{layout:view.farmLayout(state.home),write:save.write});
+      if(!message)return;
+      if(state.home===before)return refreshPanel(page,message,index);
+      const [level,bay]=cmd.split('-')[4].split(':').map(Number);
+      el('content').scrollTop=0;
+      sound.play('bank');
+      return refreshPanel(page,message,widths(state.elevator).slice(0,level).reduce((n,w)=>n+w,bay));
     }
     // 建造、投餵與收成一併存入家園，寫入失敗時沿用原庫存與進度。
     const hero={...state.hero};
     if(hero.quests) hero.quests=structuredClone(hero.quests);
     const next={...state,home:structuredClone(state.home),hero};
-    const message=menuCommand(next,cmd);
+    const selected=el('content').querySelector('.bayChoices')?.dataset.bay;
+    const message=menuCommand(next,cmd,{selected});
     if(!message) return;
     if(!save.write(next)) return refreshPanel(page,'儲存失敗，已保留原有場地、物資與進度。',index);
     if(next.hero.quests) state.hero.quests=next.hero.quests;
     state.home=next.home;
-    if(cmd.startsWith('farm-start-')) view.farmLayout(state.home,el('content').querySelector('.bayChoices')?.dataset.bay);
+    if(cmd.startsWith('farm-start-')) view.farmLayout(state.home,selected);
     sound.play('bank');
     return refreshPanel(page,message,index);
   }
@@ -45919,6 +46277,9 @@ function frame(now) {
     const label=(q.close?'互動 · ':'走近並互動 · ')+q.destination;
     if(marker.title!==label) {marker.title=label;marker.setAttribute('aria-label',label);}
   }
+  const hatch=el('quartersDoor'),door=point.hatch;
+  hatch.hidden=!door || !!(page || lock || story.open || match || walkingTo) || door.x<3 || door.x>97 || door.y<8 || door.y>93;
+  if(!hatch.hidden){hatch.style.left=door.x+'%';hatch.style.top=door.y+'%';}
   const button=el('resumeCourse'),action=el('questAction');
   button.hidden=!!(lock || !courseEnabled || match || story.open || state.dead || state.travel ||
     state.hero.career.stage!=='play');
@@ -45937,6 +46298,7 @@ function frame(now) {
   syncFrontierHud(state,el('horizonKey'),!!(match || lock || story.open));
   if(page==='horizon')terminal.draw(now/1000);
   if(page==='signal') paintRadio(el('signalArt'),now/1000,state.hero);
+  if(page==='quarters')drawQuarters(el('berthScene'),state,residentsInView,now/1000);
   if(page==='outpost') drawPost(el('postScene'),state,now/1000,postWalk);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);
@@ -45954,6 +46316,10 @@ else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journ
 else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點查看物品');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
+else if(farmDemo && params.get('panel')==='farm') display('farm');
+else if(farmDemo && params.get('panel')==='build') display('build');
+else if(horizonDemo && params.get('panel')==='quarters') display('quarters');
+else if(horizonDemo && params.get('panel')==='door') ui.note('點主艙的生活艙門拜訪居民');
 else if(horizonDemo) display('horizon');
 else if(returnDemo) display('stops');
 else if(riftDemo) {

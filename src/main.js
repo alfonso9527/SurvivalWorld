@@ -20,7 +20,9 @@ import { MEDIUM, prayerName } from './divine-data.js';
 import { setupGodBar, maskCommand, labMask, incensePanel } from './divine-ui.js';
 import { paintMasks } from '../assets/divine-art.js';
 import { drawPost } from '../assets/outpost-art.js';
-import { campAction } from './outpost.js';
+import { quartersRoster, lastQuarters, quartersRest, greetResident } from './quarters.js';
+import { drawQuarters } from '../assets/quarters.js';
+import { canVisitPost, campAction } from './outpost.js';
 import { echoAction } from './echo.js';
 import { fitLabSet, deployLab } from './lab-options.js';
 import { setupLegion } from './reaper-controls.js';
@@ -91,6 +93,7 @@ import { provisionAction } from './kitchen.js';
 import { kitchenTrial, setupKitchenBar, survivalTrial, setupSurvivalBar } from './kitchen-trial.js';
 import { drawHearth } from '../assets/hearth.js';
 import { toggleTrack, trackedLesson, journeyAdvice } from './navigation.js';
+import { widths } from './building.js';
 import { setupFarmPreview } from './farm-ui.js';
 import { farmTrial, setupFarmBar } from './farm-trial.js';
 import { guideDrone } from '../assets/navigation.js';
@@ -317,6 +320,7 @@ function syncStory() {
   story.close();
   return false;
 }
+let residentsInView=[];
 let farmPreview=null,spiritDemo=null,contractRequest='';
 let partnerAction=null,partnerGroup=0,tradeAction=null;
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
@@ -439,6 +443,10 @@ function refreshPanel(...args) {
       link.searchParams.set('event',el('signalCase').value);
       location.href=link.href;
     };
+  }
+  if(page==='quarters'){
+    residentsInView=quartersRoster(state.home,Number(el('quarters').dataset.room));
+    el('confirm').textContent=parents.length?'返回':'回電梯';
   }
   if(page==='inspect') setupCardOrder(state,root);
   if(page==='aid' || page==='domestic')bindOrders(root,(_,n)=>antidoteQuote(state,n));
@@ -655,6 +663,7 @@ function display(name,message='',review=null,draft=null) {
   supplyAction=null;fitting=null;gearPanel=null;spiritDemo=null;
   if(!state.dead && !exploring(state.hero) && !state.travel) name='arrival';
   if(name && !(name==='course' && study.phase) && !guideMenu(openingLock(),name)) return;
+  if(name==='quarters' && !canVisitPost(state))return;
   if(name==='build' && !inside(state.hero)) {name='home';ui.note('回到電梯後可自由建造');}
   if(name==='horizon' && !frontierUnlocked(state))return;
   if(!name)scrollMemory.clear();
@@ -678,7 +687,7 @@ function display(name,message='',review=null,draft=null) {
     if(page==='partners')partnerAction=setupPartners(state,el('content'),save.write,ui.note,()=>{display('');ui.note('傳送完成');},partnerGroup);
     if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note);
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
-    if(page==='build') setupEditor(state,persist,view.farmLayout);
+    if(page==='build') setupEditor(state,persist,view.farmLayout,save.write);
     if(['shop','materials','studio','fashion','gear','build'].includes(page)) followNote();
     // 尚未選職業或分支時，先聚焦可選項目，避免 Enter 開啟清除帳號。
     const focus=page==='course'?el('content').querySelector('.studyGo,.studyChoices button'):page==='arrival' && el('confirm').disabled?
@@ -904,6 +913,19 @@ modal.addEventListener('click',event=>{
     }
     el('content').scrollTop=0;
     el('confirm').focus({preventScroll:true});
+    return;
+  }
+  if(page==='quarters' && cmd.startsWith('berth-')){
+    if(event.detail>1 || checkDeadline() || !canVisitPost(state))return;
+    const room=Number(el('quarters').dataset.room),[_,op,num]=cmd.split('-'),id=Number(num);
+    if(op==='prev' || op==='next')return refreshPanel(page,'',Math.min(lastQuarters(state.home),Math.max(0,room+(op==='next'?1:-1))));
+    if(op==='talk'){
+      const greeting=greetResident(residentsInView.find(p=>p.id===id));
+      if(!greeting)return;
+      el('berthChat').textContent=greeting;
+      Object.assign(el('berthScene').dataset,{speaker:id,until:performance.now()/1000+3});
+    }
+    if(op==='rest')return refreshPanel(page,quartersRest(state,room,id,save.write)||'未能下班，原值班安排已保留。',room);
     return;
   }
   if(page==='outpost' && cmd.startsWith('spot-')) return selectPostSlot(Number(cmd.slice(5)));
@@ -1256,9 +1278,16 @@ modal.addEventListener('click',event=>{
   if(cmd.startsWith('farm-')) {
     if(page!=='farm' || event.detail>1) return;
     const selector=el('farmBay'),index=Number(selector?.dataset.index??1);
-    if(selector && cmd.startsWith('farm-build-') && selector.valueAsNumber!==index) {
+    const moving=el('content').querySelector('.farmDest')?.dataset;
+    const selection=i=>moving?{index:i,group:moving.group,from:moving.from}:i;
+    if(cmd==='farm-cancel') return refreshPanel(page,'',index);
+    if(selector && /^(farm-build|farm-pick|farm-move)-/.test(cmd) && selector.valueAsNumber!==index) {
       el('feedback').textContent='請先按「定位」確認要施工的艙房。';
       return;
+    }
+    if(cmd.startsWith('farm-pick-')) {
+      const [,,group,from]=cmd.split('-');
+      return refreshPanel(page,'',{index,group,from});
     }
     if(cmd==='farm-prev' || cmd==='farm-next' || cmd==='farm-go') {
       const target=cmd==='farm-go'?selector?.valueAsNumber:index+(cmd==='farm-prev'?-1:1);
@@ -1266,18 +1295,29 @@ modal.addEventListener('click',event=>{
         el('feedback').textContent='請輸入有效的擴建艙編號。';
         return;
       }
-      return refreshPanel(page,'',target);
+      return refreshPanel(page,'',selection(target));
+    }
+    if(cmd.startsWith('farm-move-')){
+      if(!moving || !cmd.startsWith('farm-move-'+moving.group+'-'+moving.from+'-') || checkDeadline())return;
+      const before=state.home,message=menuCommand(state,cmd,{layout:view.farmLayout(state.home),write:save.write});
+      if(!message)return;
+      if(state.home===before)return refreshPanel(page,message,index);
+      const [level,bay]=cmd.split('-')[4].split(':').map(Number);
+      el('content').scrollTop=0;
+      sound.play('bank');
+      return refreshPanel(page,message,widths(state.elevator).slice(0,level).reduce((n,w)=>n+w,bay));
     }
     // 建造、投餵與收成一併存入家園，寫入失敗時沿用原庫存與進度。
     const hero={...state.hero};
     if(hero.quests) hero.quests=structuredClone(hero.quests);
     const next={...state,home:structuredClone(state.home),hero};
-    const message=menuCommand(next,cmd);
+    const selected=el('content').querySelector('.bayChoices')?.dataset.bay;
+    const message=menuCommand(next,cmd,{selected});
     if(!message) return;
     if(!save.write(next)) return refreshPanel(page,'儲存失敗，已保留原有場地、物資與進度。',index);
     if(next.hero.quests) state.hero.quests=next.hero.quests;
     state.home=next.home;
-    if(cmd.startsWith('farm-start-')) view.farmLayout(state.home,el('content').querySelector('.bayChoices')?.dataset.bay);
+    if(cmd.startsWith('farm-start-')) view.farmLayout(state.home,selected);
     sound.play('bank');
     return refreshPanel(page,message,index);
   }
@@ -1627,6 +1667,9 @@ function frame(now) {
     const label=(q.close?'互動 · ':'走近並互動 · ')+q.destination;
     if(marker.title!==label) {marker.title=label;marker.setAttribute('aria-label',label);}
   }
+  const hatch=el('quartersDoor'),door=point.hatch;
+  hatch.hidden=!door || !!(page || lock || story.open || match || walkingTo) || door.x<3 || door.x>97 || door.y<8 || door.y>93;
+  if(!hatch.hidden){hatch.style.left=door.x+'%';hatch.style.top=door.y+'%';}
   const button=el('resumeCourse'),action=el('questAction');
   button.hidden=!!(lock || !courseEnabled || match || story.open || state.dead || state.travel ||
     state.hero.career.stage!=='play');
@@ -1645,6 +1688,7 @@ function frame(now) {
   syncFrontierHud(state,el('horizonKey'),!!(match || lock || story.open));
   if(page==='horizon')terminal.draw(now/1000);
   if(page==='signal') paintRadio(el('signalArt'),now/1000,state.hero);
+  if(page==='quarters')drawQuarters(el('berthScene'),state,residentsInView,now/1000);
   if(page==='outpost') drawPost(el('postScene'),state,now/1000,postWalk);
   if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
   farmPreview?.(now/1000);
@@ -1662,6 +1706,10 @@ else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journ
 else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點查看物品');
 else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，手搖復電，修理洗衣機，再試試睡眠與治療。');
+else if(farmDemo && params.get('panel')==='farm') display('farm');
+else if(farmDemo && params.get('panel')==='build') display('build');
+else if(horizonDemo && params.get('panel')==='quarters') display('quarters');
+else if(horizonDemo && params.get('panel')==='door') ui.note('點主艙的生活艙門拜訪居民');
 else if(horizonDemo) display('horizon');
 else if(returnDemo) display('stops');
 else if(riftDemo) {

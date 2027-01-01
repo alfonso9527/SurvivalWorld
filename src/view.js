@@ -53,6 +53,8 @@ import { paintErrand } from '../assets/errand.js';
 import { guideDrone } from '../assets/navigation.js';
 import { guidePoint, companionPose } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
+import { quartersHatch } from '../assets/quarters.js';
+import { canVisitPost } from './outpost.js';
 import { makeFarmScene } from './farm-scene.js';
 import { drawFarm } from '../assets/farm.js';
 import { disasterScene, fieldFixtures, fieldMarkers, drawInfected } from '../assets/disaster.js';
@@ -152,6 +154,7 @@ export function makeView(canvas,fixed=false) {
   function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
+    const hatch=!!s.home?.residents && !s.duel && !s.hero.guild && s.floor.room===-1;
     if(streetWorld!==f.world || streetLit!==lit) {
       streetLit=lit;
       streetWorld=f.world;
@@ -227,9 +230,10 @@ export function makeView(canvas,fixed=false) {
       c.drawImage(sky,skyX,0);
       if(atHaven(f) && skyX+sky.width<cam+w) c.drawImage(sky,skyX+sky.width,0);
       c.drawImage(street,0,0);
-      const farm=s.home.farmSites?{layout:farmLayout(s.home),paint,time:t}:null;
+      const farm=s.home.farmSites?{layout:farmLayout(s.home),align:s.home.farmAlign,paint,time:t}:null;
       extension(c,s.elevator,cam,w,farm,lit);
       gate(c,f,s.elevator,t,lit);
+      if(hatch)quartersHatch(c,t);
       drawFarm(c,s.home,t);
       upstairs(c,s.elevator,cam,w,lift,farm,lit);
     }
@@ -498,7 +502,7 @@ export function makeView(canvas,fixed=false) {
       rect(c,0,0,w,360,'rgba(4,10,20,'+Math.sin(s.travel/1.25*Math.PI)+')');
       radioTransit(c,s,w,t);
     }
-    return {aura:!!aura,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
+    return {aura:!!aura,hatch:hatch && canVisitPost(s)?{x:hudX(58),y:hudY(BASE-95)}:null,host:host && host.x>=cam && host.x<=cam+w?{x:hudX(host.x),y:hudY(BASE-70)}:null,
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
       x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }

@@ -23,10 +23,10 @@ export function makeFarmScene() {
       });
     }
     for(const key of keys) for(const group of Object.keys(sites[key])) {
-      const prev=layout[key]?.[group];
-      const left=advanced?Math.max(0,prev?.left-1):prev?.left;
+      const pin=h.farmPins?.[key]?.[group],prev=pin??layout[key]?.[group];
+      const left=advanced && !pin?Math.max(0,prev?.left-1):prev?.left;
       const match=prev?.id && batches.find(b=>b.id===prev.id && b.left===left && b.count);
-      if(match) {match.count--;next[key][group]=prev.left===left?prev:{id:prev.id,left};}
+      if(match) {match.count--;next[key][group]=!pin && prev.left===left?prev:{id:prev.id,left};}
       else next[key][group]={};
     }
     if(next[selected]) keys.unshift(selected);

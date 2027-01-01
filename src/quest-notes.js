@@ -53,7 +53,7 @@ export function noteAction(s,t) {
       const action=!farmCapacity(h,'plot')?['建一塊土地。','farm-build-plot-']:
         farmSpace(h,'plot')<farmCapacity(h,'plot')?['在空地播種胡蘿蔔。','farm-start-carrot']:
         !farmCapacity(h,'pen')?['種好了！在同一間擴建艙建養殖場。','farm-build-pen-']:
-        !farmSpace(h,'pen')?['準備罐頭，餵一隻蛋雞。','farm-start-hen']:['主動換樓至成熟後，選鮮收交給壁爐。','farm-fresh-'];
+        !farmSpace(h,'pen')?['準備罐頭，餵一隻蛋雞。','farm-start-hen']:['點場地可搬移或交換。主動換樓至成熟後，選鮮收交給壁爐。','farm-fresh-'];
       return cabin(c.tier?action[0]:'先在電梯管理擴建一間艙房。',c.tier?'[data-act^="'+action[1]+'"]:enabled':act('tab-home'));
     }
     case 'cooking':return cabin(h.hearth===undefined?'備妥材料解鎖壁爐。':!h.hearth?'投入一根木材生火。':'在料理清單烹調胡蘿蔔湯。缺料時展開配方下方的來源。',act(h.hearth===undefined?'meal-unlock':h.hearth?'meal-cook-soup':'meal-light'));
