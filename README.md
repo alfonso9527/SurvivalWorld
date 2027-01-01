@@ -1,14 +1,16 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.108.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.108.1 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
 
-### v0.108.0 好友世界共闖
+### v0.108.1 好友世界共闖
 
-[多人內測](https://alfonso9527.github.io/SurvivalWorld/?beta=1&v=0.108.0) · [連線、結算與限制](docs/BETA.md)
+[多人內測](https://alfonso9527.github.io/SurvivalWorld/?beta=1&v=0.108.1) · [連線、結算與限制](docs/BETA.md)
+
+主人切換分頁時，隊友可以繼續行動。共闖期間切頁不會暫停戰鬥或倒數，請先回安全處。主人仍需保持遊戲開啟。
 
 1. 互加好友，兩人都空手回到各自電梯。主人在「好友」開放來訪，再按「開放共闖」。
 2. 好友按「更新」，在主人旁點「一起闖關」。原來的「傳送」仍可參觀上次同步的電梯。
@@ -970,7 +972,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html` 和 `assets/play.js`。建置時會從 `src/boot.js`、`tools/boot.html`、`tools/boot.css` 和主樣式產生首頁啟動區塊，從 `src/main.js` 合併遊戲程式，依內容更新快取網址和完整性驗證值。請修改來源檔，勿手改產生的區塊與合併檔。`node tools/build.js --check` 可檢查公開檔案是否同步。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.108.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.108.1.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

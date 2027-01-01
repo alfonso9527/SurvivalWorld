@@ -1500,6 +1500,7 @@ document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.d
 window.addEventListener('pagehide',()=>{if(!cloud?.suspended) persist();});
 let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
+  if(coop?.active && document.hidden)return;
   if(kind==='metroGate') {cityUI.gate();return;}
   if(kind==='portTrade') {plaza.trade(message,'street');return;}
   if(kind==='promotion' || kind==='raid') {
@@ -1539,7 +1540,7 @@ const multiplayerAPI=trial?null:cloud?.starport;
 coop=setupCoop(state,multiplayerAPI,controls,save,emit,()=>{
   tick=0;walkingTo=null;el("realmHUD").hidden=true;el("game").classList.remove("inRealm");view.sync(state);
   if(state.dead)display('dead');
-});
+},()=>save.retired || !!cloud?.suspended);
 friends=setupFriends(state,multiplayerAPI,
   ()=>!!(page || story.open || save.retired || match || state.travel || cloud?.locked || state.home.lodging?.uprising || cityUI.modal() || playerGuide()),
   ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg),coop);

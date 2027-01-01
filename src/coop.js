@@ -1,3 +1,4 @@
+import { coopClock } from './coop-clock.js';
 import { coopDeath } from './game.js';
 import { STEP } from './data.js';
 import { canTeleport } from './friend-visit.js';
@@ -8,10 +9,10 @@ import { coopPanel } from './coop-ui.js';
 import { validMailSave } from './save.js';
 
 const coopStorage='survivalworld:coop:1';
-export function setupCoop(s,api,controls,save,emit,onExit){
+export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
   if(!api?.wire)return null;
   const panel=coopPanel(s,command,controls.clear);
-  let session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
+  let background=null,session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
   let message='',until=0,timer,online=0,delay=0,remoteAt=0,order=0,meta,dirty=false,quit=0;
   const say=(text,ms=2300)=>{message=text;until=performance.now()+ms;emit('note',text);};
   const request=(op,args)=>api.request('coop_'+op,args);
@@ -22,7 +23,7 @@ export function setupCoop(s,api,controls,save,emit,onExit){
     }catch{}
   }
   function stop(text){
-    clearInterval(timer);
+    clearInterval(timer);background?.close();background=null;
     if(w && s.coopDown){
       if(s.coopDown.id===s.hero.id && s.coopDown.until<=Date.now() && !s.dead)coopDeath(s,'共闖倒地後未獲救援',emit);
       delete s.coopDown;
@@ -63,8 +64,13 @@ export function setupCoop(s,api,controls,save,emit,onExit){
     a.pipe=api.wire(a.ticket,true,m=>{
       if(!w || a.end || !m || !Number.isSafeInteger(m.serial))return;
       if(a.serial>=m.serial && a.instance===m.instance)return;
+      // 計時器被節流時，先用舊方向結算到按鍵改變的瞬間。
+      background?.pump();
+      if(!w || a.end || leaving)return;
       a.serial=m.serial;a.instance=m.instance;
       if(!a.ready && w.raid)return;
+      a.away=!!m.away;
+      if(a.away){a.keys={};a.held={};a.reset=true;return;}
       a.ready=true;a.lag=performance.now();a.options=!!m.panel;
       a.reset||=!!m.reset;
       a.held=heldCoop(coopKeys(m.keys));
@@ -107,7 +113,7 @@ export function setupCoop(s,api,controls,save,emit,onExit){
   }
   async function pulse(){
     if(!session || inflight)return;
-    const current=session;inflight=true;
+    const current=session;inflight=true;beat=performance.now();
     const args={ticket:session.ticket};
     if(w){
       args.known=w.team.slice(1).map(a=>a.ticket);
@@ -149,10 +155,16 @@ export function setupCoop(s,api,controls,save,emit,onExit){
       if(r.me===r.host)w=coopWorld(s,r,emit);
       else guest=clientView(r);
       sync(r);
+      beat=performance.now();
+      background=coopClock(w?advanceHidden:null,hidden=>{
+        controls.clear();
+        if(!guest)return;
+        guest.keys={};guest.reset=true;guest.last=-Infinity;
+        if(hidden)guest.pipe.send({instance:guest.instance,serial:++guest.serial,keys:{},away:true});
+        else remoteAt=performance.now();
+      });
       timer=setInterval(()=>{
-        if(!session)return;
-        // 主人分頁被瀏覽器凍結時，不要永久佔著隊友的席位。
-        if(!w || !document.hidden || leaving)void pulse();
+        if(session && !suspended() && (!w || !document.hidden || leaving))void pulse();
       },1900);
       say(w?'共闖已開放 · 等待好友加入':'正在前往好友的世界');
       return '';
@@ -176,7 +188,14 @@ export function setupCoop(s,api,controls,save,emit,onExit){
       guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
     }
   }
-  function frame(dt,now){
+  function advanceHidden(dt,now){
+    if(!session || !w || suspended())return;
+    try{
+      frame(dt,now,true);
+      if(session && now-beat>=1900)void pulse();
+    }catch(e){console.error(e);leaving=true;void pulse();}
+  }
+  function frame(dt,now,hidden=false){
     if(!session)return;
     const age=Math.max((now-online)/1000,delay+(now-online)/1000);
     if(age>60)return stop('主人斷線逾時 · 已返回自己電梯');
@@ -188,8 +207,8 @@ export function setupCoop(s,api,controls,save,emit,onExit){
             if(a.cmd){w.call(a,a.cmd);a.cmd='';}
           }
           w.run(a=>{
-            if(!a.guest)return panel.open?{}:controls.poll();
-            if(now-a.lag>1300){a.keys={};return {};}
+            if(!a.guest)return hidden || panel.open?{}:controls.poll();
+            if(a.away || now-a.lag>1300){a.keys={};return {};}
             const keys={...a.held,...a.keys};a.keys={};return keys;
           });
           clock-=STEP;
@@ -198,7 +217,7 @@ export function setupCoop(s,api,controls,save,emit,onExit){
       if(now>=paint && !leaving){
         paint=now+120;
         for(const a of w.team.slice(1)){
-          if(!a.ready || a.end || now-a.lag>5000)continue;
+          if(!a.ready || a.away || a.end || now-a.lag>5000)continue;
           const packet=a.encode(coopPicture(w,a,a.options),a.reset);
           packet.note=a.notes.at(-1);packet.fx=a.fx;
           if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;}
@@ -211,6 +230,7 @@ export function setupCoop(s,api,controls,save,emit,onExit){
         else say('目前無法存檔，請先返回電梯');
         dirty=false;lastSave=now;
       }
+      if(hidden)return;
       meta=coopPicture(w,w.team[0],panel.open);
     }else if(!leaving){
       if(quit && now>quit || now-remoteAt>60000){leaving=true;void pulse();}

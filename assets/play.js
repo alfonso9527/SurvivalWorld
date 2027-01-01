@@ -2519,7 +2519,7 @@ const portDistricts=[
   {name:'月潮碼頭',sign:'月潮商行',color:'#8ad7ff',shade:'#3657ac',vendor:'汐音',goods:'gem',ai:['白鯨','小燼'],job:['死靈君王','請神使']},
   {name:'觀星塔院',sign:'銀河貨棧',color:'#dfa7ff',shade:'#76499a',vendor:'夜衡',goods:'gem',ai:['半夏','南星'],job:['召喚師','請神使']}
 ];
-const portHint='內測點好友，從真人名單或輸入旅人編號送邀請。接受後可以私聊，空手回電梯可傳送至開放來訪的好友家。要同玩，主人點「開放共闖」，好友點「一起闖關」。最多四人，物資各拿一份。倒地 30 秒內靠近按 E 救援。全員空手回艙才能換樓。在公會三樓中央星門，全員確認就能一起打裝備。公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯、單人世界、支線和副本都能聊。按 Enter 或點「＋」展開。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。買入送到隨身背包，賣出與換物使用電梯箱。請神使可穿戴已取得的 0～9 階裝備。';
+const portHint='內測點好友，從真人名單或輸入旅人編號送邀請。接受後可以私聊，空手回電梯可傳送至開放來訪的好友家。要同玩，主人點「開放共闖」，好友點「一起闖關」。最多四人，物資各拿一份。切換分頁不會暫停，主人要保持遊戲開啟。倒地 30 秒內靠近按 E 救援。全員空手回艙才能換樓。在公會三樓中央星門，全員確認就能一起打裝備。公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯、單人世界、支線和副本都能聊。按 Enter 或點「＋」展開。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。買入送到隨身背包，賣出與換物使用電梯箱。請神使可穿戴已取得的 0～9 階裝備。';
 const atPort=p=>p.guild?.level===4 && !p.guild.to;
 const portStart=i=>portGate+portSpan*i;
 const portRight=portStart(portDistricts.length)-42;
@@ -5697,7 +5697,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.108.0';
+const VERSION = '0.108.1';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -31502,6 +31502,55 @@ function setupMetro(s,params,demo,write,blocked,stop,note) {
   return {sync,gate,busy:()=>modal.open||waiting,modal:()=>modal.open};
 }
 
+// 背景分頁沒有穩定的畫面更新。Worker 只負責喚醒，世界與按鍵一律在主執行緒處理。
+function coopClock(advance,away){
+  let worker=null,timer=null,last=0,closed=false,hidden=false;
+  function stop(){
+    worker?.terminate();worker=null;
+    if(timer!==null)clearInterval(timer);
+    timer=null;
+  }
+  function pump(){
+    if(closed || !hidden || !document.hidden)return;
+    const now=performance.now(),dt=(now-last)/1000;
+    if(dt<=0)return;
+    last=now;
+    // 裝置休眠後不可用最後一個按鍵推演整段離線時間。
+    advance(Math.min(1,dt),now);
+  }
+  function fallback(){
+    stop();
+    if(!closed && hidden)timer=setInterval(pump,50);
+  }
+  function start(){
+    if(!advance)return;
+    let url;
+    try{
+      url=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'}));
+      const source=worker=new Worker(url);
+      source.onmessage=()=>{if(source===worker)pump();};
+      source.onerror=()=>{if(source===worker)fallback();};
+    }catch{fallback();}
+    finally{if(url)URL.revokeObjectURL(url);}
+  }
+  function change(){
+    if(closed || hidden===document.hidden)return;
+    hidden=document.hidden;
+    stop();last=performance.now();
+    away(hidden);
+    if(hidden)start();
+  }
+  function close(){
+    closed=true;stop();
+    document.removeEventListener('visibilitychange',change);
+    window.removeEventListener('pagehide',close);
+  }
+  document.addEventListener('visibilitychange',change);
+  window.addEventListener('pagehide',close);
+  change();
+  return {pump,close};
+}
+
 
 
 
@@ -33444,11 +33493,12 @@ function coopPanel(s,command,clear){
 
 
 
+
 const coopStorage='survivalworld:coop:1';
-function setupCoop(s,api,controls,save,emit,onExit){
+function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
   if(!api?.wire)return null;
   const panel=coopPanel(s,command,controls.clear);
-  let session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
+  let background=null,session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
   let message='',until=0,timer,online=0,delay=0,remoteAt=0,order=0,meta,dirty=false,quit=0;
   const say=(text,ms=2300)=>{message=text;until=performance.now()+ms;emit('note',text);};
   const request=(op,args)=>api.request('coop_'+op,args);
@@ -33459,7 +33509,7 @@ function setupCoop(s,api,controls,save,emit,onExit){
     }catch{}
   }
   function stop(text){
-    clearInterval(timer);
+    clearInterval(timer);background?.close();background=null;
     if(w && s.coopDown){
       if(s.coopDown.id===s.hero.id && s.coopDown.until<=Date.now() && !s.dead)coopDeath(s,'共闖倒地後未獲救援',emit);
       delete s.coopDown;
@@ -33500,8 +33550,13 @@ function setupCoop(s,api,controls,save,emit,onExit){
     a.pipe=api.wire(a.ticket,true,m=>{
       if(!w || a.end || !m || !Number.isSafeInteger(m.serial))return;
       if(a.serial>=m.serial && a.instance===m.instance)return;
+      // 計時器被節流時，先用舊方向結算到按鍵改變的瞬間。
+      background?.pump();
+      if(!w || a.end || leaving)return;
       a.serial=m.serial;a.instance=m.instance;
       if(!a.ready && w.raid)return;
+      a.away=!!m.away;
+      if(a.away){a.keys={};a.held={};a.reset=true;return;}
       a.ready=true;a.lag=performance.now();a.options=!!m.panel;
       a.reset||=!!m.reset;
       a.held=heldCoop(coopKeys(m.keys));
@@ -33544,7 +33599,7 @@ function setupCoop(s,api,controls,save,emit,onExit){
   }
   async function pulse(){
     if(!session || inflight)return;
-    const current=session;inflight=true;
+    const current=session;inflight=true;beat=performance.now();
     const args={ticket:session.ticket};
     if(w){
       args.known=w.team.slice(1).map(a=>a.ticket);
@@ -33586,10 +33641,16 @@ function setupCoop(s,api,controls,save,emit,onExit){
       if(r.me===r.host)w=coopWorld(s,r,emit);
       else guest=clientView(r);
       sync(r);
+      beat=performance.now();
+      background=coopClock(w?advanceHidden:null,hidden=>{
+        controls.clear();
+        if(!guest)return;
+        guest.keys={};guest.reset=true;guest.last=-Infinity;
+        if(hidden)guest.pipe.send({instance:guest.instance,serial:++guest.serial,keys:{},away:true});
+        else remoteAt=performance.now();
+      });
       timer=setInterval(()=>{
-        if(!session)return;
-        // 主人分頁被瀏覽器凍結時，不要永久佔著隊友的席位。
-        if(!w || !document.hidden || leaving)void pulse();
+        if(session && !suspended() && (!w || !document.hidden || leaving))void pulse();
       },1900);
       say(w?'共闖已開放 · 等待好友加入':'正在前往好友的世界');
       return '';
@@ -33613,7 +33674,14 @@ function setupCoop(s,api,controls,save,emit,onExit){
       guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
     }
   }
-  function frame(dt,now){
+  function advanceHidden(dt,now){
+    if(!session || !w || suspended())return;
+    try{
+      frame(dt,now,true);
+      if(session && now-beat>=1900)void pulse();
+    }catch(e){console.error(e);leaving=true;void pulse();}
+  }
+  function frame(dt,now,hidden=false){
     if(!session)return;
     const age=Math.max((now-online)/1000,delay+(now-online)/1000);
     if(age>60)return stop('主人斷線逾時 · 已返回自己電梯');
@@ -33625,8 +33693,8 @@ function setupCoop(s,api,controls,save,emit,onExit){
             if(a.cmd){w.call(a,a.cmd);a.cmd='';}
           }
           w.run(a=>{
-            if(!a.guest)return panel.open?{}:controls.poll();
-            if(now-a.lag>1300){a.keys={};return {};}
+            if(!a.guest)return hidden || panel.open?{}:controls.poll();
+            if(a.away || now-a.lag>1300){a.keys={};return {};}
             const keys={...a.held,...a.keys};a.keys={};return keys;
           });
           clock-=STEP;
@@ -33635,7 +33703,7 @@ function setupCoop(s,api,controls,save,emit,onExit){
       if(now>=paint && !leaving){
         paint=now+120;
         for(const a of w.team.slice(1)){
-          if(!a.ready || a.end || now-a.lag>5000)continue;
+          if(!a.ready || a.away || a.end || now-a.lag>5000)continue;
           const packet=a.encode(coopPicture(w,a,a.options),a.reset);
           packet.note=a.notes.at(-1);packet.fx=a.fx;
           if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;}
@@ -33648,6 +33716,7 @@ function setupCoop(s,api,controls,save,emit,onExit){
         else say('目前無法存檔，請先返回電梯');
         dirty=false;lastSave=now;
       }
+      if(hidden)return;
       meta=coopPicture(w,w.team[0],panel.open);
     }else if(!leaving){
       if(quit && now>quit || now-remoteAt>60000){leaving=true;void pulse();}
@@ -33767,7 +33836,7 @@ function setupFriends(s,api,blocked,stop,note,coop){
     '<section class="frRoom" hidden><canvas width="640" height="244"></canvas><div class="frBar"><button data-f="down">▼</button><strong></strong><button data-f="up">▲</button><button data-f="return">回自己電梯</button></div><small>點地面走動 · A / D 移動 · W / S 換層</small></section>'+
     '<section class="frChat" hidden><div class="frLines" role="log"></div><form><input maxlength="160" aria-label="私聊訊息" placeholder="只傳給這位好友" autocomplete="off"><button>送出</button></form><small>保留最近 100 則。解除好友會清除雙方紀錄。</small></section><div class="frNote" role="status"></div>';
   document.body.append(d);
-  if(coop)d.querySelector('.frBar').insertAdjacentHTML('afterend','<div class="frCoop"><button data-f="host">開放共闖</button><small>最多 4 人 · 共享掉落 · 倒地 30 秒後死亡。加入後由主人模擬角色戰鬥，限信任的好友。</small></div>');
+  if(coop)d.querySelector('.frBar').insertAdjacentHTML('afterend','<div class="frCoop"><button data-f="host">開放共闖</button><small>最多 4 人 · 共享掉落 · 倒地 30 秒後死亡。切換分頁不暫停，主人須保持遊戲開啟。加入後由主人模擬角色戰鬥，限信任的好友。</small></div>');
   const q=k=>d.querySelector(k),say=text=>q('.frNote').textContent=text;
   const list=q('.frList'),room=q('.frRoom'),chat=q('.frChat'),canvas=q('canvas'),lines=q('.frLines'),add=q('.frAdd input'),input=q('.frChat input');
   let book,peer,walk,tracks=new Map(),retry,confirm,epoch=0,writing=false,last=0,next=0,pending=false,lastList=0,refreshAt=0;
@@ -47820,6 +47889,7 @@ document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.d
 window.addEventListener('pagehide',()=>{if(!cloud?.suspended) persist();});
 let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
+  if(coop?.active && document.hidden)return;
   if(kind==='metroGate') {cityUI.gate();return;}
   if(kind==='portTrade') {plaza.trade(message,'street');return;}
   if(kind==='promotion' || kind==='raid') {
@@ -47859,7 +47929,7 @@ const multiplayerAPI=trial?null:cloud?.starport;
 coop=setupCoop(state,multiplayerAPI,controls,save,emit,()=>{
   tick=0;walkingTo=null;el("realmHUD").hidden=true;el("game").classList.remove("inRealm");view.sync(state);
   if(state.dead)display('dead');
-});
+},()=>save.retired || !!cloud?.suspended);
 friends=setupFriends(state,multiplayerAPI,
   ()=>!!(page || story.open || save.retired || match || state.travel || cloud?.locked || state.home.lodging?.uprising || cityUI.modal() || playerGuide()),
   ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg),coop);

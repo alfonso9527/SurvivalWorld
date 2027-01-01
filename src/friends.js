@@ -16,7 +16,7 @@ export function setupFriends(s,api,blocked,stop,note,coop){
     '<section class="frRoom" hidden><canvas width="640" height="244"></canvas><div class="frBar"><button data-f="down">▼</button><strong></strong><button data-f="up">▲</button><button data-f="return">回自己電梯</button></div><small>點地面走動 · A / D 移動 · W / S 換層</small></section>'+
     '<section class="frChat" hidden><div class="frLines" role="log"></div><form><input maxlength="160" aria-label="私聊訊息" placeholder="只傳給這位好友" autocomplete="off"><button>送出</button></form><small>保留最近 100 則。解除好友會清除雙方紀錄。</small></section><div class="frNote" role="status"></div>';
   document.body.append(d);
-  if(coop)d.querySelector('.frBar').insertAdjacentHTML('afterend','<div class="frCoop"><button data-f="host">開放共闖</button><small>最多 4 人 · 共享掉落 · 倒地 30 秒後死亡。加入後由主人模擬角色戰鬥，限信任的好友。</small></div>');
+  if(coop)d.querySelector('.frBar').insertAdjacentHTML('afterend','<div class="frCoop"><button data-f="host">開放共闖</button><small>最多 4 人 · 共享掉落 · 倒地 30 秒後死亡。切換分頁不暫停，主人須保持遊戲開啟。加入後由主人模擬角色戰鬥，限信任的好友。</small></div>');
   const q=k=>d.querySelector(k),say=text=>q('.frNote').textContent=text;
   const list=q('.frList'),room=q('.frRoom'),chat=q('.frChat'),canvas=q('canvas'),lines=q('.frLines'),add=q('.frAdd input'),input=q('.frChat input');
   let book,peer,walk,tracks=new Map(),retry,confirm,epoch=0,writing=false,last=0,next=0,pending=false,lastList=0,refreshAt=0;
