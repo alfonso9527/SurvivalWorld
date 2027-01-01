@@ -9,6 +9,26 @@ import { provisions } from './provision-data.js';
 import { provisionReason } from './kitchen.js';
 import { inProfession } from './progression.js';
 
+import { gearItems, gearContrast } from './equipment.js';
+import { raidItems } from './raid-gear.js';
+import { ingredients } from './pantry.js';
+import { brokerSite } from './recycling.js';
+import { lockedItem } from './partner-data.js';
+const stockTypes=['全部','食藥','裝備','材料','家具','其他'];
+export function stockKind(id){
+  if(gearItems[id] || raidItems[id] || id.startsWith('seal'))return 2;
+  if(provisions[id] || ['kits','antidotes'].includes(id))return 1;
+  if(id.startsWith('prop'))return 4;
+  if(RESOURCES.includes(id) || Object.hasOwn(ingredients,id))return 3;
+  return 5;
+}
+export function visibleStock(all,view){
+  const q=view?.query?.trim(),group=view?.category;
+  const rows=[...all].filter(([k])=>(!group||stockKind(k)===group) && (!q||lockerItem(k)[0].includes(q)));
+  // 只整理顯示順序，同物品仍按原本批次、保鮮度和堆疊上限扣帳。
+  if(view?.sorted)rows.sort(([a,x],[b,y])=>stockKind(a)-stockKind(b)||y-x||a.localeCompare(b));
+  return new Map(rows);
+}
 const bagSymbols={
   pack:'M6 9V7a6 6 0 0 1 12 0v2M5 7h14l2 4v10H3V11zM7 21v-7h10v7M10 10h4',
   chest:'M2 10V6l3-2h14l3 2v15H2V10h20M10 10v4h4v-4M6 4v6m12-6v6',
@@ -41,8 +61,8 @@ export function stockPage(counts,page=0,capacity=0){
 function slotGrid(s,out,aboard,view,stock) {
   const bag=out?s.home:s.hero,side=out?'chest':'pack';
   const all=out?stock:carriedCounts(bag),query=view?.query?.trim();
-  const counts=query?new Map([...all].filter(([id])=>lockerItem(id)[0].includes(query))):all;
-  const {cells,used,page,pages}=stockPage(counts,view?.[side],out && !query?capacity(bag):0);
+  const counts=visibleStock(all,view),filtered=query||view?.category;
+  const {cells,used,page,pages}=stockPage(counts,view?.[side],out && !filtered?capacity(bag):0);
   if(view)view[side]=page;
   const items=cells.map(({id:k,total,index,qty})=>{
     const [name]=lockerItem(k),dish=provisions[k],limit=receiveLimit(s,k,out,stock);
@@ -50,7 +70,8 @@ function slotGrid(s,out,aboard,view,stock) {
     const reason=aboard?(!limit?blocked:''):dish?provisionReason(s,'use-'+k):'回艙存放';
     const verb=reason || (aboard?out?'取出':'存入':dish.beverage || k==='water'?'飲用':'食用');
     const cmd=aboard?(out?'out-':'in-')+k+(index?':'+index:''):'meal-use-'+k;
-    return '<button type="button" class="bagSlot" data-item="'+k+'" data-tip="'+name+'" data-info="'+itemDetails(k)+
+    const equip=gearItems[k]??raidItems[k],compare=equip?gearContrast(s.hero,k):'';
+    return '<button type="button" class="bagSlot" '+(equip?'data-tier="'+equip.tier+'" data-lock="'+Number(!!lockedItem(s.hero,k))+'" ':'')+'data-item="'+k+'" data-tip="'+name+'" data-info="'+itemDetails(k)+(compare?'　'+compare:'')+
       '" data-expiry="'+expiryTip(bag,k)+'" data-qty="'+qty+'" data-total="'+total+'" data-limit="'+limit+'" data-op="'+verb+
       '" aria-label="'+name+' × '+qty+'，'+verb+'" '+(reason?'aria-disabled="true"':'data-act="'+cmd+'"'+(aboard?' data-movable':''))+'>'+
       '<canvas width="32" height="32" aria-hidden="true"></canvas><span>'+qty+'</span></button>';
@@ -61,7 +82,7 @@ function slotGrid(s,out,aboard,view,stock) {
   const counter=pages>5?'<input type="number" min="1" max="'+pages+'" value="'+(page+1)+'" data-jump="'+side+'" aria-label="前往頁數">':page+1;
   const nav=pages>1?'<div class="stockNav">'+jump(page-1,'上一頁','‹')+'<span>'+counter+' / '+pages+'</span>'+jump(page+1,'下一頁','›')+'</div>':'';
   return '<section class="bagSide" data-side="'+side+'" aria-label="'+title+'">'+
-    '<div class="bagHeading"><strong>'+bagIcon(side)+title+'</strong><span>'+(query?'符合 '+used:used)+(out && !query?' / '+capacity(bag):'')+' 格</span></div>'+
+    '<div class="bagHeading"><strong>'+bagIcon(side)+title+'</strong><span>'+(filtered?'符合 '+used:used)+(out && !filtered?' / '+capacity(bag):'')+' 格</span></div>'+
     '<div class="bagGrid">'+items.join('')+empty+'</div>'+nav+'</section>';
 }
 function rackOffer(s){
@@ -93,7 +114,10 @@ export function bagPanel(s,action,view) {
     [['craft','製作','製作工坊'],['provisions','飲食','吃喝與備糧'],['aid','急救','生存急救'],['gear','裝備','裝備與星印']].map(([id,name,hint])=>
       '<button class="do" data-act="tab-'+id+'" data-tip="'+hint+'">'+bagIcon(id)+name+'</button>').join('')+'</div>':'';
   const search='<input type="search" id="bagFilter" autocomplete="off" maxlength="32" aria-label="搜尋物品名稱" placeholder="搜尋物品">';
-  return '<div class="bagHead">'+links+search+'</div>'+satchel+options+'<div class="bagPair">'+slotGrid(s,false,aboard,view,stock)+(aboard?slotGrid(s,true,true,view,stock):'')+'</div>'+
+  const filters='<div class="stockFilters" aria-label="物品分類">'+stockTypes.map((label,i)=>'<button type="button" data-stock-kind="'+i+'" aria-pressed="'+((view?.category??0)===i)+'">'+label+'</button>').join('')+
+    '<button data-stock-sort aria-pressed="'+!!view?.sorted+'">整理</button></div>';
+  const parts=brokerSite(s)==='bench'?'<button class="do" data-act="salvage-parts">拆解裝備</button>':'';
+  return '<div class="bagHead">'+links+search+parts+'</div>'+satchel+filters+options+'<div class="bagPair">'+slotGrid(s,false,aboard,view,stock)+(aboard?slotGrid(s,true,true,view,stock):'')+'</div>'+
     (aboard?rackOffer(s):'')+'<div class="bagNote">'+(aboard?'電梯箱內物品可繼承':'回電梯存放')+'</div>';
 }
 

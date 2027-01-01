@@ -18,7 +18,7 @@ export function expiryTip(bag,k){
 }
 
 // 對話框內的提示層避開視窗邊緣。觸控先顯示用途，再由明確的操作鍵送出。
-export function bindItemTips(modal){
+export function bindItemTips(modal,extraAction){
   const tip=document.createElement('aside');
   tip.id='itemTip';tip.hidden=true;modal.append(tip);
   let current=null,touch=null;
@@ -62,6 +62,16 @@ export function bindItemTips(modal){
         if(!blocked && el.isConnected)el.click();
       };
       tip.append(btn);
+      const extra=extraAction?.(el);
+      if(extra){
+        const alt=document.createElement('button');
+        alt.type='button';alt.textContent=extra.label;alt.className='quickUse';
+        alt.onclick=e=>{
+          e.stopPropagation();close();
+          if(el.isConnected)extra.run();
+        };
+        tip.append(alt);
+      }
     }
     tip.classList.toggle('touchCard',interactive);
     tip.setAttribute('role',interactive?'group':'tooltip');

@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { bindingKeys, bindingInputs } from './skill-bar.js';
 import { equippedArt, prayerSlot } from './careers.js';
 import { godTraits } from './divine-traits.js';
@@ -185,8 +186,8 @@ export function setupMetro(s,params,demo,write,blocked,stop,note,visit=null) {
   const quickStart=()=>waiting && mode==='boss' && (s.hero.swordplay || s.hero.bow || s.hero.divine && (s.hero.divine.form>0 || params.get('god')===s.hero.divine.god)) && !modal.open && !blocked();
   if(demo && (job==='medium' || job==='blade' || job==='archer')) {
     window.addEventListener('keydown',e=>{
-      if(quickStart() && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.code.startsWith('Key') &&
-        opener(bindingKeys.indexOf(e.code.slice(3)))) start.onclick();
+      if(quickStart() && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && gameKey(e).startsWith('Key') &&
+        opener(bindingKeys.indexOf(gameKey(e).slice(3)))) start.onclick();
     },true);
     window.addEventListener('pointerdown',e=>{
       const key=e.target.closest?.('[data-key]:enabled')?.dataset.key;

@@ -17,6 +17,9 @@ export const cabinSymbols={
 
 // 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
 const uiPaths={
+  settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z',
+  partners:'M4 20q9-4 8-10L6 13l-3-3 6-6V2l4 2q9 1 8 16zM10 7h1M16 8q3 3 2 8',
+  help:'M16 16l6 6M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M10 7h.1M10 10v3',
   bladeDraw:'M3 20Q5 7 21 3 8 10 3 20zM9 19l10-9M17 8l4 4',
   tornado:'M2 7Q6 2 22 5l-9 3H5M3 12q7-4 17-2l-7 4H6M8 17l8-1-6 6',
   flurry:'M3 14 14 3M3 20 20 3M10 21 21 10',

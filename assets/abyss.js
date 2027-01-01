@@ -1,3 +1,4 @@
+import { foeMeter } from './paint.js';
 import { drawGait } from './enemy-strides.js';
 import { bestiary, beastKind } from '../src/enemy-types.js';
 import { crownCue, crownZones } from '../src/crown.js';
@@ -109,7 +110,6 @@ export function drawAbyss(c,m,t,frame=-1) {
     textAt(c,(m.wind?'! ':'')+name,m.x,y,10,color);
   }
   const bar=m.practice || m.trial?m.y-(m.big?65:47):y+8;
-  rect(c,m.x-w/2,bar,w,5,'#21192a');
-  rect(c,m.x-w/2+1,bar+1,(w-2)*m.hp/m.max,3,color);
+  foeMeter(c,m,m.x,bar,w,color);
   if(m.duel) rect(c,m.x-1,bar,2,5,'#fff6bf');
 }

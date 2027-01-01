@@ -3,7 +3,7 @@ import { guildTarget } from './guild.js';
 import { starName } from './starport-actors.js';
 import { artInputs } from './skill-bar.js';
 
-const coopButtons=['attack','attackStart','pickup','jump','jumpHeld','down','moveItem','door','next','eat','giveBlood','takeBlood',...artInputs];
+const coopButtons=['attack','attackStart','pickup','jump','jumpHeld','down','moveItem','door','next','eat','onlyKit','giveBlood','takeBlood',...artInputs];
 export function coopKeys(i){
   const keys={axis:i?.axis===-1?-1:i?.axis===1?1:0,heldArts:(i?.heldArts|0)&63};
   for(const k of coopButtons)if(i?.[k]===true)keys[k]=true;

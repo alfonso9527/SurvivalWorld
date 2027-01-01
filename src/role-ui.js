@@ -126,7 +126,7 @@ export function artsPage(p,selected) {
     const price=(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+
       (!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'');
     const at=slots.indexOf(key);
-    return '<details class="artCard" data-skill-fold="a-'+key+'" style="--glint:'+spec.color+'"><summary>'+
+    return '<details class="artCard" draggable="true" data-skill-fold="a-'+key+'" style="--glint:'+spec.color+'"><summary>'+
       artGlyph(key,spec.name,spec.color)+'<div><b>'+(tiered && !shared?'':source+' · ')+spec.name+'</b><small>'+price+
       (sec?'剩 '+sec+' 秒':'冷卻 '+Number(recharge(p,key).toFixed(2))+' 秒')+'</small></div>'+
       (at<0?'<strong>配鍵</strong>':'<kbd>'+bindingKeys[at]+'</kbd>')+'</summary>'+

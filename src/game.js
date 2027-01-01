@@ -12,7 +12,7 @@ import { startRevival, finishRevival } from './revival.js';
 import { adamSessions, metroZone, metroNames, metroLeave, metroTarget, metroRecall, metroRoute, metroDiscovery, metroClock } from './metro.js';
 import { metroCredit, metroFinish, metroTick } from './metro-combat.js';
 import { riftHere, riftTick } from './rift.js';
-import { handleKeys, steerHero } from './handling.js';
+import { bufferedSlot, handleKeys, steerHero } from './handling.js';
 import { zeroArrival } from './zero.js';
 import { tuneRadio, radioTravel, radioArrival, radioStep } from './anomaly.js';
 import { godContext, godUpdate, divineGuard } from './divine-combat.js';
@@ -35,7 +35,7 @@ import { bookFor, finalBlade } from './blade-routes.js';
 import { dimensionState, dimensionSlow, dimensionHidden, openDimension, exchangeEcho, scarBoost } from './blade-dimension.js';
 import { advanceDimension, dimensionMove, echoContact } from './blade-echo.js';
 import { startEnd, advanceEnd, endTargets, timeStop } from './blade-end.js';
-import { bladeTempo, breakFocus, chargeSlot, readMotion, manaOnHit, gainFocus, holdBasic } from './sword-focus.js';
+import { bladeTempo, breakFocus, chargeSlot, nextDraw, readMotion, manaOnHit, gainFocus, holdBasic } from './sword-focus.js';
 import { bladeTravel, resolveBlades, stageBlade, isDojoTarget } from './sword-action.js';
 import { swordArts } from './sword-data.js';
 import { parrySword, evadeBlade } from './sword.js';
@@ -85,7 +85,7 @@ import { exploring, arriveForJob, inProfession } from './progression.js';
 import { talentStat } from './talent-data.js';
 import { trialKill } from './talent-events.js';
 import { DECK, deckLeft, bottom, footDeck, fitsCabin, carryDestination, fieldCargo, finishDelivery } from './building.js';
-import { recharge, beginArt, equippedArt, advanceArts, progressMission } from './careers.js';
+import { remaining, recharge, beginArt, equippedArt, advanceArts, progressMission } from './careers.js';
 import { area, baseCamp } from './regions.js';
 import { deposit, award, ordinaryBossXP, attackPower, pulsePower, pulseRange, speedOf, MATERIALS, RESOURCES, hasDevice, craft, quote, pack } from './workshop.js';
 import { luckyRoll, criticalFactor } from './luck.js';
@@ -188,10 +188,11 @@ export function reinforce(s) { return craft(s,'armor'); }
 export function healing(s) {
   return (hasDevice(s.elevator,'fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
-export function eat(s,emit) {
+export function eat(s,emit,onlyKit=false) {
   const p=s.hero;
   if(p.hp>=p.max) return emit('note','生命已滿');
-  const source=p.food?p:inCabin(s)?s.home:null;
+  if(onlyKit && !p.kits)return emit('note','沒有隨身藥包');
+  const source=onlyKit?null:p.food?p:inCabin(s)?s.home:null;
   const kit=!source?.food && p.kits>0;
   if(!source?.food && !kit) return emit('note',s.home.food?'回電梯使用庫存罐頭':'沒有罐頭或藥包');
   if(kit) p.kits--;
@@ -705,9 +706,9 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   p.skill=Math.max(0,p.skill-dt);
   p.hurt=Math.max(0,p.hurt-dt);
   p.swing=Math.max(0,p.swing-dt);
-  if(p.grounded) p.grace=.1;
+  if(p.grounded) p.grace=.125;
   else p.grace=Math.max(0,p.grace-dt);
-  p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
+  p.jumpBuffer=i.jump?.16:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
   const divine=p.divine && !s.duel?.result && godContext(s,dt,emit,random,direct);
   const reaper=p.legion && reaperContext(s,dt,emit,random,direct);
@@ -758,7 +759,7 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   const free=wearingGod(p,'wukong');
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
-  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
+  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.69:1);
   steerHero(p,desired,axis,dt);
   if((free || wearingGod(p,'nezha')) && !p.carry && !p.guild && (s.duel || !inside(p))) {
     if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;
@@ -797,6 +798,9 @@ export function fighterStep(s,i,dt,emit,random,receive) {
   if(dim?.left && slot>=0 && equippedArt(p,slot)==='secondScroll') {
     exchangeEcho(s,dim,emit);slot=-1;
   }
+  // 蓄力放開與連段特例仍先判定。只保留冷卻末段一次意圖，不預支資源。
+  slot=bufferedSlot(handling.h,slot,dt,k=>equippedArt(p,k),k=>nextDraw(p.swordplay,k)?0:remaining(p,k),
+    still || p.carry || i.door || i.moveItem || i.next || i.eat || s.travel || s.duel?.result || motion?.auto || motion?.hold || motion?.finale>.18 || reaper?.m.end);
   const end=slot>=0 && equippedArt(p,slot)===finalBlade;
   const marks=end?endTargets(s):null;
   const focus=p.swordplay?.focus;
@@ -939,7 +943,7 @@ export function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(p.swing) emit('note','停止攻擊後再搬運');
     else moveItem(s,emit);
   }
-  if(i.eat) eat(s,emit);
+  if(i.eat) eat(s,emit,i.onlyKit);
   if(i.next) {
     depart(s,emit,random);
     if(s.travel) return;

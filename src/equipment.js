@@ -1,5 +1,5 @@
 import { sigilBonus } from './sigil.js';
-import { raidItems, slotTitles, validRaidGear } from './raid-gear.js';
+import { raidStats, raidItems, slotTitles, validRaidGear } from './raid-gear.js';
 import { rankLife } from './talents.js';
 import { questHas, questMark } from './quest-record.js';
 
@@ -64,4 +64,22 @@ export function validGear(p) {
   if(!p.owned || !p.wear || Object.keys(p.owned).length!==gearKeys.length || Object.keys(p.wear).length!==gearKeys.length) return false;
   return validRaidGear(p) && gearKeys.every(k=>typeof p.owned[k]==='boolean' && typeof p.wear[k]==='boolean' && (!p.wear[k] || p.owned[k]))
     && Object.keys(gearSlots).every(slot=>slotItems(slot).filter(k=>p.wear[k]).length+Number(!!p.raidGear?.wear[slot])<=1);
+}
+
+// 先在獨立穿戴欄推算，副本套裝失去的加成也一併計入。
+export function gearContrast(p,id){
+  const gear=gearItems[id]??raidItems[id];
+  if(!gear)return '';
+  const old=equippedItem(p,gear.slot);
+  if(old===id)return '目前穿戴';
+  const test={...p,commission:0,blood:p.blood&&{...p.blood},owned:{...p.owned},wear:{...p.wear},raidGear:{owned:[...(p.raidGear?.owned??[])],wear:{...p.raidGear?.wear}}};
+  if(gearItems[id])test.owned[id]=true;
+  else if(!test.raidGear.owned.includes(id))test.raidGear.owned.push(id);
+  if(!toggleGear(test,id))return '';
+  const diff=[];
+  const show=(label,n,unit='')=>{if(n)diff.push(label+' '+(n>0?'+':'')+n+unit);};
+  for(const [key,label] of Object.entries(gearLabels))show(label,gearBonus(test,key)-gearBonus(p,key));
+  for(const [key,label] of Object.entries({power:'傷害',life:'生命',cool:'冷卻縮減',speed:'攻速'}))
+    show(label,raidStats(test)[key]-raidStats(p)[key],key==='life'?'':'%');
+  return '對比 '+(old?gearName(old):'空欄')+'　'+(diff.join(' · ')||'屬性相同');
 }

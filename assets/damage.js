@@ -58,6 +58,11 @@ export function numberLayout(numbers,cam,width,lift,stage=null) {
     if(group) {group.amount+=n.amount;group.count+=n.count;}
     else visible.push(crowded?{...n}:n);
   }
+  // 密集時先為玩家和暴擊安排位置，同級仍優先顯示新命中。
+  if(crowded){
+    const priority=n=>Number(n.critical)*2+Number(n.source==='hero');
+    visible.sort((a,b)=>priority(a)-priority(b));
+  }
   for(let i=visible.length-1;i>=0;i--) {
     const n=visible[i];
     const moon=stage?.pose?.moon;
@@ -98,6 +103,9 @@ export function drawDamage(c,numbers,cam,width,lift,stage=null) {
     c.globalAlpha=Math.min(1,(n.life-n.age)/.22);
     const pop=scale*(1+.18*Math.max(0,1-n.age/.115));
     c.scale(pop,pop);
+    const pad=Math.ceil(span/2)+2;
+    rect(c,-pad,-6,2*pad,13,n.critical?'#411426b8':'#080f2366');
+    if(n.critical)rect(c,-pad+1,6,2*pad-2,1,'#ffad52bf');
     if(n.critical) {
       rect(c,-10,-16,20,10,'#4f1627e6');
       textAt(c,'暴擊',0,-11,8,'#ffdd62');

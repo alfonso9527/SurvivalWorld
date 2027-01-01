@@ -1,6 +1,12 @@
 # 開發進度
 
-台灣時間 2027-01-01，v0.110.0 單機試玩與邀請制內測。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+台灣時間 2027-01-01，v0.111.0 單機試玩與邀請制內測。遊玩與建置步驟見 [README](../README.md)。現實一小時解毒及三小時骨折失能已確認，其他新數值均供試玩。
+
+## v0.111.0 隨身視窗、操作配置與戰鬥手感
+
+接續 60d598d，動工前已建立[v0.110.0 備份分支](https://github.com/alfonso9527/SurvivalWorld/tree/backup/v0.110.0-before-ui-60d598d)。背包與裝備可並排或釘選。桌機常用視窗可拖曳，鍵位及三列道具配置存於裝置。裝備比較包含拆套損失，沿用裝備鎖與工作台預覽。戰鬥調整跳躍、預輸入、攻擊移動和共闖輸入傳送。新增表現包含血條、傷害數字、按鍵回饋與視窗音效。
+
+[背包換裝試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=inventory&v=0.111.0) · [技能配置試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=arts&v=0.111.0)。試演使用隔離角色，未提高存檔版本。已更新前十層相關任務與筆記，新增 tests/desktop-ui.test.js。部署與回歸結果見同版 GitHub Actions。多人仍需實際跨裝置評估網路延遲。
 
 ## v0.110.0 工作台批量拆解家具
 

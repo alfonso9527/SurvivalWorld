@@ -1,4 +1,13 @@
 import { reaperTier } from './reaper-data.js';
+import { readDevice, actionDeck } from './action-deck.js';
+import { gameKey } from './action-keys.js';
+import { gameWindows, softWindow } from './window-desk.js';
+import { releaseBuffer } from './handling.js';
+import { changePartner } from './partners.js';
+import { provisionReason } from './kitchen.js';
+import { provisions } from './provision-data.js';
+import { saveGear } from './workshop.js';
+import { brokerSite } from './recycling.js';
 import { courtPreview } from '../assets/regal-ride.js';
 import { courtOrder } from './sovereign.js';
 import { adamSpec } from './adam-data.js';
@@ -224,7 +233,7 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
   labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
-const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial(recycleDemo):bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor'),params.get('desk')==='1'):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial(recycleDemo):bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 const rideTrial=trial && params.has('ride') && (training==='summoner' || reaperDemo);
 if(rideTrial){
   const p=state.hero,id=Number(params.get('ride'));
@@ -373,6 +382,56 @@ let partnerAction=null,partnerGroup=0,tradeAction=null;
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
+const device=readDevice(trial);
+const canConfigure=()=>!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!state.dead&&!state.travel&&!save.retired&&
+  state.hero.career.stage==='play'&&!playerGuide()&&!story.open&&!friends?.busy&&!cloud?.locked&&!plaza.busy()&&!cityUI.busy()&&!el('accountDialog').open&&
+  (!page||page==='pause'||softWindow(page));
+const beltReady=()=>!page&&canConfigure()&&!timeStop(activeState().hero)&&!cabinVisit;
+const desk=gameWindows(device,{
+  state,page:()=>page,menu:toggleMenu,close:dismissPage,pin:()=>display(''),blocked:()=>!!(match||lab||openingLock()||state.dead||state.travel||state.hero.career.stage!=='play'),
+  feedback:text=>{el('feedback').textContent=text;},
+  wear:id=>{
+    if(page!=='inventory'||checkDeadline())return;
+    const ok=saveGear(state,id,false,save.write);
+    if(ok)sound.play('bank');
+    refreshPanel(page,ok?'已穿戴':'未能穿戴，原裝備保留');
+  },
+  meal:id=>{
+    if(page!=='inventory'||checkDeadline())return;
+    refreshPanel(page,provisionAction(state,'use-'+id,save.write)||provisionReason(state,'use-'+id)||'未使用');
+  }
+});
+const deck=actionDeck(device,{
+  available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
+  page:()=>page,close:dismissPage,clear:controls.clear,play:sound.play,refreshPosition:desk.fit
+});
+function usePocket(id){
+  if(!beltReady()||checkDeadline())return;
+  if(id==='kits'||id==='door'||id==='pickup'||id==='moveItem')return controls.tap(id==='kits'?'onlyKit':id);
+  if(['gear','craft','inspect','map','provisions'].includes(id))return toggleMenu(id);
+  coop?.syncHero();
+  const p=state.hero;
+  if(id==='ride'){
+    if(!p.partners?.active){partnerGroup=3;return toggleMenu('partners');}
+    const msg=changePartner(state,'ride',p.partners.active,save.write);
+    return ui.note(msg || '請先放下物品、離開御座或復活坐騎');
+  }
+  if(id==='antidotes'){
+    const ill=['infection','poison'].filter(k=>p.health[k]!=null);
+    if(ill.length!==1)return toggleMenu('aid');
+    return ui.note(firstAid(state,ill[0],save.write)||'請確認解毒劑存量');
+  }
+  if(!Object.hasOwn(provisions,id))return;
+  if(!p[id])return ui.note('背包沒有'+provisions[id].name+'，請先回艙提領');
+  const cmd='use-'+id,msg=provisionAction(state,cmd,save.write);
+  if(msg)sound.play('bank');
+  ui.note(msg||provisionReason(state,cmd)||'未使用');
+}
+function syncDeck(now){
+  const visible=!page&&!state.dead&&!state.travel&&!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!story.open&&!friends?.busy&&
+    !cloud?.locked&&!cityUI.busy()&&!plaza.busy()&&state.hero.career.stage==='play'&&!cabinVisit;
+  deck.tick(state.hero,visible,now);desk.tick(visible,now,state.hero);
+}
 const quick=el('quickMenu'),scrollMemory=new Map();
 let resumeStation=false;
 const terminal=createHorizon(state,cloud,el('content'),save.write,{
@@ -394,7 +453,7 @@ quick.onwheel=e=>{
   if(quick.scrollWidth<=quick.clientWidth || Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   e.preventDefault();quick.scrollLeft+=e.deltaY;
 };
-const closeItemTip=bindItemTips(modal);
+const closeItemTip=bindItemTips(modal,desk.quickUse);
 let bagSize='one',bagView={},assembly=null;
 function changeAssembly(cmd){
   if(page!=='craft' || save.retired || state.dead || !editAssembly(assembly,cmd))return;
@@ -423,6 +482,12 @@ modal.addEventListener('input',e=>{
 let selectedSkillTier=null;
 let audition;
 function refreshPanel(...args) {
+  renderMenu(...args);
+  el('edition').classList.toggle('persistent',!!(liveWorld()||trial));
+  if(trial && !liveWorld() && softWindow(page))el('editionText').textContent='試演 · 不存檔';
+  desk.sync();deck.legends();
+}
+function renderMenu(...args) {
   audition?.close();audition=null;
   closeItemTip();
   quickNavigation(quick,page,state,!!(match || lab || playerGuide() || state.reviveAt));
@@ -732,7 +797,13 @@ function display(name,message='',review=null,draft=null) {
   else if(!quick.hidden && page)scrollMemory.set(page,el('content').scrollTop);
   if(!name) {bagSize='one';bagView={};study.phase='';study.note=null;}
   if(page==='zero' && name!=='zero') zeroUI.reset();
-  walkingTo=null;page=name; controls.clear();farmPreview=null;
+  const soft=!match && !lab && !state.dead && !state.travel && softWindow(page) && softWindow(name) && !openingLock();
+  if(page!==name){
+    el('featureTip').classList.remove('wantHelp');
+    if(!state.dead && !state.travel && !match && (page||name))sound.play(!name?'closeUI':page?'chooseUI':'openUI');
+  }
+  releaseBuffer(activeState().hero);
+  walkingTo=null;page=name; controls.clear(soft);farmPreview=null;
   assembly=page==='craft'?(draft??assemblyStart(state)):null;
   el('confirm').hidden=false;
   if(page!=='contract') contractRequest='';
@@ -761,10 +832,11 @@ function display(name,message='',review=null,draft=null) {
     const focus=page==='course'?el('content').querySelector('.studyGo,.studyChoices button'):page==='arrival' && el('confirm').disabled?
       el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');
     if(!message && !quick.hidden && scrollMemory.has(page))el('content').scrollTop=scrollMemory.get(page);
-    focus?.focus({preventScroll:true});
+    desk.fit();
+    (modal.classList.contains('gameSheet')?el('deskClose'):focus)?.focus({preventScroll:true});
   } else {
     view.sync(activeState());
-    modal.close(); el('screen').focus();
+    modal.close();desk.sync();el('screen').focus();
   }
 }
 function toggleMenu(name) {
@@ -934,7 +1006,7 @@ function selectPostSlot(i) {
 }
 window.addEventListener('keydown',event=>{
   if(page!=='outpost' || event.ctrlKey || event.altKey || event.metaKey) return;
-  const step=({KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1})[event.code];
+  const step=({KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1})[gameKey(event)];
   if(step) {event.preventDefault();selectPostSlot(postSlot+step);}
 });
 modal.addEventListener('keydown',tierKeyboard);
@@ -961,6 +1033,21 @@ modal.addEventListener('click',event=>{
     refreshPanel(page);
     el('content').scrollTop=scroll;
     return;
+  }
+  if(page==='inventory'&&!openingLock()){
+    const filter=event.target.closest('[data-stock-kind],[data-stock-sort]');
+    if(filter){
+      if(filter.hasAttribute('data-stock-sort'))bagView.sorted=!bagView.sorted;
+      else bagView.category=Number(filter.dataset.stockKind);
+      bagView.pack=bagView.chest=0;
+      refreshPanel(page);sound.play('chooseUI');return;
+    }
+    const slot=event.target.closest('.bagSlot');
+    if(slot && !event.defaultPrevented){
+      const choice=slot.dataset.act,size=event.shiftKey?'all':bagSize;
+      if(choice?.startsWith('meal-')){if(event.detail>1)return;}
+      else return desk.useSlot(event,slot,()=>{if(choice)moveBag(choice,size);});
+    }
   }
   const size=event.target.closest('.bagSizes [data-size]');
   if(page==='inventory' && size) {
@@ -1243,6 +1330,7 @@ modal.addEventListener('click',event=>{
     return;
   }
   if(partnerAction && cmd.startsWith('pal-')){if(event.detail<=1)partnerAction(cmd);return;}
+  if(cmd==='salvage-parts' && ['inventory','gear'].includes(page) && brokerSite(state)==='bench')return openSubpage('broker','parts');
   if(cmd==='salvage-stock')return openSubpage('broker','furniture');
   if(tradeAction && cmd.startsWith('trade-')){if(event.detail<=1)tradeAction(cmd);return;}
   if(page==='gear' && ['gear-preview-pet','gear-preview-mount'].includes(cmd)){
@@ -1547,6 +1635,7 @@ el('fieldInstruction').onclick=()=>{
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 window.addEventListener('pagehide',()=>{if(!cloud?.suspended) persist();});
 let hallRequest='';
+let lastImpact=-Infinity;
 function emit(kind,message,x,y,cue,number) {
   if(coop?.active && document.hidden)return;
   if(kind==='inspect'){hallRequest=kind;return;}
@@ -1563,6 +1652,9 @@ function emit(kind,message,x,y,cue,number) {
   const casting=scene?.gesture && scene.gesture.at===scene.clock && scene.gesture.key===actor.career.fx;
   sound.play(shrineSoundCue(actor,kind)??bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
   if(kind==='bloodBeat') return;
+  if((kind==='hit'||kind==='critical') && performance.now()-lastImpact>105){
+    lastImpact=performance.now();sound.play(kind==='hit'?'impactUI':'critUI');
+  }
   view.effect(kind==='bloodSnap'?'break':kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
@@ -1665,7 +1757,8 @@ function checkDeadline() {
 document.addEventListener('click',event=>{
   if(checkDeadline()) {event.preventDefault();event.stopImmediatePropagation();}
 },true);
-document.addEventListener('visibilitychange',checkDeadline);
+window.addEventListener('blur',()=>releaseBuffer(activeState().hero));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseBuffer(activeState().hero);controls.clear();}checkDeadline();});
 el('aidAlarm').onclick=()=>{
   if(match) return;
   if(page==='course') {parents.length=0;display('aid');}
@@ -1870,7 +1963,7 @@ function renderTogether(frameData,delta,now){
   const travelers=plaza.travelers?.size?new Map(plaza.travelers):null;
   if(travelers)for(const player of frameData.roster)travelers.delete(player.id);
   const point=view.draw(t,time,delta,1,null,null,travelers,false,cabinVisit,null,match?null:frameData.allies);
-  ui.update(t,point,null,null,null,true);
+  ui.update(t,point,null,null,null,true);syncDeck(now);
   if(!coop.raid){
     if(page==='zero')zeroUI.frame(delta);
     if(coop.guest && scene.hero.guild?.level===4 && !scene.hero.guild.to)state.elevator.guildChat=true;
@@ -1920,7 +2013,7 @@ function frame(now) {
   legionUI.sync();
   if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
   syncGod();cityUI.sync();plaza.sync(dt);
-  ui.update(activeState(),point,lock,mission,host,introView.skip());
+  ui.update(activeState(),point,lock,mission,host,introView.skip());syncDeck(now);
   introView.update(guide,!!(page || story.open || match || walkingTo));
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
@@ -1959,7 +2052,7 @@ cloud?.attach(persist,state);
 if(state.dead) display('dead');
 else if(coop?.resume())display('');
 // 限第六層獨立教學試演，方便直接檢查改版畫面，不改正式遊戲的初始選單。
-else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid'].includes(params.get('panel'))) display(params.get('panel'));
+else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid','inventory','gear','craft'].includes(params.get('panel'))) display(params.get('panel'));
 else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journalChapter(6);
 else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點查看物品');

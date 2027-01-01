@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { zeroPanel } from './zero-ui.js';
 import { zeroAction, zeroFailure } from './zero.js';
 import { zeroStart, zeroStep, zeroPrompt, zeroTarget } from './zero-field.js';
@@ -90,7 +91,7 @@ export function setupZero(s,active,write,trial,el,sound) {
     if(cmd.startsWith('world-') && root.querySelector('details')) root.querySelector('details').open=true;
   });
   for(const name of ['keydown','keyup']) window.addEventListener(name,e=>{
-    const key=actions[e.code];
+    const key=actions[gameKey(e)];
     if(!active() || !r || r.lost || wait || !key || e.metaKey || e.altKey || e.ctrlKey) return;
     e.preventDefault();e.stopImmediatePropagation();
     if(name==='keydown') keys.set(e.code,key);else keys.delete(e.code);

@@ -532,7 +532,7 @@ export function makeView(canvas,fixed=false) {
     if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero);
     if(feedback.numbers.length) {
       const stage=frameBlood?.pose?.moon || frameBlood?.pose?.realm?frameBlood:null;
-      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage);
+      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage||{heroX:x,heroTop:y-45});
     }
     feedback.advance(dt);
     c.restore();

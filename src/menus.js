@@ -203,7 +203,7 @@ function directions(s) {
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
     row('⑤ 關門　⑥ 換樓','關妥門後找「？」交任務，再點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。')+'</details>';
-  return keyMap(false)+intro(inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+
+  return '<button type="button" class="deckEntry" data-open-deck>'+uiGlyph('gear')+' 道具快捷列與鍵盤設定　›</button>'+keyMap(false)+intro(inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+
     '<details class="visualNotes"><summary>完整按鍵與探索說明</summary>'+intro('最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('前十層委託','開門後找「！」按 E 接任務。沿著標記尋物、作戰或護送，回「？」交付。點任務日誌可重溫劇情、補接漏掉的章節。')+
@@ -222,7 +222,7 @@ export function panel(s,page,message='',plan=null) {
   const guide=openingGuide(s),command=guideCommand(s,guide);
   const shop=page==='inspect' && shopAtHero(s);
   byId('modal').dataset.page=page;
-  byId('clearAccount').hidden=!['pause','character','arrival','dead','course','help'].includes(page);
+  byId('clearAccount').hidden=!['pause','character','dead','help'].includes(page);
   byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':shop?'星燈商街 · '+shop.name:titles[page];
   const recreate=page==='recreate';
   byId('feedback').textContent=message;

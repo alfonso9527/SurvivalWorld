@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { coopEdits, applyCoopEdit, refreshCoopHero } from './coop-profile.js';
 import { coopClock } from './coop-clock.js';
 import { coopDeath } from './game.js';
@@ -212,7 +213,9 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,bl
     if(idle)guest.keys={};
     const edit=now>=guest.retry?guest.edits.next:undefined;
     Object.assign(guest.keys,k);
-    if(now<guest.last+(guest.reset?350:55) || !edit && !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
+    const edge=sig!==guest.sig || guest.panel!==panel.open || Object.keys(guest.keys).some(key=>!Object.hasOwn(heldCoop({}),key));
+    // 按下及放開都走快速通道。持續相同輸入沿用心跳，不逐幀傳送。
+    if(now<guest.last+(guest.reset?350:edge?20:55) || !edit && !guest.cmd && !guest.reset && now<guest.last+700 && !edge)return;
     if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,edit,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
       if(edit)guest.retry=now+450;
       guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
@@ -278,7 +281,7 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,bl
     if(!session || blocked() || !w?.raid && !meta?.scene?.duel || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
     const p=w?.team[0]?.battle?.hero??(w?s.hero:meta?.scene?.hero);
     if(!p)return;
-    const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[e.code];
+    const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[gameKey(e)];
     if(k){e.preventDefault();e.stopImmediatePropagation();command(k);}
   },true);
   function resume(){

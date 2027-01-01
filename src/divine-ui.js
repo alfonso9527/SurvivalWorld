@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { traitBook } from './divine-traits.js';
 import { traitRead } from './divine-chain.js';
 import { godScene, refreshGod, lightIncense } from './divine-combat.js';
@@ -93,8 +94,8 @@ export function maskCommand(s,cmd,lab,write,battle=null) {
 export function setupGodBar(bar,active,blocked,lab,command) {
   let stamp='';
   window.addEventListener('keydown',e=>{
-    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target?.closest?.('input,textarea,[contenteditable=true]') || !/^Digit[1-9]$/.test(e.code) || blocked() || !active().hero.divine) return;
-    const n=Number(e.code.slice(5));
+    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target?.closest?.('input,textarea,[contenteditable=true]') || !/^Digit[1-9]$/.test(gameKey(e)) || blocked() || !active().hero.divine) return;
+    const n=Number(gameKey(e).slice(5));
     if(n<6 && (!lab || !masks[n-1])) return;
     e.preventDefault();e.stopImmediatePropagation();
     command(n<6?'pick-'+masks[n-1].id:'form-'+(n===9?0:n-5));

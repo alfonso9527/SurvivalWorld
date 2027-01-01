@@ -5,7 +5,7 @@ import { sigilPanel } from './sigil-ui.js';
 import { sigilChange } from './sigil.js';
 import { raidWardrobe } from './raid-ui.js';
 import { gearIcon } from '../assets/gear-icons.js';
-import { gearSlots, gearItems, gearName, gearLabels, gearBonus, gearText, slotItems, equippedItem } from './equipment.js';
+import { gearContrast, gearSlots, gearItems, gearName, gearLabels, gearBonus, gearText, slotItems, equippedItem } from './equipment.js';
 import { saveGear, quote, MATERIALS } from './workshop.js';
 import { raidItems, raidStats, raidSets, raidItemText } from './raid-gear.js';
 import { makeLook } from './fashion.js';
@@ -23,9 +23,9 @@ function raidChoices(p,slot) {
       '<button class="do" data-act="gear-wear-'+o.id+'">'+(on?'卸下':equippedItem(p,slot)?'替換':'穿戴')+'</button></div>';
   }).join('');
 }
-export function setupEquipment(s,write,onSuccess) {
+export function setupEquipment(s,write,onSuccess,initial='weapon') {
   const content=document.getElementById('content');
-  let slot='weapon',plain=false,confirmId=0;
+  let slot=Object.hasOwn(gearSlots,initial)?initial:'weapon',plain=false,confirmId=0;
   function render(message='') {
     const nav=equipmentSections('body');
     const p=s.hero;
@@ -56,6 +56,18 @@ export function setupEquipment(s,write,onSuccess) {
       '<div role="status" class="gearMessage">'+(message||'每欄擇一。時裝可以蓋住裝備外觀，兩者加成各自生效。')+'</div>'+
       '<div class="quick"><button class="do" data-act="tab-craft">工坊與工作台</button><button class="do" data-act="tab-fashion">時裝商店</button></div>'+
       '<p>卸下後到背包存入倉庫，下一位角色可繼承。</p>';
+    for(const item of content.querySelectorAll('.gearItem')){
+      const id=item.querySelector('[data-piece]').dataset.piece;
+      item.dataset.tip=gearName(id);
+      item.dataset.info=gearContrast(p,id);
+      item.dataset.tier=(raidItems[id]??gearItems[id]).tier;
+      item.tabIndex=0;
+      if(!item.classList.contains('worn')){
+        const line=document.createElement('small');
+        line.className='compareGear';line.textContent=item.dataset.info;
+        item.querySelector('div').append(line);
+      }
+    }
     paintSections(content);
     mannequin(document.getElementById('gearModel'),p,plain?makeLook():p.look);
     for(const canvas of content.querySelectorAll('[data-icon]')) {

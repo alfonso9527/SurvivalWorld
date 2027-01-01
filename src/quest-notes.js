@@ -36,9 +36,9 @@ export function noteAction(s,t) {
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
-    case 'keys':return show('對照技能圖示，展開一招再選按鍵。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
+    case 'keys':return show('把技能拖到快捷格，或展開一招再選按鍵。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
-    case 'pack':return cabin('背包上方能搜尋物品名稱，左右滑動切換選單。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
+    case 'pack':return cabin('背包上方能搜尋物品名稱。點「雙窗」看穿搭，點「釘選」邊走邊看。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
     case 'scavenge':return show('先看圖例，找到綠門和黃點。讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
@@ -70,7 +70,7 @@ export function noteAction(s,t) {
     case 'gear':
       if(p.commission!==9 && !p.owned.blade && !p.wear.blade)return show('點鋼鋒短劍旁的「查看配方」，回艙安置工作台後可製作並穿戴。',act('gear-make-blade'));
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
-      return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
+      return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄比較屬性，雙擊鋼鋒短劍或按「穿戴」。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。'+purchaseHint,act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');

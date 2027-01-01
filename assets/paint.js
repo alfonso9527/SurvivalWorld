@@ -42,3 +42,15 @@ export function surface(w,h) {
   c.imageSmoothingEnabled=false;
   return c;
 }
+
+// 同一種血條用於一般怪、感染者與獵場，蓄力亮邊與瀕死色同時可見。
+export function foeMeter(c,m,x,y,w,ink) {
+  const ratio=Math.max(0,Math.min(1,m.hp/m.max));
+  const left=Math.round(x-w/2),fill=Math.ceil((w-2)*ratio);
+  rect(c,left,y,w,5,m.wind?'#ff9b44':'#070e20');
+  rect(c,left+1,y+1,w-2,3,'#38212e');
+  if(!fill)return;
+  rect(c,left+1,y+1,fill,3,ratio<.25?'#ff525e':ink);
+  rect(c,left+1,y+1,fill,1,'#ffffff55');
+  if(m.hurt)rect(c,left+fill,y+1,1,3,'#fffbd7');
+}

@@ -1,3 +1,4 @@
+import { foeMeter } from './paint.js';
 import { drawGait } from './enemy-strides.js';
 import { glow, rect, poly, textAt } from './paint.js';
 import { foe } from './actors.js';
@@ -98,6 +99,5 @@ export function drawHunter(c,m,type,t,frame=-1) {
   const y=m.y-(m.kind==='mantis'?72:m.kind==='toad'?68:59);
   rect(c,m.x-27,y-7,54,15,'#0d1125ec');
   textAt(c,(m.wind?'! ':'')+type.name,m.x,y,10,type.color);
-  rect(c,m.x-23,y+7,46,4,'#21192a');
-  rect(c,m.x-22,y+8,44*m.hp/m.max,2,type.color);
+  foeMeter(c,m,m.x,y+8,54,type.color);
 }

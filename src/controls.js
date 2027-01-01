@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { playShrineSound } from '../assets/divine-audio.js';
 import { playBloodSound } from '../assets/blood-audio.js';
 import { artKeys, artInputs } from './skill-bar.js';
@@ -13,6 +14,7 @@ export function input(menu,active,sound,instant) {
     sound.unlock();
     pressed[name]=true;
     if(name==='attack') pressed.attackStart=true;
+    if(name==='onlyKit') pressed.eat=true;
   }
   function press(id,name){
     // 在按下當下依境界分流，避免送神與出招同幀時誤花香火。
@@ -20,23 +22,26 @@ export function input(menu,active,sound,instant) {
     held.set(id,name);pressOnce(name);
   }
   function release(id) { held.delete(id); }
-  function clear() {
-    held.clear();pressed={};
+  function clear(walking=false) {
+    // 只有連續切換一般視窗才保留仍按著的實體方向鍵。失焦和觸控一律放開。
+    for(const [id,key] of held)if(walking!==true || typeof id!=='string' || !['left','right'].includes(key))held.delete(id);
+    pressed={};
     document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
   }
   window.addEventListener('keydown',e=>{
     if(e.target?.closest?.('#friendDialog'))return;
     if(e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
-    if(e.code==='Digit0' || e.code==='Numpad0'){
+    const code=gameKey(e);
+    if(code==='Digit0' || code==='Numpad0'){
       e.preventDefault();if(!e.repeat)menu('horizon');return;
     }
-    if(e.code==='KeyY' || e.code==='KeyX' || e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN' || e.code==='KeyP') {
+    if(code==='KeyY' || code==='KeyX' || code==='Escape' || code==='KeyB' || code==='KeyH' || code==='KeyG' || code==='KeyT' || code==='KeyC' || code==='KeyV' || code==='KeyN' || code==='KeyP') {
       e.preventDefault();
-      if(!e.repeat) menu(({KeyY:'signal',KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[e.code] || 'pause');
+      if(!e.repeat) menu(({KeyY:'signal',KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[code] || 'pause');
       return;
     }
-    if(e.code==='KeyM' && !e.repeat) sound.toggle();
-    const name=keys[e.code];
+    if(code==='KeyM' && !e.repeat) sound.toggle();
+    const name=keys[code];
     if(!name || !active(name)) return;
     e.preventDefault();
     if(!e.repeat) press(e.code,name);
@@ -97,7 +102,7 @@ export function input(menu,active,sound,instant) {
 
 export function audio(button,waves) {
   const notes={lowKey:[294,294,.27],midKey:[370,370,.27],highKey:[440,440,.27],jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
-    gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
+    openUI:[335,552,.076],closeUI:[490,310,.069],chooseUI:[540,650,.046],impactUI:[120,53,.05],critUI:[392,820,.079],gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
     leave:[200,470,.41],arrive:[988,659,.48]};
   let ctx,output,muted=false;
   function unlock() {

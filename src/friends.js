@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { starName, starPose } from './starport-actors.js';
 import { canTeleport, friendRoom, walkFriendRoom, friendTracks } from './friend-visit.js';
 import { paintFriendRoom } from '../assets/friend-visit.js';
@@ -190,10 +191,10 @@ export function setupFriends(s,api,blocked,stop,note,coop){
   };
   d.onkeydown=e=>{
     if(e.target.tagName==='INPUT' || !walk)return;
-    if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(e.code)){
-      e.preventDefault();walk.axis=['KeyA','ArrowLeft'].includes(e.code)?-1:1;
+    if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(gameKey(e))){
+      e.preventDefault();walk.axis=['KeyA','ArrowLeft'].includes(gameKey(e))?-1:1;
     }
-    if(!e.repeat && ['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();shift(['KeyW','ArrowUp'].includes(e.code)?1:-1);}
+    if(!e.repeat && ['KeyW','KeyS','ArrowUp','ArrowDown'].includes(gameKey(e))){e.preventDefault();shift(['KeyW','ArrowUp'].includes(gameKey(e))?1:-1);}
   };
   d.onkeyup=()=>{if(walk)walk.axis=0;};
   d.onfocusin=()=>{if(walk)walk.axis=0;};

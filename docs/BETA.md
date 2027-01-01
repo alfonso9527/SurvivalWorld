@@ -2,6 +2,12 @@
 
 [內測入口](https://alfonso9527.github.io/SurvivalWorld/?beta=1) · [單機試玩](https://alfonso9527.github.io/SurvivalWorld/)
 
+## v0.111.0 隨身視窗、操作配置與戰鬥手感
+
+[背包換裝試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=inventory&v=0.111.0) · [技能配置試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=arts&v=0.111.0)。兩個入口使用獨立試演。內測請從原入口登入，視窗位置、配鍵與道具列只記在目前瀏覽器，不跟著帳號換機。多人開選單時仍可能受傷，共闖副本保留原本限制。沒有資料庫或授權變更。
+
+測試時可把背包 B 和地圖 G 互換，測試私聊打字不開視窗、離開輸入框後按新鍵，再由「配鍵」重設。共闖請雙方重新載入同版，測試訪客短按、放鍵、隨身藥包與背包換裝後離隊。
+
 ## v0.110.0 工作台批量拆解家具
 
 [家具拆解試玩](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=recycle&v=0.110.0)使用獨立記憶體。選「每種留 1 件」會選中 17 件，兩台老舊發電機列入拆解，商用發電機保留。返回修改不消耗家具。一般內測在自己的電梯安置工作台後即可操作。

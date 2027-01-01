@@ -195,62 +195,361 @@ function learnReaper(p,k) {
   return '學會'+reaperTree[k].name;
 }
 
-// 七件實體武裝各自往返。座標以座墊為原點，戰鬥保留離陣時的世界位置，回程追隨移動中的御座。
-const weaponTrip=.58;
-function royalRack(seat,n,t,dir=1){
-  const a=(n-3)*.459;
-  const offset=seat===4?33:0;
-  const x=offset+Math.sin(a)*(seat===4?87:104);
-  const y=-19-(seat===4?101:111)*Math.cos(a)+Math.sin(2.5*t+n*1.25)*3;
-  return {x:x*dir,y,angle:-Math.PI/2+dir*(a*.79+Math.sin(1.9*t+n)*.055)};
+// 設定只記裝置與操作，存檔和共闖仍使用既有的動作名稱。
+const deckGroups=[
+ ['移動與探索',{KeyA:'左移',KeyD:'右移',KeyS:'穿下',Space:'跳躍',KeyW:'跳躍 ②',ArrowLeft:'左移 ②',ArrowRight:'右移 ②',ArrowUp:'跳躍 ③',ArrowDown:'穿下 ②',KeyE:'互動',KeyX:'查看',KeyF:'搬放',KeyZ:'撿裝',KeyQ:'補血',KeyR:'換樓'}],
+ ['戰鬥',{KeyJ:'主攻',KeyK:'技能 1',KeyL:'技能 2',KeyU:'技能 3',KeyI:'技能 4',KeyO:'技能 5',Digit1:'職業 1',Digit2:'職業 2',Digit3:'職業 3',Digit4:'職業 4',Digit5:'職業 5',Digit6:'職業 6',Digit7:'職業 7',Digit8:'職業 8',Digit9:'職業 9'}],
+ ['視窗與快捷列',{KeyB:'背包',KeyT:'電梯',KeyC:'角色',KeyV:'技能',KeyP:'天賦',KeyG:'地圖',KeyN:'建造',KeyY:'訊號',KeyH:'功能／亡靈',KeyM:'音效',Digit0:'航站',Minus:'裝備',Equal:'工坊',BracketRight:'設定',Backquote:'下一列',F1:'快捷 1',F2:'快捷 2',F3:'快捷 3',F4:'快捷 4'}]
+];
+const deckDefault=['kits','food','water','ride','pickup','moveItem','inspect','door','gear','craft','provisions','map'];
+const codes=deckGroups.flatMap(([,items])=>Object.keys(items));
+const allowedCode=k=>typeof k==='string'&&/^(Key[A-Z]|Digit\d|Arrow(Left|Right|Down|Up)|Space|F[1-4]|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[1-46-9])$/.test(k);
+function deviceProfile(data,validItem=()=>false){
+  const entries=codes.map(k=>data?.keys?.[k]??k);
+  const keys=entries.every(allowedCode)&&new Set(entries).size===entries.length?Object.fromEntries(codes.map((k,i)=>[k,entries[i]])):Object.fromEntries(codes.map(k=>[k,k]));
+  const belt=deckDefault.map((k,i)=>validItem(data?.belt?.[i])?data.belt[i]:k);
+  const pos={};
+  for(const k of ['inventory','gear','arts','home','craft','mini','broker','character','talents','map','pause','provisions','deck']){
+    const pair=data?.pos?.[k];
+    if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite))pos[k]=pair.map(n=>Math.min(1,Math.max(0,n)));
+  }
+  return {keys,belt,pos,tab:[0,1,2].includes(data?.tab)?data.tab:0};
 }
-function royalDispatch(m,p,seat,lift,weapon,target,all){
-  const rack=m.flights??=Array(7).fill(null);
-  const dir=Math.sign(target.x-p.x)||p.dir;
-  for(let j=0;j<(all?7:1);j++){
-    const n=(weapon+j)%7,prev=rack[n];
-    if(prev && prev.seat===seat && m.t-prev.at<weaponTrip)continue;
-    const from=royalRack(seat,n,m.t,p.dir);
-    const spread=all?Math.sin(j*2.4)*12:0;
-    rack[n]={seat,at:m.t+j*.064,x:p.x+from.x,y:p.y-lift+from.y,angle:from.angle,
-      to:target.x+dir*(all?spread:0),ty:target.y-25+(all?Math.cos(j*2.4)*12:0),dir};
+function exchangeKey(keys,id,next){
+  if(!codes.includes(id)||!allowedCode(next))return false;
+  const prev=keys[id],other=codes.find(k=>keys[k]===next);
+  if(other)keys[other]=prev;
+  keys[id]=next;
+  return true;
+}
+const shortCode={ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',ArrowLeft:'←',Space:'空白',Minus:'-',Equal:'=',Backquote:'`',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
+const keyText=code=>shortCode[code]??code.replace(/^(Key|Digit)/,'').replace('Numpad','N');
+let actionKeyMap={},gameMap={};
+function useKeyMap(keys){
+  actionKeyMap=keys;
+  gameMap=Object.fromEntries(Object.entries(keys).map(([action,code])=>[code,action]));
+}
+const mappedKey=code=>keyText(actionKeyMap[code]??code);
+const gameKey=e=>gameMap[e.code]??(Object.hasOwn(actionKeyMap,e.code)?'':e.code);
+
+// 依此順序配置鍵盤、畫面、觸控與存檔欄位。保留原本兩個動作名稱。
+const artKeys=['K','L','U','I','O'];
+const artInputs=['skill','second','third','fourth','fifth'];
+// 五個舊欄位的編號不變。J 沒有指定技能時沿用職業普攻。
+const primarySlot=artKeys.length;
+const bindingKeys=[...artKeys,'J'];
+const bindingInputs=[...artInputs,'attack'];
+const validSlot=n=>Number.isInteger(n) && n>=0 && n<bindingKeys.length;
+const baseArt=(a,i)=>i===primarySlot?a.primary??null:a.slots[i];
+function setBaseArt(a,i,k) {
+  if(i!==primarySlot) a.slots[i]=k;
+  else if(k) a.primary=k;
+  else delete a.primary;
+}
+
+// 天賦與主動技能的對應僅供試玩。天賦原有效果、階級與抽取權重不變。
+const talentArts={0:'sprint',16:'sprint',24:'sprint',11:'echo',12:'echo',19:'echo',22:'echo',23:'echo'};
+const firstTalentArt=p=>talentArts[p.traits.find(id=>talentArts[id])] || null;
+const hasTalentArt=(p,k)=>p.traits.some(id=>talentArts[id]===k);
+function initialArts(p,job) {
+  return [firstTalentArt(p),job.skill??null,null,null,null];
+}
+function syncTalentArts(p) {
+  const a=p.career;
+  if(!a?.slots || a.legacyBasics) return;
+  for(const i of bindingKeys.keys()) {
+    const k=baseArt(a,i);
+    if((k==='echo' || k==='sprint') && !hasTalentArt(p,k)) setBaseArt(a,i,null);
   }
 }
-function advanceRack(m,p,getLift,dt){
-  let lift;
-  for(let n=0;n<7;n++){
-    const f=m.flights[n];
-    if(!f || f.at<=m.t-dt+1e-8 || f.at>m.t)continue;
-    lift??=getLift();
-    const from=royalRack(f.seat,n,f.at,p.dir);
-    f.x=p.x+from.x;f.y=p.y-lift+from.y;f.angle=from.angle;
+function expandSlots(a) {
+  if(a.slots.length!==2) return;
+  // 舊版交付過的通用技能及其配置，只由原角色保留。
+  a.legacyBasics=true;
+  a.slots.push(null,null,null);
+}
+
+// 只在共闖的固定步進內註冊，不進入角色存檔。只有成功取得的來源會分送一次。
+const coopSupport=new WeakMap();
+const coopActors=new WeakMap();
+function coopGain(p,id,n=1){
+  if(n>0)coopActors.get(p)?.gain(id,n);
+}
+
+
+// 即食補給的份量與回復量為試玩值。箱子是搬運物，拆封後才成為可食用的庫存。
+const snacks={
+  noodles:{mood:4,name:'泡麵',full:36,drink:0},
+  sandwich:{mood:5,name:'三明治',full:30,drink:0},
+  burger:{mood:10,name:'漢堡',full:45,drink:0},
+  cola:{mood:6,name:'可樂',beverage:true,full:5,drink:32},
+  riceball:{mood:3,name:'飯糰',full:24,drink:0},
+  hotdog:{mood:6,name:'熱狗',full:28,drink:0},
+  juice:{mood:5,name:'果汁',beverage:true,full:8,drink:30},
+  sports:{mood:2,name:'運動飲料',beverage:true,full:0,drink:40}
+};
+const snackIds=Object.keys(snacks);
+const snackSlots=()=>Object.fromEntries(snackIds.map(id=>[id,0]));
+const caseSize=3;
+const supplyCases=Object.fromEntries(snackIds.map(id=>[id+'Case',{name:snacks[id].name+'箱',w:32,h:28,foodId:id}]));
+const isSupplyCase=o=>!!o && Object.hasOwn(supplyCases,o.type);
+
+// 只在建立樓層時放置。主街前段固定有四種箱裝，支線依位置輪替，不消耗地圖亂數。
+function scatterSupplies(f,base) {
+  const add=(a,id,x,tag)=>a.objects.push({type:id+'Case',x,id:f.n+'-補給-'+tag});
+  for(const [i,x] of [501,762,1200,1360].entries()) add(f,snackIds[i],x,i);
+  for(const [i,x] of [248,f.n>=2 && !f.disaster?.city?405:425,855,1110].entries()) {
+    f.loot.push({type:snackIds[(f.n+i)%4],x,y:base});
+    f.loot.push({type:snackIds[4+(f.n+i)%4],x:f.zones[i].left+165,y:base});
+  }
+  for(const [i,r] of f.rooms.entries()) {
+    const j=(f.n+i)%snackIds.length;
+    add(r,snackIds[j],r.center+88,'室'+i);
+    r.loot.push({type:snackIds[(j+4)%snackIds.length],x:r.center-38,y:base});
   }
 }
-function turnWeapon(a,b,q){
-  return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*q;
+function unloadCase(p,h) {
+  if(!isSupplyCase(p.carry)) return false;
+  const id=supplyCases[p.carry.type].foodId;
+  if(!Number.isSafeInteger(h[id]+caseSize)) return false;
+  h[id]+=caseSize;coopGain(p,id,caseSize);
+  p.carry=null;
+  return true;
 }
-function royalFlight(f,home,now,n){
-  if(!f || now<f.at || now-f.at>=weaponTrip)return null;
-  const u=(now-f.at)/weaponTrip,dx=f.to-f.x,dy=f.ty-f.y;
-  const angle=Math.atan2(dy,dx),s=f.dir;
-  const size=Math.sin(u*Math.PI),swing=n===1 || n===2 || n===4;
-  let x,y,rot;
-  if(u<.49){
-    const q=u/.49,z=q*q*(3-2*q);
-    x=f.x+dx*z-s*Math.sin(q*Math.PI)*12;
-    y=f.y+dy*z-30*Math.sin(q*Math.PI);
-    rot=turnWeapon(f.angle,angle,q)+(swing?s*q*2*Math.PI:0);
-  }else if(u<.62){
-    const q=(u-.49)/.13;
-    x=f.to+s*10*Math.sin(q*Math.PI);y=f.ty-5*Math.sin(q*2*Math.PI);
-    rot=angle+s*Math.sin(q*Math.PI)*(swing?1.65:.34);
-  }else{
-    const q=(u-.62)/.38,z=1-(1-q)**2;
-    x=f.to+(home.x-f.to)*z+s*Math.sin(q*Math.PI)*28;
-    y=f.ty+(home.y-f.ty)*z-45*Math.sin(q*Math.PI);
-    rot=turnWeapon(angle,home.angle,z);
+function upgradeSnacks(s) {
+  if(!s?.hero || !s.home) return;
+  for(const bag of [s.hero,s.home]) for(const id of snackIds) if(bag[id]===undefined) bag[id]=0;
+}
+
+
+// 暫定試玩值。飽足與水分愈高愈好，木材換成火力，沒有烹調就不消耗火力。
+const needRules={max:100,low:25,foodSeconds:6,waterSeconds:4,damageSeconds:5,guideSeconds:30};
+// 心情只跟隨當前角色。起始值與餐點加成暫供試玩。
+const startingMood=50;
+const dinerMeal={name:'今日套餐',full:needRules.max,drink:needRules.max,mood:15};
+const hearthCost={gear:2,wood:2};
+const woodHeat=2;
+const freshMeals={
+  soup:{mood:6,name:'胡蘿蔔湯',full:45,drink:55,cost:{carrot:1,water:1}},
+  omelet:{mood:5,name:'煎蛋',full:40,drink:0,cost:{egg:1}},
+  poultry:{mood:10,name:'炭烤雞腿',full:65,drink:0,cost:{chicken:1}},
+  grill:{mood:9,name:'鹽烤魚',full:55,drink:0,cost:{fish:1}},
+  chowder:{mood:12,name:'鮮魚湯',full:70,drink:60,cost:{fish:1,water:1}},
+  bread:{mood:5,name:'爐烤麵包',full:45,drink:0,cost:{flour:1}},
+  steak:{mood:15,name:'煎牛排',full:80,drink:0,cost:{meat:1}},
+  cheese:{mood:7,name:'手工乳酪',full:45,drink:10,cost:{milk:1}}
+};
+const mealSlots=()=>Object.fromEntries(Object.keys(freshMeals).map(k=>[k,0]));
+const provisions={
+  food:{name:'罐頭',full:30,drink:0},
+  water:{name:'飲用水',full:0,drink:45,cost:{raw:1}},
+  roast:{mood:8,name:'炭烤拼盤',full:55,drink:0,cost:{food:1}},
+  stew:{mood:10,name:'暖胃燉湯',full:70,drink:55,cost:{food:1,water:1}},
+  ...freshMeals, ...snacks
+};
+const emptyPantry=()=>({...mealSlots(),...snackSlots(),water:0,roast:0,stew:0});
+const freshNeeds=()=>({mood:startingMood,full:needRules.max,drink:needRules.max,foodTime:0,waterTime:0,exposure:0});
+// 一鍵備糧的暫定試玩標準。每種需求各看一份，湯品可同時滿足兩項。
+const rationRules={full:24,drink:30};
+
+// 職業圖示依專屬技能代號對應，沿用技能色。
+const jobIcons={
+  gdCloud:'M12 2L17 6L22 4L20 14L17 19L12 22L7 19L4 14L2 4L7 6ZM5 10L10 12L9 14L6 13ZM19 10L14 12L15 14L18 13ZM12 5V9M9 18L12 16L15 18',
+  nrCut:'M3 5L8 10L12 2L16 10L21 5L19 16H5ZM6 19H18L12 22ZM10 13L12 10L14 13L12 15Z',
+  bnGive:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 14l2 4h4l2-4-3 1-1-3-1 3Z',
+  veil:'M3 3L10 6L18 15L15 18L6 10ZM21 3L14 6L12 9M15 12L18 10L21 3M9 12L6 15L9 18L12 15M13 20L20 13M4 13L11 20M17 17L21 21M7 17L3 21',
+  trio:'M3 5Q20 2 19 21L3 5ZM4 20L21 3M14 4L21 3L20 10M3 16L4 20L8 21',
+  moonCut:'M12 2 9 7l1 9h4l1-9Z M12 6v8 M6 14l2 2h8l2-2 M12 16v5 M10 21h4 M5 5Q-1 12 6 18 M19 5Q25 12 18 18',
+  summon:'M12 10C9 10 3 16 5 19S10 20 12 20 17 22 19 19 15 10 12 10Z M3 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M9 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M15 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M21 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
+  wave:'M6 15 17 4l4-1-1 5L9 18 M4 13l7 7 M3 21l4-4 M3 9l6-6 M15 21l6-6',
+  heal:'M8 3h8 M10 3v6L5 16a3.4 3.4 0 0 0 3 5h8a3.4 3.4 0 0 0 3-5l-5-7V3 M7 13h10 M10 17h4 M12 15v4',
+  frost:'M12 2v20 M4 7l16 10 M4 17 20 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-2-1-4 M17 19l-1-4 4-2 M4 13l4 2-1 4 M17 5l-1 4 4 2',
+  ward:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2Z M12 6v11 M8 11h8',
+  pull:'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0Z M4 8h5 M15 8h5'
+};
+
+
+const cabinSymbols={
+  craft:'M3 6l4-4 10 10-4 4zM6 10 2 14l-1 5 5-1 4-4M15 5l4-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
+  build:'M2 6l10-4 10 4-10 5zM2 6v11l10 5 10-5V6M12 11v11M7 4l10 5v5',
+  inventory:'M3 10V7q0-4 4-4h10q4 0 4 4v3M3 10h18v10H3zM10 10v4h4v-4M7 4v5m10-5v5',
+  studio:'M4 14l11-11q3-2 5 0t0 5L9 18M4 14q-3 1-2 7 7 0 7-3zM12 6l5 5',
+  domestic:'M3 12V5q2-4 5 0l2 3m-4 0 5-3M2 12h20l-2 7H4zM6 19v2m12-2v2',
+  kitchen:'M3 11h18v3q0 6-7 6h-4q-7 0-7-6zM3 13H1m20 0h2M7 8q-3-2 0-5m5 5q-3-2 0-5m5 5q-3-2 0-5',
+  farm:'M12 21V12Q2 13 2 4q10 0 10 8m0 3q0-10 10-10 0 10-10 10M5 21h14',
+  outpost:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
+  stops:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
+  shelter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6z',
+  signal:'M12 14v7M7 21h10M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16',
+  zero:'M4 21V4h16v17M8 21V8h8v13M2 21h20M12 8v13'
+};
+
+// 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
+const uiPaths={
+  settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z',
+  partners:'M4 20q9-4 8-10L6 13l-3-3 6-6V2l4 2q9 1 8 16zM10 7h1M16 8q3 3 2 8',
+  help:'M16 16l6 6M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M10 7h.1M10 10v3',
+  bladeDraw:'M3 20Q5 7 21 3 8 10 3 20zM9 19l10-9M17 8l4 4',
+  tornado:'M2 7Q6 2 22 5l-9 3H5M3 12q7-4 17-2l-7 4H6M8 17l8-1-6 6',
+  flurry:'M3 14 14 3M3 20 20 3M10 21 21 10',
+  thermometer:'M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0M12 9v9M17 5h3m-3 4h2',
+  mail:'M2 5h20v14H2zM3 6l9 7 9-7',
+  ...cabinSymbols,...jobIcons,
+  home:'M4 21V5h16v16H4M12 6v15M9 2h6M2 21h20',
+  horizon:'M3 14a9 9 0 1 1 18 0M6 20l6-14 6 14-6-4zM1 15h4m14 0h4',
+  gear:'M7 3l5 3 5-3 5 5-3 4-2-2v11H7V10l-2 2-3-4zM8 4l4 8 4-8M7 16h10',
+  arts:'M14 2 4 14h7l-1 8 10-13h-7z',talents:'M3 8l5-5h8l5 5-9 13zM3 8h18M12 3 8 8l4 13 4-13z',
+  character:'M7 8a5 5 0 1 1 10 0 5 5 0 1 1-10 0M3 21a9 6 0 0 1 18 0z',
+  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
+  shop:'M2 10l3-7h14l3 7q-3 5-7 0-3 5-6 0-4 5-7 0M5 13v8h14v-8M10 21v-5h4v5',
+  move:'M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5',jump:'M3 19q1-16 16-13M14 2l6 4-4 6M12 19h10',
+  down:'M3 9h5m8 0h5M12 2v19m-6-6 6 6 6-6',door:'M5 20V3h13v17M3 21h18M5 3l9 3v15M11 12h1',
+  next:'M3 17l9-8 9 8M3 10l9-8 9 8M12 15v7',
+  food:'M5 4h14v16H5zM4 3h16M4 21h16M5 9h14M5 15h14',
+  water:'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2zM9 15q0 3 3 3',
+  heart:'M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8zM5 12h4l2-4 2 7 2-3h4',
+  mood:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M8 8v2m8-2v2M7 14q5 7 10 0',
+  target:'M12 1v6m0 10v6M1 12h6m10 0h6M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M11 12h2',
+  search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10q0-3 3-3',
+  handin:'M4 3h16v17H4zM8 3V1h8v2M7 12l4 4 7-8',
+  plant:'M12 20v-8Q4 13 3 4q8 0 9 8m0 3q1-10 9-10 0 10-9 10M4 21h16',
+  fire:'M13 2C5 6 11 10 5 12Q1 21 12 22q12-1 7-15l-3 5zM12 14q-6 7 0 8 6-1 0-8z',
+  pair:'M5 3l5 5-5 5-4-5zM18 11l5 5-5 5-5-5zM13 6h6v2M5 16v3h5',
+  clock:'M3 13a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 1h6m-3 6v6l4 2',
+  dash:'M10 4l8 8-8 8h5l7-8-7-8zM2 8h6m-7 4h11m-9 4h5',
+  cut:'M3 19Q14 14 20 2q-1 13-17 17zM7 22q11-2 14-11',
+  rain:'M3 12V3l3 4m-3-4L1 7M12 20V5m-4 11 4 5 4-5M21 3v9m-3-3 3 4 2-4',
+  bite:'M3 4q9 4 18 0l-4 13-3-9h-4L7 17zM4 15q8 11 16 0',
+  burst:'M11 2l3 7 7-3-4 7 5 5-8-1-4 5-1-7-7-2 6-4-3-6z',
+  eye:'M2 12q10-15 20 0-10 15-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  chain:'M7 11 4 14a4 4 0 1 0 6 6l3-3M17 13l3-3a4 4 0 1 0-6-6l-3 3M8 16l8-8',
+  wings:'M12 20 7 17 2 4l8 4 2 5 2-5 8-4-5 13zM4 9l5 3m11-3-5 3',
+  spear:'M3 21 16 8m-2-2 8-4-4 8-4-4M6 14l4 4',
+  echo:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  book:'M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14',
+  skull:'M5 15a9 8 0 1 1 14 0h-2v6H7v-6zM7 10l2 2m8-2-2 2M10 21v-3m4 3v-3',
+  add:'M4 12h16M12 4v16'
+};
+function uiGlyph(id,color='currentColor'){
+  return '<svg class="uiGlyph" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(uiPaths[id]??uiPaths.echo)+'"/></svg>';
+}
+const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','search','food','book','ward','clock','fire','horizon','wings','bnGive','wings','plant','spear','burst','build','gear','target','chain','jump','talents','skull'];
+function talentGlyph(id){return uiGlyph(talentSigns[id]);}
+const artSigns={
+  wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
+  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
+  knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
+  gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
+  gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
+  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
+  summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
+  veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
+  nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'
+};
+const artMotifs=[
+  [/旋風|氣旋/,'tornado'],[/千鋒|百影|連斬|連劍/,'flurry'],[/終焉|歸墟|天災|天地俱滅|射日|爆發|引爆|爆裂|滅世/,'burst'],[/降神|天眼|凝視|定身|印記|隱匿/,'eye'],
+  [/刃|斬|拔刀|連擊|撕裂|爪/,'cut'],[/收割|亡|死亡|審判|噬魂|死神/,'skull'],[/護|守|壁|鎧|體|甲|不屈/,'ward'],
+  [/箭雨|槍林|雨|落雷/,'rain'],[/突|步|疾|閃|速|瞬|影遁|衝|移形|奔|穿雲/,'dash'],[/弓|箭|射/,'trio'],
+  [/槍|突刺|穿刺|貫穿/,'spear'],[/禁|束|鏈|縛|連結|綾|牽引/,'chain'],[/風|翼|羽|飛|蝠/,'wings'],
+  [/焰|火|燎|燒/,'fire'],[/冰|霜|雪/,'frost'],[/復|生|回血|回流|治|療/,'heart'],[/咬|噬/,'bite'],[/血|祭|汲/,'bnGive'],
+  [/召|獸|犬|靈魂|契|夥伴/,'summon'],[/軍|王|君|令/,'nrCut'],[/域|界|國度|天宮/,'horizon'],[/劍|刀|棒|兵/,'wave']
+];
+function artGlyph(key,name,color){
+  const icon=artSigns[key]??artMotifs.find(([re])=>re.test(name))?.[1]??(key?'arts':'add');
+  return uiGlyph(icon,color);
+}
+
+// 各安全層的梨安販售，使用同一筆電梯幣餘額。
+const raidCardPrice=100;
+const raidCardCount=p=>p.raidCards??0;
+const hasRaidSkills=p=>!!(p.legion || p.blood || p.assassin || p.bow || p.swordplay || p.pack);
+
+// 終鐘守衛試玩表。領地、節奏、攻擊力和生命可獨立調整，不改世界難度。
+const clockBounds=[416,1017];
+const clockCenter=710;
+// 各階固定試玩血量，所有職業及模式共用。既有亡靈沿用取得當時的快照。
+const raidHealth=[4800,7200,10000,13500,17000,22000,28000,35000,42000,3000000];
+const raidLife=tier=>raidHealth[tier];
+const raidDamageHint='首領血量固定，連擊不衰減。護盾、鏡像與破綻仍會影響傷害。';
+const raidMoves={
+  wave:{name:'震鐘',hint:'準備跳躍',wind:1.85,hit:6},
+  hammer:{name:'墜錘',hint:'離開紅框',wind:1.9,hit:7},
+  sweep:{name:'擺刃',hint:'換邊躲開擊退',wind:2.5,hit:7},
+  refuge:{name:'十二點',hint:'站進綠色光柱',wind:2.9,hit:8},
+  echo:{name:'回音',hint:'再離開一次紅框',wind:1.35,hit:6}
+};
+const raidPatterns=[
+  ['wave','hammer','wave','sweep'],
+  ['refuge','wave','hammer','sweep','hammer'],
+  ['hammer','echo','wave','refuge','sweep','wave']
+];
+const clockPhase=m=>m.hp>m.max*.7?1:m.hp>m.max*.35?2:3;
+const raidExperienceFactor=tier=>10*(tier+1)**2;
+const raidPhaseTitle=['巡鐘','逆擺','午夜'];
+
+
+// 副本裝備僅分階級。套裝是穿搭方向，跨階同套也可成組。以下加成均為暫定試玩值。
+const raidSets={
+  clock:{name:'冷卻套',stat:'cool',label:'技能冷卻',steps:[8,17,28],color:'#80e4ff'},
+  fang:{name:'攻擊套',stat:'power',label:'傷害',steps:[20,45,80],color:'#ffc375'},
+  gale:{name:'攻速套',stat:'speed',label:'普攻速度',steps:[12,26,45],color:'#7defbd'},
+  heart:{name:'血牛套',stat:'life',label:'生命上限',steps:[70,160,320],color:'#ff93ac'}
+};
+const slotTitles={weapon:'武器',body:'防具',feet:'鞋靴',hands:'手套',charm:'護符',ring:'戒指'};
+const raidParts={weapon:'長刃',body:'重甲',feet:'戰靴',hands:'手甲',charm:'墜飾',ring:'指環'};
+const raidPools=Array.from({length:10},(_,tier)=>Object.entries(raidSets).flatMap(([set,style])=>
+  Object.entries(raidParts).map(([slot,title])=>({
+    id:'r'+tier+set+slot,tier,set,slot,name:tier+'階 '+style.name+' · '+title,
+    power:(slot==='weapon'?20:8)+2*tier,life:(slot==='body'?40:18)+6*tier
+  }))));
+const raidItems=Object.fromEntries(raidPools.flat().map(o=>[o.id,o]));
+const raidItemCount=Object.keys(raidItems).length;
+const raidItemText=o=>(o.slot==='weapon'?'普攻 +1、':'')+'傷害 +'+o.power+'%、生命 +'+o.life;
+const setValue=(style,v)=>style.stat==='life'?'+'+v:(style.stat==='cool'?'−':'+')+v+'%';
+function validRaidGear(p) {
+  const r=p.raidDrop;
+  if(r!==undefined && (!r || typeof r.id!=='string' || !Object.hasOwn(raidItems,r.id) ||
+    r.extra!==undefined && (typeof r.extra!=='string' || raidItems[r.extra]?.tier!==raidItems[r.id].tier) ||
+    !Number.isFinite(r.x) || r.x<clockBounds[0]+22 || r.x>clockBounds[1]-10 ||
+    ![r.xp,r.ticks,r.hits,r.dodges].every(n=>Number.isSafeInteger(n) && n>=0) ||
+    !r.ticks || !r.xp || r.hits+r.dodges>r.ticks)) return false;
+  const g=p.raidGear;
+  if(g===undefined) return true;
+  return !!g && Array.isArray(g.owned) && g.owned.length<=raidItemCount &&
+    new Set(g.owned).size===g.owned.length && g.owned.every(id=>typeof id==='string' && Object.hasOwn(raidItems,id)) &&
+    !!g.wear && typeof g.wear==='object' && !Array.isArray(g.wear) &&
+    Object.entries(g.wear).every(([slot,id])=>g.owned.includes(id) && raidItems[id].slot===slot);
+}
+// 穿脫時替換整份穿戴欄。只快取推導值，不將效果寫進角色屬性或存檔。
+const wornStats=new WeakMap();
+const emptyStats={power:0,life:0,cool:0,speed:0,counts:{}};
+function raidStats(p) {
+  const wear=p.raidGear?.wear;
+  if(!wear) return emptyStats;
+  if(wornStats.has(wear)) return wornStats.get(wear);
+  const stats={...emptyStats,counts:{}};
+  for(const id of Object.values(wear)) {
+    const item=raidItems[id];
+    if(!item) continue;
+    stats.power+=item.power;
+    stats.life+=item.life;
+    stats.counts[item.set]=(stats.counts[item.set]||0)+1;
   }
-  return {x,y,angle:rot,scale:.88+size*.37,impact:u>=.46 && u<.67};
+  for(const [key,count] of Object.entries(stats.counts)) {
+    const style=raidSets[key];
+    stats[style.stat]+=style.steps[Math.floor(count/2)-1]||0;
+  }
+  wornStats.set(wear,stats);
+  return stats;
+}
+const raidPower=p=>1+raidStats(p).power/100;
+const raidTempo=p=>1+raidStats(p).speed/100;
+const raidCooldown=p=>1-raidStats(p).cool/100;
+function rollRaidItem(p,tier,random) {
+  const pool=raidPools[tier];
+  const missing=pool.filter(o=>!p.raidGear?.owned.includes(o.id));
+  const choices=missing.length?missing:pool;
+  return choices[Math.floor(random()*choices.length)];
 }
 
 // 原型使用整數畫素繪製，場景與角色共用基本筆刷。
@@ -298,80 +597,16 @@ function surface(w,h) {
   return c;
 }
 
-
-const legendAtlas='assets/royal/signs.webp?v=1000';
-let legendSheet;
-const artLimit=q=>Math.max(0,Math.min(1,q));
-function artEase(q){
-  const f=artLimit(q);
-  return f*f*(3-2*f);
-}
-// 主圖各佔一格。僅在相關試演或實戰出現時載入。
-function warmLegend(){
-  if(typeof Image==='undefined')return false;
-  if(!legendSheet){
-    legendSheet=new Image();legendSheet.src=legendAtlas;
-  }
-  return true;
-}
-function legendSprite(c,i,x,y,size){
-  if(!warmLegend() || !legendSheet.naturalWidth || !legendSheet.complete)return false;
-  const u=i%2*480,v=i<2?0:480,r=size/2;
-  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  c.drawImage(legendSheet,u,v,480,480,x-r,y-r,size,size);
-  c.restore();return true;
-}
-function legendRing(c,r,ink,width=1,from=0,span=Math.PI*2){
-  c.beginPath();c.arc(0,0,r,from,from+span);c.strokeStyle=ink;c.lineWidth=width;c.stroke();
-}
-function legendSpire(c,x,y,a,d,w,ink){
-  c.save();c.translate(x,y);c.rotate(a);
-  poly(c,[[0,0],[d*.23,-w],[d,0],[d*.18,w]],ink);
-  poly(c,[[0,0],[d*.28,-w*.4],[d*.84,0]],'#fffbe7');
-  c.restore();
-}
-function legendDial(c,x,y,r,t,n,col,flat=1){
-  c.save();c.translate(x,y);c.scale(1,flat);c.rotate(t);
-  legendRing(c,r,col,1.3);legendRing(c,r*.91,col+'9a');
-  for(let i=0;i<n;i++){
-    c.rotate(Math.PI*2/n);
-    legendRing(c,r*.84,col+'b5',2,0,3.9/n);
-    poly(c,[[r*.83,0],[r,-3],[r*1.13,0],[r,3]],col);
-    rect(c,r-1,-1,2,2,'#fffbd1');
-  }
-  c.restore();
-}
-function legendBurst(c,x,y,progress,r,col,tilt=1){
-  if(progress<0 || progress>=1)return;
-  const f=1-(1-progress)**3;
-  c.save();c.translate(x,y);c.scale(1,tilt);c.globalAlpha*=1-progress;
-  glow(c,0,0,r*.8,col+'b0');
-  legendRing(c,r*f,col,1+4*(1-f));legendRing(c,r*f*.84,'#fff9ce',1);
-  for(let j=0;j<18;j++){
-    const a=j*2.39996,v=r*(.18+.72*f)*(j%4+5)/8;
-    legendSpire(c,v*Math.cos(a),v*Math.sin(a),a,r*(.36-.21*f),j%3+1,col);
-  }
-  c.restore();
-}
-
-// 兩套御座分開載入，試玩單檔由建置工具內嵌圖集。
-const courtAtlas='assets/royal/court.webp?v=990';
-const garnetAtlas='assets/royal/blood.webp?v=990';
-const courtImages=[];
-const courtFrames=[[66,0,348,448],[502,4,436,446],[16,480,448,474],[608,480,224,472]];
-function seatSprite(c,i,x,y,w,h,f=1){
-  const type=+(i===4);
-  if(typeof Image==='undefined')return false;
-  if(!courtImages[type]){
-    const im=courtImages[type]=new Image();
-    im.src=type?garnetAtlas:courtAtlas;
-  }
-  const img=courtImages[type];
-  if(!img.complete || !img.naturalWidth)return false;
-  const [sx,sy,sw,sh]=courtFrames[i]||[0,0,img.naturalWidth,img.naturalHeight];
-  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  c.drawImage(img,sx,sy+sh*(1-f),sw,sh*f,x-w/2,y+h*(1-f),w,h*f);
-  c.restore();return true;
+// 同一種血條用於一般怪、感染者與獵場，蓄力亮邊與瀕死色同時可見。
+function foeMeter(c,m,x,y,w,ink) {
+  const ratio=Math.max(0,Math.min(1,m.hp/m.max));
+  const left=Math.round(x-w/2),fill=Math.ceil((w-2)*ratio);
+  rect(c,left,y,w,5,m.wind?'#ff9b44':'#070e20');
+  rect(c,left+1,y+1,w-2,3,'#38212e');
+  if(!fill)return;
+  rect(c,left+1,y+1,fill,3,ratio<.25?'#ff525e':ink);
+  rect(c,left+1,y+1,fill,1,'#ffffff55');
+  if(m.hurt)rect(c,left+fill,y+1,1,3,'#fffbd7');
 }
 
 // 用當次剩餘時間校正動作。高攻速不再從固定 0.34 秒動作的收招段開始。
@@ -800,58 +1035,6 @@ function scatterFurnishings(f) {
   }
 }
 
-// 只在共闖的固定步進內註冊，不進入角色存檔。只有成功取得的來源會分送一次。
-const coopSupport=new WeakMap();
-const coopActors=new WeakMap();
-function coopGain(p,id,n=1){
-  if(n>0)coopActors.get(p)?.gain(id,n);
-}
-
-
-// 即食補給的份量與回復量為試玩值。箱子是搬運物，拆封後才成為可食用的庫存。
-const snacks={
-  noodles:{mood:4,name:'泡麵',full:36,drink:0},
-  sandwich:{mood:5,name:'三明治',full:30,drink:0},
-  burger:{mood:10,name:'漢堡',full:45,drink:0},
-  cola:{mood:6,name:'可樂',beverage:true,full:5,drink:32},
-  riceball:{mood:3,name:'飯糰',full:24,drink:0},
-  hotdog:{mood:6,name:'熱狗',full:28,drink:0},
-  juice:{mood:5,name:'果汁',beverage:true,full:8,drink:30},
-  sports:{mood:2,name:'運動飲料',beverage:true,full:0,drink:40}
-};
-const snackIds=Object.keys(snacks);
-const snackSlots=()=>Object.fromEntries(snackIds.map(id=>[id,0]));
-const caseSize=3;
-const supplyCases=Object.fromEntries(snackIds.map(id=>[id+'Case',{name:snacks[id].name+'箱',w:32,h:28,foodId:id}]));
-const isSupplyCase=o=>!!o && Object.hasOwn(supplyCases,o.type);
-
-// 只在建立樓層時放置。主街前段固定有四種箱裝，支線依位置輪替，不消耗地圖亂數。
-function scatterSupplies(f,base) {
-  const add=(a,id,x,tag)=>a.objects.push({type:id+'Case',x,id:f.n+'-補給-'+tag});
-  for(const [i,x] of [501,762,1200,1360].entries()) add(f,snackIds[i],x,i);
-  for(const [i,x] of [248,f.n>=2 && !f.disaster?.city?405:425,855,1110].entries()) {
-    f.loot.push({type:snackIds[(f.n+i)%4],x,y:base});
-    f.loot.push({type:snackIds[4+(f.n+i)%4],x:f.zones[i].left+165,y:base});
-  }
-  for(const [i,r] of f.rooms.entries()) {
-    const j=(f.n+i)%snackIds.length;
-    add(r,snackIds[j],r.center+88,'室'+i);
-    r.loot.push({type:snackIds[(j+4)%snackIds.length],x:r.center-38,y:base});
-  }
-}
-function unloadCase(p,h) {
-  if(!isSupplyCase(p.carry)) return false;
-  const id=supplyCases[p.carry.type].foodId;
-  if(!Number.isSafeInteger(h[id]+caseSize)) return false;
-  h[id]+=caseSize;coopGain(p,id,caseSize);
-  p.carry=null;
-  return true;
-}
-function upgradeSnacks(s) {
-  if(!s?.hero || !s.home) return;
-  for(const bag of [s.hero,s.home]) for(const id of snackIds) if(bag[id]===undefined) bag[id]=0;
-}
-
 // 固定停靠不加入隨機世界池。安全層的服務、售價及整備規則均為暫定試玩值。
 const havenProfile={
   id:'haven',theme:0,name:'安全層',regions:['星燈商街'],rule:'和平區',
@@ -1200,37 +1383,6 @@ function checkScene(entry,check) {
   return true;
 }
 
-
-// 暫定試玩值。飽足與水分愈高愈好，木材換成火力，沒有烹調就不消耗火力。
-const needRules={max:100,low:25,foodSeconds:6,waterSeconds:4,damageSeconds:5,guideSeconds:30};
-// 心情只跟隨當前角色。起始值與餐點加成暫供試玩。
-const startingMood=50;
-const dinerMeal={name:'今日套餐',full:needRules.max,drink:needRules.max,mood:15};
-const hearthCost={gear:2,wood:2};
-const woodHeat=2;
-const freshMeals={
-  soup:{mood:6,name:'胡蘿蔔湯',full:45,drink:55,cost:{carrot:1,water:1}},
-  omelet:{mood:5,name:'煎蛋',full:40,drink:0,cost:{egg:1}},
-  poultry:{mood:10,name:'炭烤雞腿',full:65,drink:0,cost:{chicken:1}},
-  grill:{mood:9,name:'鹽烤魚',full:55,drink:0,cost:{fish:1}},
-  chowder:{mood:12,name:'鮮魚湯',full:70,drink:60,cost:{fish:1,water:1}},
-  bread:{mood:5,name:'爐烤麵包',full:45,drink:0,cost:{flour:1}},
-  steak:{mood:15,name:'煎牛排',full:80,drink:0,cost:{meat:1}},
-  cheese:{mood:7,name:'手工乳酪',full:45,drink:10,cost:{milk:1}}
-};
-const mealSlots=()=>Object.fromEntries(Object.keys(freshMeals).map(k=>[k,0]));
-const provisions={
-  food:{name:'罐頭',full:30,drink:0},
-  water:{name:'飲用水',full:0,drink:45,cost:{raw:1}},
-  roast:{mood:8,name:'炭烤拼盤',full:55,drink:0,cost:{food:1}},
-  stew:{mood:10,name:'暖胃燉湯',full:70,drink:55,cost:{food:1,water:1}},
-  ...freshMeals, ...snacks
-};
-const emptyPantry=()=>({...mealSlots(),...snackSlots(),water:0,roast:0,stew:0});
-const freshNeeds=()=>({mood:startingMood,full:needRules.max,drink:needRules.max,foodTime:0,waterTime:0,exposure:0});
-// 一鍵備糧的暫定試玩標準。每種需求各看一份，湯品可同時滿足兩項。
-const rationRules={full:24,drink:30};
-
 // 裂隙星印是獨立的角色飾物，保留原有六個裝備欄和套裝計算。數值暫供試玩。
 const sigilTypes=['翠羽','爐心','星冕'];
 const sigilGrades=['稀有','史詩','傳說'];
@@ -1301,99 +1453,6 @@ function sigilChange(s,command,write) {
   }
   if(!write({...s,hero:{...s.hero,sigils:v}})) return '儲存失敗，星砂與星印維持原狀。';
   s.hero.sigils=v;return text;
-}
-
-// 各安全層的梨安販售，使用同一筆電梯幣餘額。
-const raidCardPrice=100;
-const raidCardCount=p=>p.raidCards??0;
-const hasRaidSkills=p=>!!(p.legion || p.blood || p.assassin || p.bow || p.swordplay || p.pack);
-
-// 終鐘守衛試玩表。領地、節奏、攻擊力和生命可獨立調整，不改世界難度。
-const clockBounds=[416,1017];
-const clockCenter=710;
-// 各階固定試玩血量，所有職業及模式共用。既有亡靈沿用取得當時的快照。
-const raidHealth=[4800,7200,10000,13500,17000,22000,28000,35000,42000,3000000];
-const raidLife=tier=>raidHealth[tier];
-const raidDamageHint='首領血量固定，連擊不衰減。護盾、鏡像與破綻仍會影響傷害。';
-const raidMoves={
-  wave:{name:'震鐘',hint:'準備跳躍',wind:1.85,hit:6},
-  hammer:{name:'墜錘',hint:'離開紅框',wind:1.9,hit:7},
-  sweep:{name:'擺刃',hint:'換邊躲開擊退',wind:2.5,hit:7},
-  refuge:{name:'十二點',hint:'站進綠色光柱',wind:2.9,hit:8},
-  echo:{name:'回音',hint:'再離開一次紅框',wind:1.35,hit:6}
-};
-const raidPatterns=[
-  ['wave','hammer','wave','sweep'],
-  ['refuge','wave','hammer','sweep','hammer'],
-  ['hammer','echo','wave','refuge','sweep','wave']
-];
-const clockPhase=m=>m.hp>m.max*.7?1:m.hp>m.max*.35?2:3;
-const raidExperienceFactor=tier=>10*(tier+1)**2;
-const raidPhaseTitle=['巡鐘','逆擺','午夜'];
-
-
-// 副本裝備僅分階級。套裝是穿搭方向，跨階同套也可成組。以下加成均為暫定試玩值。
-const raidSets={
-  clock:{name:'冷卻套',stat:'cool',label:'技能冷卻',steps:[8,17,28],color:'#80e4ff'},
-  fang:{name:'攻擊套',stat:'power',label:'傷害',steps:[20,45,80],color:'#ffc375'},
-  gale:{name:'攻速套',stat:'speed',label:'普攻速度',steps:[12,26,45],color:'#7defbd'},
-  heart:{name:'血牛套',stat:'life',label:'生命上限',steps:[70,160,320],color:'#ff93ac'}
-};
-const slotTitles={weapon:'武器',body:'防具',feet:'鞋靴',hands:'手套',charm:'護符',ring:'戒指'};
-const raidParts={weapon:'長刃',body:'重甲',feet:'戰靴',hands:'手甲',charm:'墜飾',ring:'指環'};
-const raidPools=Array.from({length:10},(_,tier)=>Object.entries(raidSets).flatMap(([set,style])=>
-  Object.entries(raidParts).map(([slot,title])=>({
-    id:'r'+tier+set+slot,tier,set,slot,name:tier+'階 '+style.name+' · '+title,
-    power:(slot==='weapon'?20:8)+2*tier,life:(slot==='body'?40:18)+6*tier
-  }))));
-const raidItems=Object.fromEntries(raidPools.flat().map(o=>[o.id,o]));
-const raidItemCount=Object.keys(raidItems).length;
-const raidItemText=o=>(o.slot==='weapon'?'普攻 +1、':'')+'傷害 +'+o.power+'%、生命 +'+o.life;
-const setValue=(style,v)=>style.stat==='life'?'+'+v:(style.stat==='cool'?'−':'+')+v+'%';
-function validRaidGear(p) {
-  const r=p.raidDrop;
-  if(r!==undefined && (!r || typeof r.id!=='string' || !Object.hasOwn(raidItems,r.id) ||
-    r.extra!==undefined && (typeof r.extra!=='string' || raidItems[r.extra]?.tier!==raidItems[r.id].tier) ||
-    !Number.isFinite(r.x) || r.x<clockBounds[0]+22 || r.x>clockBounds[1]-10 ||
-    ![r.xp,r.ticks,r.hits,r.dodges].every(n=>Number.isSafeInteger(n) && n>=0) ||
-    !r.ticks || !r.xp || r.hits+r.dodges>r.ticks)) return false;
-  const g=p.raidGear;
-  if(g===undefined) return true;
-  return !!g && Array.isArray(g.owned) && g.owned.length<=raidItemCount &&
-    new Set(g.owned).size===g.owned.length && g.owned.every(id=>typeof id==='string' && Object.hasOwn(raidItems,id)) &&
-    !!g.wear && typeof g.wear==='object' && !Array.isArray(g.wear) &&
-    Object.entries(g.wear).every(([slot,id])=>g.owned.includes(id) && raidItems[id].slot===slot);
-}
-// 穿脫時替換整份穿戴欄。只快取推導值，不將效果寫進角色屬性或存檔。
-const wornStats=new WeakMap();
-const emptyStats={power:0,life:0,cool:0,speed:0,counts:{}};
-function raidStats(p) {
-  const wear=p.raidGear?.wear;
-  if(!wear) return emptyStats;
-  if(wornStats.has(wear)) return wornStats.get(wear);
-  const stats={...emptyStats,counts:{}};
-  for(const id of Object.values(wear)) {
-    const item=raidItems[id];
-    if(!item) continue;
-    stats.power+=item.power;
-    stats.life+=item.life;
-    stats.counts[item.set]=(stats.counts[item.set]||0)+1;
-  }
-  for(const [key,count] of Object.entries(stats.counts)) {
-    const style=raidSets[key];
-    stats[style.stat]+=style.steps[Math.floor(count/2)-1]||0;
-  }
-  wornStats.set(wear,stats);
-  return stats;
-}
-const raidPower=p=>1+raidStats(p).power/100;
-const raidTempo=p=>1+raidStats(p).speed/100;
-const raidCooldown=p=>1-raidStats(p).cool/100;
-function rollRaidItem(p,tier,random) {
-  const pool=raidPools[tier];
-  const missing=pool.filter(o=>!p.raidGear?.owned.includes(o.id));
-  const choices=missing.length?missing:pool;
-  return choices[Math.floor(random()*choices.length)];
 }
 
 
@@ -2011,43 +2070,6 @@ function rollRarity(row,min,luck,random) {
 function useInitialGrade(p) {
   const a=p.attributes;
   return p.career.stage==='talent' && !p.traits.length && a.free>0 && a.spent.luk===a.free;
-}
-
-// 依此順序配置鍵盤、畫面、觸控與存檔欄位。保留原本兩個動作名稱。
-const artKeys=['K','L','U','I','O'];
-const artInputs=['skill','second','third','fourth','fifth'];
-// 五個舊欄位的編號不變。J 沒有指定技能時沿用職業普攻。
-const primarySlot=artKeys.length;
-const bindingKeys=[...artKeys,'J'];
-const bindingInputs=[...artInputs,'attack'];
-const validSlot=n=>Number.isInteger(n) && n>=0 && n<bindingKeys.length;
-const baseArt=(a,i)=>i===primarySlot?a.primary??null:a.slots[i];
-function setBaseArt(a,i,k) {
-  if(i!==primarySlot) a.slots[i]=k;
-  else if(k) a.primary=k;
-  else delete a.primary;
-}
-
-// 天賦與主動技能的對應僅供試玩。天賦原有效果、階級與抽取權重不變。
-const talentArts={0:'sprint',16:'sprint',24:'sprint',11:'echo',12:'echo',19:'echo',22:'echo',23:'echo'};
-const firstTalentArt=p=>talentArts[p.traits.find(id=>talentArts[id])] || null;
-const hasTalentArt=(p,k)=>p.traits.some(id=>talentArts[id]===k);
-function initialArts(p,job) {
-  return [firstTalentArt(p),job.skill??null,null,null,null];
-}
-function syncTalentArts(p) {
-  const a=p.career;
-  if(!a?.slots || a.legacyBasics) return;
-  for(const i of bindingKeys.keys()) {
-    const k=baseArt(a,i);
-    if((k==='echo' || k==='sprint') && !hasTalentArt(p,k)) setBaseArt(a,i,null);
-  }
-}
-function expandSlots(a) {
-  if(a.slots.length!==2) return;
-  // 舊版交付過的通用技能及其配置，只由原角色保留。
-  a.legacyBasics=true;
-  a.slots.push(null,null,null);
 }
 
 
@@ -3204,12 +3226,12 @@ const errandStories=[
   {title:'聽見劍鳴的人',name:'岑鋒',role:'神秘刀客',x:292,look:5,coat:'#394484',hair:'#ccd8f4',color:'#a7d9ff',
     brief:'怪物扯斷了公會的通訊線。你掩護我，我來接線。',
     ask:'別踩那截電線！剛才有隻傢伙扯斷了公會的通訊線。你掩護我，我把它接回去。拿刀的話，先長按普攻蓄劍心，再用挑月斬接拔刀斬，看到「追斬」能再按一次，最後接千鋒斬！接招看按鍵亮光。普攻三連劍回魔。其他招式會花劍心，每一段只要打中就能補回來。精準閃避也能蓄心。蓄滿之後，每刀打中幾隻就額外回幾點 MP！'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+godHint+reaperPathHint+reaperHint+ridingHint+assassinHint+'弓箭手長按 J 鎖敵，K 三連矢後按 O 回收留矢。每箭基礎倍率是 '+arrowScale+'，勝在箭多。'+huntHint+'想讓每下更痛，刀客先加力量，弓箭手和刺客先加敏捷。點頭像看配點，確認前可以重設。以前分錯了？花 10 電梯幣能全部洗點，連創角投的自由點也能拿回來。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師都能在技能頁選 0～9 階，先看看下一階想學什麼。升級存下的 SP，轉階後就能拿來學新招。'+spiritAttackHint+'召喚師七階能用「靈魂爆發」，每點靈魂能打出夥伴主攻總和的 '+soulBurstPerSoul+' 倍傷害，但出戰夥伴都會陣亡，記得留魔力復甦。九階召喚師施放「萬靈附生」後，夥伴會留在場上，跟你共享附生後的攻擊力。九階刀客的「終焉」會停住時間，收刀時每個敵人再吃全場時停總傷害的 '+endMultipliers.finish+' 倍。七影同斬，施放前每點劍心另扣敵人生命上限 1%。'+scarHint+'想試招就翻開這層的技能筆記吧。',
-    goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。夥伴的擊殺也算。',
+    goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。想換按鍵就點「配鍵」。夥伴的擊殺也算。',
     end:'接上了！聽，是個孩子的聲音……「水還在箱子裡」。沿著線去找她吧。',coins:2,flags:['skill','kill']},
   {title:'忘在箱裡的水',name:'小禾',role:'飢餓的倖存者',x:284,look:1,coat:'#a26843',hair:'#663643',color:'#ffcf6a',
     brief:'哥哥還沒回來。能幫我找一罐食物和一瓶水嗎？',
     ask:'背包搜尋過了，我把水落在街上了。還有一個人躲在暗處，我一直不敢喊他。你能替我們找點吃的嗎？',
-    goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。',
+    goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。找水可以按「食藥」。',
     end:'你看，燈又閃了一下！那是哥哥跟我約好的暗號。',coins:2,flags:['food','water','parcel']},
   {title:'一張放得下地圖的桌子',name:'阿鉚',role:'工程師',x:305,look:3,coat:'#426775',hair:'#463642',color:'#ffbb59',
     brief:'塔裡的路線圖還沒修好，幫我搭個工作台吧。',
@@ -3235,7 +3257,7 @@ const errandStories=[
     end:'收到了！「星燈商街，等待最後一班電梯。」一個擴建艙住一人。黑色的艙房要先敲門，對方說請進就會自動進門。造反時按住普攻反擊，雙方都可能死亡。記得把食物和水送進生活艙，別讓居民餓死或造反搶物資。世界階級只會上下差一階，高階物資更多。想回舊樓層，回艙關門後到電梯管理選「回訪樓層」。倒數不會停，世界崩塌前記得回去。你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','pin','map']},
   {title:'劍鞘上的星星',name:'鐵叔',role:'流浪鐵匠',x:286,look:3,coat:'#995537',hair:'#453749',color:'#ffcc63',
     ask:'搜救隊的劍鞘上都刻了一顆星。一隻怪物叼走了隊員的短劍，我得知道他還活著。',
-    goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可直接核對。'+bladeHint,
+    goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可用「雙窗」核對。'+bladeHint,
     end:'劍還熱著。他就在前面！帶著它去吧，別讓他等太久。公會三樓的星門能選 0～9 階。進去前先看首領的模樣，正式挑戰打贏了，就能收集那一階的套裝。'+purchaseHint,coins:3,flags:['kill','blade','wear']},
   {title:'最後一班電梯',name:'青岫',role:'公會調查員',x:302,look:5,coat:'#644c98',hair:'#37314e',color:'#e4bcff',
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',
@@ -3383,6 +3405,24 @@ function validGear(p) {
   if(!p.owned || !p.wear || Object.keys(p.owned).length!==gearKeys.length || Object.keys(p.wear).length!==gearKeys.length) return false;
   return validRaidGear(p) && gearKeys.every(k=>typeof p.owned[k]==='boolean' && typeof p.wear[k]==='boolean' && (!p.wear[k] || p.owned[k]))
     && Object.keys(gearSlots).every(slot=>slotItems(slot).filter(k=>p.wear[k]).length+Number(!!p.raidGear?.wear[slot])<=1);
+}
+
+// 先在獨立穿戴欄推算，副本套裝失去的加成也一併計入。
+function gearContrast(p,id){
+  const gear=gearItems[id]??raidItems[id];
+  if(!gear)return '';
+  const old=equippedItem(p,gear.slot);
+  if(old===id)return '目前穿戴';
+  const test={...p,commission:0,blood:p.blood&&{...p.blood},owned:{...p.owned},wear:{...p.wear},raidGear:{owned:[...(p.raidGear?.owned??[])],wear:{...p.raidGear?.wear}}};
+  if(gearItems[id])test.owned[id]=true;
+  else if(!test.raidGear.owned.includes(id))test.raidGear.owned.push(id);
+  if(!toggleGear(test,id))return '';
+  const diff=[];
+  const show=(label,n,unit='')=>{if(n)diff.push(label+' '+(n>0?'+':'')+n+unit);};
+  for(const [key,label] of Object.entries(gearLabels))show(label,gearBonus(test,key)-gearBonus(p,key));
+  for(const [key,label] of Object.entries({power:'傷害',life:'生命',cool:'冷卻縮減',speed:'攻速'}))
+    show(label,raidStats(test)[key]-raidStats(p)[key],key==='life'?'':'%');
+  return '對比 '+(old?gearName(old):'空欄')+'　'+(diff.join(' · ')||'屬性相同');
 }
 
 // 電梯幣獨立於物資及衣櫃。舊存檔未記錄餘額時從零起算，不補發或折算物資。
@@ -5697,7 +5737,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.110.0';
+const VERSION = '0.111.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -6287,273 +6327,236 @@ function handWeapon(c,id) {
 
 
 
-// 角色頭部以腳底為原點，所有造型的下巴對齊。帽尖留白來自各款頭飾的第一列畫素。
-const chinHeight=21;
-const hatInset={fox:8,moon:0,pilot:12,sprout:2,rabbit:0,tide:8};
-function dollHeight(hat) {
-  return chinHeight+(Object.hasOwn(hatInset,hat)?60-hatInset[hat]:42);
+// 小圖示沿用實戰武器，配件以同一套深色描邊和亮邊區分材質。
+function gearIcon(canvas,slot,id) {
+  const c=canvas.getContext('2d');
+  c.imageSmoothingEnabled=false;
+  paintGear(c,slot,id);
 }
-
-// 以同一個帽尖位置推算搬運物底部與操控提示，不改變物件的放置判定。
-function dollLayout(hat,itemHeight=0) {
-  const top=dollHeight(hat),scale=.75;
-  const cargo=top+3;
-  const hint=(itemHeight?cargo+Math.ceil(itemHeight*scale):top)+10;
-  return {cargo,hint,scale};
-}
-
-// 每行以整數畫素填滿，斜邊保持階梯狀。只在建立頭部圖層時繪製。
-function oval(c,x,y,rx,ry,color) {
-  for(let j=-ry;j<=ry;j++) {
-    const half=Math.floor((rx+.5)*Math.sqrt(1-(j/(ry+.5))**2));
-    rect(c,x-half,y+j,2*half+1,1,color);
-  }
-}
-function tuft(c,color,points) {
-  const rows=points.map(p=>p[1]);
-  for(let y=Math.min(...rows);y<Math.max(...rows);y++) {
-    const cuts=[];
-    for(let i=0;i<points.length;i++) {
-      const [a,b]=points[i],[x2,y2]=points[(i+1)%points.length];
-      if((b>y)!==(y2>y)) cuts.push(Math.round(a+(x2-a)*(y+.5-b)/(y2-b)));
-    }
-    cuts.sort((a,b)=>a-b);
-    for(let i=0;i<cuts.length;i+=2) rect(c,cuts[i],y,cuts[i+1]-cuts[i],1,color);
-  }
-}
-const ink='#211b36',defaultHair=['#9183ac','#d7d5ef','#fff9ef'];
-function hood(c,v) {
-  // 貓耳、兜帽滾邊與左邊的耳機。
-  for(const flip of [false,true]) {
-    c.save();
-    if(flip) {c.translate(48,0);c.scale(-1,1);}
-    tuft(c,ink,[[3,1],[6,0],[10,1],[21,10],[3,20],[2,8]]);
-    tuft(c,v.o,[[5,2],[8,2],[18,10],[5,16],[4,8]]);
-    tuft(c,v.h,[[5,2],[8,2],[16,9],[7,5],[5,11]]);
-    tuft(c,v.u,[[7,6],[14,11],[7,15]]);
-    tuft(c,'#ff9374',[[8,9],[13,12],[8,14]]);
-    c.restore();
-  }
-  oval(c,23,22,23,18,ink);
-  oval(c,23,22,21,16,v.r);
-  oval(c,24,20,21,14,v.o);
-  oval(c,25,18,19,11,v.y);
-  oval(c,26,14,15,6,v.h);
-  oval(c,26,17,16,7,v.y);
-  rect(c,9,12,4,2,'#fff9ef');rect(c,7,14,2,2,v.h);rect(c,37,12,3,1,'#fff9ef');
-  oval(c,26,26,20,14,ink);
-}
-function dollEye(c,x,closed,red) {
-  const colors={k:ink,b:'#3b385b',i:'#21537a',t:'#2aadb7',a:'#76fce7',w:'#ffffff'};
-  if(red) Object.assign(colors,{b:'#660535',i:'#ce003b',t:'#ff2344',a:'#ffb077'});
-  const rows=closed?['.kk..kk','..kkkk.']:[
-    '.kkkkk.','kkkkkkk','bwwkkkb','iwwkkki','ikkkkki','tikkkit','ttiiwat','baaaatb','.bbbbk.'
-  ];
-  rows.forEach((row,j)=>[...row].forEach((key,i)=>{
-    if(colors[key]) rect(c,x+i,(closed?29:25)+j,1,1,colors[key]);
-  }));
-}
-function dollFace(c,v,closed,[hairShade,silver,cream],red) {
-  // 略偏向前方的圓臉、耳側碎髮與腮紅。
-  oval(c,26,26,20,15,ink);
-  oval(c,26,26,18,13,hairShade);
-  oval(c,28,27,16,13,'#a45559');
-  oval(c,29,28,15,11,'#ffb18d');
-  oval(c,29,29,15,10,'#ffe0be');
-  oval(c,30,30,14,9,'#ffeaca');
-  for(const x of [18,41]) {
-    oval(c,x,34,3,1,'#ff9d92');
-    rect(c,x-1,34,1,1,'#ffddd0');rect(c,x+1,34,1,1,'#ffddd0');
-  }
-  for(const x of [19,35]) {
-    if(!closed) oval(c,x+3,29,4,4,'#fffbf5');
-    dollEye(c,x,closed,red);
-  }
-  if(!closed) {
-    rect(c,18,25,3,1,ink);rect(c,40,25,3,1,ink);
-    rect(c,21,28,1,1,'#f8fff8');rect(c,37,28,1,1,'#f8fff8');
-  }
-  rect(c,28,35,1,1,'#814052');rect(c,29,36,3,1,'#814052');rect(c,32,35,1,1,'#814052');
-
-  // 銀白髮束依序蓋上額頭，保留雙眼與嘴角。
-  const lock=(color,...points)=>tuft(c,color,points);
-  lock('#644963',[7,24],[10,18],[19,14],[31,13],[40,16],[45,19],[47,28],[41,24],[38,21],[39,25],[33,23],[31,21],[26,25],[27,22],[18,28],[18,25],[15,31],[16,37],[11,34]);
-  lock(silver,[8,24],[11,18],[19,15],[31,14],[40,17],[44,19],[45,25],[36,19],[38,24],[33,22],[31,19],[28,23],[28,20],[19,26],[20,22],[15,28],[14,35],[11,32]);
-  lock(cream,[10,22],[14,17],[22,15],[33,15],[41,18],[44,22],[36,18],[37,22],[33,20],[31,17],[29,21],[29,18],[21,24],[22,20],[16,25],[13,30],[14,21]);
-  lock('#ffffff',[16,18],[28,15],[24,18],[19,19],[20,18],[16,20]);
-  lock(hairShade,[10,28],[14,24],[12,31],[16,36],[17,39],[12,37],[9,34]);
-  lock(cream,[13,28],[14,33],[17,37],[14,36],[12,33]);
-  lock(silver,[13,22],[17,20],[16,24],[18,23],[15,29],[13,33],[12,26]);
-  lock(cream,[13,22],[16,21],[14,26],[16,24],[13,30]);
-  oval(c,6,28,6,7,ink);oval(c,6,28,4,5,'#344766');
-  oval(c,5,28,3,4,v.g);oval(c,5,28,2,3,v.t);
-  rect(c,4,26,2,2,v.c);rect(c,5,25,2,1,cream);
-}
-
-// 同一張臉共用於場上、頭像與試衣間，時裝沿用原圖的整數兩倍大小。
-function makeDollHead(v,hat='',closed=false,hair='',face='',red=false) {
-  const colors=hairDyes[hair]||defaultHair;
-  const [hairShade,silver]=colors;
-  const dressed=Object.hasOwn(fabrics,hat);
-  const c=dressed?surface(68,60):surface(48,42);
+function paintGear(c,slot,id) {
+  const style=raidSets[raidItems[id]?.set];
+  const color=style?.color||({blade:'#91e0ff',hammer:'#bfa18d',coat:'#83b9df',vest:'#62ce9b',boots:'#51eed4',
+    greaves:'#db9562',grip:'#ffc561',magnet:'#f26677',focus:'#d190ff',lens:'#39dab8',sunring:'#ffa735',ruby:'#ff5676'})[id]||'#8197ac';
+  const shadow='#29334d',gold='#ffd68a',glint='#fff9dc';
   c.save();
-  if(dressed) {
-    c.translate(10,18);
-    oval(c,25,21,20,15,ink);
-    oval(c,25,21,18,13,hairShade);
-    oval(c,25,21,17,12,silver);
-  } else hood(c,v);
-  dollFace(c,v,closed,colors,red);
-  facePiece(c,face);
-  c.restore();
-  if(dressed) c.drawImage(tailorHead(hat),0,0,68,60);
-  return c.canvas;
-}
-
-
-
-
-
-// 九階的冥冠和虛影共用金屬色階。整張面具與單側肩甲各烘製一次，呼吸、轉向和火光分開繪製。
-const wearsDeathCrown=p=>!!p.legion && !p.carry && reaperTier(p)===9;
-const regaliaColors=['#04081b','#0c143a','#192969','#3059ae','#7089df','#a6e3ff','#41eeff','#ebffff','#764ae2','#d4ad65'];
-function carveRegalia(c,parts) {
-  for(const [n,...points] of parts) {
-    const corners=[];
-    for(let j=0;j<points.length;j+=2) corners.push([points[j],points[j+1]]);
-    poly(c,corners,regaliaColors[n]);
-  }
-}
-function cutJewel(c,x,y,w,h) {
-  c.save();c.translate(x,y);
-  carveRegalia(c,[
-    [0,0,-h-2,w+2,0,0,h+2,-w-2,0],[4,0,-h,w,0,0,h,-w,0],
-    [3,0,-h,w,0,0,h],[6,0,-h+1,w-1,0,0,h-2,-w+1,0],[7,0,-h+1,1,0,0,2,-w+1,0]
-  ]);
-  c.restore();
-}
-function deathDiadem(c,p,t) {
-  c.save();c.translate(2,Math.round(-dollHeight(p.look?.hat)+4+1.3*Math.sin(3*t)));
-  glow(c,0,-4,26,'#2993ffde',.62);
-  for(const side of [-1,1]) {
-    c.save();c.scale(side,1);
-    carveRegalia(c,[
-      [0,0,4,12,2,19,-10,11,-5,9,-14,4,-5,0,-18],
-      [9,0,2,12,0,18,-9,10,-4,9,-13,4,-4,0,-16],
-      [1,0,0,10,-1,14,-6,9,-3,8,-9,3,-2,0,-12],
-      [5,0,-15,3,-4,0,-7],[6,9,-11,7,-6,9,-5],[6,18,-9,12,-6,11,-3]
-    ]);
-    line(c,4,2,12,0,'#fff3ba');rect(c,9,-2,2,2,'#78fcff');
-    c.restore();
-  }
-  cutJewel(c,0,-2,3,6);
-  c.restore();
-}
-function deathMantle(c,t,stride) {
-  const sway=Math.round(3*Math.sin(4*t)),bias=Math.round(stride*11);
-  for(const side of [-1,1]) {
-    c.save();c.scale(side,1);
-    const tail=24+sway*side-bias*side;
-    carveRegalia(c,[
-      [0,1,-22,14,-26,12,-19,tail,-4,tail-9,-7,tail-5,-2,2,-6],
-      [2,4,-20,13,-23,11,-18,tail-3,-6,11,-10,17,-5,4,-8],
-      [3,11,-15,tail-3,-6,14,-9],[4,8,-20,13,-24,12,-18],
-      [8,8,-9,tail-8,-4,7,-6],[6,11,-13,tail,-4,tail-4,-5]
-    ]);
-    c.restore();
-  }
-}
-function forgeMask() {
-  const c=surface(100,88);c.translate(50,54);
-  for(const side of [-1,1]) {
-    c.save();c.scale(side,1);
-    carveRegalia(c,[
-      // 後掠的雙角、盔頂冠葉和內側稜面。
-      [0,0,28,20,15,26,-8,23,-17,38,-30,45,-50,29,-35,18,-30,14,-47,7,-29,0,-54],
-      [3,15,-19,31,-28,44,-48,38,-31,23,-15,21,-3],
-      [5,18,-28,31,-35,44,-49,35,-35,23,-25],[1,15,-21,31,-32,42,-44,34,-30,20,-14],
-      [6,29,-25,38,-37,35,-30],[8,22,-10,29,-17,33,-18,24,-5],
-      [1,0,-51,6,-28,14,-43,19,-23,16,-13,26,-17,21,3,0,18],
-      [4,0,-51,6,-27,3,-23],[6,0,-49,3,-31,0,-21],
-      [4,7,-26,14,-43,13,-27,19,-18,15,-13],[2,13,-36,13,-26,17,-17,7,-12],
-      [5,12,-33,11,-24,8,-20],[8,11,-19,15,-24,14,-18,5,-12],
-      [3,0,-33,9,-17,0,-3],[0,0,-29,6,-17,0,-7],
-      // 眼窩以暗面包住，讓藍焰在明亮的商街也能辨認。
-      [0,0,-7,20,-16,22,-1,15,17,0,29],
-      [2,0,-5,13,-13,27,-19,21,-9,10,-5,3,1],
-      [5,2,-4,15,-12,26,-18,20,-12,10,-8,4,-3],
-      [3,18,-2,26,-10,22,8,15,19,14,8,7,8],
-      [5,18,0,25,-8,20,3,12,6],[2,13,8,22,2,18,10,15,16],
-      [1,0,7,6,11,14,8,12,19,4,27,0,30],
-      [4,0,4,3,10,2,21,0,28],[3,5,12,8,10,6,22,4,26],
-      [5,9,11,14,9,10,19],[0,0,-4,4,7,1,12],
-      [6,3,1,16,-4,12,2,6,3],[7,4,1,14,-2,10,1,6,2]
-    ]);
-    line(c,6,7,14,4,'#446cbb');line(c,21,-9,16,-5,'#a1fbff');
-    c.restore();
-  }
-  cutJewel(c,0,-15,4,9);
-  return c.canvas;
-}
-function forgePauldron() {
-  const c=surface(86,98);c.translate(0,39);
-  carveRegalia(c,[
-    [0,0,19,10,-4,32,-16,45,-30,41,-14,64,-20,75,-36,69,-13,57,-4,81,-8,62,12,72,15,52,25,59,38,43,35,30,48,0,45],
-    [2,15,-2,32,-14,44,-28,37,-7,25,4],[5,16,-4,32,-16,44,-29,33,-12],
-    [3,32,-5,56,-12,75,-35,65,-13,48,2],[5,41,-10,63,-20,75,-35,64,-17],
-    [1,41,-4,61,-13,70,-24,58,-3,44,10],[8,58,-9,72,-27,64,-9],
-    [1,8,10,31,-10,50,-3,78,-7,57,14,47,19,58,34,39,29,16,49,2,43],
-    [3,5,21,35,-6,54,0,79,-8,61,7,44,10,24,31],
-    [5,19,5,34,-8,52,-2,80,-9,56,1,35,-3],
-    [0,34,-3,52,2,66,0,51,12,42,12,38,22,21,35,29,16,21,7],
-    [4,20,6,32,-3,45,2,40,5,33,4,26,10],
-    [2,33,4,43,4,42,12,34,21,31,16],
-    [5,36,12,43,8,37,18],[6,34,9,46,5,42,9,36,11],
-    [3,49,15,69,15,53,22,56,32,48,26,38,26],[6,49,15,69,15,49,17],
-    [2,37,28,52,26,56,35,44,32,31,45],[8,37,29,47,28,30,41],
-    [3,2,25,12,14,19,21,36,18,20,32],[5,2,25,10,15,18,21,11,19],
-    [1,0,30,13,25,18,34,30,28,19,48,0,50]
-  ]);
-  for(let i=0;i<3;i++) line(c,23+3*i,14+i,20+3*i,21+i*2,'#91c0ec',2);
-  cutJewel(c,19,11,4,7);
-  return c.canvas;
-}
-let kingMask,kingShoulder;
-function maskedSovereign(c,t,power) {
-  kingMask??=forgeMask();kingShoulder??=forgePauldron();
-  const breath=Math.sin(t*2.6),rise=2*breath-4*power;
-  c.save();
-  c.translate(0,rise);
-  for(const side of [-1,1]) {
-    c.save();c.scale(side,1);
-    c.translate(0,Math.round(9+2*breath-power*5));
-    c.rotate(-.055*breath-.16*power);
-    c.drawImage(kingShoulder,0,-39);
-    glow(c,40,8,11,'#27ecffae',.54);
-    for(let j=0;j<3;j++) {
-      const x=46+j*4,y=27+5*j+Math.sin(t*3+j)*2;
-      line(c,x-4,y-3,x,y,'#335fb2',2);line(c,x,y,x-2,y+4,'#91e4ff');
+  if(!id) c.globalAlpha=.55;
+  if(slot==='weapon') {
+    c.translate(4,21);c.rotate(-.78);c.scale(.65,.65);handWeapon(c,style?'blade':id||'blade');
+  } else if(slot==='body') {
+    poly(c,[[2,8],[7,4],[10,4],[12,8],[15,4],[18,4],[22,8],[20,13],[18,12],[18,20],[6,20],[6,12],[4,13]],color);
+    rect(c,11,8,2,12,shadow);rect(c,5,15,14,3,shadow);rect(c,10,15,5,3,gold);
+    line(c,4,8,8,5,glint,2);line(c,15,6,18,8,glint);
+  } else if(slot==='feet') {
+    for(const [x,y] of [[4,4],[10,6]]) {
+      rect(c,x-1,y-1,9,13,shadow);rect(c,x,y,7,11,color);rect(c,x,y+9,11,5,color);
+      rect(c,x,y+13,11,2,gold);rect(c,x,y,7,2,glint);rect(c,x+4,y+5,4,2,shadow);
     }
-    c.restore();
-  }
-  c.drawImage(kingMask,-50,-54);
-  for(const side of [-1,1]) {
-    c.save();c.scale(side,1);
-    glow(c,10,0,14+power*9,'#00dfffdf',.52);
-    poly(c,[[5,1],[16,-3],[30+power*16,-6],[14,0]],'#7afdffbf');
-    line(c,6,1,13,-1,'#edffff');c.restore();
+  } else if(slot==='hands') {
+    for(let j=0;j<4;j++) rect(c,5+3*j,5-j%2*2,2,8,color);
+    rect(c,5,10,12,8,color);line(c,15,13,19,9,color,3);
+    rect(c,6,18,10,3,gold);rect(c,7,12,6,2,glint);
+  } else if(slot==='charm') {
+    line(c,3,3,11,12,gold,2);line(c,20,3,11,12,gold,2);
+    poly(c,[[12,8],[19,13],[12,22],[5,13]],color);
+    line(c,9,13,12,10,glint,2);line(c,15,14,12,19,shadow);
+  } else {
+    rect(c,5,9,14,11,gold);rect(c,8,11,8,7,'#152438');
+    poly(c,[[12,2],[18,6],[12,13],[6,6]],color);rect(c,10,5,3,2,glint);
   }
   c.restore();
+  if(style) {
+    rect(c,16,16,8,8,'#0b1b30');rect(c,17,17,6,6,color);rect(c,18,18,2,2,glint);
+  }
 }
 
-// 真身、步行虛影和降臨共用同一個冠頂與胸甲。原畫筆只在圖集尚未載入時接手。
-function regentPortrait(c,t,power){
-  if(!seatSprite(c,2,0,-53,160,170)){
-    maskedSovereign(c,t,power);
-    return;
+
+
+// 地面、搬運和自由建造都以同一個底邊中心與實際尺寸繪製。
+function drawFurnishing(c,type,cx,y,t=0) {
+  const {w,h}=furnishings[type];
+  const ink='#101729',shade='#2b364e',steel='#758ba2',silver='#b7d2db',white='#f0f6e9',
+    gold='#ffca60',amber='#c3793c',oak='#935238',dark='#543044',red='#ce4651',pink='#ff8973',
+    blue='#337fb3',sky='#64d5f4',mint='#64e4ba',green='#28977d';
+  c.save();c.translate(Math.round(cx-w/2),Math.round(y-h));
+  const r=(x,y,a,b,k)=>rect(c,x,y,a,b,k);
+  const l=(x,y,u,v,k,n=2)=>line(c,x,y,u,v,k,n);
+  function panel(x,y,a,b,k,shine) {
+    r(x,y,a,b,ink);r(x+2,y+2,a-4,b-4,k);
+    if(shine) r(x+2,y+2,a-4,2,shine);
   }
-  glow(c,0,35,14+7*power+3*Math.sin(4*t),'#54eeffac');
-  for(const s of [-1,1])glow(c,6*s,-6,6+3*power,'#54ffffd6');
+  function disc(x,y,d,k) {
+    for(let j=-d;j<=d;j++) {
+      const size=Math.round(Math.sqrt(d*d-j*j));
+      r(x-size,y+j,2*size+1,1,k);
+    }
+  }
+  function legs(inset=4) {
+    for(const x of [inset,w-inset-6]) panel(x,h-9,6,9,steel);
+  }
+  function dial(x,y,d) {
+    disc(x,y,d,ink);disc(x,y,d-2,silver);disc(x,y,d-4,shade);
+    l(x-2,y-2,x+1,y-4,white,1);
+  }
+  function drawer(x,y,a,b,k,light) {
+    panel(x,y,a,b,k,light);r(x+a/2-4,y+4,8,3,ink);r(x+a/2-3,y+4,6,1,silver);
+  }
+  function screen(x,y,a,b) {
+    panel(x,y,a,b,blue,sky);
+    l(x+4,y+b-5,x+a/2,y+4,sky);l(x+10,y+b-4,x+a/2+6,y+4,silver,1);
+    r(x+4,y+4,3,3,white);
+  }
+  if(type==='climate') {
+    panel(0,0,w,h,steel,white);panel(2,2,34,55,silver,white);
+    panel(5,6,28,17,shade);r(7,9,12,2,sky);r(25,9,4,3,mint);
+    for(let j=0;j<3;j++) r(7,14+j*3,24,1,steel);
+    for(let j=0;j<5;j++) r(6,31+j*4,26,2,steel);
+    r(6,52,26,2,white);r(5,58,28,2,ink);
+  } else if(type==='battery') {
+    for(const x of [5,25]) panel(x,0,8,7,x===5?red:steel);
+    panel(0,5,w,29,shade,steel);panel(4,11,30,18,ink);
+    for(let j=0;j<4;j++) r(7+j*6,15,4,10,j===3?green:mint);
+    r(6,7,6,2,pink);r(26,7,6,2,silver);
+  } else if(type==='shower') {
+    panel(0,0,w,h,steel,silver);panel(3,3,42,68,blue,sky);
+    r(7,5,3,51,silver);r(7,8,16,3,white);r(17,11,12,4,silver);
+    for(let i=0;i<5;i++) for(let j=0;j<3;j++) r(14+i*4,18+j*10+i%2*3,2,5,sky);
+    r(5,46,8,4,red);r(5,52,8,4,sky);
+    r(32,5,3,64,silver);r(37,13,2,22,white);r(29,40,3,13,white);
+    panel(0,68,48,10,silver,white);
+  } else if(type==='sofa'||type==='chair') {
+    const big=type==='sofa',fabric=big?red:green,light=big?pink:mint;
+    legs();panel(4,0,w-8,h-9,fabric,light);
+    if(big) r(31,3,2,20,dark);
+    for(let x=15;x<w-8;x+=16) r(x,10,3,3,dark);
+    panel(4,h-17,w-8,13,fabric,light);r(6,h-9,w-12,3,dark);
+    for(const x of [0,w-10]) panel(x,h-23,10,19,fabric,light);
+    if(big) {
+      poly(c,[[11,9],[23,6],[26,17],[14,20]],gold);
+      l(13,10,21,8,white);r(18,12,2,3,amber);
+    }
+  } else if(type==='desk') {
+    for(const x of [3,45]) panel(x,10,8,24,oak,amber);
+    panel(27,12,28,18,dark);
+    for(const y of [12,20]) drawer(28,y,26,9,oak,amber);
+    panel(0,7,58,8,oak,gold);panel(7,2,19,6,red);r(11,4,14,2,white);
+    r(34,0,6,7,mint);r(40,1,3,4,silver);
+  } else if(type==='bookcase'||type==='wardrobe'||type==='medicine') {
+    const med=type==='medicine',light=med?white:amber;
+    legs();panel(1,2,w-2,h-6,med?silver:oak,light);panel(0,0,w,7,med?steel:oak,light);
+    if(type==='bookcase') {
+      for(let y=8;y<=40;y+=16) {
+        r(5,y,36,14,ink);
+        for(let i=0;i<6;i++) {
+          const a=8+(i*3+y)%6;
+          r(6+i*6,y+14-a,5,a,[red,green,gold,blue,oak][(i+y)%5]);r(7+i*6,y+16-a,3,1,white);
+        }
+      }
+    } else if(med) {
+      panel(5,8,30,28,white);r(17,12,6,19,red);r(10,19,20,6,red);
+      drawer(5,36,30,11,steel,silver);
+    } else {
+      for(const x of [5,24]) {
+        panel(x,8,19,47,oak,amber);r(x+4,14,11,34,dark);r(x+5,16,9,32,oak);
+      }
+      for(const x of [18,27]) r(x,29,3,7,gold);
+    }
+  } else if(type==='plant') {
+    for(const [x,y] of [[2,8],[20,5],[9,0],[0,18],[21,17]]) {
+      l(16,29,x+6,y+5,green);
+      poly(c,[[x,y],[x+10,y+1],[x+12,y+9],[x+7,y+13],[x+1,y+8]],ink);
+      r(x+2,y+2,7,7,green);r(x+5,y+6,6,4,green);l(x+2,y+2,x+7,y+7,mint,1);
+    }
+    panel(7,28,20,14,oak,amber);panel(4,25,26,7,amber,gold);r(10,33,3,6,pink);
+  } else if(type==='tv') {
+    l(22,10,11,0,steel);l(22,10,34,1,steel);legs();panel(0,9,w,30,oak,amber);
+    screen(3,12,32,24);disc(40,18,3,gold);disc(40,25,3,silver);
+    for(let y=30;y<=34;y+=2) r(37,y,7,1,ink);
+  } else if(type==='radio') {
+    panel(8,2,20,11,steel);r(12,6,12,6,ink);l(29,11,34,0,silver,1);
+    panel(0,8,w,20,red,pink);dial(10,18,8);r(20,12,13,5,ink);r(22,13,9,2,gold);r(28,12,1,5,white);
+    for(let i=0;i<3;i++) r(20+5*i,20,3,4,silver);
+  } else if(type==='fan') {
+    panel(13,29,8,22,steel,silver);panel(3,47,28,7,blue,sky);
+    disc(16,16,16,ink);disc(16,16,14,silver);disc(16,16,12,shade);
+    for(let i=0;i<3;i++) {
+      const a=t*3+i*Math.PI*2/3;
+      disc(16+Math.round(Math.cos(a)*7),16+Math.round(Math.sin(a)*7),4,sky);
+    }
+    for(let x=8;x<=24;x+=4) r(x,7,1,19,steel);
+    disc(16,16,4,white);r(16,38,2,4,mint);
+  } else if(type==='aquarium') {
+    panel(0,0,w,h,shade,steel);r(3,6,50,25,blue);r(3,6,50,3,sky);r(3,29,50,3,amber);
+    for(const x of [6,10,43,48]) l(x,28,x-2,18+x%7,mint);
+    for(const [x,y,k] of [[14,12,gold],[29,21,pink]]) {
+      const a=x+Math.round(Math.sin(t*2+y)*3);
+      r(a,y,9,6,k);r(a-3,y+1,14,4,k);r(a-4,y,2,6,k);r(a+6,y+1,2,2,ink);
+    }
+    r(37,10,2,2,white);r(40,14,3,3,sky);r(5,9,2,9,silver);
+  } else if(type==='guitar') {
+    for(const [y,d] of [[34,10],[43,12]]) {disc(14,y,d,ink);disc(14,y,d-2,amber);disc(13,y-1,d-3,gold);}
+    panel(11,6,7,29,oak);panel(9,0,11,10,amber,gold);
+    for(const y of [2,6]) r(7,y,15,2,silver);
+    disc(14,36,5,oak);disc(14,36,4,ink);r(8,46,13,3,dark);
+    for(const x of [13,15]) r(x,10,1,37,white);
+  } else if(type==='computer') {
+    panel(14,25,8,12,steel);panel(0,2,36,28,steel,silver);screen(3,5,30,22);
+    panel(37,0,15,41,shade,steel);r(40,6,9,3,ink);r(41,13,3,3,mint);
+    for(let y=22;y<35;y+=4) r(41,y,7,2,steel);
+    panel(0,34,36,8,steel,silver);for(let x=3;x<34;x+=4) r(x,36,2,2,white);
+  } else if(type==='microwave'||type==='washer') {
+    legs();panel(0,0,w,h-2,silver,white);
+    if(type==='washer') {
+      r(3,5,36,5,steel);r(5,6,11,3,shade);r(32,6,4,3,mint);
+      dial(21,26,14);r(14,28,15,4,blue);r(17,32,9,3,sky);
+    } else {
+      panel(3,4,26,18,shade,steel);r(5,10,21,4,ink);r(25,7,2,12,white);
+      r(31,5,8,5,shade);r(32,6,6,2,mint);disc(35,17,4,ink);disc(35,17,2,steel);
+    }
+  } else if(type==='cooker') {
+    panel(0,10,36,7,steel);panel(4,6,28,22,red,pink);
+    panel(3,4,30,8,silver,white);panel(12,0,12,6,steel);
+    panel(12,15,12,10,silver);r(16,18,4,4,gold);
+  } else if(type==='cooler') {
+    panel(5,0,20,23,blue,sky);r(8,5,3,9,white);r(4,14,22,3,sky);
+    panel(0,21,w,40,silver,white);panel(4,26,22,20,shade);
+    for(const x of [8,18]) {r(x,28,5,5,x===8?red:sky);r(x+1,33,3,4,white);}
+    r(6,42,18,2,steel);r(7,51,16,3,steel);
+  } else if(type==='vending') {
+    panel(0,0,w,h,red,pink);panel(3,4,36,30,shade,sky);
+    for(let j=0;j<2;j++) for(let i=0;i<5;i++) {
+      const x=6+i*6,y=8+j*12;
+      r(x,y,4,8,[mint,pink,gold,sky,red][(i+j)%5]);r(x,y+2,4,2,white);r(x,y+9,3,1,mint);
+    }
+    r(5,38,17,3,white);panel(26,36,12,10,shade);r(28,38,8,2,mint);panel(6,48,30,11,shade,steel);
+  } else if(type==='cart') {
+    for(const x of [16,42]) {disc(x,35,4,ink);disc(x,35,2,silver);}
+    l(6,2,15,30,steel,3);r(0,0,12,5,red);r(14,29,33,3,steel);
+    r(16,6,12,14,gold);r(32,3,8,17,mint);r(34,0,4,4,red);
+    l(51,9,46,24,silver);
+    for(let j=0;j<4;j++) r(10+j,9+5*j,43-3*j,2,silver);
+    for(let x=15;x<47;x+=6) r(x,10,2,15,steel);
+  } else if(type==='toolbox') {
+    legs();panel(0,0,w,36,red,pink);r(3,4,40,3,shade);
+    for(let y=7;y<=25;y+=9) drawer(4,y,38,10,red,pink);
+  } else if(type==='suitcase'||type==='trunk') {
+    const small=type==='suitcase',top=small?10:5;
+    if(small) legs();
+    panel(w/2-8,0,16,top+4,steel);r(w/2-5,4,10,top,ink);
+    panel(0,top,w,h-top-(small?4:0),small?blue:oak,small?sky:amber);
+    r(2,top+9,w-4,3,ink);
+    for(const x of [5,w-10]) {r(x,top+2,5,22,dark);r(x,top+8,5,6,gold);}
+    r(w/2-3,top+8,6,5,silver);
+  } else if(type==='safe') {
+    panel(0,0,w,h,steel,silver);panel(4,5,32,31,shade,steel);dial(16,20,9);
+    r(28,13,4,15,silver);r(27,17,6,5,white);r(14,14,4,3,gold);
+  } else if(type==='rack') {
+    for(const x of [6,36]) panel(x,0,6,56,oak,amber);
+    panel(0,4,48,8,oak,amber);panel(1,50,46,8,oak,amber);
+    poly(c,[[9,16],[18,10],[24,15],[30,10],[39,16],[43,26],[35,28],[35,45],[13,45],[13,28],[5,26]],ink);
+    r(14,16,20,26,steel);r(17,19,14,19,shade);r(10,17,8,8,silver);r(30,17,8,8,silver);
+    l(15,21,23,26,gold);l(23,26,31,21,gold);r(14,35,20,4,oak);r(21,34,6,5,gold);
+  }
+  c.restore();
 }
 
 
@@ -7584,6 +7587,2099 @@ function integrate(s, actor, dt, walls, player=false, through=false) {
   if(actor.grounded || actor.y===ceiling) actor.vy=0;
 }
 
+// 日曆以存檔建立時刻為起點。病症依現實時限，樓層倒數依遊玩進度，各自結算。
+const realHourMs=3600000;
+const gameDayMs=realHourMs;
+const gameHourMs=gameDayMs/24;
+const gameMinuteMs=gameHourMs/60;
+
+// 試演與測試可先建立場景，實際載入時才啟動一次。
+function startCalendar(s,now=Date.now()) {
+  s.calendarStart??=now;
+}
+
+function calendarAt(s,now=Date.now()) {
+  const elapsed=Math.max(0,now-(s.calendarStart??now));
+  const day=Math.floor(elapsed/gameDayMs)+1;
+  const minutes=Math.floor(elapsed%gameDayMs/gameMinuteMs);
+  return {day,hour:Math.floor(minutes/60),minute:minutes%60};
+}
+
+function calendarLabel(s,now=Date.now()) {
+  const {day,hour,minute}=calendarAt(s,now);
+  return '第 '+day+' 天 '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+}
+
+
+
+
+
+function upgradeNeeds(s) {
+  if(!s?.hero || !s.home) return;
+  if(s.hero.needs===undefined) s.hero.needs=freshNeeds();
+  for(const bag of [s.hero,s.home]) for(const key of Object.keys(emptyPantry())) {
+    if(bag[key]===undefined) bag[key]=0;
+  }
+}
+function upgradeMood(s) {
+  const n=s?.hero?.needs;
+  if(n && n.mood===undefined) n.mood=startingMood;
+}
+function validNeeds(p,h) {
+  const n=p.needs,r=needRules;
+  const clock=(v,limit)=>Number.isFinite(v) && v>=0 && v<limit;
+  return !!n && ['full','drink','mood'].every(k=>Number.isInteger(n[k]) && n[k]>=0 && n[k]<=r.max) &&
+    clock(n.foodTime,r.foodSeconds) && clock(n.waterTime,r.waterSeconds) && clock(n.exposure,r.damageSeconds) &&
+    (h.hearth===undefined || Number.isInteger(h.hearth) && h.hearth>=0 && h.hearth<=woodHeat);
+}
+const inCabin=s=>!s.duel && s.floor.room<0 && inside(s.hero);
+function needsActive(s) {
+  const f=s.floor;
+  return inProfession(s.hero) && !s.dead && !s.travel && !s.duel && f.started &&
+    (!atHaven(f) || f.rooms?.[f.room]?.sector!==undefined) && !f.tutorial && !f.arena && !inCabin(s);
+}
+// 預估和結算共用尚未扣掉的零頭。這是純出艙消耗時間，不預測戰鬥或崩塌。
+const thirstFactor=s=>s?.floor?.world?.id==='dunes' && !s.floor.protectedTrip?1.5:1;
+function needSeconds(n,s) {
+  return {full:Math.max(0,n.full*needRules.foodSeconds-n.foodTime),
+    drink:Math.max(0,n.drink*needRules.waterSeconds-n.waterTime)/thirstFactor(s)};
+}
+const moodGain=(n,item)=>Math.min(needRules.max-n.mood,item.mood??0);
+function enjoyMeal(n,item) {
+  const gain=moodGain(n,item);
+  n.mood+=gain;
+  n.full=Math.min(needRules.max,n.full+item.full);
+  n.drink=Math.min(needRules.max,n.drink+item.drink);
+  if(n.full && n.drink) n.exposure=0;
+  return gain;
+}
+function replenish(p,id) {
+  return enjoyMeal(p.needs,provisions[id]);
+}
+
+// 僅計遊戲中的出艙時間。存下未滿一個週期的秒數，返艙、存讀檔和換樓不重置進度。
+function advanceNeeds(s,dt,emit) {
+  if(!needsActive(s) || !Number.isFinite(dt) || dt<=0) return;
+  const p=s.hero;
+  const n=p.needs,r=needRules;
+  const thirst=thirstFactor(s);
+  const time=needSeconds(n),toEmpty=Math.min(time.full,time.drink/thirst);
+  const {full,drink}=n;
+  function drain(key,time,period) {
+    if(!n[key]) return;
+    const elapsed=n[time]+dt*(key==='drink'?thirst:1),units=Math.floor((elapsed+1e-9)/period);
+    n[key]=Math.max(0,n[key]-units);
+    n[time]=n[key]?Math.max(0,elapsed-units*period):0;
+  }
+  drain('full','foodTime',r.foodSeconds);
+  drain('drink','waterTime',r.waterSeconds);
+  const low=Math.min(n.full,n.drink);
+  if(!low) {
+    if((drink && !n.drink) || (full && !n.full)) {
+      const risk=!n.drink && !n.full?'飢渴交迫':!n.drink?'嚴重口渴':'嚴重飢餓';
+      emit('note',risk+' · 點頭像旁的飲食列補給或回艙暫停消耗');
+    }
+    n.exposure+=Math.max(0,dt-toEmpty);
+    const damage=Math.floor((n.exposure+1e-9)/r.damageSeconds);
+    n.exposure=Math.max(0,n.exposure-damage*r.damageSeconds);
+    if(damage && p.hp>1) p.hp=Math.max(1,p.hp-damage);
+  } else {
+    const thirsty=drink>r.low && n.drink<=r.low,hungry=full>r.low && n.full<=r.low;
+    if(thirsty || hungry) emit('note',(thirsty && hungry?'又餓又渴':thirsty?'口渴了':'肚子餓了')+' · 點頭像旁的飲食列補給');
+  }
+}
+
+
+
+
+
+
+function upgradeCondition(s) {
+  if(s?.hero && s.hero.condition===undefined) s.hero.condition=freshCondition();
+  if(s?.elevator && s.elevator.utilities===undefined) s.elevator.utilities=emptyUtilities();
+}
+function validCondition(p,c,f) {
+  const n=p.condition,u=c.utilities,r=lifeRules;
+  const ok=(x,limit)=>Number.isInteger(x) && x>=0 && x<=limit;
+  return !!n && ['body','clothes','stress','fatigue'].every(k=>ok(n[k],100)) &&
+    typeof n.ill==='boolean' && Number.isFinite(n.seconds) && n.seconds>=0 && n.seconds<r.period &&
+    !!u && ok(u.supply,r.buffer) && ok(u.battery,r.capacity) && ok(u.tank,r.tank) &&
+    ['ventilated','movie','couched','outing','comfort'].every(k=>f[k]===undefined || typeof f[k]==='boolean');
+}
+
+function advanceCondition(s,dt,emit) {
+  if(!needsActive(s) || !Number.isFinite(dt) || dt<=0) return;
+  const n=s.hero.condition,r=lifeRules;
+  n.seconds+=dt;
+  if(n.seconds+1e-9<r.period) return;
+  const steps=Math.floor((n.seconds+1e-9)/r.period);
+  n.seconds=Math.max(0,n.seconds-steps*r.period);
+  s.floor.outing=true;
+  // 全部數值達到邊界後停止迴圈。
+  for(let i=0;i<steps;i++) {
+    if(!n.body && !n.clothes && (n.ill || s.hero.blood) && n.stress===100 && n.fatigue===100) break;
+    n.body=Math.max(0,n.body-r.dirt);
+    n.clothes=Math.max(0,n.clothes-r.laundry);
+    if(!s.hero.blood && !n.ill && Math.min(n.body,n.clothes)<=r.dirty) {
+      n.ill=true;
+      emit('note','衛生偏低，角色感冒了 · 回電梯清洗並使用醫藥櫃');
+    }
+    const tired=n.fatigue>=60;
+    n.fatigue=Math.min(100,n.fatigue+r.fatigue*(n.ill?2:1));
+    n.stress=Math.min(100,n.stress+r.stress*(tired?2:1));
+    if(!tired && n.fatigue>=60) emit('note','疲勞使壓力累積加快 · 回艙按 T 查看電梯生活');
+  }
+}
+
+function cabinStatus(s) {
+  const installed=new Set(s.elevator.items.filter(works).map(o=>o.type));
+  const u=s.elevator.utilities;
+  const supply=installed.has('generator')?u.supply:0;
+  const battery=installed.has('battery')?u.battery:0;
+  const tank=installed.has('cooler')?u.tank:0;
+  const temp=s.floor.ventilated && installed.has('climate') && (gridPower(s.elevator) || !applianceCost(s.elevator,'climate'))?lifeRules.climate:
+    ambientTemps[s.floor.world.id]??lifeRules.climate;
+  return {installed,supply,battery,power:supply+battery,tank,temp};
+}
+
+// 由現場和生活頁共用。滿血時仍可睡眠，兩項皆滿不占用次數。
+function bedPlan(s) {
+  const {hero:p,floor:f}=s;
+  const hp=Math.min(restGain,p.max-p.hp),relief=Math.min(lifeRules.nap,p.condition.fatigue);
+  const reason=!installedUnit(s.elevator,'bed')?'床鋪需維修':f.rested?'本層已睡過':f.open || f.aperture || !s.elevator.door?'請先修門並關妥':
+    f.enemies.some(m=>m.x<GATE)?'先清除艙內威脅':!hp && !relief && !(p.health?.awake>=900)?'已充分休息':'';
+  return {hp,relief,reason};
+}
+function sleepInBed(s) {
+  const {hp,relief,reason}=bedPlan(s);
+  if(reason) return '';
+  s.floor.rested=true;
+  worn(installedUnit(s.elevator,'bed'));
+  s.hero.health.awake=0;
+  s.hero.hp+=hp;s.hero.condition.fatigue-=relief;
+  return '睡眠完成 · 生命 +'+hp+' · 疲勞 −'+relief;
+}
+
+
+
+
+
+// 毫秒期限使用裝置時間，睡眠只累積實際遊玩秒數。除一小時與三小時外均為試玩值。
+const hourMs=realHourMs;
+const illnessNames={infection:'感染',poison:'中毒',fracture:'骨折'};
+function validHealth(a) {
+  return !!a && Number.isFinite(a.awake) && a.awake>=0 && Number.isSafeInteger(a.antidotes) && a.antidotes>=0 &&
+    Object.keys(illnessNames).every(k=>a[k]===null || Number.isSafeInteger(a[k]) && a[k]>=0) &&
+    (a.zombie===undefined || a.zombie===true);
+}
+function afflict(p,key,emit=()=>{},now=Date.now()) {
+  const a=p.health;
+  if(p.divine?.form || p.blood && key==='fracture' || !a || a[key]!==null || !Object.hasOwn(illnessNames,key)) return false;
+  a[key]=now+(key==='fracture'?3:1)*hourMs;
+  emit('ailment',illnessNames[key]+(key==='fracture'?'！三小時後無法行動，前往安全層':'！現實一小時內使用解毒劑，離線仍計時'));
+  return true;
+}
+function lethalCondition(p,now=Date.now()) {
+  const a=p.health;
+  if(!a) return '';
+  const i=a.infection??Infinity,t=a.poison??Infinity;
+  return now<Math.min(i,t)?'':i<=t?'infection':'poison';
+}
+const immobile=(p,now=Date.now())=>!p.divine?.form && (p.health?.fracture??Infinity)<=now;
+const groundedByIllness=p=>!p.divine?.form && (!!p.condition?.ill || p.health?.poison!=null);
+const missRate=p=>Math.min(.6,Math.floor((p.health?.awake??0)/900)*.15);
+function bodyTemp(s) {
+  return inCabin(s)?cabinStatus(s).temp:ambientTemps[s.floor.world.id]??24;
+}
+function walkFactor(s,now=Date.now()) {
+  if(s.hero.divine?.form || s.duel || s.floor.tutorial || s.floor.arena) return 1;
+  const a=s.hero.health;
+  const temp=s.floor.ventilated?bodyTemp(s):ambientTemps[s.floor.world.id]??24;
+  const thermal=(temp<=12 || temp>=32) && !s.floor.protectedTrip ? .75:1;
+  return thermal*(a?.fracture==null?1:Math.min(1,Math.max(0,(a.fracture-now)/(3*hourMs))));
+}
+// 頭像列優先顯示最早到期的致命病症，詳細面板沿用相同讀秒。
+function ailmentNotes(p,now=Date.now()) {
+  const a=p.health,notes=[];
+  const urgent=(a?.poison??Infinity)<(a?.infection??Infinity)?['poison','infection']:['infection','poison'];
+  for(const key of [...urgent,'fracture']) {
+    const name=illnessNames[key];
+    if(a?.[key]==null) continue;
+    const t=Math.max(0,Math.ceil((a[key]-now)/1000));
+    const clock=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
+    notes.push(name+' '+(key==='fracture'&&!t?'無法行動':clock));
+  }
+  if(p.condition?.ill) notes.push('感冒 · 禁止外出');
+  if(missRate(p)) notes.push('缺眠 · MISS '+Math.round(missRate(p)*100)+'%');
+  return notes;
+}
+function ailmentText(p,now=Date.now()) {
+  return ailmentNotes(p,now).join('　');
+}
+
+
+
+// 裝備採單獨的試玩掉率，不修改原有幸運晶石、零件、罐頭及電梯幣的結算。
+const gearRates={normal:.08,big:.18,king:.5};
+const forgePrices={blade:12,hammer:10,coat:14,vest:12,boots:14,greaves:12,grip:6,magnet:15,focus:15,lens:18,sunring:10,ruby:18};
+const isGearDrop=id=>Object.hasOwn(gearItems,id);
+function rollGear(p,m,random) {
+  if(m.practice) return null;
+  const rate=(m.kind==='king'?gearRates.king:m.big?gearRates.big:gearRates.normal)*(1+(petOf(p,1)?.rate??0));
+  const roll=random();
+  if(roll>=rate) return null;
+  const all=Object.keys(gearItems),missing=all.filter(id=>!p.owned[id]);
+  const pool=missing.length?missing:all;
+  return pool[Math.floor(roll/rate*pool.length)]??null;
+}
+function receiveGear(p,id) {
+  if(!isGearDrop(id) || p.owned[id]) return '';
+  const item=gearItems[id];
+  p.owned[id]=true;
+  if(equippedItem(p,item.slot)) return item.name+'已取得 · 可在裝備頁替換';
+  toggleGear(p,id);
+  return item.name+'已穿戴';
+}
+
+
+
+
+
+
+
+
+
+// 暫定試玩時間。以遊戲步進計算，暫停和讀檔不會讓半空的裝備先被撿走。
+const tossDuration=.55;
+const groundGear=id=>isGearDrop(id) || Object.hasOwn(raidItems,id);
+function tossGear(s,from,id) {
+  let [lo,hi]=edges(s);
+  lo+=22;hi-=10;
+  // 與零件錯開，保留擊倒地點所在的那一側。牆頂的敵人掉在牆上。
+  let y=BASE;
+  for(const wall of obstacles(s)) {
+    const left=wall.x-wall.w/2,right=wall.x+wall.w/2;
+    if(from<left) hi=Math.min(hi,left-9);
+    else if(from>right) lo=Math.max(lo,right+9);
+    else {lo=left;hi=right;y=BASE-wall.h;break;}
+  }
+  const dir=from>=s.hero.x?1:-1;
+  const dx=s.duel?.raid?42:27;
+  let x=bound(from+dir*dx,lo,hi);
+  // 任務短劍與隨機裝備可能由同一隻怪物掉落，優先分到兩側。
+  if(area(s.floor).loot.some(o=>groundGear(o.type) && Math.abs(x-o.x)<24)) {
+    const other=bound(from-dir*dx,lo,hi);
+    if(Math.abs(x-other)>=24) x=other;
+  }
+  return {...drop(x,y,id),toss:{from,left:tossDuration}};
+}
+function validToss(o) {
+  const t=o.toss;
+  return t===undefined || (isGearDrop(o.type) && Number.isFinite(t?.from) &&
+    Number.isFinite(t.left) && t.left>0 && t.left<=tossDuration);
+}
+function advanceDrops(loot,dt) {
+  for(const o of loot) if(o.toss && (o.toss.left-=dt)<=0) delete o.toss;
+}
+// 拾取按鈕與鍵盤共用判定，技能和物資也沿用同一套遮擋規則。
+function lootReach(s,art) {
+  const p=s.hero,pull=art==='pull' || art==='cyclone';
+  const extra=fashionStat(p,'reach')+gearBonus(p,'reach');
+  const reach=pull?(art==='pull'?230:suitArts.cyclone.range):(p.career.branch===1?70:20)+extra;
+  // 連續走動時留一點煞停空間。裝備暫用較寬的水平範圍，其他物資和技能沿用原距離。
+  const gearReach=pull?reach:Math.max(reach,48+extra);
+  const height=pull?180:(p.career.branch===1?60:30)+extra;
+  const walls=obstacles(s);
+  return o=>!o.toss && Math.abs(o.x-p.x)<=(groundGear(o.type)?gearReach:reach) && Math.abs(o.y-p.y)<=height &&
+    !walls.some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h));
+}
+function nearbyGear(s,canReach) {
+  const p=s.hero;
+  if(s.dead || s.travel || p.guild || immobile(p)) return null;
+  let target=null,best=Infinity;
+  for(const o of area(s.floor).loot) {
+    if(!groundGear(o.type) || o.toss) continue;
+    canReach??=lootReach(s);
+    const dist=(o.x-p.x)**2+(o.y-p.y)**2;
+    if(dist<best && canReach(o)) {target=o;best=dist;}
+  }
+  return target;
+}
+
+
+
+
+
+
+
+const snackColors={noodles:'#ff793e',sandwich:'#94dd6b',burger:'#ffbe45',cola:'#ff5357',
+  riceball:'#a4f0da',hotdog:'#ff9864',juice:'#ffc747',sports:'#50cdfc'};
+
+// 地面散裝與箱面使用相同的輪廓，空間只有二十個畫素。
+function drawSnack(c,id,x,y) {
+  c.save();c.translate(Math.round(x),Math.round(y));
+  const ink='#281e31',bread='#ec963c',white='#fff6d6',accent=snackColors[id];
+  const bar=(a,b,w,h,color)=>rect(c,a,b,w,h,color);
+  if(id==='burger') {
+    bar(-9,-4,18,11,ink);bar(-7,-7,14,3,ink);bar(-5,-8,10,1,ink);
+    bar(-8,-4,16,3,bread);bar(-6,-6,12,3,'#ffbf58');
+    for(const a of [-4,0,3]) bar(a,-5+(a===0),2,1,white);
+    bar(-9,-1,18,2,'#91d441');bar(-7,1,14,1,'#e74d35');
+    bar(-8,2,16,2,'#743428');bar(-7,4,14,2,bread);
+    poly(c,[[-6,1],[1,1],[-2,4]],'#ffe55e');
+  } else if(id==='sandwich') {
+    poly(c,[[-10,3],[5,-9],[9,-6],[9,8],[-10,8]],ink);
+    for(const [dy,color] of [[3,bread],[1,'#ff7c63'],[-1,'#87c841'],[-3,white]])
+      poly(c,[[-8,3+dy],[6,-4+dy],[7,3+dy]],color);
+    line(c,-7,0,5,-7,'#ffcb80',2);
+  } else if(id==='noodles') {
+    line(c,1,-5,8,-11,ink,2);line(c,0,-5,7,-11,'#ffdf8f');
+    poly(c,[[-9,-6],[9,-6],[6,8],[-6,8]],ink);
+    poly(c,[[-7,-4],[7,-4],[5,7],[-5,7]],'#e84829');
+    bar(-9,-6,18,3,white);bar(-6,-5,12,1,'#ffb335');bar(-5,5,10,2,white);
+    for(let i=-5;i<6;i++) bar(i,Math.round(Math.sin(i*1.3)),1,2,'#ffe780');
+  } else if(id==='riceball') {
+    poly(c,[[-10,5],[-3,-8],[3,-8],[10,5],[8,8],[-8,8]],ink);
+    poly(c,[[-8,4],[-2,-7],[2,-7],[8,4],[7,6],[-7,6]],white);
+    bar(-3,0,6,7,'#183837');bar(-2,1,1,5,'#577f63');bar(0,-4,2,2,'#fa7854');
+  } else if(id==='hotdog') {
+    c.rotate(-.48);bar(-10,-5,20,11,ink);bar(-9,-4,18,9,bread);bar(-10,-2,20,5,'#c13727');
+    for(let i=-8;i<9;i++) bar(i,Math.round(Math.cos(i)),1,2,'#ffe769');
+    bar(-7,3,14,1,'#ffcf88');
+  } else if(id==='juice') {
+    line(c,1,-6,5,-11,white,2);bar(-7,-7,14,16,ink);bar(-6,-6,12,14,accent);
+    bar(-6,-6,12,3,white);bar(3,-3,3,11,'#ec852e');bar(-4,0,6,6,'#ff7b18');
+    bar(-1,-2,4,2,'#66a844');bar(-3,1,2,2,white);
+  } else if(id==='cola') {
+    bar(-6,-8,12,17,ink);bar(-5,-7,10,15,'#c42139');bar(-4,-6,6,11,accent);
+    for(const j of [-8,7]) bar(-5,j,10,2,'#d8e5ee');
+    line(c,-5,3,4,-2,white,2);bar(-4,-5,1,6,'#ffac87');
+  } else {
+    bar(-3,-10,6,6,ink);bar(-6,-5,12,14,ink);bar(-3,-10,6,3,'#ffb53f');bar(-2,-7,4,4,white);
+    bar(-5,-4,10,12,accent);bar(-5,-2,10,8,'#247cca');bar(-4,-4,2,11,'#a9faff');
+    poly(c,[[0,-2],[4,-2],[1,1],[3,1],[-2,6],[0,2],[-2,2]],white);
+  }
+  c.restore();
+}
+function drawSupplyCase(c,type,x,y) {
+  const id=supplyCases[type].foodId,color=snackColors[id];
+  rect(c,x-17,y-29,34,30,'#111326');rect(c,x-16,y-28,32,27,'#94512e');
+  rect(c,x-15,y-24,30,21,'#ca803d');rect(c,x-16,y-28,32,4,color);
+  for(const dx of [-14,12]) rect(c,x+dx,y-25,2,22,'#ffdb8f');
+  rect(c,x-11,y-24,22,21,'#392c36');rect(c,x-10,y-23,20,19,'#493748');
+  drawSnack(c,id,x,y-13);
+}
+// 從擊倒位置拋出，觸地後輕彈一次。動畫只讀物理步進，不改動物品座標。
+function drawGearDrop(c,id,x,y,t) {
+  const item=raidItems[id]??gearItems[id],color=raidSets[item.set]?.color??'#ffda76';
+  c.save();c.translate(Math.round(x),Math.round(y));
+  glow(c,0,0,23,color+'84');
+  c.translate(-12,-12);paintGear(c,item.slot,id);
+  const rise=Math.round(t*9)%14;
+  rect(c,23,5-rise,1,5,'#ffefb9');rect(c,21,7-rise,5,1,'#ffefb9');
+  c.restore();
+}
+function drawGroundGear(c,o,t,cam,width,row) {
+  const item=raidItems[o.type]??gearItems[o.type],color=raidSets[item.set]?.color??'#ffda76';
+  const u=o.toss?1-o.toss.left/tossDuration:1;
+  const flight=Math.min(1,u/.75);
+  const x=o.toss?o.toss.from+(o.x-o.toss.from)*flight:o.x;
+  const lift=o.toss?(u<.75?24*(1-flight)+176*flight*(1-flight):8*Math.sin((u-.75)*4*Math.PI)):2*Math.sin(t*3+x);
+  const y=o.y-16-lift;
+  c.save();
+  glow(c,o.x,o.y-1,23,color+'b8',.2);
+  rect(c,o.x-10,o.y-2,20,2,color);
+  if(!o.toss) {
+    for(let i=0;i<4;i++) {
+      const phase=(t*.68+i/4)%1;
+      c.globalAlpha=Math.sin(phase*Math.PI);
+      rect(c,x+Math.sin(5*i+1)*16,o.y-5-phase*42,1,3,color);
+    }
+    c.globalAlpha=1;
+  }
+  c.save();
+  c.translate(x,y);c.rotate(Math.sin(flight*Math.PI)*.45);
+  if(item.set) c.scale(1.25,1.25);
+  drawGearDrop(c,o.type,0,0,t);
+  c.restore();
+  if(!o.toss) {
+    const name=item.set?item.name:'0階 '+item.name;
+    const half=Math.ceil(name.length*5.1)+6;
+    const tx=Math.max(cam+half+3,Math.min(cam+width-half-3,x));
+    const ty=o.y-61-row*20;
+    rect(c,tx-half,ty-9,half*2,17,'#081223ef');
+    rect(c,tx-half,ty+7,half*2,1,color);
+    textAt(c,name,tx,ty,10,color);
+  }
+  c.restore();
+}
+
+
+// 爐火僅反映庫存火力，畫面更新不推進遊戲時間。
+function drawHearth(c,lit,t,clear=true) {
+  if(clear) c.clearRect(0,0,100,72);
+  const box=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
+  box(12,63,76,5,'#080f1a');
+  box(20,12,60,48,'#222333');
+  for(let i=0;i<6;i++) for(let j=0;j<4;j++) {
+    const x=21+15*j,y=13+8*i;
+    box(x,y,14,7,['#754740','#925846','#814d42'][(j+i)%3]);
+    box(x,y,14,1,'#bf8060');
+  }
+  box(13,7,75,7,'#4c3032');box(13,6,75,5,'#bb7846');box(13,6,75,2,'#f0b26d');
+  box(32,25,36,37,'#d09965');box(29,29,42,33,'#9e6851');
+  box(32,31,36,30,'#171422');box(36,27,28,7,'#171422');
+  box(15,60,70,5,'#675259');box(15,59,70,2,'#d59e73');
+  if(lit) {
+    glow(c,50,49,36,'#fa701f99');
+    for(let i=0;i<5;i++) {
+      const x=40+i*5,h=Math.round(10+(2-Math.abs(i-2))*5+3*Math.sin(t*7+i*3));
+      for(let j=0;j<h;j+=2) {
+        const w=Math.ceil(5*(1-j/h));
+        box(x-w+Math.sin(t*6+j*.3)*2,54-j,w*2,2,j>h*.68?'#ff6027':j>h*.3?'#ffab2b':'#ffea85');
+      }
+    }
+    for(let i=0;i<4;i++) box(40+6*i+Math.sin(t*4+i)*2,46-(t*12+i*4)%16,1,2,'#ffd86a');
+  }
+  for(const d of [-1,1]) {
+    line(c,50+d*11,51,50-d*8,55,'#502d23',4);
+    line(c,50+d*11,51,50-d*8,55,lit?'#f18a32':'#966345',1);
+  }
+  box(37,0,26,5,'#455769');box(34,0,32,2,'#a3c2c4');
+}
+
+
+
+
+// 沿用家具的腳底錨點，供遊戲與自由建造預覽共用。
+function drawHouseware(c,type,x,y,lit,t) {
+  const d=GOODS[type];
+  c.save();c.translate(Math.round(x-d.w/2),Math.round(y-d.h));
+  const r=(...args)=>rect(c,...args);
+  if(type==='stove') {
+    c.scale(d.w/100,d.h/72);
+    drawHearth(c,lit,t,false);
+  } else if(type==='bed') {
+    for(const a of [1,53]) {
+      r(a,14,6,16,'#442e32');r(a,16,4,12,'#bc7646');
+    }
+    r(0,0,6,26,'#8c4b31');r(0,0,6,3,'#ffca6b');
+    r(5,9,52,13,'#d0b9a6');r(6,6,17,6,'#fff0ce');
+    r(4,19,55,5,'#7f4935');r(3,19,56,2,'#e1a059');
+    r(20,7,33,16,'#8c3036');r(23,8,28,12,'#bd4644');
+    r(19,7,7,14,'#ffc46b');r(29,11,21,2,'#f57558');
+    r(34,15,5,6,'#932a35');r(57,11,3,14,'#b47a43');
+  } else {
+    r(2,4,32,39,'#163344');r(4,5,28,37,'#20758b');
+    r(6,7,4,34,'#53bfbc');r(25,6,5,36,'#205264');
+    for(const a of [3,31,39]) {r(1,a,34,4,'#35516a');r(1,a,34,2,'#91aec0');}
+    r(4,0,28,4,'#11384d');r(5,1,26,2,'#7ce8f4');
+    r(13,9,10,19,'#143241');r(15,11,6,15,'#13304c');
+    r(15,14+Math.sin(t*3),6,11,'#51cafa');r(15,14+Math.sin(t*3),6,2,'#d0ffff');
+    r(27,24,8,4,'#ffc571');r(32,27,3,4,'#dc8955');
+  }
+  c.restore();
+}
+function searchIcon(c,x,y,t) {
+  const top=y+Math.round(2*Math.sin(t*3+x));
+  glow(c,x,top,12,'#ffbf4466');
+  rect(c,x-6,top-6,12,12,'#132535');
+  rect(c,x-4,top-4,8,8,'#ffd571');rect(c,x-2,top-2,4,4,'#1c4256');
+  line(c,x+3,top+3,x+5,top+5,'#ffda84',3);
+}
+function drawSearchSpot(c,o,y,done,t) {
+  const h=o.type==='locker'?54:o.type==='bin'?30:37;
+  c.save();c.translate(o.x-14,y-h);
+  if(done) c.globalAlpha=.62;
+  const r=(...args)=>rect(c,...args);
+  r(-1,-1,30,h+1,'#071723');
+  if(o.type==='bin') {
+    r(2,4,24,24,'#33535e');r(1,1,26,5,'#6a9195');
+    r(4,2,20,2,'#192c37');r(3,7,22,2,'#a6cf8b');
+    for(const x of [5,11,17,23]) r(x,11,2,15,'#507a80');
+  } else if(o.type==='till') {
+    r(0,22,28,14,'#855434');r(0,22,28,3,'#e6b377');
+    r(1,11,26,10,'#82a6b7');r(4,15,20,4,'#375361');
+    r(3,0,17,11,'#507482');r(5,2,13,6,'#16283c');
+    r(8,4,8,2,done?'#725b48':'#65ffb5');r(22,7,4,5,'#ff9073');
+    for(let i=5;i<17;i+=3) r(i,12,2,2,'#f2f1db');
+  } else {
+    r(0,0,28,52,'#587388');r(3,3,22,46,'#173748');r(4,4,20,44,done?'#142634':'#446174');
+    for(const a of [7,10,13]) r(8,a,12,2,'#182a3a');
+    r(6,22,5,10,'#233945');r(7,23,3,5,'#eead53');r(0,0,28,2,'#98b0bb');
+  }
+  c.restore();
+  if(!done) searchIcon(c,o.x,y-h-12,t);
+}
+
+
+// 以各店員的互動座標為中心。保留櫃面高度和前景走道，屋頂與陳列獨立繪製。
+const shopInk='#10192b',shopGold='#ffce76';
+function shopBeam(c,x,y,w,h,body,light) {
+  rect(c,x-2,y-2,w+4,h+4,shopInk);
+  rect(c,x,y,w,h,body);
+  rect(c,x,y,w,2,light);
+  rect(c,x,y+h-3,w,3,'#11132b50');
+}
+function shopWindow(c,x,y,w,h,a,b) {
+  rect(c,x-3,y-3,w+6,h+6,shopInk);
+  fade(c,x,y,w,h,a,b);
+  for(let k=x+5;k<x+w-12;k+=24) {
+    poly(c,[[k,y],[k+9,y],[k-3,y+23],[k-5,y+23]],'#dbfaff28');
+    rect(c,k+13,y,2,h,'#0a1c3788');
+  }
+}
+function shopSign(c,shop,i,y,w,body,light,letters) {
+  shopBeam(c,-w/2,y,w,30,body,light);
+  rect(c,-w/2+2,y+26,w-4,1,light);
+  const a=17-w/2;
+  textAt(c,'0'+(i+1),a,y+15,10,light);
+  rect(c,a+13,y+7,1,15,light);
+  textAt(c,shop.name,10,y+15,18,letters);
+  glow(c,9,y+14,62,light+'29',.45);
+}
+function shopLamp(c,x,y) {
+  rect(c,x-4,y-4,9,6,shopInk);
+  rect(c,x-7,y+3,15,19,'#a32c32');
+  rect(c,x-5,y,11,25,'#fb6534');
+  rect(c,x-3,y+1,7,23,'#ffcb63');
+  for(const dy of [4,10,16,21]) rect(c,x-7,y+dy,15,1,'#9a2934aa');
+  rect(c,x-4,y+25,9,3,shopInk);rect(c,x,y+28,2,6,shopGold);
+  glow(c,x,y+12,30,'#ff873c87');
+}
+function havenDiner(c,s,i) {
+  fade(c,-100,134,200,96,'#632635','#cc6c38');
+  shopWindow(c,-49,145,98,81,'#ffdc80','#b84a38');
+  for(let x=-50;x<=50;x+=10) rect(c,x,144,2,83,'#58253a');
+  for(const y of [155,178,201]) rect(c,-50,y,101,3,'#58253a');
+  for(const side of [-1,1]) {
+    const x=side*75;
+    shopBeam(c,x-20,160,40,59,'#4b2830','#dd9451');
+    for(let j=0;j<5;j++) {
+      rect(c,x-14,168+j*9,8+(j%3)*5,2,'#eac78f');
+      rect(c,x+10,168+j*9,5,2,'#f07044');
+    }
+    shopLamp(c,side*92,141);
+    // 屋瓦末端微翹。
+    for(let j=0;j<8;j++) {
+      const a=side*(8+j*14),y=88+j*4-(j===7?6:0);
+      rect(c,a-8,y,16,43-j*3,'#361c32');
+      rect(c,a-6,y+3,13,32-j*3,'#b73d36');rect(c,a-6,y+3,13,3,'#f78244');
+      rect(c,a-5,y+6,3,23-j*3,'#dd5140');
+    }
+  }
+  shopBeam(c,-110,126,220,10,'#883037','#ffad56');
+  for(let j=0;j<8;j++) {
+    const x=-68+17*j;
+    rect(c,x,136,15,18,'#9e2732');rect(c,x,151,15,2,shopGold);
+    rect(c,x+6,139,3,7,'#fbc578');
+  }
+  shopSign(c,s,i,103,110,'#752533','#ffb256','#fff4cb');
+  // 湯碗、蔥花、蛋與熱氣。
+  for(let j=-1;j<=1;j++) for(let k=0;k<5;k++)
+    rect(c,11*j+(k%3===1?2:0),53+k*4,3,5,'#ffecd3df');
+  line(c,8,82,33,59,shopInk,3);line(c,14,83,37,63,shopInk,3);
+  rect(c,-20,77,40,8,'#ef9134');rect(c,-14,73,10,6,'#8ab947');
+  rect(c,0,70,13,11,'#fff4d3');rect(c,4,72,6,6,'#ffb638');
+  for(let j=0;j<5;j++) {
+    const w=26-j*4;
+    rect(c,-w,81+j*4,w*2,5,shopInk);rect(c,-w+2,81+j*4,w*2-4,4,j===1?'#e84435':'#ffe6b8');
+  }
+  rect(c,-10,99,20,3,'#ffd995');glow(c,0,87,42,'#ffad4766');
+}
+const shopGoods=['#e55e48','#f0bd59','#6dc296','#87d6ed','#e8e9c8'];
+function shopStock(c,x,y,cols,rows,medical) {
+  rect(c,x-4,y-5,cols*10+5,rows*17+3,'#132b3e');
+  for(let row=0;row<rows;row++) {
+    const a=y+row*17;
+    for(let k=0;k<cols;k++) {
+      const u=x+k*10,t=shopGoods[(row*2+Math.floor(k/2))%5],h=(row+k)%3===0?9:12;
+      rect(c,u,a+12-h,7,h,medical?'#d9f0ee':t);
+      rect(c,u+1,a+6,5,3,medical?t:'#fff5d4');
+      rect(c,u+1,a+10-h,5,2,medical?'#ea8291':'#c8eef7');
+    }
+    rect(c,x-3,a+12,cols*10+3,3,'#72959e');rect(c,x-3,a+12,cols*10+3,1,'#b4e8e4');
+  }
+}
+function havenMart(c,s,i) {
+  shopBeam(c,-105,103,210,126,'#165461','#72eac0');
+  shopWindow(c,-96,144,192,80,'#89dec6','#45869c');
+  shopStock(c,-91,154,6,4,false);shopStock(c,36,154,6,4,false);
+  for(const x of [-98,-66,-33,32,64,96]) {
+    rect(c,x,144,3,84,'#285563');rect(c,x+1,144,1,84,'#9bd7d3');
+  }
+  for(const x of [-96,34]) {
+    rect(c,x,145,61,80,'#2f97bb29');
+    poly(c,[[x+29,145],[x+39,145],[x+4,223],[x,223]],'#c1eeff40');
+  }
+  shopBeam(c,-109,106,218,34,'#f5efcc','#c0fff1');
+  rect(c,-109,110,218,9,'#25ab79');rect(c,-109,123,218,5,'#ff9851');rect(c,-109,131,218,6,'#168c75');
+  shopSign(c,s,i,107,110,'#105246','#7bffb1','#f1ffe8');
+  shopBeam(c,-31,77,62,28,'#185553','#8ceab6');
+  line(c,-16,82,-11,82,'#fffdd1',3);line(c,-11,82,-7,96,'#fffdd1',3);
+  line(c,-7,96,12,96,'#fffdd1',3);line(c,12,96,16,86,'#fffdd1',3);
+  rect(c,-9,86,25,3,'#fffdd1');rect(c,-7,91,21,2,'#69eeb2');
+  for(const x of [-6,9]) rect(c,x,100,4,4,'#ffb450');
+  glow(c,0,90,43,'#69ffc53f');
+  for(const x of [-28,-3,22]) rect(c,x,146,5,82,'#173345');
+  for(const x of [-27,2]) rect(c,x,175,22,4,'#c2eeb4');
+}
+function havenClinic(c,s,i) {
+  shopBeam(c,-83,83,166,54,'#98b8c5','#ecf9f7');
+  for(const x of [-76,32]) shopWindow(c,x,90,44,22,'#41789c','#9ce8e6');
+  shopBeam(c,-25,68,50,51,'#eff9f5','#ffffff');
+  rect(c,-6,75,12,36,'#f13959');rect(c,-18,87,36,12,'#f13959');
+  glow(c,0,93,40,'#ff6c8559');
+  shopBeam(c,-103,126,206,102,'#76a9bc','#dbfaff');
+  shopWindow(c,-44,148,88,80,'#a3e7ed','#6396b0');
+  rect(c,-2,148,4,80,'#314e66');rect(c,-43,174,86,5,'#dff8f5');
+  shopBeam(c,-108,118,216,25,'#edfaf6','#ffffff');
+  for(const x of [-105,52]) rect(c,x,134,53,6,'#e35975');
+  shopSign(c,s,i,116,104,'#214360','#92f9ff','#f7feff');
+  shopStock(c,54,157,4,4,true);
+  shopBeam(c,-94,155,42,30,'#122941','#497e99');
+  const pulse=[0,0,-4,4,-14,10,0,0,0];
+  pulse.slice(1).forEach((n,j)=>line(c,-90+j*4,171+pulse[j],-86+j*4,171+n,'#62f9c1',2));
+  rect(c,-91,200,36,27,'#eaf9f8');rect(c,-83,193,20,7,'#3b647e');
+  rect(c,-76,204,6,19,'#e74464');rect(c,-83,211,20,6,'#e74464');
+}
+function havenForge(c,s,i) {
+  for(const x of [-88,-60]) {
+    const y=x===-88?57:74;
+    shopBeam(c,x,y,18,72,'#513e42','#b77347');
+    for(let k=y+6;k<114;k+=14) rect(c,x,k,18,2,'#281d2e');
+    shopBeam(c,x-3,y,24,8,'#713837','#ff9c3e');
+    glow(c,x+9,y,22,'#ff642c55');
+  }
+  for(let j=0;j<3;j++) {
+    const x=-107+70*j;
+    poly(c,[[x,126],[x+70,85],[x+70,144],[x,144]],shopInk);
+    line(c,x,124,x+70,84,'#b69274',3);
+    for(let k=0;k<4;k++) rect(c,x+24+k*11,120-k*6,8,6+6*k,'#e5753e');
+  }
+  fade(c,-101,132,202,97,'#362533','#694138');
+  for(let j=0;j<8;j++) for(let x=-102+j%2*12;x<=80;x+=24) rect(c,x,141+j*11,21,9,'#a660412e');
+  shopBeam(c,-109,124,218,15,'#544e52','#97a3a0');
+  for(let x=-103;x<=97;x+=13) line(c,x,136,x+8,127,'#ed9f3e',4);
+  shopSign(c,s,i,110,110,'#342837','#f6ae49','#fff1c2');
+  // 鍛爐與耐火磚拱頂。
+  for(let j=0;j<6;j++){
+    const w=17+4*j;
+    rect(c,-60-w,146+4*j,w*2,82-4*j,'#271d2d');
+    rect(c,-58-w,148+4*j,w*2-4,80-4*j,'#845245');
+  }
+  rect(c,-90,168,61,57,'#331e2b');rect(c,-81,159,43,20,'#331e2b');
+  fade(c,-87,180,55,41,'#811e2000','#ff5317');
+  for(let j=0;j<5;j++) {
+    const x=-86+j*10,y=175+(j%2)*17;
+    poly(c,[[x,217],[x+6,y],[x+15,217]],'#ff7a18');
+    poly(c,[[x,217],[x+5,y+13],[x+10,217]],'#ffdf64');
+  }
+  glow(c,-59,200,63,'#ff642e9e');
+  for(let x=54;x<90;x+=25) {
+    line(c,x,140,x,169,shopInk,2);
+    line(c,x,165,x-13,198,'#c38553',4);
+    line(c,x-8,161,x+9,168,'#a9c0c3',7);
+  }
+  shopBeam(c,55,206,39,6,'#7e93ab','#cad6df');
+  rect(c,65,212,16,13,'#4b617b');rect(c,57,223,34,5,'#92a6ad');
+}
+function havenBazaar(c,s,i) {
+  fade(c,-99,128,198,100,'#15405b','#552c46');
+  for(const x of [-94,86]) shopBeam(c,x,133,8,95,'#8c5342',shopGold);
+  rect(c,-2,60,4,37,shopGold);
+  poly(c,[[2,60],[42,65],[32,71],[42,77],[2,74]],'#eb4d67');
+  rect(c,7,64,7,7,shopGold);
+  for(let j=0;j<10;j++) {
+    const x=-110+j*22,t=j%2?'#217582':'#34b7aa';
+    poly(c,[[0,79],[x,135],[x+23,135]],t);
+    line(c,0,79,x,135,'#10546b',1);
+    rect(c,x,135,22,10,t);rect(c,x+3,145,16,4,t);rect(c,x+7,149,8,3,shopGold);
+  }
+  for(const a of [-1,1]) line(c,0,79,a*109,134,shopGold,2);
+  rect(c,-110,133,220,3,shopGold);
+  shopSign(c,s,i,109,134,'#15435d',shopGold,'#fff4cf');
+  for(const side of [-1,1]) {
+    const x=side*85;
+    poly(c,[[x,151],[x-side*44,151],[x,178]],'#802451');
+    for(let j=0;j<4;j++) rect(c,x-side*(7+j*8),153,3,20-j*5,'#c34764');
+    rect(c,x-3,151,7,6,shopGold);
+  }
+  for(const x of [-26,-12,2,16,30]) {
+    poly(c,[[x,151],[x+10,151],[x+5,163]],x%4?shopGold:'#d75472');
+  }
+  glow(c,-67,189,49,'#ffc86444');
+  // 天平與寶石貨箱。
+  rect(c,-68,162,4,58,shopGold);rect(c,-91,168,50,3,shopGold);
+  for(const x of [-83,-49]) {
+    for(const a of [-1,1]) line(c,x,171,x+10*a,191,'#ffd386');
+    rect(c,x-11,191,23,4,'#f39b4d');rect(c,x-7,195,15,3,shopGold);
+  }
+  for(const x of [-94,49]) {
+    for(let j=0;j<5;j++){
+      const a=x+5+j*8,y=207-j%3*5;
+      poly(c,[[a-5,216],[a-5,y],[a,y-6],[a+5,y],[a+5,216]],x<0?'#f2a03e':'#48cfd2');
+      rect(c,a-3,y,3,8,x<0?'#ffdc62':'#b4fcf3');
+    }
+    shopBeam(c,x,214,45,13,'#854936','#db9253');
+  }
+}
+
+// 三段塔身、雙翼尖塔與升降井。動態轎廂由前景依畫面時間繪製。
+function havenTower(c,s,i) {
+  const bronze='#b67a54',lilac='#afa4ff';
+  glow(c,0,66,120,'#8274fa70');
+  for(const side of [-1,1]){
+    const x=side*81;
+    rect(c,x-2,44,4,28,shopGold);
+    glow(c,x,44,14,'#bb88ffbb');rect(c,x-2,42,5,5,'#fff7da');
+    shopBeam(c,x-11,65,22,74,'#34335b',shopGold);
+    shopBeam(c,x-18,79,36,86,'#232a4a',bronze);
+    for(const dx of [-11,-2,7]) {
+      fade(c,x+dx,85,4,52,lilac,'#7454bd');
+      rect(c,x+dx,85,4,3,'#fffde4');
+    }
+    for(const y of [108,133]) shopBeam(c,x-20,y,40,4,'#4c3c6c',bronze);
+  }
+  for(let j=0;j<4;j++){
+    const w=14+j*14;
+    shopBeam(c,-w,23+j*12,2*w,124-j*12,'#252443',shopGold);
+    for(const side of [-1,1]) {
+      rect(c,w*side-2,23+12*j,4,119-12*j,bronze);
+      rect(c,w*side-1,23+12*j,2,119-12*j,shopGold);
+    }
+  }
+  for(const x of [-49,-36,28,41]) {
+    for(let y=66;y<127;y+=20) fade(c,x,y,8,16,'#efe1ff','#6254cc');
+  }
+  shopBeam(c,-19,38,38,107,'#100f2f',lilac);
+  for(const side of [-1,1]) {
+    rect(c,side*14-1,43,2,88,'#827cfb');
+    for(let y=46;y<130;y+=9) rect(c,side*10-1,y,2,3,'#9f95ff');
+  }
+  for(const side of [-1,1]) {
+    for(const y of [74,94,114]) {
+      rect(c,side*39-17,y+9,35,2,'#83658c');
+      rect(c,side*39-17,y+11,35,1,'#ffcf88');
+    }
+    glow(c,side*39,93,32,'#9e7bfc60');
+  }
+  // 星形塔冠。
+  glow(c,0,23,39,'#ae90ffb3');
+  poly(c,[[0,2],[6,17],[21,23],[6,28],[0,44],[-6,28],[-21,23],[-6,17]],shopGold);
+  poly(c,[[0,10],[5,23],[0,36],[-5,23]],'#ffffed');
+  shopBeam(c,-108,140,216,91,'#443763',shopGold);
+  shopWindow(c,-52,155,104,72,'#a4a2fb','#383965');
+  for(const x of [-50,-2,46]) rect(c,x,152,4,76,shopGold);
+  for(const side of [-1,1]) {
+    const x=side*78;
+    shopBeam(c,x-21,148,42,80,'#262547',bronze);
+    poly(c,[[x-15,151],[x+15,151],[x+15,198],[x,213],[x-15,198]],'#7953b3');
+    for(const dy of [0,10]) {
+      line(c,x-10,180+dy,x,171+dy,shopGold,3);
+      line(c,x,171+dy,x+10,180+dy,shopGold,3);
+    }
+    rect(c,x-16,150,33,4,shopGold);
+  }
+  shopBeam(c,-112,136,224,13,'#46366b',shopGold);
+  shopSign(c,s,i,119,148,'#291d4c',shopGold,'#f7efff');
+}
+function havenCar(c,t) {
+  const y=75+Math.round(27*Math.cos(t*.85));
+  glow(c,0,y+6,26,'#997bffac');
+  rect(c,-11,y-2,22,16,shopInk);rect(c,-10,y,20,12,shopGold);
+  rect(c,-8,y+1,16,9,'#a496ff');rect(c,-7,y+1,14,3,'#fcf8ff');
+  rect(c,-1,y,2,12,'#584d9a');
+}
+const havenFacades={diner:havenDiner,mart:havenMart,clinic:havenClinic,forge:havenForge,bazaar:havenBazaar,guild:havenTower};
+function havenFront(c,s,i) {
+  rect(c,-109,134,218,126,shopInk);
+  havenFacades[s.id](c,s,i);
+  fade(c,-98,153,196,23,'#160f224d','#19112800');
+  fade(c,-98,202,196,26,'#0e162600','#11162867');
+  for(const x of [-107,99]) shopBeam(c,x,149,8,102,s.coat,s.color);
+  shopBeam(c,-102,229,204,29,s.coat,s.color);
+  rect(c,-102,234,204,23,'#1a182b80');
+  for(let x=-99;x<99;x+=18) rect(c,x,235,2,20,'#101b3055');
+  rect(c,-106,255,212,5,shopInk);
+  glow(c,0,260,103,s.color+'30',.16);
+}
+
+
+
+
+// 店徽由左至右為熱湯、購物籃、醫療十字、鐵鎚、天平和電梯。
+const havenEmblems=[
+  ['..#.#..','.#.#...','..#.#..','.......','#######','.#####.','..###..'],
+  ['..#.#..','.#...#.','#######','.#.#.#.','.#.#.#.','.#####.','.#...#.'],
+  ['..###..','..###..','#######','#######','#######','..###..','..###..'],
+  ['.#####.','..#####','..###..','..##...','.##....','##.....','#......'],
+  ['...#...','#######','.#.#.#.','#.###.#','#######','...#...','.#####.'],
+  ['#######','#..#..#','#.###.#','#.....#','#.###.#','#..#..#','#######']
+];
+function shopBadge(c,x,i,color) {
+  rect(c,x-18,234,21,20,'#212438');
+  havenEmblems[i].forEach((row,y)=>[...row].forEach((v,j)=>{
+    if(v==='#') rect(c,x-15+j*2,237+y*2,2,2,color);
+  }));
+}
+
+// 屋頂遮住後方燈串，避免燈泡穿過招牌與升降井。
+function havenBackdrop(c) {
+  fade(c,219,74,1391,190,'#0c1e3300','#283454');
+  for(let x=225;x<1605;x+=18) {
+    const y=67+Math.sin((x-222)*Math.PI/226)**2*21;
+    const z=67+Math.sin((x-204)*Math.PI/226)**2*21;
+    line(c,x,y,x+18,z,'#241c31',2);
+    rect(c,x-1,y+2,4,5,'#ffdc91');glow(c,x,y+4,11,'#ffb44e88');
+  }
+  havenShops.forEach((shop,i)=>{
+    c.save();c.translate(shop.x,0);
+    havenFront(c,shop,i);
+    if(shop.id==='guild') {
+      rect(c,-47,153,94,109,'#251e3f');
+      fade(c,-39,160,78,103,'#473975','#ffe5ad');
+      for(const a of [-45,39]) rect(c,a,156,6,105,'#ffcd76');
+      rect(c,-42,253,84,10,'#964451');
+      textAt(c,'入 口',0,175,12,'#fff8d6');
+    } else shopBadge(c,0,i,shop.color);
+    c.restore();
+  });
+  rect(c,219,260,1392,4,'#202537');
+  for(let x=221;x<1610;x+=24) rect(c,x,264,22,4,'#b18262');
+}
+// 以兩畫素為單位。店員會轉頭、眨眼和招手，居民在櫥窗前交談或散步。
+function townPerson(c,x,y,t,shop,i,role,face,walk=0) {
+  const main=role===0,ink='#1a1829',skin=['#ffdab1','#f6ba87','#ffe1b8','#d28d69'][(i+role)%4];
+  const {coat,hair,color}=shop;
+  const size=main?2:role===1?1.45:1.65;
+  c.save();c.translate(Math.round(x),y);c.scale(face*size,size);
+  const box=(...a)=>rect(c,...a);
+  for(const a of [-1,1]){
+    const foot=a*3+Math.round(walk*2*a),up=walk*a>.4?1:0;
+    box(foot-2,-6-up,4,6,ink);box(foot-1,-6-up,2,4,'#435074');box(foot-1,-2-up,4,1,'#a57855');
+  }
+  c.translate(0,Math.round(Math.abs(walk)+Math.sin(t*3)*.55)*-1);
+  box(-6,-14,12,11,ink);box(-5,-13,10,9,coat);box(-5,-13,10,2,color);
+  box(0,-11,1,7,ink);box(2,-10,2,1,'#ffe293');
+  if(main && i<2) {box(-3,-12,6,8,'#ffe4b9');box(-2,-8,4,2,'#b58163');}
+  for(const a of [-1,1]) {
+    const wave=main && a===1 && (t%5)<1.8;
+    const h=wave?Math.round(Math.sin(t*10))-16:-9+Math.round(walk*a*2);
+    box(a>0?5:-8,-13,4,6,ink);box(a>0?5:-7,-12,3,4,coat);
+    box(a>0?7:-9,h,4,4,ink);box(a>0?8:-8,h+1,2,2,skin);
+  }
+  if((i+role)%3===1) {box(-11,-23,6,12,ink);box(-10,-22,3,10,hair);box(-11,-22,5,2,color);}
+  box(-7,-26,14,14,ink);box(-9,-23,18,9,ink);box(-5,-27,10,2,ink);
+  box(-7,-24,14,10,hair);box(-8,-22,16,6,hair);
+  box(-5,-20,12,6,skin);box(-4,-14,9,1,skin);
+  box(-6,-23,13,3,hair);box(-4,-21,3,3,hair);box(0,-21,2,2,hair);
+  box(-5,-24,9,1,'#ffffff42');box(-7,-22,3,1,'#ffffff42');
+  for(const a of [-2,5]) {
+    if(t%3.7<.16) box(a-1,-16,3,1,ink);
+    else {box(a-1,-18,2,3,ink);box(a,-18,1,1,'#ffffff');}
+    box(a-2,-15,2,1,'#e88878');
+  }
+  box(1,-15,2,1,'#b2645c');
+  if(main && i===0) {
+    box(-7,-30,14,6,ink);box(-9,-33,18,7,ink);box(-5,-35,10,3,ink);
+    box(-8,-32,16,5,'#fff8da');box(-4,-34,8,4,'#fff8da');box(-6,-28,12,3,'#d3dcea');
+  } else if(main && i===2) {
+    box(-6,-29,12,6,'#fffce7');box(-1,-29,2,5,'#e74d64');box(-3,-27,6,1,'#e74d64');
+  } else if(main && i===3) {
+    box(-8,-26,16,4,ink);for(const a of [-6,2]) {box(a,-26,5,4,'#d78643');box(a+1,-25,3,2,'#8cd7db');}
+    box(-3,-14,8,2,hair);box(-2,-15,6,1,hair);
+  } else if(main || role===2) {
+    box(-7,-27,13,4,coat);box(-4,-28,8,1,coat);box(-7,-24,15,2,color);box(3,-26,2,2,'#ffefd0');
+  }
+  c.restore();
+}
+function havenCrowd(c,cam,width,t,px) {
+  havenShops.forEach((shop,i)=>{
+    const x=shop.x,phase=t+i*1.37;
+    if(x<cam-125 || x>cam+width+125) return;
+    if(shop.id==='guild') {
+      c.save();c.translate(x,0);havenCar(c,t);c.restore();
+      const y=188+Math.sin(t*4)*3;
+      poly(c,[[x-7,y],[x,y+6],[x+7,y]],'#fff3ab');
+      return;
+    }
+    townPerson(c,x-23,235,phase+1,havenShops[(i+4)%6],i,1,1);
+    townPerson(c,x+32,243,phase,shop,i,0,px<x+32?-1:1);
+    rect(c,x-103,228,206,5,'#332837');rect(c,x-102,228,204,2,'#e5b27b');
+    rect(c,x+3,234,58,20,'#212438');rect(c,x+5,235,54,1,shop.color);
+
+    textAt(c,shop.host,x+32,245,11,'#fff3d6');
+    const cycle=phase*.7,a=x-61+Math.sin(cycle)*23;
+    rect(c,a-12,258,25,3,'#0a101db0');
+    townPerson(c,a,259,phase+2,havenShops[(i+2)%6],i,2,Math.cos(cycle)>0?1:-1,Math.sin(phase*7)*Math.min(1,Math.abs(Math.cos(cycle))*2));
+    const top=163+Math.round(Math.sin(phase*3)*2);
+    rect(c,x+23,top-6,19,12,'#12182a');rect(c,x+24,top-5,17,10,shop.color);
+    poly(c,[[x+28,top+4],[x+32,top+9],[x+36,top+4]],shop.color);
+    for(let j=0;j<3;j++) rect(c,x+27+j*5,top-1,2,2,'#171429');
+  });
+}
+
+// 公會右側留出眺望台，讓橫向手機的操作鍵落在街景上，不遮住櫃檯。
+function havenTerrace(c,x) {
+  const edge=c.canvas.width;
+  fade(c,x,164,edge-x,100,'#12244100','#112037');
+  // 補齊塔樓旁突出街道的眺望台底座。
+  fade(c,x,282,edge-x,78,'#14273d','#030914');
+  for(let a=x;a<edge;a+=78) {
+    rect(c,a,284,76,8,'#24364b');rect(c,a,284,76,1,'#4f6174');
+    rect(c,a,292,9,68,'#0a1426');line(c,a+9,336,a+68,293,'#071425',5);
+    rect(c,a+30,288,17,2,'#76e2de');glow(c,a+38,289,29,'#50e0ce5c',.45);
+  }
+  rect(c,x,260,edge-x,22,'#30394a');
+  for(let a=x;a<edge;a+=42){
+    rect(c,a,219,4,41,'#142639');rect(c,a,219,1,41,'#769194');
+    rect(c,a,264,40,3,'#ba9067');
+    for(let j=1;j<4;j++) rect(c,a+j*10,224,2,37,'#213445');
+  }
+  rect(c,x,219,edge-x,4,'#0c182b');rect(c,x,219,edge-x,1,'#ffcf9b');
+  for(let a=x+36;a<edge;a+=156) {
+    rect(c,a,142,5,118,'#0b192a');rect(c,a+1,143,1,117,'#93694a');
+    rect(c,a-5,249,15,15,'#151b31');rect(c,a-3,237,11,13,'#312634');
+    rect(c,a-10,142,24,6,'#1c2130');rect(c,a-7,144,18,21,'#1a1f32');
+    rect(c,a-5,147,14,15,'#f9be69');rect(c,a-3,148,10,11,'#ffedbe');
+    rect(c,a-4,139,12,4,'#94724a');glow(c,a+2,154,43,'#ffaf446e');
+    rect(c,a+29,232,76,19,'#733e38');rect(c,a+29,237,76,2,'#ab6850');rect(c,a+29,243,76,2,'#ab6850');
+    rect(c,a+25,250,84,4,'#c38455');
+    for(const leg of [32,95]) rect(c,a+leg,254,6,10,'#0e1a28');
+  }
+  rect(c,x+80,105,156,32,'#183142');rect(c,x+82,107,152,1,'#79c9be');
+  textAt(c,'◀　星燈商街',x+158,121,15,'#a1f6df');
+}
+
+
+
+
+function cable(c,x,y,x2,y2,sag,color,width=1) {
+  for(let i=0;i<x2-x;i++) {
+    const t=i/(x2-x);
+    rect(c,x+i,y+(y2-y)*t+sag*4*t*(1-t),1,width,color);
+  }
+}
+
+function skyline(theme) {
+  const c=surface(1800,360), r=seed(114);
+  const air=['#347c93','#467eaf','#935376'][theme];
+  fade(c,0,0,1800,181,'#0d1930',air);
+  rect(c,0,181,1800,179,air);
+  for(let i=0;i<270;i++) rect(c,r()*1800,40+r()*80,r()*36,1+r()*2,'#89e5f30b');
+  for(let n=0;n<3;n++) {
+    for(let x=-6;x<1800;) {
+      const w=19+Math.floor(r()*46), y=Math.floor(20+78*r())+n*28;
+      const color=['#20405b','#19374d','#11293e'][n];
+      rect(c,x,y,w,200,color);
+      rect(c,x+7,y-5,w/2,5,color);
+      if(r()<.5) {
+        rect(c,x+12,y-21,1,22,color);
+        rect(c,x+12,y-21,1,2,'#ff846d');
+        glow(c,x+12,y-21,6,'#ff685d99');
+      }
+      rect(c,x+1,y,2,136,'#76c7d21a');
+      for(let j=y+4;j<185;j+=6) for(let k=x+4;k<x+w-4;k+=5) {
+        if(r()<.27) rect(c,k,j,2,3,r()<.2?'#f6ba7366':'#7be8ef40');
+      }
+      x+=w+Math.floor(r()*8);
+    }
+    fade(c,0,17+n*32,1800,137,'#72e5ec00',air+'99');
+  }
+  return c.canvas;
+}
+
+function stripe(c,x,y,w,h,light='#e59d46',dark='#152130') {
+  rect(c,x,y,w,h,dark);
+  for(let k=0;k<h;k++) for(let j=x;j<x+w-h;j+=h*2) rect(c,j+h-k,y+k,h,1,light);
+}
+function foliage(c,x,y,len,r,pal=['#0d2630','#104043','#206555','#418466']) {
+  let dx=x;
+  for(let i=0;i<len;i+=2) {
+    dx+=Math.floor(r()*3)-1;
+    const a=i>len*.75?1:2;
+    rect(c,dx,y+i,1,3,pal[1]);
+    if(r()<.8) {
+      const z=r()<.5?-a:a;
+      rect(c,dx+z,y+i,a,3,pal[0]);
+      rect(c,dx+z,y+i,a,2,pal[Math.floor(r()*3)+1]);
+    }
+  }
+}
+
+function stock(c,x,y,w,r) {
+  rect(c,x,y,w,56,'#081627');
+  const colors=['#a1694b','#50647c','#2d7274','#977843','#9b4c52','#367c8a','#364962'];
+  for(let k=0;k<4;k++) {
+    const bottom=y+12+k*13;
+    for(let j=x+3;j<x+w-6;j+=6) {
+      const h=Math.floor(5+r()*5);
+      if(r()<.28) continue;
+      const col=colors[Math.floor(r()*colors.length)];
+      rect(c,j,bottom-h,4,h,col);rect(c,j,bottom-h,4,1,'#dfeab461');
+      rect(c,j,bottom-h+3,3,2,'#040f2a66');
+      if(r()<.34) rect(c,j+1,bottom-h-2,2,2,col);
+    }
+    rect(c,x,bottom,w,2,'#354b59');
+    rect(c,x+7,bottom,4,2,'#99895d');
+    rect(c,x,bottom+2,w,1,'#08101f');
+  }
+  for(const a of [x,x+w-3]) rect(c,a,y,3,54,'#244858');
+}
+function neon(c,x,y,theme,sign) {
+  const col=['#ff5d72','#4cbdff','#f981cf'][theme];
+  rect(c,x-78,y-19,156,39,'#0a1121');
+  rect(c,x-76,y-18,152,35,'#405360');
+  rect(c,x-75,y-17,150,34,'#142236');
+  rect(c,x-73,y-15,146,30,'#241c32');
+  c.save();
+  c.shadowColor=col;c.shadowBlur=6;
+  c.strokeStyle=col;c.lineWidth=1;
+  c.strokeRect(x-72.5,y-14.5,145,29);
+  for(let k=0;k<2;k++) {
+    textAt(c,sign,x+13,y-1,21,k?'#ffddce':col);
+    const a=x-61;
+    line(c,a,y-8,a+4,y-8,col,2);
+    line(c,a+4,y-8,a+9,y+5,col,2);
+    line(c,a+6,y-5,a+25,y-5,col,2);
+    line(c,a+25,y-5,a+22,y+3,col,2);
+    line(c,a+8,y+4,a+22,y+4,col,2);
+    rect(c,a+10,y+8,3,3,'#ffcfbc');rect(c,a+20,y+8,3,3,'#ffcfbc');
+  }
+  c.restore();
+  glow(c,x,y,117,col+'59',.48);
+  for(const i of [-1,1]) for(let j=0;j<3;j++) rect(c,x+i*(83+j*6)-2,y-2,4,3,col);
+}
+function storeFront(c,x,theme,r,index,sign) {
+  const roof=119;
+  const wall='#0c1a2b';
+  rect(c,x,roof,366,146,wall);
+  rect(c,x,roof-5,366,6,'#1d3544');
+  rect(c,x,roof-6,366,2,'#456275');
+  for(let i=0;i<9;i++){
+    const left=x+i*41;
+    rect(c,left,roof+4,40,22,'#273646');
+    rect(c,left,roof+6,40,18,'#152637');
+    rect(c,left+2,roof+9,2,2,'#64848b');
+  }
+  for(let j=0;j<3;j++) {
+    const a=x+j*122+6;
+    fade(c,a,151,113,106,'#183043',theme===2?'#764967':'#236070');
+    rect(c,a,175,111,4,'#1a3342');
+    rect(c,a+8,163,50,2,'#92eeeb');
+    glow(c,a+33,165,45,'#7fffee62',.45);
+    for(let k=0;k<2;k++) {
+      const p=a+3+k*55;
+      if((index+j+k)%4===2) {
+        rect(c,p,184,50,68,'#152338');
+        for(let t=0;t<3;t++) {
+          rect(c,p+2+t*16,188,14,59,'#397186');
+          for(let v=0;v<5;v++) rect(c,p+2+t*16,193+v*11,14,2,'#172e47');
+          rect(c,p+3+t*16,189,1,55,'#72e9eabb');
+        }
+        rect(c,p,183,50,3,'#68d0d5');
+      } else stock(c,p,191,52,r);
+    }
+    rect(c,a,154,113,102,'#0a243f55');
+    for(const i of [0,54,111]) {
+      rect(c,a+i,151,4,106,'#102231');rect(c,a+i,158,1,97,'#406779');
+    }
+    poly(c,[[a+32,155],[a+76,155],[a+25,247],[a,247],[a,220]],'#80f4fe15');
+    poly(c,[[a+80,155],[a+86,155],[a+33,247],[a+27,247]],'#80f4fe13');
+    rect(c,a,155,114,6,'#0f1b2eb0');
+    rect(c,a,177,110,3,'#142c3e');
+    if(r()<.67) {
+      const px=a+30;
+      line(c,px,177,px+11,189,'#85ccd67a');
+      line(c,px+11,189,px-2,211,'#85ccd65a');
+      line(c,px+11,189,px+30,194,'#85ccd64a');
+    }
+  }
+  rect(c,x,248,366,16,'#16293a');
+  for(let i=0;i<366;i+=22) {
+    const col=i%44?(theme===1?'#3b72a0':'#9b3d51'):'#9c896e';
+    rect(c,x+i,144,22,10,col);
+    rect(c,x+i,154,21,3,col);
+    rect(c,x+i,145,22,1,'#feeec055');
+    rect(c,x+i,151,22,4,'#0c1e3745');
+    rect(c,x+i+1,157,18,2,'#0a152c6e');
+  }
+  for(const dx of [0,361]) {
+    rect(c,x+dx,113,6,151,wall);
+    rect(c,x+dx+1,117,2,142,'#335964');
+  }
+  if(index%2===0) neon(c,x+181,122,theme,sign);
+  else {
+    rect(c,x+70,111,226,30,'#182634');
+    textAt(c,index===1?'生 鮮 冷 藏   /   02':'補 給 倉 庫   /   04',x+183,126,14,'#85bcbd');
+  }
+  const lamp=x+319;
+  rect(c,lamp-23,123,46,16,'#111426');
+  textAt(c,'24 H',lamp,131,12,'#6cfbe2');
+  glow(c,lamp,131,28,'#37ffe540',.6);
+  for(let i=0;i<28;i++) foliage(c,x+(r()<.6?r()*60:300+r()*60),112,6+r()*62,r);
+  for(let i=0;i<65;i++) {
+    const u=x+r()*365;
+    rect(c,u,260-r()*4,3+r()*9,3,'#0a1c2a');
+  }
+}
+function lift(c,r,lit=true) {
+  const n='#091324';
+  rect(c,0,0,224,265,n);
+  for(let x=3;x<210;x+=27) {
+    rect(c,x,0,18,94,'#122334');
+    rect(c,x+1,0,2,94,'#30404a');
+    rect(c,x-3,60,24,7,'#233245');
+  }
+  for(let i=0;i<9;i++) cable(c,-4,40+i*5,229,38+r()*42,8+r()*51,'#050e19',2);
+  rect(c,9,94,206,165,'#283343');
+  rect(c,12,98,199,164,'#091422');
+  fade(c,20,130,181,134,'#685044','#242738');
+  for(let x=21;x<195;x+=36) {
+    rect(c,x,140,35,106,'#141c2844');
+    rect(c,x,140,1,106,'#bea07e40');
+    rect(c,x+2,144,31,2,'#10152765');
+    rect(c,x+2,148,31,1,'#f9b66042');
+    rect(c,x+2,233,31,1,'#10152765');
+    for(const y of [152,225]) rect(c,x+4,y,2,2,'#0f1925');
+  }
+  rect(c,20,212,181,8,'#101929');
+  rect(c,20,212,181,2,'#bb8d63');
+  rect(c,20,215,181,1,'#71594d');
+  rect(c,20,246,181,17,'#131d2e');
+  for(let x=21;x<198;x+=18) rect(c,x,251,16,5,'#343139');
+  for(const x of [10,196]) {
+    rect(c,x,93,14,172,'#0b1421');
+    rect(c,x+1,96,10,166,'#39414b');
+    rect(c,x+3,99,2,162,'#826957');
+    for(const y of [109,137,222,253]) {
+      rect(c,x,y,12,6,'#121e2a');
+      rect(c,x+2,y+1,7,2,'#806959');
+    }
+    rect(c,x+4,154,3,52,'#ffbf63');
+    glow(c,x+5,179,18,'#ff993577',2.3);
+  }
+  rect(c,15,98,184,36,'#131d2a');
+  for(let j=0;j<2;j++){
+    const a=j?152:23;
+    rect(c,a,104,42,21,'#2d3841');
+    for(let i=0;i<5;i++) rect(c,a+4,107+i*3,34,2,'#101724');
+    if(lit) rect(c,a+7,132,32,3,'#ffce6e');
+  }
+  rect(c,67,99,83,28,'#675144');rect(c,69,100,79,25,'#101522');
+  for(let i=0;i<3;i++) {
+    line(c,85,113-i*3,89,109-i*3,'#ffbd53');line(c,89,109-i*3,93,113-i*3,'#ffbd53');
+  }
+  stripe(c,19,87,188,6,'#b68042');
+  if(lit) {
+  rect(c,56,132,106,4,'#fff1b4');
+  poly(c,[[57,137],[161,137],[201,264],[21,264]],'#ffb85912');
+  glow(c,107,135,105,'#ffae424d',.9);
+  glow(c,107,135,89,'#ffad43a1',.28);
+  }
+  rect(c,33,165,29,36,'#172132');
+  rect(c,34,166,27,34,'#5f574b');
+  rect(c,36,168,23,29,'#182333');
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++) rect(c,39+i*7,182+j*5,3,3,i===j?'#ffd372':'#647278');
+  textAt(c,'HOME',48,174,6,'#ffce81');
+  for(let i=0;i<10;i++) foliage(c,157+r()*67,75+r()*9,12+r()*44,r);
+  rect(c,204,83,19,23,n);
+  stripe(c,205,90,18,5);
+  rect(c,205,102,17,8,'#384653');
+}
+
+function street(c,r) {
+  rect(c,0,264,LENGTH+40,96,'#07111f');
+  const w=LENGTH+30;
+  fade(c,0,264,w,20,'#375061','#122334');
+  rect(c,0,264,GATE,15,'#574435');
+  for(let x=0;x<w;x+=36) {
+    rect(c,x,264,35,2,x<GATE?'#f3c680':'#85b3bb');
+    rect(c,x+2,267,33,3,'#adc5c717');
+    line(c,x,264,x-9,282,'#0d1526');
+    rect(c,x,284,35,9,'#1b2c3d');
+    rect(c,x,284,35,1,'#456272');
+    rect(c,x+3,287,2,2,'#071526');
+  }
+  stripe(c,12,279,GATE-6,6);
+  for(let x=225;x<w;x+=48) rect(c,x,278,32,2,'#d8ad63aa');
+  for(let x=232;x<w;x+=366) {
+    for(let i=0;i<85;i++) {
+      const a=(r()-.5)*306;
+      rect(c,x+170+a,265+r()*12,1+r()*16,1,Math.abs(a)<75?'#ff668459':'#44fadd45');
+    }
+  }
+  for(let i=0;i<5;i++){
+    const y=298+i*10;
+    rect(c,0,y,w,7,'#101d2c');
+    rect(c,0,y,w,1,'#203145');
+    for(let x=10;x<w;x+=89) rect(c,x,y-1,6,10,'#050e19');
+  }
+  for(let x=0;x<w;x+=165) {
+    cable(c,x,294,x+165,291,21+r()*26,'#050e18',3);
+    rect(c,x+8,296,9,41,'#0b1422');
+    if(r()<.6) {
+      rect(c,x+53,289,19,2,'#66ecdc');
+      glow(c,x+62,290,31,'#49e0e455',.55);
+    }
+  }
+  for(let i=0;i<750;i++) {
+    const x=r()*w;
+    const y=311+Math.sin(x*.025)*18+r()*32;
+    line(c,x,y,x+r()*14-7,y-8-r()*17,'#071421',2);
+    rect(c,x,y,r()*26,42,'#060f1d');
+  }
+  fade(c,0,285,w,75,'#02091800','#030914');
+}
+function district(theme,profile,region,lit=true) {
+  const c=surface(LENGTH+(profile.id==='haven'?660:60),360),r=seed(131+theme+17*(region-1));
+  if(profile.id!=='haven') for(let i=0;i<4;i++){
+    const x=218+i*366;
+    rect(c,x+49,96,45,18,'#192c40');
+    for(let a=0;a<6;a++) rect(c,x+52,99+a*2,34,1,'#0f1e30');
+    rect(c,x+295,72,4,44,'#112134');
+    rect(c,x+280,78,32,3,'#142132');
+    for(let j=0;j<3;j++) cable(c,x-69,39+j*3,x+296,76,19+j*9,'#071629',j===0?2:1);
+    rect(c,x+94,38,3,77,'#152435');
+    rect(c,x+87,43,17,2,'#152435');
+    rect(c,x+94,36,3,2,'#ff674e');
+    glow(c,x+95,37,8,'#ff485478');
+    cable(c,x+296,80,x+460,39,28,'#091521',2);
+    storeFront(c,x,theme,r,i,i===0?profile.name:profile.regions[region-1]);
+  }
+  street(c,r);
+  if(profile.id==='haven') havenBackdrop(c);
+  lift(c,r,lit);
+  if(profile.id==='haven') havenTerrace(c,LENGTH);
+  else rect(c,LENGTH,91,36,172,'#081421');
+  return c.canvas;
+}
+
+
+
+
+
+
+
+
+
+
+
+function gate(c,f,h,t,lit=true) {
+  if(lit) textAt(c,String(f.n).padStart(2,'0')+' F',117,112,17,'#ffcd74');
+  if(lit) glow(c,115,112,29,'#ffb63c4a',.6);
+  const x=GATE-5, y=109, height=Math.round((BASE-y)*(1-f.aperture));
+  const light=!lit?'#1a2530':h.door===0?'#ff473d':f.open?'#6bffcc':'#ffb33b';
+  c.save(); c.beginPath();c.rect(x,y,15,height);c.clip();
+  rect(c,x,y,15,height,'#0d1522');
+  for(let j=0;j<height;j+=11) {
+    rect(c,x+2,y+j,11,10,'#4b5661');
+    rect(c,x+3,y+j,10,2,'#7e8782');
+    rect(c,x+2,y+j+3,4,6,'#344053');
+    rect(c,x+10,y+j+1,2,7,'#263343');
+  }
+  stripe(c,x+1,y+height-8,14,5);
+  rect(c,x+2,y+height-3,11,2,light);
+  c.restore();
+  rect(c,x-3,y-5,20,3,light);
+  if(lit) glow(c,GATE,y-3,21,light+'aa');
+  rect(c,187,191,16,24,'#0c1727');
+  rect(c,189,193,12,20,'#58616a');
+  rect(c,190,194,10,12,'#15202b');
+  const flash=lit && Math.sin(t*5)>.15?'#fff8c9':light;
+  for(let i=0;i<4;i++) {
+    rect(c,193+i,197+i,2,1,flash);
+    rect(c,193+i,203-i,2,1,flash);
+  }
+  rect(c,191,208,8,3,light);
+  if(lit) glow(c,194,205,17,light+'62');
+  if(h.door<100) {
+    rect(c,174,89,45,5,'#210e1b');rect(c,175,90,43*h.door/100,3,'#ff6439');
+  }
+  if(lit && f.open) glow(c,208,263,40,'#65fcc551',.24);
+}
+function platform(c,o) {
+  const x=o.x-o.w/2, y=BASE-o.h;
+  for(const z of [x+7,x+o.w-24]) {
+    line(c,z,y+8,z+10,y+17,'#091623',3);
+    line(c,z+21,y+8,z+11,y+17,'#091623',3);
+  }
+  rect(c,x,y,o.w,9,'#08131d');
+  rect(c,x,y,o.w,2,'#ada376');
+  rect(c,x+1,y+2,o.w-2,3,'#655344');
+  for(let i=x+3;i<x+o.w-10;i+=12) rect(c,i,y+6,6,2,'#999584');
+  rect(c,x,y,6,3,'#ffcf62');rect(c,x+o.w-6,y,6,3,'#ffcf62');
+}
+function wall(c,b) {
+  const x=b.x-16,y=BASE-b.h;
+  rect(c,x,y,32,b.h,'#101625');
+  for(let j=0;j<10;j++){
+    const a=y+j*15;
+    rect(c,x+1,a+1,30,14,'#4c5060');
+    rect(c,x+2,a+1,28,2,'#838286');
+    rect(c,x+2,a+4,28,7,'#313841');
+    rect(c,x+4,a+6,21,3,'#222a3b');
+  }
+  for(const a of [y+8,y+85,y+127]) stripe(c,x,a,32,7,'#ffc35b');
+  const col='#ff7554';
+  for(const i of [-1,1]) line(c,x+15+i*7,y+46,x+15-i*7,y+60,col,3);
+  glow(c,x+16,y+54,28,'#ff502d64');
+  for(let j=0;j<b.max-b.hp;j++){
+    const a=y+95+j*11;
+    line(c,x+2,a,x+18,a-8,'#091320',2);
+    line(c,x+18,a-8,x+27,a+1,'#091320',2);
+  }
+  rect(c,x-1,y-6,34,5,'#140e19');rect(c,x,y-5,32*b.hp/b.max,3,'#f97b51');
+}
+function prop(c,type,cx,y,lit=false,t=0) {
+  if(Object.hasOwn(furnishings,type)) return drawFurnishing(c,type,cx,y,t);
+  if(Object.hasOwn(supplyCases,type)) return drawSupplyCase(c,type,cx,y);
+  if(Object.hasOwn(housewares,type)) return drawHouseware(c,type,cx,y,lit,t);
+  const {w,h}=GOODS[type];
+  const x=cx-w/2;
+  y-=h;
+  rect(c,x-1,y-1,w+2,h+1,'#07101c');
+  if(type==='bench') {
+    for(const dx of [3,34]) rect(c,x+dx,y+14,7,22,'#855136');
+    rect(c,x+1,y+12,w-2,8,'#bb693a');rect(c,x,y+12,w,2,'#ffcf72');
+    rect(c,x+4,y+3,17,9,'#dc5846');rect(c,x+8,y,9,3,'#ffc377');
+    rect(c,x+27,y+6,10,5,'#7bcfcb');rect(c,x+31,y+1,3,6,'#bdffdf');
+  } else if(type==='generator') {
+    for(let i=0;i<4;i++) rect(c,x+2+i*5,y+2,3,39,'#637491');
+    rect(c,x+19,y+4,23,33,'#c9792e');rect(c,x+21,y+7,19,24,'#1e2434');
+    poly(c,[[x+30,y+9],[x+24,y+21],[x+30,y+20],[x+27,y+29],[x+37,y+16],[x+31,y+17],[x+35,y+9]],'#ffdc6d');
+    stripe(c,x+2,y+36,40,5);
+  } else if(type==='beacon') {
+    rect(c,x+2,y+2,w-4,h-3,'#29425e');rect(c,x+5,y+5,w-10,34,'#0a1932');
+    for(let i=0;i<3;i++) rect(c,x+7,y+43+i*4,18,2,'#5bc8dc');
+    poly(c,[[x+16,y+6],[x+24,y+22],[x+16,y+35],[x+8,y+22]],'#64f7ec');
+    glow(c,x+16,y+22,27,'#4be5ff84');
+  } else if(type==='box') {
+    rect(c,x,y,w,h-2,'#6b3e31');
+    for(let i=1;i<32;i+=6) rect(c,x+i,y+2,5,30,'#96603b');
+    for(const j of [0,27]) {
+      rect(c,x,y+j,w,5,'#ba7540');rect(c,x,y+j,w,1,'#ffd282');
+    }
+    line(c,x+4,y+27,x+28,y+4,'#5a392f',5);
+    line(c,x+4,y+26,x+28,y+3,'#da8a4b',4);
+    for(const j of [1,29]) {
+      rect(c,x+j,y+2,5,29,'#cb8145');
+      rect(c,x+j+1,y+2,1,26,'#edb469');
+      for(const b of [3,27]) rect(c,x+j+1,y+b,2,2,'#543b39');
+    }
+  } else if(type==='fridge') {
+    rect(c,x,y,w,h-3,'#334964');rect(c,x+2,y+1,30,58,'#84b7c4');
+    rect(c,x+3,y+2,25,55,'#b0d6cd');rect(c,x+5,y+2,2,52,'#deede0');
+    rect(c,x+1,y+21,33,3,'#1b3248');rect(c,x+2,y,30,2,'#e1ffff');
+    for(const t of [12,27]) {
+      rect(c,x+23,y+t,3,9,'#273d54');rect(c,x+23,y+t,1,6,'#ffffff');
+    }
+    rect(c,x+10,y+6,7,9,'#f1d59a');rect(c,x+11,y+5,3,3,'#fd653b');
+    rect(c,x+9,y+35,5,4,'#519aa6');rect(c,x+12,y+37,3,4,'#518092');
+    for(let j=3;j<30;j+=4) rect(c,x+j,y+59,2,3,'#101a25');
+  } else {
+    rect(c,x+2,y+2,w-4,h-6,'#2c3042');
+    const colors=['#ffa352','#65c395','#ed6350','#fae598','#609cbd'];
+    for(let j=0;j<3;j++) {
+      for(let i=0;i<7;i++) {
+        const a=x+5+i*7,b=y+j*14+3;
+        if((i+j)%5===0) continue;
+        rect(c,a,b,5,9,colors[(i*3+j)%5]);rect(c,a,b+3,4,2,'#fff0c4');
+      }
+    }
+    for(let i=0;i<4;i++) {
+      rect(c,x,y+14*i,w,3,'#536173');rect(c,x,y+14*i,w,1,'#a9bec3');
+    }
+    for(const i of [x,x+w-3]) rect(c,i,y,3,h,'#88a4a6');
+  }
+}
+function prize(c,type,x,y,t) {
+  if(isGearDrop(type)) return drawGearDrop(c,type,x,y,t);
+  const a=({food:'#ffb04a',water:'#75deff',wood:'#e7ab5e',herb:'#8def6d',gem:'#d495ff'})[type]||'#58fff1';
+  glow(c,x,y,19,a+'64');
+  if(Object.hasOwn(snacks,type)) drawSnack(c,type,x,y);
+  else if(type==='wood') {
+    for(const d of [-4,2]) {
+      rect(c,x-8,y+d,16,6,'#81412b');rect(c,x-7,y+d,13,2,'#e8a655');rect(c,x+4,y+d,4,5,'#ffdf9a');
+    }
+    rect(c,x-3,y-5,3,14,'#ecc497');
+  } else if(type==='herb') {
+    for(const i of [-1,1]) {
+      line(c,x,y+4,x+i*6,y-5,'#449d57',3);rect(c,x+i*6-2,y-6,6,4,a);
+    }
+    rect(c,x-1,y-7,3,14,'#b4ed66');rect(c,x-3,y+3,7,2,'#ffc65c');
+  } else if(type==='gem') {
+    poly(c,[[x,y-10],[x+7,y-2],[x,y+9],[x-7,y-2]],a);
+    line(c,x-5,y-2,x,y-8,'#f8dcff',2);rect(c,x-3,y,6,3,'#aa66ed');
+  } else if(type==='water') {
+    rect(c,x-3,y-10,6,3,'#3383cb');rect(c,x-2,y-7,4,3,'#d6fcff');
+    rect(c,x-5,y-5,10,14,'#14344d');rect(c,x-4,y-5,8,13,'#b1efff');
+    rect(c,x-4,y-3,8,10,'#288dde');rect(c,x-4,y-1,8,4,'#7cdefb');
+    rect(c,x-2,y-4,2,9,'#e1ffff');rect(c,x,y+6,3,1,'#72ccff');
+  } else if(type==='food') {
+    rect(c,x-6,y-7,12,14,'#381f26');rect(c,x-5,y-6,10,12,'#f15c3b');
+    rect(c,x-5,y-3,10,6,'#ffca5e');rect(c,x-3,y-2,6,4,'#fffcbd');
+    for(const j of [-6,5]) rect(c,x-5,y+j,10,2,'#fff2bb');
+  } else {
+    for(let i=0;i<8;i++) rect(c,x-1+6*Math.cos(i*.785),y-1+6*Math.sin(i*.785),3,3,'#89fff1');
+    rect(c,x-5,y-5,11,11,'#58d7dd');rect(c,x-2,y-2,5,5,'#123648');
+  }
+  const z=Math.round((t*9+x)%14);
+  rect(c,x+7,y-1-z,1,3,a);rect(c,x+6,y-z,3,1,a);
+}
+
+
+
+// 商品與街上掉落物使用相同的像素圖，另繪製工坊藥包。
+function drawSupply(canvas,id) {
+  const c=canvas.getContext('2d');
+  if(id!=='kits') return prize(c,id,16,16,0);
+  glow(c,16,16,16,'#ff80804a');
+  rect(c,12,7,8,5,'#a9c1d5');rect(c,14,9,4,2,'#202d41');
+  rect(c,6,11,20,14,'#571d2a');rect(c,7,11,18,12,'#c93b48');
+  rect(c,8,11,16,3,'#ff7770');rect(c,8,17,16,1,'#802a38');
+  rect(c,12,16,8,2,'#fff9d9');rect(c,15,13,2,8,'#fff9d9');
+}
+
+
+
+// 散裝物沿用街上的圖示。料理用陶碗、深盤和點心切片區分，顏色取自主食材。
+const plates={soup:'#ff923d',stew:'#de7749',chowder:'#ffe6a1',omelet:'#ffcb45',roast:'#d56742',steak:'#b74834',poultry:'#ed9549',grill:'#8ccbcf',bread:'#efad54',cheese:'#f9d753'};
+function drawBagItem(canvas,k) {
+  if(!Object.hasOwn(plates,k)) return drawSupply(canvas,k);
+  const c=canvas.getContext('2d'),fill=plates[k];
+  const block=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
+  const bowl=['soup','stew','chowder'].includes(k);
+  block(7,21,18,3,'#091724');
+  block(5,17,22,4,'#87a6bc');block(4,16,24,2,'#ffeccc');
+  if(bowl) {
+    block(9,20,14,4,'#669aba');block(11,24,10,1,'#bcdfdf');
+    block(6,13,20,4,fill);block(9,12,14,2,fill);
+    for(const x of [10,16,21]) block(x,5+x%3,2,4,'#ecf8fc');
+  } else {
+    block(7,12,18,5,fill);block(10,9,12,5,fill);
+    block(9,11,9,2,'#ffdf99');block(16,14,5,2,'#9b522b');
+    if(k==='grill') block(5,10,4,6,fill);
+    if(k==='poultry') block(21,9,6,3,'#ffefc7');
+  }
+  block(11,14,4,2,'#fff5c3');block(19,12,3,3,'#86c65d');
+}
+
+
+
+
+
+
+
+// 食材和隨身物品以小型像素圖繪製，金色亮邊標記卡片與星印。
+const cargoSprites={
+  carrot:['.....g.g','....ggg.','...yrog.','..yrror.','..roro..','.yrr....','.ro.....','r.......'],
+  egg:['...ww...','..wwwy..','.wwwwwy.','.wwwwwy.','wwwwwwyy','ywwwwwyo','.yyyyyo.','..oooo..'],
+  chicken:['.....ww.','....www.','..ooo.w.','.yyyoo..','oyyroo..','orrroo..','orooo...','.ooo....'],
+  meat:['...rrr..','..rwwrr.','.rwrrwr.','rwrwwrrr','rwrwrrro','rrwwrroo','.rrrroo.','..ooo...'],
+  fish:['..bba...','...aab.g','.aaaabbg','awbaaaa.','aaawwwbg','.bwwbb.g','..bb....','........'],
+  flour:['..y..y..','..oyyo..','...oo...','..yyyy..','.yywwyy.','.ywwwwy.','oyyyyyyo','.oooooo.'],
+  milk:['..bbbb..','...ww...', '..awwa..','.awwwwa.','.abbbba.','.aabbba.','.awwwwa.','.aaaaaa.'],
+  raw:['...aa...','...gb...','..ggga..','.ggagga.','.gwagga.','.gaagga.','.agggga.','..aaaa..'],
+  antidotes:['..oooo..','..yyyy..','...aw...','..awwa..','.agggga.','.wgggga.','.agggga.','..aaaa..'],
+  cards:['.yyyyyy.','.yggggy.','.ygwwgy.','.ygwwgy.','.yggggy.','.ywwwwy.','.yggggy.','.yyyyyy.'],
+  reviveCards:['.yyyyyy.','.yrrrwy.','.yrwwry.','.ywwwwy.','.ywwwwy.','.yrwwry.','.ywrrry.','.yyyyyy.'],
+  raidCards:['.yyyyyy.','.yppppy.','.ypwwpy.','.ypwwpy.','.yppwpy.','.ypwwpy.','.yppppy.','.yyyyyy.'],
+  dust:['....y...','...ywy..','.y..y...','.....y..','..y.yy..','.yywwwy.','yywwyyyo','.oooooo.'],
+  crystals:['.....p..','..w.ppp.','.pwppwp.','.ppppwp.','.ppappa.','..papa..','..pap...','...p....'],
+  seal:['...yy...','..yppy..','.ypwwpy.','ypwppwpy','ypwppwpy','.ypwwpy.','..yppy..','...yy...']
+};
+function drawWarehouseItem(canvas,k){
+  const gear=gearItems[k]??raidItems[k];
+  if(gear){
+    canvas.width=canvas.height=24;
+    return gearIcon(canvas,gear.slot,k);
+  }
+  if(k.startsWith('prop')){
+    const type=k.slice(4),item=GOODS[type];
+    const size=Math.max(item.w,item.h)+6;
+    canvas.width=canvas.height=size;
+    return prop(canvas.getContext('2d'),type,Math.floor(size/2),Math.floor((size+item.h)/2));
+  }
+  const seal=k.startsWith('seal'),sprite=cargoSprites[seal?'seal':k];
+  if(!sprite)return drawBagItem(canvas,k);
+  const palette={g:'#78dd8c',p:seal?['#69df97','#bb90fa','#ff924d'][k[5]]:'#c596ff',o:'#b56838',r:'#ff6640',w:'#fff9ec',y:'#ffd16e',a:'#74ddeb',b:'#438bc5'};
+  const c=canvas.getContext('2d');
+  for(const edge of [true,false]) sprite.forEach((row,y)=>[...row].forEach((id,x)=>{
+    if(id==='.')return;
+    c.fillStyle=edge?'#08132a':palette[id];
+    c.fillRect(4+3*x-Number(edge),4+3*y-Number(edge),edge?5:3,edge?5:3);
+  }));
+}
+
+
+
+
+
+
+const beltNames={kits:'隨身藥包',antidotes:'解毒劑',ride:'騎乘／下騎',pickup:'撿裝',moveItem:'搬放',inspect:'查看',door:'互動',gear:'裝備',craft:'工坊',provisions:'飲食',map:'地圖',
+ ...Object.fromEntries(Object.entries(provisions).map(([k,o])=>[k,o.name]))};
+const beltStock=id=>id==='kits'||id==='antidotes'||Object.hasOwn(provisions,id);
+const beltIcon=id=>beltStock(id)?'<canvas width="32" height="32" data-pocket="'+id+'"></canvas>':uiGlyph(({ride:'partners',moveItem:'inventory',door:'home',pickup:'gear',inspect:'help'})[id]||id);
+const drawBelt=root=>{for(const c of root.querySelectorAll('[data-pocket]'))drawWarehouseItem(c,c.dataset.pocket);};
+const deckStorage='survivalworld:controls:v1';
+const topKeys=['KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO'];
+const stem=k=>/^\d$/.test(k)?'Digit'+k:/^[A-Z]$/.test(k)?'Key'+k:k;
+function readDevice(trial){
+  let data;
+  if(!trial)try{data=JSON.parse(localStorage.getItem(deckStorage));}catch{}
+  const profile=deviceProfile(data,k=>typeof k==='string'&&Object.hasOwn(beltNames,k));
+  useKeyMap(profile.keys);
+  function write(){
+    if(trial)return true;
+    try{localStorage.setItem(deckStorage,JSON.stringify(profile));return true;}catch{return false;}
+  }
+  return {profile,write};
+}
+function actionDeck(device,{available,configurable,menu,showPause,act,page,close,clear,play,refreshPosition}){
+  const {profile,write}=device;
+  const root=document.getElementById('pocketBar'),modal=document.getElementById('modal'),settings=document.getElementById('deckEditor');
+  let pick=0,listen='',panel='items',last='',stamp=0,drag=null;
+  const put=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+  function legends(){
+    for(const k of document.querySelectorAll('#bar kbd,#pickGear kbd,#quickMenu kbd,.keyMap kbd,.loadout kbd,.artCard summary kbd,.artBind button')){
+      if(!k.dataset.defaultKey)k.dataset.defaultKey=k.textContent.trim();
+      const tag=k.dataset.defaultKey;
+      if(/^[0-9A-Z]$/.test(tag)||tag==='Space'||tag==='空白'){
+        const key=mappedKey(tag==='空白'?'Space':stem(tag));
+        put(k,key);
+        if(k.matches('.artBind button')){
+          k.dataset.originalLabel??=k.getAttribute('aria-label');
+          k.setAttribute('aria-label',k.dataset.originalLabel.slice(0,-1)+key);
+        }
+      }
+    }
+    for(const btn of document.querySelectorAll('#dock [data-hot]')){
+      btn.dataset.legend??=btn.dataset.hot;btn.dataset.hot=mappedKey(stem(btn.dataset.legend));
+    }
+  }
+  function beltKeys(){return profile.belt.slice(profile.tab*4,profile.tab*4+4);}
+  function render(){
+    const list=beltKeys();
+    root.innerHTML='<button type="button" data-deck-tab title="切換快捷列 ('+mappedKey('Backquote')+')" aria-label="切換快捷列">'+(profile.tab+1)+'<small>／3</small></button>'+
+      list.map((id,i)=>'<button type="button" data-belt="'+i+'" title="'+beltNames[id]+'" aria-label="'+beltNames[id]+'">'+beltIcon(id)+'<kbd>'+mappedKey('F'+(i+1))+'</kbd><b></b></button>').join('')+
+      '<button type="button" data-open-deck title="快捷鍵與配置 ('+mappedKey('BracketRight')+')" aria-label="快捷鍵與配置">'+uiGlyph('settings')+'<small>配鍵</small></button>';
+    drawBelt(root);stamp=0;last='';legends();
+  }
+  function tick(p,visible,now){
+    if(root.hidden===visible)root.hidden=!visible;
+    if(!visible||now<stamp)return;
+    stamp=now+140;
+    const q=beltKeys().map(id=>id==='ride'?p.partners?.riding?'下':'騎':beltStock(id)?id==='antidotes'?p.health?.antidotes??0:p[id]??0:'');
+    if(q.join('|')===last)return;
+    last=q.join('|');
+    root.querySelectorAll('[data-belt]').forEach((b,i)=>{put(b.lastElementChild,String(q[i]));b.classList.toggle('depleted',q[i]===0);});
+  }
+  function edit(msg=''){
+    const body=settings.querySelector('.deckBody'),scroll=body.scrollTop;
+    const list=beltKeys();
+    settings.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===panel)));
+    settings.querySelector('output').textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':'點按功能後按新鍵，重複鍵會互換。Esc 取消。');
+    body.innerHTML=panel==='items'?'<nav class="deckTabs">'+[0,1,2].map(t=>'<button data-belt-page="'+t+'" aria-pressed="'+(t===profile.tab)+'">第 '+(t+1)+' 列</button>').join('')+'</nav>'+
+      '<div class="beltPick">'+list.map((id,i)=>'<button data-pick-slot="'+i+'" aria-pressed="'+(pick===i)+'"><kbd>'+mappedKey('F'+(i+1))+'</kbd>'+beltIcon(id)+beltNames[id]+'</button>').join('')+'</div>'+
+      '<div class="beltChoices">'+Object.entries(beltNames).map(([id,n])=>'<button data-pocket-id="'+id+'" aria-pressed="'+(list[pick]===id)+'">'+beltIcon(id)+n+'</button>').join('')+'</div>':
+      deckGroups.map(([name,group])=>'<h3>'+name+'</h3><div class="configureKeys">'+Object.entries(group).map(([k,n])=>'<button type="button" data-remap="'+k+'" aria-pressed="'+(listen===k)+'">'+n+'<kbd>'+(listen===k?'…':mappedKey(k))+'</kbd></button>').join('')+'</div>').join('');
+    drawBelt(body);body.scrollTop=scroll;
+  }
+  function commit(){
+    useKeyMap(profile.keys);render();
+    edit(write()?'已套用':'無法寫入瀏覽器，僅本次有效');
+  }
+  function open(){
+    if(settings.open||!configurable())return;
+    if(!page())showPause();
+    if(!modal.open)return;
+    clear();listen='';settings.showModal();edit();play('openUI');
+  }
+  settings.addEventListener('close',()=>{listen='';clear();play('closeUI');});
+  modal.addEventListener('close',()=>{if(settings.open&&!modal.open)settings.close();});
+  settings.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    const d=b.dataset;
+    listen='';
+    if(d.exitDeck!==undefined)return settings.close();
+    if(d.section){panel=d.section;settings.querySelector('.deckBody').scrollTop=0;}
+    if(d.beltPage!==undefined){profile.tab=Number(d.beltPage);pick=0;return commit();}
+    if(d.pickSlot!==undefined)pick=Number(d.pickSlot);
+    if(d.pocketId){profile.belt[profile.tab*4+pick]=d.pocketId;return commit();}
+    if(d.remap)listen=d.remap;
+    if(d.resetDeck!==undefined){
+      if(panel==='items'){profile.belt=deviceProfile().belt;profile.tab=0;}
+      else profile.keys=deviceProfile().keys;
+      return commit();
+    }
+    if(d.resetWindows!==undefined){profile.pos={};refreshPosition();return commit();}
+    edit(listen?'請按新鍵，按 Esc 取消。':'');
+    if(listen)settings.querySelector('[data-remap="'+listen+'"]').focus({preventScroll:true});
+  };
+  function next(){profile.tab=(profile.tab+1)%3;write();render();play('chooseUI');}
+  function trigger(i){if(available())act(beltKeys()[i]);}
+  root.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    if(b.hasAttribute('data-deck-tab'))next();
+    else if(b.hasAttribute('data-open-deck'))open();
+    else trigger(Number(b.dataset.belt));
+  };
+  modal.addEventListener('click',e=>{if(e.target.closest('[data-open-deck]'))open();});
+  modal.addEventListener('toggle',e=>{
+    if(page()!=='arts'||!e.target.matches('.artCard[open]'))return;
+    for(const d of modal.querySelectorAll('.artCard[open]'))if(d!==e.target)d.open=false;
+    if(!drag)e.target.scrollIntoView({block:'nearest'});
+  },true);
+  const equip=(card,slot)=>{
+    const b=card?.querySelector('[data-act^="equip-'+slot+'-"]');
+    if(!b||b.disabled)return;
+    // 已收起的 details 內仍有同一組正式命令，沿用配招合法性檢查。
+    b.click();
+  };
+  modal.addEventListener('dragstart',e=>{
+    const card=e.target.closest('.artCard:not(.pendingArt)');
+    if(!card||page()!=='arts')return;
+    drag=card;e.dataTransfer.setData('text/plain',card.dataset.skillFold);
+    modal.classList.add('artDrag');e.dataTransfer.effectAllowed='move';
+  });
+  function endDrag(){drag=null;modal.classList.remove('artDrag');}
+  for(const name of ['dragover','drop'])modal.addEventListener(name,e=>{
+    if(!drag || !drag.isConnected || page()!=='arts')return;
+    const target=e.target.closest('.loadout button');
+    if(!target)return;
+    e.preventDefault();
+    if(name==='drop'){
+      const card=drag;endDrag();
+      equip(card,[5,0,1,2,3,4][[...target.parentNode.children].indexOf(target)]);
+    }
+  });
+  modal.addEventListener('dragend',endDrag);modal.addEventListener('close',endDrag);
+  const lights=new Map();
+  // 只在真正的遊戲焦點處理快捷操作，聊天、改名及輸入法候選鍵保持原樣。
+  window.addEventListener('keydown',e=>{
+    if(settings.open){
+      e.stopImmediatePropagation();
+      if(e.code==='Escape'){e.preventDefault();if(listen){listen='';edit();}else settings.close();return;}
+      if(!listen || e.repeat || e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+      e.preventDefault();
+      if(!exchangeKey(profile.keys,listen,e.code))return edit('請用英數、方向鍵、空白鍵、F1～F4 或標點鍵。');
+      listen='';clear();commit();return;
+    }
+    if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||e.target.closest?.('dialog:not(#modal)'))return;
+    if(page()==='inventory' && e.target.id==='bagFilter' && e.code==='Escape'){
+      e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){e.target.blur();close();}return;
+    }
+    if(e.target.closest?.('textarea,input,select,[contenteditable=true]'))return;
+    const code=gameKey(e);
+    const take=fn=>{e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fn();};
+    if(code==='BracketRight' && configurable())return take(open);
+    if(page()==='arts' && topKeys.includes(code)){
+      const card=modal.querySelector('.artCard[open]');
+      if(card)return take(()=>equip(card,bindingKeys.indexOf(code.slice(3))));
+    }
+    if(!page() && available()){
+      if(code==='Backquote')return take(next);
+      if(/^F[1-4]$/.test(code))return take(()=>trigger(Number(code[1])-1));
+      if(topKeys.includes(code)&&!e.repeat){
+        const b=document.querySelectorAll('#bar .combatKeys button')[topKeys.indexOf(code)];
+        if(b){b.classList.add('pressNow');clearTimeout(lights.get(b));lights.set(b,setTimeout(()=>b.classList.remove('pressNow'),120));}
+      }
+    }
+    if(!configurable())return;
+    if(code==='Minus'||e.shiftKey&&code==='KeyB')return take(()=>menu('gear'));
+    if(code==='Equal'||e.shiftKey&&code==='KeyT')return take(()=>menu('craft'));
+  },true);
+  render();
+  return {tick,legends,open};
+}
+
+
+
+function partText(id,part) {
+  const [stat,value]=pieceStats[id][part];
+  return fashionStats[stat]+' +'+value;
+}
+function styleSummary(look) {
+  return Object.keys(fashionStats).map(k=>{
+    const n=lookStat(look,k);
+    return n?fashionStats[k]+' +'+n:'';
+  }).filter(Boolean).join('　') || '無時裝加成';
+}
+function styleDetails(look,wearing) {
+  const power=suitPower(look);
+  const progress=outfits.filter(o=>suitPowers[o.id]).map(o=>{
+    const count=setParts.filter(k=>look[k]===o.id).length;
+    return count?o.name+' '+count+'/3':'';
+  }).filter(Boolean);
+  const title=wearing?'目前生效':'試穿預覽';
+  const gear=Object.entries(fashionParts).map(([k,label])=>{
+    const o=outfits.find(item=>item.id===look[k]);
+    return '<div><b style="color:'+(o?.accent||'#9aafc0')+'">'+(o?o.pieces[k]:label+' · 原裝')+
+      '</b><span>'+(o?partText(o.id,k):'無加成')+'</span></div>';
+  }).join('');
+  let info=progress.length?progress.join('　')+' · 同套頭飾、服裝、背飾解鎖被動與技能':'這組搭配只有單件屬性';
+  if(power) {
+    const art=suitArts[power.skill];
+    info='<b>'+progress[0]+'</b>　被動「'+power.name+'」'+power.desc+
+      '<br><b>主動「'+art.name+'」</b>'+art.desc+
+      (wearing?'　<button data-act="tab-arts">配置技能 →</button>':'');
+  }
+  return '<div class="styleEffects"><div><b>'+title+'</b>　'+styleSummary(look)+'</div><div>'+info+'</div>'+
+    '<details><summary>各部位屬性</summary><div class="stylePieces">'+gear+'</div></details></div>';
+}
+
+// 兩套御座分開載入，試玩單檔由建置工具內嵌圖集。
+const courtAtlas='assets/royal/court.webp?v=990';
+const garnetAtlas='assets/royal/blood.webp?v=990';
+const courtImages=[];
+const courtFrames=[[66,0,348,448],[502,4,436,446],[16,480,448,474],[608,480,224,472]];
+function seatSprite(c,i,x,y,w,h,f=1){
+  const type=+(i===4);
+  if(typeof Image==='undefined')return false;
+  if(!courtImages[type]){
+    const im=courtImages[type]=new Image();
+    im.src=type?garnetAtlas:courtAtlas;
+  }
+  const img=courtImages[type];
+  if(!img.complete || !img.naturalWidth)return false;
+  const [sx,sy,sw,sh]=courtFrames[i]||[0,0,img.naturalWidth,img.naturalHeight];
+  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.drawImage(img,sx,sy+sh*(1-f),sw,sh*f,x-w/2,y+h*(1-f),w,h*f);
+  c.restore();return true;
+}
+
+
+
+
+// 角色頭部以腳底為原點，所有造型的下巴對齊。帽尖留白來自各款頭飾的第一列畫素。
+const chinHeight=21;
+const hatInset={fox:8,moon:0,pilot:12,sprout:2,rabbit:0,tide:8};
+function dollHeight(hat) {
+  return chinHeight+(Object.hasOwn(hatInset,hat)?60-hatInset[hat]:42);
+}
+
+// 以同一個帽尖位置推算搬運物底部與操控提示，不改變物件的放置判定。
+function dollLayout(hat,itemHeight=0) {
+  const top=dollHeight(hat),scale=.75;
+  const cargo=top+3;
+  const hint=(itemHeight?cargo+Math.ceil(itemHeight*scale):top)+10;
+  return {cargo,hint,scale};
+}
+
+// 每行以整數畫素填滿，斜邊保持階梯狀。只在建立頭部圖層時繪製。
+function oval(c,x,y,rx,ry,color) {
+  for(let j=-ry;j<=ry;j++) {
+    const half=Math.floor((rx+.5)*Math.sqrt(1-(j/(ry+.5))**2));
+    rect(c,x-half,y+j,2*half+1,1,color);
+  }
+}
+function tuft(c,color,points) {
+  const rows=points.map(p=>p[1]);
+  for(let y=Math.min(...rows);y<Math.max(...rows);y++) {
+    const cuts=[];
+    for(let i=0;i<points.length;i++) {
+      const [a,b]=points[i],[x2,y2]=points[(i+1)%points.length];
+      if((b>y)!==(y2>y)) cuts.push(Math.round(a+(x2-a)*(y+.5-b)/(y2-b)));
+    }
+    cuts.sort((a,b)=>a-b);
+    for(let i=0;i<cuts.length;i+=2) rect(c,cuts[i],y,cuts[i+1]-cuts[i],1,color);
+  }
+}
+const ink='#211b36',defaultHair=['#9183ac','#d7d5ef','#fff9ef'];
+function hood(c,v) {
+  // 貓耳、兜帽滾邊與左邊的耳機。
+  for(const flip of [false,true]) {
+    c.save();
+    if(flip) {c.translate(48,0);c.scale(-1,1);}
+    tuft(c,ink,[[3,1],[6,0],[10,1],[21,10],[3,20],[2,8]]);
+    tuft(c,v.o,[[5,2],[8,2],[18,10],[5,16],[4,8]]);
+    tuft(c,v.h,[[5,2],[8,2],[16,9],[7,5],[5,11]]);
+    tuft(c,v.u,[[7,6],[14,11],[7,15]]);
+    tuft(c,'#ff9374',[[8,9],[13,12],[8,14]]);
+    c.restore();
+  }
+  oval(c,23,22,23,18,ink);
+  oval(c,23,22,21,16,v.r);
+  oval(c,24,20,21,14,v.o);
+  oval(c,25,18,19,11,v.y);
+  oval(c,26,14,15,6,v.h);
+  oval(c,26,17,16,7,v.y);
+  rect(c,9,12,4,2,'#fff9ef');rect(c,7,14,2,2,v.h);rect(c,37,12,3,1,'#fff9ef');
+  oval(c,26,26,20,14,ink);
+}
+function dollEye(c,x,closed,red) {
+  const colors={k:ink,b:'#3b385b',i:'#21537a',t:'#2aadb7',a:'#76fce7',w:'#ffffff'};
+  if(red) Object.assign(colors,{b:'#660535',i:'#ce003b',t:'#ff2344',a:'#ffb077'});
+  const rows=closed?['.kk..kk','..kkkk.']:[
+    '.kkkkk.','kkkkkkk','bwwkkkb','iwwkkki','ikkkkki','tikkkit','ttiiwat','baaaatb','.bbbbk.'
+  ];
+  rows.forEach((row,j)=>[...row].forEach((key,i)=>{
+    if(colors[key]) rect(c,x+i,(closed?29:25)+j,1,1,colors[key]);
+  }));
+}
+function dollFace(c,v,closed,[hairShade,silver,cream],red) {
+  // 略偏向前方的圓臉、耳側碎髮與腮紅。
+  oval(c,26,26,20,15,ink);
+  oval(c,26,26,18,13,hairShade);
+  oval(c,28,27,16,13,'#a45559');
+  oval(c,29,28,15,11,'#ffb18d');
+  oval(c,29,29,15,10,'#ffe0be');
+  oval(c,30,30,14,9,'#ffeaca');
+  for(const x of [18,41]) {
+    oval(c,x,34,3,1,'#ff9d92');
+    rect(c,x-1,34,1,1,'#ffddd0');rect(c,x+1,34,1,1,'#ffddd0');
+  }
+  for(const x of [19,35]) {
+    if(!closed) oval(c,x+3,29,4,4,'#fffbf5');
+    dollEye(c,x,closed,red);
+  }
+  if(!closed) {
+    rect(c,18,25,3,1,ink);rect(c,40,25,3,1,ink);
+    rect(c,21,28,1,1,'#f8fff8');rect(c,37,28,1,1,'#f8fff8');
+  }
+  rect(c,28,35,1,1,'#814052');rect(c,29,36,3,1,'#814052');rect(c,32,35,1,1,'#814052');
+
+  // 銀白髮束依序蓋上額頭，保留雙眼與嘴角。
+  const lock=(color,...points)=>tuft(c,color,points);
+  lock('#644963',[7,24],[10,18],[19,14],[31,13],[40,16],[45,19],[47,28],[41,24],[38,21],[39,25],[33,23],[31,21],[26,25],[27,22],[18,28],[18,25],[15,31],[16,37],[11,34]);
+  lock(silver,[8,24],[11,18],[19,15],[31,14],[40,17],[44,19],[45,25],[36,19],[38,24],[33,22],[31,19],[28,23],[28,20],[19,26],[20,22],[15,28],[14,35],[11,32]);
+  lock(cream,[10,22],[14,17],[22,15],[33,15],[41,18],[44,22],[36,18],[37,22],[33,20],[31,17],[29,21],[29,18],[21,24],[22,20],[16,25],[13,30],[14,21]);
+  lock('#ffffff',[16,18],[28,15],[24,18],[19,19],[20,18],[16,20]);
+  lock(hairShade,[10,28],[14,24],[12,31],[16,36],[17,39],[12,37],[9,34]);
+  lock(cream,[13,28],[14,33],[17,37],[14,36],[12,33]);
+  lock(silver,[13,22],[17,20],[16,24],[18,23],[15,29],[13,33],[12,26]);
+  lock(cream,[13,22],[16,21],[14,26],[16,24],[13,30]);
+  oval(c,6,28,6,7,ink);oval(c,6,28,4,5,'#344766');
+  oval(c,5,28,3,4,v.g);oval(c,5,28,2,3,v.t);
+  rect(c,4,26,2,2,v.c);rect(c,5,25,2,1,cream);
+}
+
+// 同一張臉共用於場上、頭像與試衣間，時裝沿用原圖的整數兩倍大小。
+function makeDollHead(v,hat='',closed=false,hair='',face='',red=false) {
+  const colors=hairDyes[hair]||defaultHair;
+  const [hairShade,silver]=colors;
+  const dressed=Object.hasOwn(fabrics,hat);
+  const c=dressed?surface(68,60):surface(48,42);
+  c.save();
+  if(dressed) {
+    c.translate(10,18);
+    oval(c,25,21,20,15,ink);
+    oval(c,25,21,18,13,hairShade);
+    oval(c,25,21,17,12,silver);
+  } else hood(c,v);
+  dollFace(c,v,closed,colors,red);
+  facePiece(c,face);
+  c.restore();
+  if(dressed) c.drawImage(tailorHead(hat),0,0,68,60);
+  return c.canvas;
+}
+
+
+
+
+
+// 九階的冥冠和虛影共用金屬色階。整張面具與單側肩甲各烘製一次，呼吸、轉向和火光分開繪製。
+const wearsDeathCrown=p=>!!p.legion && !p.carry && reaperTier(p)===9;
+const regaliaColors=['#04081b','#0c143a','#192969','#3059ae','#7089df','#a6e3ff','#41eeff','#ebffff','#764ae2','#d4ad65'];
+function carveRegalia(c,parts) {
+  for(const [n,...points] of parts) {
+    const corners=[];
+    for(let j=0;j<points.length;j+=2) corners.push([points[j],points[j+1]]);
+    poly(c,corners,regaliaColors[n]);
+  }
+}
+function cutJewel(c,x,y,w,h) {
+  c.save();c.translate(x,y);
+  carveRegalia(c,[
+    [0,0,-h-2,w+2,0,0,h+2,-w-2,0],[4,0,-h,w,0,0,h,-w,0],
+    [3,0,-h,w,0,0,h],[6,0,-h+1,w-1,0,0,h-2,-w+1,0],[7,0,-h+1,1,0,0,2,-w+1,0]
+  ]);
+  c.restore();
+}
+function deathDiadem(c,p,t) {
+  c.save();c.translate(2,Math.round(-dollHeight(p.look?.hat)+4+1.3*Math.sin(3*t)));
+  glow(c,0,-4,26,'#2993ffde',.62);
+  for(const side of [-1,1]) {
+    c.save();c.scale(side,1);
+    carveRegalia(c,[
+      [0,0,4,12,2,19,-10,11,-5,9,-14,4,-5,0,-18],
+      [9,0,2,12,0,18,-9,10,-4,9,-13,4,-4,0,-16],
+      [1,0,0,10,-1,14,-6,9,-3,8,-9,3,-2,0,-12],
+      [5,0,-15,3,-4,0,-7],[6,9,-11,7,-6,9,-5],[6,18,-9,12,-6,11,-3]
+    ]);
+    line(c,4,2,12,0,'#fff3ba');rect(c,9,-2,2,2,'#78fcff');
+    c.restore();
+  }
+  cutJewel(c,0,-2,3,6);
+  c.restore();
+}
+function deathMantle(c,t,stride) {
+  const sway=Math.round(3*Math.sin(4*t)),bias=Math.round(stride*11);
+  for(const side of [-1,1]) {
+    c.save();c.scale(side,1);
+    const tail=24+sway*side-bias*side;
+    carveRegalia(c,[
+      [0,1,-22,14,-26,12,-19,tail,-4,tail-9,-7,tail-5,-2,2,-6],
+      [2,4,-20,13,-23,11,-18,tail-3,-6,11,-10,17,-5,4,-8],
+      [3,11,-15,tail-3,-6,14,-9],[4,8,-20,13,-24,12,-18],
+      [8,8,-9,tail-8,-4,7,-6],[6,11,-13,tail,-4,tail-4,-5]
+    ]);
+    c.restore();
+  }
+}
+function forgeMask() {
+  const c=surface(100,88);c.translate(50,54);
+  for(const side of [-1,1]) {
+    c.save();c.scale(side,1);
+    carveRegalia(c,[
+      // 後掠的雙角、盔頂冠葉和內側稜面。
+      [0,0,28,20,15,26,-8,23,-17,38,-30,45,-50,29,-35,18,-30,14,-47,7,-29,0,-54],
+      [3,15,-19,31,-28,44,-48,38,-31,23,-15,21,-3],
+      [5,18,-28,31,-35,44,-49,35,-35,23,-25],[1,15,-21,31,-32,42,-44,34,-30,20,-14],
+      [6,29,-25,38,-37,35,-30],[8,22,-10,29,-17,33,-18,24,-5],
+      [1,0,-51,6,-28,14,-43,19,-23,16,-13,26,-17,21,3,0,18],
+      [4,0,-51,6,-27,3,-23],[6,0,-49,3,-31,0,-21],
+      [4,7,-26,14,-43,13,-27,19,-18,15,-13],[2,13,-36,13,-26,17,-17,7,-12],
+      [5,12,-33,11,-24,8,-20],[8,11,-19,15,-24,14,-18,5,-12],
+      [3,0,-33,9,-17,0,-3],[0,0,-29,6,-17,0,-7],
+      // 眼窩以暗面包住，讓藍焰在明亮的商街也能辨認。
+      [0,0,-7,20,-16,22,-1,15,17,0,29],
+      [2,0,-5,13,-13,27,-19,21,-9,10,-5,3,1],
+      [5,2,-4,15,-12,26,-18,20,-12,10,-8,4,-3],
+      [3,18,-2,26,-10,22,8,15,19,14,8,7,8],
+      [5,18,0,25,-8,20,3,12,6],[2,13,8,22,2,18,10,15,16],
+      [1,0,7,6,11,14,8,12,19,4,27,0,30],
+      [4,0,4,3,10,2,21,0,28],[3,5,12,8,10,6,22,4,26],
+      [5,9,11,14,9,10,19],[0,0,-4,4,7,1,12],
+      [6,3,1,16,-4,12,2,6,3],[7,4,1,14,-2,10,1,6,2]
+    ]);
+    line(c,6,7,14,4,'#446cbb');line(c,21,-9,16,-5,'#a1fbff');
+    c.restore();
+  }
+  cutJewel(c,0,-15,4,9);
+  return c.canvas;
+}
+function forgePauldron() {
+  const c=surface(86,98);c.translate(0,39);
+  carveRegalia(c,[
+    [0,0,19,10,-4,32,-16,45,-30,41,-14,64,-20,75,-36,69,-13,57,-4,81,-8,62,12,72,15,52,25,59,38,43,35,30,48,0,45],
+    [2,15,-2,32,-14,44,-28,37,-7,25,4],[5,16,-4,32,-16,44,-29,33,-12],
+    [3,32,-5,56,-12,75,-35,65,-13,48,2],[5,41,-10,63,-20,75,-35,64,-17],
+    [1,41,-4,61,-13,70,-24,58,-3,44,10],[8,58,-9,72,-27,64,-9],
+    [1,8,10,31,-10,50,-3,78,-7,57,14,47,19,58,34,39,29,16,49,2,43],
+    [3,5,21,35,-6,54,0,79,-8,61,7,44,10,24,31],
+    [5,19,5,34,-8,52,-2,80,-9,56,1,35,-3],
+    [0,34,-3,52,2,66,0,51,12,42,12,38,22,21,35,29,16,21,7],
+    [4,20,6,32,-3,45,2,40,5,33,4,26,10],
+    [2,33,4,43,4,42,12,34,21,31,16],
+    [5,36,12,43,8,37,18],[6,34,9,46,5,42,9,36,11],
+    [3,49,15,69,15,53,22,56,32,48,26,38,26],[6,49,15,69,15,49,17],
+    [2,37,28,52,26,56,35,44,32,31,45],[8,37,29,47,28,30,41],
+    [3,2,25,12,14,19,21,36,18,20,32],[5,2,25,10,15,18,21,11,19],
+    [1,0,30,13,25,18,34,30,28,19,48,0,50]
+  ]);
+  for(let i=0;i<3;i++) line(c,23+3*i,14+i,20+3*i,21+i*2,'#91c0ec',2);
+  cutJewel(c,19,11,4,7);
+  return c.canvas;
+}
+let kingMask,kingShoulder;
+function maskedSovereign(c,t,power) {
+  kingMask??=forgeMask();kingShoulder??=forgePauldron();
+  const breath=Math.sin(t*2.6),rise=2*breath-4*power;
+  c.save();
+  c.translate(0,rise);
+  for(const side of [-1,1]) {
+    c.save();c.scale(side,1);
+    c.translate(0,Math.round(9+2*breath-power*5));
+    c.rotate(-.055*breath-.16*power);
+    c.drawImage(kingShoulder,0,-39);
+    glow(c,40,8,11,'#27ecffae',.54);
+    for(let j=0;j<3;j++) {
+      const x=46+j*4,y=27+5*j+Math.sin(t*3+j)*2;
+      line(c,x-4,y-3,x,y,'#335fb2',2);line(c,x,y,x-2,y+4,'#91e4ff');
+    }
+    c.restore();
+  }
+  c.drawImage(kingMask,-50,-54);
+  for(const side of [-1,1]) {
+    c.save();c.scale(side,1);
+    glow(c,10,0,14+power*9,'#00dfffdf',.52);
+    poly(c,[[5,1],[16,-3],[30+power*16,-6],[14,0]],'#7afdffbf');
+    line(c,6,1,13,-1,'#edffff');c.restore();
+  }
+  c.restore();
+}
+
+// 真身、步行虛影和降臨共用同一個冠頂與胸甲。原畫筆只在圖集尚未載入時接手。
+function regentPortrait(c,t,power){
+  if(!seatSprite(c,2,0,-53,160,170)){
+    maskedSovereign(c,t,power);
+    return;
+  }
+  glow(c,0,35,14+7*power+3*Math.sin(4*t),'#54eeffac');
+  for(const s of [-1,1])glow(c,6*s,-6,6+3*power,'#54ffffd6');
+}
+
+
+const legendAtlas='assets/royal/signs.webp?v=1000';
+let legendSheet;
+const artLimit=q=>Math.max(0,Math.min(1,q));
+function artEase(q){
+  const f=artLimit(q);
+  return f*f*(3-2*f);
+}
+// 主圖各佔一格。僅在相關試演或實戰出現時載入。
+function warmLegend(){
+  if(typeof Image==='undefined')return false;
+  if(!legendSheet){
+    legendSheet=new Image();legendSheet.src=legendAtlas;
+  }
+  return true;
+}
+function legendSprite(c,i,x,y,size){
+  if(!warmLegend() || !legendSheet.naturalWidth || !legendSheet.complete)return false;
+  const u=i%2*480,v=i<2?0:480,r=size/2;
+  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  c.drawImage(legendSheet,u,v,480,480,x-r,y-r,size,size);
+  c.restore();return true;
+}
+function legendRing(c,r,ink,width=1,from=0,span=Math.PI*2){
+  c.beginPath();c.arc(0,0,r,from,from+span);c.strokeStyle=ink;c.lineWidth=width;c.stroke();
+}
+function legendSpire(c,x,y,a,d,w,ink){
+  c.save();c.translate(x,y);c.rotate(a);
+  poly(c,[[0,0],[d*.23,-w],[d,0],[d*.18,w]],ink);
+  poly(c,[[0,0],[d*.28,-w*.4],[d*.84,0]],'#fffbe7');
+  c.restore();
+}
+function legendDial(c,x,y,r,t,n,col,flat=1){
+  c.save();c.translate(x,y);c.scale(1,flat);c.rotate(t);
+  legendRing(c,r,col,1.3);legendRing(c,r*.91,col+'9a');
+  for(let i=0;i<n;i++){
+    c.rotate(Math.PI*2/n);
+    legendRing(c,r*.84,col+'b5',2,0,3.9/n);
+    poly(c,[[r*.83,0],[r,-3],[r*1.13,0],[r,3]],col);
+    rect(c,r-1,-1,2,2,'#fffbd1');
+  }
+  c.restore();
+}
+function legendBurst(c,x,y,progress,r,col,tilt=1){
+  if(progress<0 || progress>=1)return;
+  const f=1-(1-progress)**3;
+  c.save();c.translate(x,y);c.scale(1,tilt);c.globalAlpha*=1-progress;
+  glow(c,0,0,r*.8,col+'b0');
+  legendRing(c,r*f,col,1+4*(1-f));legendRing(c,r*f*.84,'#fff9ce',1);
+  for(let j=0;j<18;j++){
+    const a=j*2.39996,v=r*(.18+.72*f)*(j%4+5)/8;
+    legendSpire(c,v*Math.cos(a),v*Math.sin(a),a,r*(.36-.21*f),j%3+1,col);
+  }
+  c.restore();
+}
+
 
 
 
@@ -7732,29 +9828,6 @@ function happinessPreview(c,type) {
   const reason=group.present.includes(type)?'已安置同款':group.score===happinessCap?'這類已滿分':'';
   const next=reason?current:cabinHappiness(c,type);
   return {name:group.name,reason,score:next.score,delta:next.score-current.score,mood:next.mood};
-}
-
-// 日曆以存檔建立時刻為起點。病症依現實時限，樓層倒數依遊玩進度，各自結算。
-const realHourMs=3600000;
-const gameDayMs=realHourMs;
-const gameHourMs=gameDayMs/24;
-const gameMinuteMs=gameHourMs/60;
-
-// 試演與測試可先建立場景，實際載入時才啟動一次。
-function startCalendar(s,now=Date.now()) {
-  s.calendarStart??=now;
-}
-
-function calendarAt(s,now=Date.now()) {
-  const elapsed=Math.max(0,now-(s.calendarStart??now));
-  const day=Math.floor(elapsed/gameDayMs)+1;
-  const minutes=Math.floor(elapsed%gameDayMs/gameMinuteMs);
-  return {day,hour:Math.floor(minutes/60),minute:minutes%60};
-}
-
-function calendarLabel(s,now=Date.now()) {
-  const {day,hour,minute}=calendarAt(s,now);
-  return '第 '+day+' 天 '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
 }
 
 
@@ -8180,213 +10253,6 @@ function campHonours(s) {
   const types=new Set(o.echoes.filter(e=>e.stage>=3).map(e=>e.kind));
   return [['守燈人',types.size,4,'回聲故事'],['繁星之主',o.stars.length,10,'深層星印'],
     ['百獸調查員',o.species.length,atlasSpecies().length,'討伐圖鑑'],['安居之城',o.crew.length,4,'同時值班']];
-}
-
-
-
-
-
-function upgradeNeeds(s) {
-  if(!s?.hero || !s.home) return;
-  if(s.hero.needs===undefined) s.hero.needs=freshNeeds();
-  for(const bag of [s.hero,s.home]) for(const key of Object.keys(emptyPantry())) {
-    if(bag[key]===undefined) bag[key]=0;
-  }
-}
-function upgradeMood(s) {
-  const n=s?.hero?.needs;
-  if(n && n.mood===undefined) n.mood=startingMood;
-}
-function validNeeds(p,h) {
-  const n=p.needs,r=needRules;
-  const clock=(v,limit)=>Number.isFinite(v) && v>=0 && v<limit;
-  return !!n && ['full','drink','mood'].every(k=>Number.isInteger(n[k]) && n[k]>=0 && n[k]<=r.max) &&
-    clock(n.foodTime,r.foodSeconds) && clock(n.waterTime,r.waterSeconds) && clock(n.exposure,r.damageSeconds) &&
-    (h.hearth===undefined || Number.isInteger(h.hearth) && h.hearth>=0 && h.hearth<=woodHeat);
-}
-const inCabin=s=>!s.duel && s.floor.room<0 && inside(s.hero);
-function needsActive(s) {
-  const f=s.floor;
-  return inProfession(s.hero) && !s.dead && !s.travel && !s.duel && f.started &&
-    (!atHaven(f) || f.rooms?.[f.room]?.sector!==undefined) && !f.tutorial && !f.arena && !inCabin(s);
-}
-// 預估和結算共用尚未扣掉的零頭。這是純出艙消耗時間，不預測戰鬥或崩塌。
-const thirstFactor=s=>s?.floor?.world?.id==='dunes' && !s.floor.protectedTrip?1.5:1;
-function needSeconds(n,s) {
-  return {full:Math.max(0,n.full*needRules.foodSeconds-n.foodTime),
-    drink:Math.max(0,n.drink*needRules.waterSeconds-n.waterTime)/thirstFactor(s)};
-}
-const moodGain=(n,item)=>Math.min(needRules.max-n.mood,item.mood??0);
-function enjoyMeal(n,item) {
-  const gain=moodGain(n,item);
-  n.mood+=gain;
-  n.full=Math.min(needRules.max,n.full+item.full);
-  n.drink=Math.min(needRules.max,n.drink+item.drink);
-  if(n.full && n.drink) n.exposure=0;
-  return gain;
-}
-function replenish(p,id) {
-  return enjoyMeal(p.needs,provisions[id]);
-}
-
-// 僅計遊戲中的出艙時間。存下未滿一個週期的秒數，返艙、存讀檔和換樓不重置進度。
-function advanceNeeds(s,dt,emit) {
-  if(!needsActive(s) || !Number.isFinite(dt) || dt<=0) return;
-  const p=s.hero;
-  const n=p.needs,r=needRules;
-  const thirst=thirstFactor(s);
-  const time=needSeconds(n),toEmpty=Math.min(time.full,time.drink/thirst);
-  const {full,drink}=n;
-  function drain(key,time,period) {
-    if(!n[key]) return;
-    const elapsed=n[time]+dt*(key==='drink'?thirst:1),units=Math.floor((elapsed+1e-9)/period);
-    n[key]=Math.max(0,n[key]-units);
-    n[time]=n[key]?Math.max(0,elapsed-units*period):0;
-  }
-  drain('full','foodTime',r.foodSeconds);
-  drain('drink','waterTime',r.waterSeconds);
-  const low=Math.min(n.full,n.drink);
-  if(!low) {
-    if((drink && !n.drink) || (full && !n.full)) {
-      const risk=!n.drink && !n.full?'飢渴交迫':!n.drink?'嚴重口渴':'嚴重飢餓';
-      emit('note',risk+' · 點頭像旁的飲食列補給或回艙暫停消耗');
-    }
-    n.exposure+=Math.max(0,dt-toEmpty);
-    const damage=Math.floor((n.exposure+1e-9)/r.damageSeconds);
-    n.exposure=Math.max(0,n.exposure-damage*r.damageSeconds);
-    if(damage && p.hp>1) p.hp=Math.max(1,p.hp-damage);
-  } else {
-    const thirsty=drink>r.low && n.drink<=r.low,hungry=full>r.low && n.full<=r.low;
-    if(thirsty || hungry) emit('note',(thirsty && hungry?'又餓又渴':thirsty?'口渴了':'肚子餓了')+' · 點頭像旁的飲食列補給');
-  }
-}
-
-
-
-
-
-
-function upgradeCondition(s) {
-  if(s?.hero && s.hero.condition===undefined) s.hero.condition=freshCondition();
-  if(s?.elevator && s.elevator.utilities===undefined) s.elevator.utilities=emptyUtilities();
-}
-function validCondition(p,c,f) {
-  const n=p.condition,u=c.utilities,r=lifeRules;
-  const ok=(x,limit)=>Number.isInteger(x) && x>=0 && x<=limit;
-  return !!n && ['body','clothes','stress','fatigue'].every(k=>ok(n[k],100)) &&
-    typeof n.ill==='boolean' && Number.isFinite(n.seconds) && n.seconds>=0 && n.seconds<r.period &&
-    !!u && ok(u.supply,r.buffer) && ok(u.battery,r.capacity) && ok(u.tank,r.tank) &&
-    ['ventilated','movie','couched','outing','comfort'].every(k=>f[k]===undefined || typeof f[k]==='boolean');
-}
-
-function advanceCondition(s,dt,emit) {
-  if(!needsActive(s) || !Number.isFinite(dt) || dt<=0) return;
-  const n=s.hero.condition,r=lifeRules;
-  n.seconds+=dt;
-  if(n.seconds+1e-9<r.period) return;
-  const steps=Math.floor((n.seconds+1e-9)/r.period);
-  n.seconds=Math.max(0,n.seconds-steps*r.period);
-  s.floor.outing=true;
-  // 全部數值達到邊界後停止迴圈。
-  for(let i=0;i<steps;i++) {
-    if(!n.body && !n.clothes && (n.ill || s.hero.blood) && n.stress===100 && n.fatigue===100) break;
-    n.body=Math.max(0,n.body-r.dirt);
-    n.clothes=Math.max(0,n.clothes-r.laundry);
-    if(!s.hero.blood && !n.ill && Math.min(n.body,n.clothes)<=r.dirty) {
-      n.ill=true;
-      emit('note','衛生偏低，角色感冒了 · 回電梯清洗並使用醫藥櫃');
-    }
-    const tired=n.fatigue>=60;
-    n.fatigue=Math.min(100,n.fatigue+r.fatigue*(n.ill?2:1));
-    n.stress=Math.min(100,n.stress+r.stress*(tired?2:1));
-    if(!tired && n.fatigue>=60) emit('note','疲勞使壓力累積加快 · 回艙按 T 查看電梯生活');
-  }
-}
-
-function cabinStatus(s) {
-  const installed=new Set(s.elevator.items.filter(works).map(o=>o.type));
-  const u=s.elevator.utilities;
-  const supply=installed.has('generator')?u.supply:0;
-  const battery=installed.has('battery')?u.battery:0;
-  const tank=installed.has('cooler')?u.tank:0;
-  const temp=s.floor.ventilated && installed.has('climate') && (gridPower(s.elevator) || !applianceCost(s.elevator,'climate'))?lifeRules.climate:
-    ambientTemps[s.floor.world.id]??lifeRules.climate;
-  return {installed,supply,battery,power:supply+battery,tank,temp};
-}
-
-// 由現場和生活頁共用。滿血時仍可睡眠，兩項皆滿不占用次數。
-function bedPlan(s) {
-  const {hero:p,floor:f}=s;
-  const hp=Math.min(restGain,p.max-p.hp),relief=Math.min(lifeRules.nap,p.condition.fatigue);
-  const reason=!installedUnit(s.elevator,'bed')?'床鋪需維修':f.rested?'本層已睡過':f.open || f.aperture || !s.elevator.door?'請先修門並關妥':
-    f.enemies.some(m=>m.x<GATE)?'先清除艙內威脅':!hp && !relief && !(p.health?.awake>=900)?'已充分休息':'';
-  return {hp,relief,reason};
-}
-function sleepInBed(s) {
-  const {hp,relief,reason}=bedPlan(s);
-  if(reason) return '';
-  s.floor.rested=true;
-  worn(installedUnit(s.elevator,'bed'));
-  s.hero.health.awake=0;
-  s.hero.hp+=hp;s.hero.condition.fatigue-=relief;
-  return '睡眠完成 · 生命 +'+hp+' · 疲勞 −'+relief;
-}
-
-
-
-
-
-// 毫秒期限使用裝置時間，睡眠只累積實際遊玩秒數。除一小時與三小時外均為試玩值。
-const hourMs=realHourMs;
-const illnessNames={infection:'感染',poison:'中毒',fracture:'骨折'};
-function validHealth(a) {
-  return !!a && Number.isFinite(a.awake) && a.awake>=0 && Number.isSafeInteger(a.antidotes) && a.antidotes>=0 &&
-    Object.keys(illnessNames).every(k=>a[k]===null || Number.isSafeInteger(a[k]) && a[k]>=0) &&
-    (a.zombie===undefined || a.zombie===true);
-}
-function afflict(p,key,emit=()=>{},now=Date.now()) {
-  const a=p.health;
-  if(p.divine?.form || p.blood && key==='fracture' || !a || a[key]!==null || !Object.hasOwn(illnessNames,key)) return false;
-  a[key]=now+(key==='fracture'?3:1)*hourMs;
-  emit('ailment',illnessNames[key]+(key==='fracture'?'！三小時後無法行動，前往安全層':'！現實一小時內使用解毒劑，離線仍計時'));
-  return true;
-}
-function lethalCondition(p,now=Date.now()) {
-  const a=p.health;
-  if(!a) return '';
-  const i=a.infection??Infinity,t=a.poison??Infinity;
-  return now<Math.min(i,t)?'':i<=t?'infection':'poison';
-}
-const immobile=(p,now=Date.now())=>!p.divine?.form && (p.health?.fracture??Infinity)<=now;
-const groundedByIllness=p=>!p.divine?.form && (!!p.condition?.ill || p.health?.poison!=null);
-const missRate=p=>Math.min(.6,Math.floor((p.health?.awake??0)/900)*.15);
-function bodyTemp(s) {
-  return inCabin(s)?cabinStatus(s).temp:ambientTemps[s.floor.world.id]??24;
-}
-function walkFactor(s,now=Date.now()) {
-  if(s.hero.divine?.form || s.duel || s.floor.tutorial || s.floor.arena) return 1;
-  const a=s.hero.health;
-  const temp=s.floor.ventilated?bodyTemp(s):ambientTemps[s.floor.world.id]??24;
-  const thermal=(temp<=12 || temp>=32) && !s.floor.protectedTrip ? .75:1;
-  return thermal*(a?.fracture==null?1:Math.min(1,Math.max(0,(a.fracture-now)/(3*hourMs))));
-}
-// 頭像列優先顯示最早到期的致命病症，詳細面板沿用相同讀秒。
-function ailmentNotes(p,now=Date.now()) {
-  const a=p.health,notes=[];
-  const urgent=(a?.poison??Infinity)<(a?.infection??Infinity)?['poison','infection']:['infection','poison'];
-  for(const key of [...urgent,'fracture']) {
-    const name=illnessNames[key];
-    if(a?.[key]==null) continue;
-    const t=Math.max(0,Math.ceil((a[key]-now)/1000));
-    const clock=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
-    notes.push(name+' '+(key==='fracture'&&!t?'無法行動':clock));
-  }
-  if(p.condition?.ill) notes.push('感冒 · 禁止外出');
-  if(missRate(p)) notes.push('缺眠 · MISS '+Math.round(missRate(p)*100)+'%');
-  return notes;
-}
-function ailmentText(p,now=Date.now()) {
-  return ailmentNotes(p,now).join('　');
 }
 
 // 暫定試玩值。生長週期以就職後主動換樓並成功抵達的次數計算。
@@ -11587,70 +13453,6 @@ function graveFront(c,p,cam,w) {
 
 
 
-
-function regentSteel(c,n,col){
-  const x=[9,28,10,42,10,14,22][n];
-  c.translate(-[10,17,19,28,23,6,17][n],0);
-  iceBlade(c,n);
-  for(const side of [-1,1]){
-    c.save();c.translate(x,0);c.scale(1,side);
-    poly(c,[[-7,0],[-1,3],[6,11],[0,9],[-5,5]],'#30162d');
-    poly(c,[[-5,0],[0,3],[5,10],[0,7],[-4,4]],'#ffc261');
-    line(c,-1,3,4,9,'#fff3b9');
-    c.restore();
-  }
-  poly(c,[[x-6,0],[x,-5],[x+6,0],[x,5]],'#895429');
-  poly(c,[[x-4,0],[x,-3],[x+4,0],[x,3]],col);
-  if(n===0 || n===2 || n===3){
-    const tip=n===0?29:n===2?46:64;
-    poly(c,[[x+4,0],[x+9,-2],[tip,0],[x+9,2]],'#efffff');
-    line(c,x+6,-3,tip-5,-2,col);
-  }
-  if(n===5)poly(c,[[15,0],[7,-5],[30,0],[7,5]],col);
-}
-function regentWeapon(c,n,pos,lead,ghost){
-  const col=throneColors[n];
-  c.save();c.translate(pos.x,pos.y);c.rotate(pos.angle);
-  const k=[.93,.76,.9,.76,.8,.77,.93][n]*(pos.scale||1)*(lead?1.1:1);
-  c.scale(k,k);
-  if(!ghost){
-    glow(c,0,0,lead?35:27,lead?'#f3ac53c9':'#0b1e52eb');
-    glow(c,8,0,23,col+'8a',.6);
-    if(lead && !pos.scale){
-      poly(c,[[-29,0],[-22,-4],[-15,0],[-22,4]],'#ffbc46');
-      poly(c,[[-26,0],[-22,-2],[-18,0],[-22,2]],'#fffacc');
-    }
-    if(pos.impact){
-      c.beginPath();c.arc(0,0,28,-1.5,1.5);c.arc(-8,0,30,1.24,-1.24,true);
-      c.fillStyle=col;c.fill();
-    }
-  }
-  if(n===0){
-    c.save();c.translate(0,-6);c.rotate(.35);regentSteel(c,n,col);c.restore();
-    c.translate(0,5);c.rotate(-.35);
-  }
-  regentSteel(c,n,col);c.restore();
-}
-function flyingRegalia(c,p,t,seat,lift,m){
-  const now=m?.t??t;
-  for(let n=0;n<7;n++){
-    const home=royalRack(seat,n,now,p.dir);
-    home.x+=p.x;home.y+=p.y-lift;
-    const f=m?.flights?.[n],lead=n===p.legion.weapon;
-    const pos=f?.seat===seat && royalFlight(f,home,now,n);
-    if(pos){
-      for(let i=2;i>0;i--){
-        const ghost=royalFlight(f,home,now-i*.032,n);
-        if(!ghost)continue;
-        c.save();c.globalAlpha*=.3/i;regentWeapon(c,n,ghost,lead,true);c.restore();
-      }
-    }
-    regentWeapon(c,n,pos||home,lead,false);
-  }
-}
-
-
-
 function bloodMantle(c,q,stride) {
   const sway=Math.sin(q.t*4),flow=Math.sin(q.t*5)*3,trail=10*stride*(1-q.sit);
   // 內襯、兩側衣襬和金繡線分開擺動，落座時衣襬順著扶手垂下。
@@ -13395,6 +15197,7 @@ function foldedRiderLegs(c,cloth,shoe,equipped=false) {
 
 
 
+
 // 外套與兜帽、髮色、臉部共用一張色表。頭像和角色使用同一個圖樣。
 const palette = {
   k:'#0b1122',b:'#382439',u:'#924139',r:'#d66225',o:'#f59a22',y:'#ffca40',
@@ -13702,397 +15505,1502 @@ function foe(c,m,t) {
     rect(c,-1,y-17,3,8,'#ffc09a');rect(c,-1,y-7,3,2,'#ff6673');
   }
   if(m.hp<m.max) {
-    rect(c,-15,y-6,30,3,'#200f24');
-    rect(c,-14,y-5,28*m.hp/m.max,1,'#ff5063');
+    foeMeter(c,m,0,y-6,34,'#ff5063');
   }
   c.restore();
 }
 
 
-// 透明圖集一格 160 像素，腳底在第 156 像素。實戰縮至一半，契約卡保留原尺寸。
-const spiritSheets={
-  magic:'assets/spirits/magic.webp?v=134',
-  twins:'assets/spirits/twins.webp?v=162',
-  aerial:'assets/spirits/aerial.webp?v=162',
-  grove:'assets/spirits/grove.webp?v=162',
-  terra:'assets/spirits/terra.webp?v=162'
-};
-// 以爪尖離地高度補償每格的姿勢。飛行類對齊胸甲，避免換翼時身體突然上跳。
-const spiritFrames={
-  night:['twins',0,[0,0,0,6,0,0,0,1,6,0]],
-  frost:['twins',2,[0,0,0,6,0,0,0,1,6,0]],
-  crane:['aerial',0,[0,0,0,1,1]],
-  phoenix:['aerial',1,[0,0,2,0,0]],
-  dragon:['aerial',2,[0,1,1,0,1]],
-  horse:['grove',0,[0,0,1,7,0]],
-  tiger:['grove',1,[0,0,2,9,0]],
-  rabbit:['grove',2,[0,0,5,11,0]],
-  python:['terra',0,[0,0,0,1,0]],
-  bull:['terra',1,[0,0,1,5,0]],
-  ram:['terra',2,[0,0,1,4,0]]
-};
-const loadedSheets=new Map();
-function spiritTexture(shape) {
-  if(typeof Image==='undefined') return null;
-  const key=shape==='magic'?'magic':spiritFrames[shape]?.[0];
-  if(!key) return null;
-  if(!loadedSheets.has(key)) {
-    const img=new Image();
-    img.src=spiritSheets[key];
-    loadedSheets.set(key,img);
+
+
+
+
+
+const displayParts={all:'整套',...fashionParts};
+const originalStyle={id:'',name:'原始造型',pieces:{hat:'原色兜帽',suit:'原裝外套',back:'紅圍巾',hair:'銀白髮',face:'無臉飾',gloves:'原裝手套',shoes:'原裝鞋',weapon:'裝備原貌'},accent:'#ffd071'};
+const outfitById=id=>outfits.find(o=>o.id===id) || originalStyle;
+const styleButton=(cmd,label,active)=>'<button type="button" data-act="style-'+cmd+'"'+
+  (active===undefined?'':' aria-pressed="'+active+'"')+'>'+label+'</button>';
+
+// 縮圖、試衣台與遊戲使用同一個紙娃娃。試穿期間不寫入角色，也不播放受傷與攻擊效果。
+function mannequin(canvas,p,look,time=0,dir=1,walk=false) {
+  const c=canvas.getContext('2d');
+  c.clearRect(0,0,canvas.width,canvas.height);
+  c.imageSmoothingEnabled=false;
+  const x=canvas.width/2+dir*4,y=canvas.height-10;
+  c.fillStyle='#06122299';
+  c.beginPath();c.ellipse(x,y,17,3,0,0,Math.PI*2);c.fill();
+  hero(c,{...p,x,y,dir,look,grounded:true,hurt:0,swing:0,carry:null},time,false,walk?Math.sin(time*12):0,walk?1:0);
+}
+function setupFashion(s,write,onSuccess) {
+  const node=id=>document.getElementById(id);
+  const container=node('content');
+  let closet=false,part='all',review='',dir=1,walk=false;
+  const initial=outfits.find(o=>!s.home.wardrobe.owned.includes(o.id)) || outfits[0];
+  let preview=Object.values(s.hero.look).some(Boolean)?{...s.hero.look}:makeLook(initial.id);
+  // 可混搭預覽尚未收藏的部件。一次只確認一套，所有部件入櫃才可套用。
+  const missing=()=>outfits.filter(o=>Object.values(preview).includes(o.id) && !s.home.wardrobe.owned.includes(o.id));
+  function nextPurchase() {
+    const pending=missing();
+    return pending.find(o=>o.id===preview[part]) || pending[0];
   }
-  return loadedSheets.get(key);
+  const still=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  let stage;
+  function draw(time) {
+    if(!still || walk) mannequin(stage,s.hero,preview,time,dir,walk);
+  }
+  function render(note='',focus='') {
+    const {owned,tickets}=s.home.wardrobe;
+    const items=outfits.filter(o=>!closet || owned.includes(o.id));
+    const offer=nextPurchase();
+    const wearing=sameLook(s.hero.look,preview);
+    const buy=!!offer;
+    const title=lookName(preview);
+    const detail=part==='all'?'頭飾、服裝及背飾決定套裝技能':fashionParts[part]+' · '+outfitById(preview[part]).pieces[part];
+    const accent=outfitById(preview[part] || preview.suit || preview.hat || preview.back).accent;
+    const cards=items.map(o=>{
+      const full=makeLook(o.id),trial=tryPiece(preview,part,o.id);
+      const current=part==='all'?sameLook(s.hero.look,full):s.hero.look[part]===o.id;
+      const label=part==='all'?(suitPowers[o.id]?'專屬技能 · ':'')+
+        (current?'穿著中':owned.includes(o.id)?'已擁有':outfitCoinPrice+' 電梯幣'):partText(o.id,part);
+      return '<button type="button" data-act="style-pick-'+o.id+'" aria-pressed="'+sameLook(preview,trial)+
+        '" style="--tint:'+o.accent+'"><canvas aria-hidden="true" id="thumb-'+o.id+'" width="104" height="96"></canvas>'+
+        '<b>'+(part==='all'?o.name:o.pieces[part])+'</b><span>'+label+'</span></button>';
+    }).join('');
+    const coins=coinBalance(s.home);
+    const price=outfitCoinPrice+' 電梯幣';
+    const action=review?
+      '<strong>用 '+(review.payment==='coins'?price:fashionPrice+' 張試玩券')+' 購買「'+outfitById(review.id).name+'」整套？</strong>'+
+      styleButton('cancel','取消')+'<button class="stylePrimary" data-act="style-pay-'+review.id+'">確認購買</button>':
+      '<span role="status">'+(note || (wearing?'目前穿搭':buy?
+        (coins<outfitCoinPrice?'電梯幣不足':'購買'+offer.name+'整套'):'試穿中，套用後才會儲存'))+'</span>'+
+      (buy?'<button data-act="style-ticket"'+(tickets<fashionPrice?' disabled':'')+'>'+fashionPrice+' 張券兌換</button>'+
+        '<button class="stylePrimary" data-act="style-buy"'+(coins<outfitCoinPrice?' disabled':'')+'>'+price+'購買</button>':
+        '<button class="stylePrimary" data-act="style-wear"'+(wearing?' disabled':'')+'>'+
+        (wearing?'已穿上':part==='all' && !closet?'穿上整套':'套用穿搭')+'</button>');
+    container.innerHTML='<div class="styleBar">'+styleButton('shop','精選套裝',!closet)+
+      styleButton('closet','我的衣櫃 · '+owned.length,closet)+'<button data-act="tab-gear">裝備</button><b>電梯幣 × '+coins+'　試玩券 × '+tickets+'</b></div>'+
+      '<div class="styleGrid"><div class="styleStage" style="--tint:'+accent+'">'+
+      '<div class="styleMirror"><canvas width="104" height="96" id="mannequin" aria-label="試穿'+title+'"></canvas></div>'+
+      '<div class="styleName"><strong>'+title+'</strong><span>'+detail+'</span>'+
+      '<div>'+styleButton('turn','轉身')+styleButton('walk',walk?'站立':'走動')+'</div></div></div>'+
+      '<div class="styleShelf"><div class="styleFilters">'+Object.entries(displayParts).map(([k,v])=>
+        styleButton('part-'+k,v,part===k)).join('')+styleButton('clear',part==='all'?'還原':'卸下')+'</div>'+
+      (cards?'<div class="styleCards">'+cards+'</div>':'<div class="styleEmpty">衣櫃還是空的。<br>到精選套裝試穿第一套時裝吧。</div>')+
+      '</div></div><div class="styleActions">'+action+'</div>'+styleDetails(preview,wearing)+
+      '<div class="styleInfo">售價、屬性及技能為試玩設定 · 永久收藏 · 重新創角不補發試玩券</div>';
+    stage=node('mannequin');
+    mannequin(stage,s.hero,preview,0,dir,walk);
+    for(const o of items) mannequin(node('thumb-'+o.id),s.hero,tryPiece(preview,part,o.id));
+    if(focus) container.querySelector('[data-act="style-'+focus+'"]')?.focus({preventScroll:true});
+  }
+  function act(cmd) {
+    let note='',focus=cmd;
+    if(cmd==='closet' || cmd==='shop') {
+      if(closet===(cmd==='closet')) return;
+      closet=cmd==='closet';
+      part='all';
+      if(closet) preview={...s.hero.look};
+    } else if(cmd.startsWith('part-') && Object.hasOwn(displayParts,cmd.slice(5))) {
+      part=cmd.slice(5);
+    } else if(cmd==='clear') {
+      preview=tryPiece(preview,part,'');
+    } else if(cmd.startsWith('pick-')) {
+      const item=outfitById(cmd.slice(5));
+      if(!item.id || (closet && !s.home.wardrobe.owned.includes(item.id))) return;
+      preview=tryPiece(preview,part,item.id);
+    } else if(cmd==='turn' || cmd==='walk') {
+      if(cmd==='turn') dir=-dir;
+      else walk=!walk;
+      render('',focus);
+      return;
+    } else if((cmd==='buy' || cmd==='ticket') && !closet && !review && nextPurchase()) {
+      const id=nextPurchase().id,payment=cmd==='buy'?'coins':'ticket';
+      if(!purchaseFashion(s,id,payment)) return;
+      review={id,payment};
+      render('','cancel');
+      return;
+    } else if(review && cmd==='pay-'+review.id) {
+      if(saveFashion(s,purchaseFashion(s,review.id,review.payment),write)) {
+        note=outfitById(review.id).name+' 已入櫃'+(missing().length?'，還差 '+missing().length+' 套':'，現在可以穿上');
+        focus=missing().length?'buy':'wear';
+        onSuccess();
+      } else note='購買失敗，未扣款或扣券。請檢查存檔。';
+    } else if(cmd==='wear' && !review) {
+      if(saveFashion(s,changeLook(s,preview),write)) {
+        note='已換上'+lookName(preview);
+        onSuccess();
+      } else note='未能儲存，已保留原穿搭。';
+    } else if(cmd==='cancel' && review) focus=review.payment==='coins'?'buy':'ticket';
+    else return;
+    review='';
+    render(note,focus);
+  }
+  render();
+  return {act,draw};
 }
 
-// 出招優先於移動。試演台、契約卡和冒險共用一套幀序。
-function spiritPose(shape,t,phase,cycle) {
-  const sheet=spiritFrames[shape][0];
-  const flying=sheet==='aerial',hound=sheet==='twins';
-  if(phase<1) {
-    if(flying) return phase<.2?2:phase<.74?4:1;
-    if(phase<.2) return hound?2:1;
-    return phase<.72?3:4;
-  }
-  if(flying) return Math.floor((t*(shape==='dragon'?1.24:1.75)%1)*4);
-  if(typeof cycle==='number') {
-    if(hound) return 5+Math.floor(cycle*5);
-    if(shape==='python') return [4,1,2,1][Math.floor(cycle*4)];
-    return 1+Math.floor(cycle*4);
-  }
-  if(hound && t%3.7>3.56) return 1;
-  if(shape==='python' && t%4>3.1) return 4;
-  return 0;
+
+
+
+
+
+
+
+
+
+const pocketItems={
+  kits:['隨身藥包','隨身補血，也能在急救頁治感冒。'],
+  antidotes:['解毒劑','在急救頁解除感染或中毒。','health'],
+  reviveCards:['復活卡','隨身攜帶，死亡自動消耗 1 張，'+revivalSeconds+' 秒後在電梯復活。存入倉庫後不會觸發。'],
+  raidCards:['九階體驗卡','公會三樓副本大廳使用，每場一張。'],
+  cards:['天賦進化卡','提升一項天賦的階級。','talent'],
+  crystals:['天賦結晶','在天賦融合時使用。','talent'],
+  dust:['星砂','用於強化與鑑定裂隙星印。','sigils']
+};
+// 同樣的星印才合併。保留尚未鑑定的副屬性，取出後使用當代角色的新編號。
+const sealKey=a=>'seal'+[a.family,a.grade,a.main,a.sub,a.level,Number(a.awake)].join('');
+function unpackSeal(k){
+  if(!/^seal[0-2][0-2][0-3][0-3][0-3][01]$/.test(k))return null;
+  const [family,grade,main,sub,level,awake]=[...k.slice(4)].map(Number);
+  return main===sub?null:{family,grade,main,sub,level,awake:!!awake};
 }
-function drawSpiritFrame(c,shape,t,phase,cycle,color) {
-  const img=spiritTexture(shape);
-  spiritTexture('magic');
-  if(!img?.complete || !img.naturalWidth) return false;
-  const [,row,lifts]=spiritFrames[shape];
-  const pose=spiritPose(shape,t,phase,cycle);
-  const x=pose%5*160,y=(row+Math.floor(pose/5))*160;
-  const lift=lifts[pose],pulse=phase<1?Math.sin(Math.PI*phase):0;
-  c.save();
-  c.imageSmoothingEnabled=Math.abs(c.getTransform?.()?.a??1)<2;
-  c.imageSmoothingQuality='low';
-  glow(c,0,-20-lift,33,color+(pulse>.3?'67':'28'),.78);
-  if(pulse>.35) {
-    for(let i=0;i<3;i++) {
-      const h=-12-lift-i*5;
-      poly(c,[[-20-21*pulse,h+2],[-10,h-2],[-5,h],[-16,h+1]],color+'9e');
+const lockerKey=k=>Object.hasOwn(pocketItems,k) || Object.hasOwn(gearItems,k) || Object.hasOwn(raidItems,k) || !!unpackSeal(k);
+function validParcels(p) {
+  const v=p.parcels;
+  return v===undefined || !!v && typeof v==='object' && !Array.isArray(v) &&
+    Object.entries(v).every(([type,n])=>Object.hasOwn(GOODS,type) && !isSupplyCase({type}) &&
+      Number.isSafeInteger(n) && n>0 && Number.isSafeInteger(n+Number(p.carry?.type===type)));
+}
+function validLocker(h){
+  if(h.racks!==undefined && h.racks!==1 || !Number.isSafeInteger(rackCapacity(h)))return false;
+  const v=h.locker;
+  return v===undefined || !!v && typeof v==='object' && !Array.isArray(v) &&
+    Object.entries(v).every(([k,n])=>lockerKey(k) && Number.isSafeInteger(n) && n>0);
+}
+function lockerItem(k){
+  if(Object.hasOwn(pocketItems,k))return pocketItems[k];
+  if(Object.hasOwn(gearItems,k))return [gearItems[k].name,gearText(k)];
+  if(Object.hasOwn(raidItems,k))return [raidItems[k].name,raidItemText(raidItems[k])];
+  const seal=unpackSeal(k);
+  if(seal)return [sigilName(seal),sigilText(seal)];
+  if(k.startsWith('prop') && Object.hasOwn(GOODS,k.slice(4)))return [GOODS[k.slice(4)].name,'取出後在空位放下，或使用自由建造。'];
+  if(Object.hasOwn(ingredients,k))return [ingredients[k],k==='raw'?'在壁爐煮沸後飲用。':'存入倉庫後可在壁爐料理。'];
+  return [MATERIALS[k]];
+}
+function pocket(p,k){
+  const path=pocketItems[k][2];
+  return path?p[path]:p;
+}
+function carriedCounts(p){
+  const result=new Map();
+  const add=(k,n)=>{if(n>0)result.set(k,(result.get(k)??0)+n);};
+  for(const k of RESOURCES)add(k,p[k]);
+  for(const k of Object.keys(ingredients))add(k,batchSize(p.cargo?.[k])+(p.finds?.[k]??0));
+  for(const k of Object.keys(pocketItems))add(k,pocket(p,k)?.[k]);
+  for(const k of Object.keys(gearItems))if(p.owned[k] && !p.wear[k])add(k,1);
+  for(const k of p.raidGear?.owned??[])if(p.raidGear.wear[raidItems[k].slot]!==k)add(k,1);
+  for(const a of p.sigils?.items??[])if(p.sigils.on!==a.id)add(sealKey(a),1);
+  for(const [type,n] of Object.entries(p.parcels??{}))add(cargoKey(type),n);
+  if(p.carry && !isSupplyCase(p.carry))add(cargoKey(p.carry.type),1);
+  return result;
+}
+function receiveLimit(s,k,out,stock){
+  const p=s.hero;
+  if(!out)return roomFor(s.home,k,stock);
+  if(k.startsWith('prop'))return p.carry?0:1;
+  if(Object.hasOwn(gearItems,k))return Number(!p.owned[k]);
+  if(Object.hasOwn(raidItems,k))return Number(!p.raidGear?.owned.includes(k));
+  if(unpackSeal(k))return Math.min(sigilLimit-(p.sigils?.items.length??0),Number.MAX_SAFE_INTEGER-(p.sigils?.serial??0));
+  if(Object.hasOwn(pocketItems,k))return Number.MAX_SAFE_INTEGER-(pocket(p,k)?.[k]??0);
+  if(Object.hasOwn(ingredients,k))return Number.MAX_SAFE_INTEGER-batchSize(p.cargo?.[k])-(p.finds?.[k]??0);
+  return RESOURCES.includes(k)?Number.MAX_SAFE_INTEGER-p[k]:0;
+}
+// 生鮮提領後仍使用原有保鮮刻度。新採集的先留在 finds，避免提領品在下一幀自動回倉。
+function moveFresh(p,h,k,out,n){
+  const size=perishable(k)?shelfLife:1;
+  const box=(h.pantry??={})[k]??=Array(size).fill(0);
+  const bag=(p.cargo??={})[k]??=Array(size).fill(0);
+  const [from,to]=out?[box,bag]:[bag,box];
+  for(let i=0;i<size && n;i++){
+    const amount=Math.min(n,from[i]);
+    from[i]-=amount;to[i]+=amount;n-=amount;
+  }
+  if(n){
+    p.finds[k]-=n;
+    if(!p.finds[k])delete p.finds[k];
+    box[size-1]+=n;
+  }
+  if(!batchSize(bag))delete p.cargo[k];
+}
+function moveSpecial(p,h,k,out,n){
+  const delta=out?n:-n;
+  if(k==='dust' || unpackSeal(k))p.sigils??={items:[],serial:0,on:0,dust:0};
+  if(Object.hasOwn(pocketItems,k)){
+    const bag=pocket(p,k);
+    bag[k]=(bag[k]??0)+delta;
+  }else if(Object.hasOwn(gearItems,k))p.owned[k]=out;
+  else if(Object.hasOwn(raidItems,k)){
+    const r=p.raidGear??={owned:[],wear:{}};
+    if(out)r.owned.push(k);
+    else r.owned.splice(r.owned.indexOf(k),1);
+  }else{
+    const v=p.sigils;
+    for(let i=0;i<n;i++){
+      if(out)v.items.push({...unpackSeal(k),id:++v.serial});
+      else v.items.splice(v.items.findIndex(a=>a.id!==v.on && sealKey(a)===k),1);
     }
   }
-  c.drawImage(img,x,y,160,160,-40,-78-lift,80,80);
-  // 碎光避開眼睛，保留大隊伍與化身的透明度。
-  for(let i=0;i<3;i++) {
-    const q=(t*.64+i*.33)%1;
-    const px=Math.round(-10-21*q),py=Math.round(-13-lift-19*q+Math.sin(i*8+t*2)*5);
-    if(q<.1 || q>.86) continue;
-    const r=q>.35&&q<.65?2:1;
-    poly(c,[[px,py-r],[px+1,py],[px,py+r],[px-1,py]],i%2?'#ffecac':color);
-  }
-  c.restore();
-  return true;
+  const locker=h.locker??={};
+  locker[k]=(locker[k]??0)-delta;
+  if(!locker[k])delete locker[k];
 }
-
-// 特效依招式在命中點展開，落雷與地刺以地面為錨，冰牙上下各自咬合。
-const spellFrames={
-  night:[38,20,364,346,56],frost:[380,16,706,342,54],crane:[710,16,1072,346,56],
-  python:[32,362,354,706,52],horse:[354,360,708,706,64],tiger:[712,360,1072,706,64],
-  rabbit:[14,716,352,1030,56],bull:[352,710,714,1032,66],ram:[720,712,1072,1026,60],
-  phoenix:[0,1050,382,1408,78],dragon:[388,1040,682,1422,86],spark:[708,1040,1074,1410,28]
-};
-function spiritImpact(c,shape,phase) {
-  const img=spiritTexture('magic');
-  if(!img?.complete || !img.naturalWidth) return false;
-  const [l,t,r,b,size]=spellFrames[shape];
-  const w=r-l,h=b-t;
-  const fade=Math.min(1,phase*5),peak=Math.sin(Math.PI*phase);
-  const scale=size/Math.max(w,h)*(.68+.32*fade+.08*peak);
-  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  if(shape!=='spark') c.globalAlpha*=Math.min(1,phase*4.6);
-  if(shape==='crane') c.rotate(phase*4.5);
-  if(shape==='rabbit') c.rotate(phase*1.8-1);
-  if(shape==='night'||shape==='tiger') {
-    if(shape==='tiger') c.scale(-1,1);
-    c.translate(phase*17-7,5-phase*22);
-  }
-  if(shape==='horse') c.translate(9,-9);
-  if(['ram','dragon','phoenix','bull'].includes(shape)) {
-    if(shape==='bull') c.translate(0,6);
-    c.translate(0,20-h*scale/2);
-  }
-  if(shape==='frost') {
-    const gap=Math.abs(phase-.38)*29-6;
-    for(const sign of [-1,1]) {
-      const upper=sign<0;
-      c.drawImage(img,l/2,upper?t/2:(t+h/2)/2,w/2,h/4,
-        -w*scale/2,upper?-h*scale/2-gap:gap,w*scale,h*scale/2);
-    }
-  } else c.drawImage(img,l/2,t/2,w/2,h/2,-w*scale/2,-h*scale/2,w*scale,h*scale);
-  c.restore();
-  return true;
-}
-
-
-
-
-
-
-
-
-
-const enamel='#121e49',royalEdge='#629ddc',iceLight='#81f9ff',bronze='#e4b366',voidPlate='#060c22';
-function sealRing(c,x,y,r,tilt,t,tint){
-  c.save();c.translate(x,y);c.scale(1,tilt);c.rotate(t);
-  c.strokeStyle=tint;c.lineWidth=1.5;
-  for(const n of [r,r*.84]){c.beginPath();c.arc(0,0,n,0,Math.PI*2);c.stroke();}
-  for(let j=0;j<16;j++){
-    c.rotate(Math.PI/8);
-    poly(c,[[0,r-1],[3,r*.91],[0,r*.8],[-3,r*.91]],j%4?tint:bronze);
-    if(j%4===0)line(c,0,r*.84,0,r*.67,tint,2);
-  }
-  c.restore();
-}
-function boneChair(c){
-  poly(c,[[-23,4],[-25,-52],[-13,-41],[0,-61],[14,-41],[25,-52],[23,4]],bronze);
-  poly(c,[[-21,3],[-23,-47],[-13,-38],[0,-57],[14,-38],[23,-47],[21,3]],enamel);
-  for(const side of [-1,1]){
-    c.save();c.scale(side,1);
-    poly(c,[[16,3],[18,-34],[31,-48],[26,-24],[30,-28],[23,1]],voidPlate);
-    line(c,19,-30,29,-44,royalEdge,2);line(c,19,-19,26,-28,iceLight);
-    rect(c,15,-18,10,20,royalEdge);rect(c,16,-15,8,16,enamel);
-    poly(c,[[14,-18],[20,-26],[26,-18],[20,-13]],bronze);
-    poly(c,[[17,-19],[20,-24],[23,-19],[20,-15]],iceLight);
-    c.restore();
-  }
-  rect(c,-27,0,54,6,voidPlate);rect(c,-27,0,54,2,bronze);
-  poly(c,[[-18,5],[18,5],[0,13]],royalEdge);poly(c,[[-11,5],[11,5],[0,11]],enamel);
-}
-function soulTorch(c,x,y,t){
-  c.save();c.translate(x,y);
-  const dx=Math.sin(t*6)*3;
-  glow(c,0,-4,19,'#00bbffc9');
-  poly(c,[[0,4],[-5,-1],[-2,-10],[0,-6],[dx,-19],[5,-4],[4,2]],'#147bed');
-  poly(c,[[0,3],[-3,-1],[dx,-12],[4,-2]],iceLight);
-  poly(c,[[-2,1],[1,-6],[2,1]],'#ffffff');c.restore();
-}
-function carriers(c,t,stride,rail){
-  const ivory='#ffefcf',shade='#8983a3';
-  for(let i=0;i<4;i++){
-    const phase=t*13+i*Math.PI,step=Math.sin(phase)*stride;
-    c.save();c.translate((i-1.5)*34,0);
-    for(const side of [-1,1]){
-      const foot=side*(4+step*6),knee=side*4+Math.max(0,side*Math.cos(phase))*stride*5;
-      const heel=-3-Math.max(0,Math.cos(phase)*side)*stride*5;
-      for(const [col,w] of [[voidPlate,5],[shade,3],[ivory,1]]){
-        line(c,side*3-w/2,-16,knee-w/2,-10,col,w);
-        line(c,knee-w/2,-10,foot-w/2,heel,col,w);
+// 整組與半組均以所點的那一格為準。所有原料和消耗品先取最早到期的批次。
+function moveStack(s,k,out,size,index=0){
+  const p=s.hero,h=s.home;
+  const total=(out?warehouseCounts(h):carriedCounts(p)).get(k)??0;
+  if(!Number.isSafeInteger(index) || index<0 || index*stackLimit>=total)return '';
+  const qty=Math.min(stackLimit,total-index*stackLimit);
+  const amount=size==='all'?qty:size==='half'?Math.ceil(qty/2):1;
+  const n=Math.min(amount,receiveLimit(s,k,out));
+  if(!n)return '';
+  if(RESOURCES.includes(k)){
+    if(transferAmount(s,k,out,n)!==n)return '';
+  }else if(Object.hasOwn(ingredients,k))moveFresh(p,h,k,out,n);
+  else if(k.startsWith('prop')){
+    if(out){
+      if(!unpack(s,h.packed.findIndex(o=>cargoKey(o.type)===k)))return '';
+    }else{
+      const type=k.slice(4),held=p.carry?.type===type;
+      const boxes=n-Number(held);
+      if(boxes>(p.parcels?.[type]??0) || !Number.isSafeInteger(h.serial+boxes))return '';
+      if(held && !pack(s))return '';
+      if(boxes){
+        for(let i=0;i<boxes;i++)h.packed.push({type,id:'商城-'+(++h.serial),x:GATE+1,crafted:true,searched:true});
+        p.parcels[type]-=boxes;
+        if(!p.parcels[type])delete p.parcels[type];
       }
-      rect(c,foot-2,heel,7,3,voidPlate);rect(c,foot-1,heel,5,1,bronze);
     }
-    c.translate(0,rail);
-    poly(c,[[-8,8],[7,6],[10,24],[0,20],[-10,25]],voidPlate);
-    for(let j=0;j<3;j++){
-      line(c,-5,10+3*j,0,12+3*j,ivory);line(c,0,12+3*j,5,10+3*j,shade);
-    }
-    rect(c,-7,18,14,3,bronze);rect(c,-2,18,4,3,iceLight);
-    for(const s of [-1,1]){
-      line(c,s*7,10,s*11,14,shade,3);line(c,s*11,14,s*12,0,ivory,2);
-      poly(c,[[s*4,6],[s*9,5],[s*13,11],[s*6,13]],bronze);
-      poly(c,[[s*5,7],[s*9,6],[s*11,10],[s*6,12]],enamel);
-      rect(c,s*12-2,-1,5,5,ivory);
-    }
-    const skull=[[-8,-2],[-5,-7],[4,-7],[8,-3],[8,4],[5,6],[5,10],[-3,10],[-4,6],[-8,4]];
-    c.save();c.scale(1.2,1.2);poly(c,skull,voidPlate);c.restore();poly(c,skull,shade);
-    poly(c,[[-6,-3],[-3,-6],[5,-6],[7,-2],[7,4],[4,5],[4,9],[-2,9],[-3,5],[-6,3]],ivory);
-    for(const x of [-4,3]){
-      rect(c,x,0,4,4,voidPlate);rect(c,x+1,1,3,2,iceLight);glow(c,x+2,1,5,'#00ddffbb');
-    }
-    rect(c,1,4,2,2,voidPlate);
-    for(let j=0;j<3;j++)rect(c,j*2,7,1,3,voidPlate);
-    c.restore();
+  }else if(lockerKey(k))moveSpecial(p,h,k,out,n);
+  else return '';
+  return (out?'已取出':'已存入')+lockerItem(k)[0]+' × '+n+(amount>n?'，其餘留在原處':'');
+}
+
+
+
+
+
+
+
+
+
+// 白名單只收一般物品。新增的試玩單價獨立於製作成本、任務與掉落規則。
+const shopGroups={aid:'補給',meals:'飲食',kitchen:'食材',room:'家具',appliances:'設備',equipment:'裝備'};
+const shelfPrices={
+  room:{sofa:16,chair:8,bookcase:14,wardrobe:16,desk:12,plant:6,aquarium:18,guitar:14,cart:10,
+    toolbox:12,suitcase:8,safe:18,rack:14,trunk:12,bed:18,shelf:12,box:6},
+  appliances:{tv:22,radio:12,fan:12,computer:26,microwave:16,cooker:16,cooler:20,vending:28,washer:24,
+    medicine:22,climate:26,battery:20,shower:24,stove:18,barrel:14,bench:18,generator:30,beacon:30,fridge:24}
+};
+function createStock() {
+  const stock={};
+  function add(id,group,name,price,tip,color,kind,extra={}) {
+    stock[id]={page:'shop',group,name,price,tip,color,kind,...extra};
   }
-  rect(c,-70,rail-11,140,6,voidPlate);rect(c,-70,rail-10,140,2,bronze);
-  for(const s of [-1,1]){
-    for(const u of [0,1,2]){
-      const x=s*(26+u*12);
-      poly(c,[[x-6,rail-8],[x+6,rail-8],[x,rail]],u===1?bronze:enamel);
-    }
-    rect(c,s*67-3,rail-16,6,14,bronze);
-    rect(c,s*67-5,rail-19,10,5,enamel);
-    soulTorch(c,s*67,rail-19,t+s);
+  for(const [k,v] of Object.entries(supplies))
+    add(k,'aid',k==='kits'?RECIPES.kits[0]:MATERIALS[k],v.price,v.tip,v.color,'resource',v);
+  add('antidotes','aid','解毒劑',antidotePrice,'在急救頁解除感染或中毒。','#94ebd4','medicine');
+  for(const [k,v] of Object.entries(provisions)){
+    if(stock[k])continue;
+    const tip=[['飽足',v.full],['水分',v.drink],['心情',v.mood]].filter(([,n])=>n).map(([label,n])=>label+' +'+n).join('　');
+    add(k,'meals',v.name,v.cost?6:3,tip,'#ffce89','resource');
+  }
+  for(const [k,name] of Object.entries(ingredients))
+    add(k,'kitchen',name,k==='raw'?1:3,k==='raw'?'可在壁爐煮沸。':'回艙存入倉庫後可料理。','#94dfbd','ingredient');
+  for(const [group,prices] of Object.entries(shelfPrices))for(const [type,price] of Object.entries(prices))
+    add(cargoKey(type),group,GOODS[type].name,price,'回艙先存入倉庫，再取出搬到空位放下。','#a6d9ff','furniture',{type});
+  for(const [k,price] of Object.entries(forgePrices))add(k,'equipment',gearItems[k].name,price,gearText(k),'#e1b6ff','equipment');
+  return stock;
+}
+const marketCatalog=createStock();
+
+function shopHeld(p,id,item) {
+  switch(item.kind) {
+    case 'furniture':return (p.parcels?.[item.type]??0)+Number(p.carry?.type===item.type);
+    case 'ingredient':return batchSize(p.cargo?.[id])+(p.finds?.[id]??0);
+    case 'equipment':return Number(p.owned[id]);
+    case 'medicine':return p.health.antidotes;
+    default:return p[id];
   }
 }
-function courtPlumes(c,t,length,tint){
-  for(let j=0;j<8;j++){
-    const l=length*(1-j*.054);
-    c.save();c.rotate(-.9+j*.178+.04*Math.sin(t*2-j*.4));
-    poly(c,[[0,0],[l*.57,-14],[l,-18],[l-13,1],[l*.56,7],[4,9]],voidPlate);
-    poly(c,[[7,1],[l*.53,-11],[l-2,-16],[l-15,-2],[l*.54,4]],j%2?'#1b367c':'#3147a0');
-    poly(c,[[15,0],[l*.65,-4],[l-2,-16],[l*.72,-3]],tint);
-    c.restore();
+
+// 家具先按種類計數，存入倉庫時才產生每件家具的編號。未拆封不佔手也不觸發搬運任務。
+function deliverPurchase(p,id,item,n) {
+  switch(item.kind) {
+    case 'furniture':return {...p,parcels:{...p.parcels,[item.type]:(p.parcels?.[item.type]??0)+n}};
+    case 'ingredient':{
+      const batch=p.cargo?.[id]?.slice()??Array(perishable(id)?shelfLife:1).fill(0);
+      batch[batch.length-1]+=n;
+      return {...p,cargo:{...p.cargo,[id]:batch}};
+    }
+    case 'equipment':return {...p,owned:{...p.owned,[id]:true}};
+    case 'medicine':return {...p,health:{...p.health,antidotes:p.health.antidotes+n}};
   }
 }
-function courtChair(c,t,seat){
-  const floating=seat===3,small=seat===2 || seat===4;
-  const w=small?78:floating?123:98,h=small?90:126,top=small?-69:seat===1?-106:-97;
-  if(floating){
-    glow(c,0,-47,99,'#3763e9ac');
-    sealRing(c,0,-45,61,1,t*.23,'#56d3ff91');
-    for(const s of [-1,1]){
-      c.save();c.scale(s,1);c.translate(22,-18);
-      c.rotate(.09*Math.sin(2*t));courtPlumes(c,t,69,'#56caff');c.restore();
+
+
+
+
+// 比照手動提領，購買當下不會被艙內下一次自動入庫收回。先建立副本，寫入成功才套用。
+function purchasedBag(p,id,n=1) {
+  const count=p[id]+n;
+  if(!Number.isSafeInteger(n) || n<1 || !Number.isSafeInteger(p[id]) || p[id]<0 || !Number.isSafeInteger(count))return null;
+  const next={...p,[id]:count};
+  if(id!=='kits')next.keep={...p.keep,[id]:(p.keep[id]??0)+n};
+  return next;
+}
+
+function supplyQuote(s,page,id,quantity=1) {
+  if(!Object.hasOwn(marketCatalog,id) || marketCatalog[id].page!==page) return null;
+  const item=marketCatalog[id],h=s.home;
+  const count=shopHeld(s.hero,id,item),destination='隨身背包';
+  const q=purchaseQuote(h,count,item.price,quantity);
+  let reason=q.reason;
+  if(item.kind==='equipment'){
+    q.max=count?0:Math.min(1,q.max);
+    if(count)reason='已擁有';
+    else if(quantity>1)reason='同款限持 1 件';
+  }
+  if(s.dead || s.travel) reason='暫時無法購買';
+  else if(!inProfession(s.hero)) reason='就職後開放';
+  return {...item,...q,count,destination,reason};
+}
+
+// 確認時重查單價、餘額及角色持有量。交易不計入探索入庫量。
+function buySupply(s,page,id,write,quantity=1) {
+  const item=supplyQuote(s,page,id,quantity);
+  if(!item || item.reason) return false;
+  const home=payCoins(s.home,item.price);
+  const hero=item.kind==='resource'?purchasedBag(s.hero,id,quantity):deliverPurchase(s.hero,id,item,quantity);
+  if(!home || !hero || !write({...s,home,hero})) return false;
+  s.home=home;
+  Object.assign(s.hero,hero);
+  return true;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// 服務必須本人到場。散步居民和店員皆不加入怪物、碰撞或戰利品清單。
+function shopAtHero(s) {
+  const p=s.hero,f=s.floor;
+  if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
+    !inProfession(p) || p.carry || !p.grounded || p.y!==BASE) return null;
+  if(p.guild) return p.guild.level===1 && !p.guild.to && Math.abs(p.x-guildDesk)<=72?guildEntrance:null;
+  const shop=nearbyShop(p.x);
+  return shop===guildEntrance?null:shop??null;
+}
+function havenOffers(s,shop) {
+  if(shop.id!=='bazaar' || !atHaven(s.floor) || !havenNumber(s.floor.n))return shop.offers;
+  return [...(revivalShop(s.floor)?['reviveCards']:[]),'raidCard',...shop.offers];
+}
+function havenQuote(s,id,quantity=1) {
+  const shop=shopAtHero(s);
+  const {hero:p,home:h,elevator:c,floor:f}=s;
+  if(shop?.id==='forge' && Object.hasOwn(forgePrices,id)) {
+    const price=forgePrices[id];
+    const reason=p.owned[id]?(p.wear[id]?'穿戴中':'已擁有'):coinBalance(h)<price?'電梯幣不足':'';
+    return {label:gearItems[id].name,detail:gearText(id),price,reason,equipment:true};
+  }
+  if(!shop || !havenOffers(s,shop).includes(id)) return null;
+  if(id==='reviveCards') {
+    const count=p.reviveCards??0;
+    return {...purchaseQuote(h,count,revivalPrice,quantity),label:'復活卡',detail:revivalHint+' 隨身 '+count+' 張。',card:true};
+  }
+  if(id==='raidCard') {
+    const cards=raidCardCount(p);
+    const q=purchaseQuote(h,cards,raidCardPrice,quantity);
+    const reason=hasRaidSkills(p)?q.reason:'此職業沒有九階技能';
+    return {...q,label:'九階體驗卡',card:true,detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',reason};
+  }
+  if(['food','water','kits'].includes(id)) {
+    const q=supplyQuote(s,'shop',id,quantity);
+    return {...q,label:'購買'+q.name,detail:q.destination+' × '+q.count,supply:true};
+  }
+  const full=n=>!Number.isSafeInteger((n??0)+1);
+  const joy=moodGain(p.needs,dinerMeal);
+  const offers={
+    supper:['享用'+dinerMeal.name,'補滿飽足與水分 · '+(joy?'心情 +'+joy:'心情已滿'),3,
+      p.needs.full===needRules.max && p.needs.drink===needRules.max && !joy?'已滿':''],
+    treat:['接受治療','生命 '+p.hp+' / '+p.max+'，恢復至全滿並治療感冒與骨折',3,p.hp>=p.max && p.health.fracture===null && !p.condition.ill?'生命已滿':''],
+    repair:['整修電梯門','門板耐久 '+c.door+' / 100，修復至全滿',2,c.door>=100?'門板完好':''],
+    parts:['加工零件','電梯箱木材 2 換零件 1　·　木材 '+h.wood,0,h.wood<2?'木材不足':!fitsStock(h,{wood:-2,gear:1})?'倉庫格已滿':''],
+    sellWood:['出售木材','交出電梯箱木材 1　·　庫存 '+h.wood,0,!h.wood?'沒有木材':full(coinBalance(h))?'電梯幣已滿':'',1],
+    sellGem:['出售晶石','交出電梯箱晶石 1　·　庫存 '+h.gem,0,!h.gem?'沒有晶石':!Number.isSafeInteger(coinBalance(h)+3)?'電梯幣已滿':'',3],
+    register:['登記到站','領取研究資料 1　·　每座安全層一次',0,f.registered?'本層已登記':full(h.research)?'研究資料已滿':'']
+  };
+  const [label,detail,price,reason,gain]=offers[id];
+  return {label,detail,price,gain,reason:reason || (coinBalance(h)<price?'電梯幣不足':'')};
+}
+// 重新核對交易與餘額，先存再生效，保留引導機追蹤的角色身分。
+function havenAction(s,id,write,quantity=1) {
+  const q=havenQuote(s,id,quantity);
+  if(!q || q.reason || (!q.card && !q.supply && quantity!==1)) return '';
+  const next={...s,hero:{...s.hero,needs:{...s.hero.needs}},home:{...s.home},floor:{...s.floor},elevator:{...s.elevator}};
+  const {hero:p,home:h,elevator:c,floor:f}=next;
+  let received='';
+  if(q.supply) {
+    if(!buySupply(next,'shop',id,write,quantity)) return '';
+    received=q.label+' × '+quantity+' · 已放入隨身背包';
+  } else {
+    if(q.price) {
+      const paid=payCoins(h,q.price);
+      if(!paid) return '';
+      h.elevatorCoins=paid.elevatorCoins;
+    }
+    if(q.equipment) {
+      p.owned={...p.owned};p.wear={...p.wear};
+      received=receiveGear(p,id);
+      if(!received) return '';
+    } else if(q.card) {
+      const key=id==='raidCard'?'raidCards':'reviveCards';
+      p[key]=(p[key]??0)+quantity;
+      received='獲得'+q.label+' × '+quantity+' · 持有 '+p[key]+' 張';
+    } else if(id==='supper') {
+      const gain=enjoyMeal(p.needs,dinerMeal);
+      received='已享用'+dinerMeal.name+(gain?' · 心情 +'+gain:'');
+    } else if(id==='treat') {
+      p.hp=p.max;p.condition={...p.condition,ill:false};p.health={...p.health,fracture:null};
+    }
+    else if(id==='repair') {c.door=100;f.repair=0;}
+    else if(id==='parts') {h.wood-=2;h.gear++;}
+    else if(id==='register') {
+      f.registered=true;h.research=(h.research??0)+1;
+      if(p.quests?.[10]?.done && !p.quests[10].marks.includes('registered')) {
+        p.quests=structuredClone(p.quests);
+        p.quests[10].marks.push('registered');
+        received='星野收下了介紹信 · 研究資料 +1';
+      }
+    }
+    else if(q.gain) {h[id==='sellWood'?'wood':'gem']--;h.elevatorCoins=coinBalance(h)+q.gain;}
+    else return '';
+    if(!write(next)) return '';
+  }
+  Object.assign(s.hero,next.hero);
+  Object.assign(s.floor,next.floor);
+  Object.assign(s.elevator,next.elevator);
+  s.home=next.home;
+  return (received || q.label+'完成')+(q.gain?' · 電梯幣 +'+q.gain:q.price?' · 電梯幣 −'+q.price:'');
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function brokerSite(s){
+  if(s.travel || s.dead || s.duel || s.hero.guild)return '';
+  if(inCabin(s) && hasDevice(s.elevator,'bench'))return 'bench';
+  const id=shopAtHero(s)?.id;
+  return ['forge','bazaar'].includes(id)?id:'';
+}
+// 回收單價是試玩值。只列出可明確扣帳的物資，永久解鎖、任務品與各種卡片不入帳。
+function saleList(s){
+  const p=s.hero,rows=[];
+  for(const [source,list] of [['bag',carriedCounts(p)],['box',warehouseCounts(s.home)]]){
+    for(const [id,count] of list){
+      const gear=raidItems[id]||gearItems[id],tier=gear?.tier??0,item=marketCatalog[id];
+      if(!gear && !['resource','ingredient','medicine'].includes(item?.kind))continue;
+      rows.push({source,id,key:source+'-'+id,count,name:lockerItem(id)[0],gear:!!gear,tier,locked:!!gear && lockedItem(p,id),
+        price:gear?gearGold[tier]:id==='gear'?1:Math.max(1,Math.floor(item.price/2))});
     }
   }
-  if(!seatSprite(c,seat===1?0:1,0,top,w,h)){boneChair(c);return;}
-  if(seat===1){
-    for(const s of [-1,1]){
-      glow(c,s*6,-78,8,'#00efffca');
-      glow(c,s*31,-22,7,'#52ffffd6');
+  return rows;
+}
+// 同款家電依品級、耐久和製作來源分列，避免選取老舊品時拆到高階品。
+function furnitureKey(item){
+  const {grade,life}=unitInfo(item);
+  return ['packed',item.type,grade,life,Number(workshopMade(item))].join('-');
+}
+function furnitureList(s){
+  if(brokerSite(s)!=='bench')return [];
+  const groups=new Map();
+  for(const item of s.home.packed){
+    if(!Object.hasOwn(GOODS,item.type) || isSupplyCase(item))continue;
+    const key=furnitureKey(item);
+    if(!groups.has(key))groups.set(key,{
+      key,id:cargoKey(item.type),name:GOODS[item.type].name,count:0,made:workshopMade(item),
+      ...unitInfo(item),materials:salvageYield(s.hero,item)
+    });
+    groups.get(key).count++;
+  }
+  return [...groups.values()];
+}
+// 每種只保留一件。先留可運作的，再比較品級與剩餘耐久。
+function spareFurniture(rows){
+  const best=new Map();
+  const rank=r=>(r.life===0?0:1000)+(r.grade??0)*100+(r.life??0);
+  for(const row of rows){
+    if(!best.has(row.id) || rank(row)>rank(best.get(row.id)))best.set(row.id,row);
+  }
+  return rows.map(r=>({key:r.key,n:r.count-Number(best.get(r.id)===r)})).filter(v=>v.n>0);
+}
+function saleQuote(s,order,op){
+  const site=brokerSite(s),parts=op==='parts',furniture=op==='furniture';
+  if(!site || !Array.isArray(order) || !order.length)return null;
+  if(op!=='sell' && (site!=='bench' || !(parts || furniture)))return null;
+  const stock=new Map((furniture?furnitureList(s):saleList(s)).map(row=>[row.key,row]));
+  const q={count:0,gold:0,wood:0,gear:0,gem:0,rows:[]};
+  for(const line of order){
+    const row=stock.get(line?.key),n=line?.n;
+    if(!row || row.locked || !Number.isSafeInteger(n) || n<1 || n>row.count || (parts && !row.gear))return null;
+    stock.delete(row.key);
+    q.count+=n;
+    if(furniture){q.wood+=row.materials.wood*n;q.gear+=row.materials.gear*n;}
+    else if(parts){q.gear+=gearParts[row.tier]*n;q.gem+=gearGems[row.tier]*n;}
+    else q.gold+=row.price*n;
+    q.rows.push({...row,n});
+  }
+  const totals=[q.count,coinBalance(s.home)+q.gold,s.hero.wood+q.wood,s.hero.gear+q.gear,s.hero.gem+q.gem,(s.home.marketStamp??0)+1];
+  return totals.every(Number.isSafeInteger)?q:null;
+}
+function removeSale(p,h,{id,source,n}){
+  const box=source==='box',bag=box?h:p;
+  if(box && h.locker?.[id]){
+    h.locker[id]-=n;if(!h.locker[id])delete h.locker[id];
+  }else if(gearItems[id])p.owned[id]=false;
+  else if(raidItems[id])p.raidGear.owned.splice(p.raidGear.owned.indexOf(id),1);
+  else if(id==='antidotes')p.health.antidotes-=n;
+  else if(RESOURCES.includes(id) || id==='kits'){
+    moveBatch(bag,null,id,n);
+    bag[id]-=n;
+    if(!box && p.keep[id])p.keep[id]=Math.min(p.keep[id],p[id]);
+  }else{
+    const stock=box?h.pantry:p.cargo,a=stock?.[id];
+    for(let i=0;a && i<a.length && n;i++){
+      const take=Math.min(n,a[i]);n-=take;a[i]-=take;
+    }
+    if(a && !batchSize(a))delete stock[id];
+    if(n && !(p.finds[id]-=n))delete p.finds[id];
+  }
+}
+// 重新查價、核對每一列後才在副本扣貨。整單僅存一次。
+function settleSale(s,order,op,write,preview){
+  const q=saleQuote(s,order,op);
+  if(!q || preview && JSON.stringify(q)!==JSON.stringify(preview))return false;
+  const p=structuredClone(s.hero),h=structuredClone(s.home);
+  if(op==='furniture'){
+    const left=new Map(q.rows.map(row=>[row.key,row.n]));
+    h.packed=h.packed.filter(item=>{
+      const key=furnitureKey(item),n=left.get(key);
+      if(!n)return true;
+      left.set(key,n-1);return false;
+    });
+    for(const k of ['wood','gear']){
+      if(h.manualStorage)p[k]+=q[k];
+      else deliverStock({hero:p,home:h},k,q[k]);
     }
   }else{
-    glow(c,0,top+h*.08,11+3*Math.sin(4*t),'#59ffffb6');
-    glow(c,0,top+h*.89,16,'#16d9ffff');
+    for(const row of q.rows)removeSale(p,h,row);
+    h.elevatorCoins=coinBalance(h)+q.gold;p.gear+=q.gear;p.gem+=q.gem;
+  }
+  h.marketStamp=(h.marketStamp??0)+1;
+  if(!write({...s,hero:p,home:h}))return false;
+  Object.assign(s.hero,p);s.home=h;
+  return true;
+}
+function petGearMode(p,id){
+  const pet=petOf(p,1),b=p.partners,o=raidItems[id]||gearItems[id];
+  if(!pet || !o || b.off.includes('equipment'))return -1;
+  const tier=o.tier??0,dupe=p.owned[id] || p.raidGear?.owned.includes(id);
+  if(pet.i && b.mode[1]){
+    const keys=b.filters[1],white=b.mode[1]===1;
+    const pass=k=>keys.includes(k)===white;
+    if((!white || keys.some(k=>k.startsWith('tier'))) && !pass('tier'+tier) ||
+      (!white || keys.some(k=>!k.startsWith('tier'))) && !pass(o.set??'plain') || !keys.length && white)return -1;
+  }
+  if(!dupe)return 0;
+  const action=b.actions[tier];
+  return !b.off.includes('fresh') || !action || lockedItem(p,id) || gearUnlock[action]>pet.i?-1:action;
+}
+function collectEquipment(p,h,id,mode){
+  const o=raidItems[id],tier=o?.tier??0;
+  if(mode>0 && lockedItem(p,id) && mode!==2)return '';
+  if(mode===0)return o?receiveRaidItem(p,o):receiveGear(p,id);
+  if(mode===1 && Number.isSafeInteger(coinBalance(h)+gearGold[tier])){
+    h.elevatorCoins=coinBalance(h)+gearGold[tier];return '出售 +'+gearGold[tier]+' 幣';
+  }
+  if(mode===2 && roomFor(h,id)){
+    const box=h.locker??={};box[id]=(box[id]??0)+1;return '已送倉';
+  }
+  if(mode===3 && Number.isSafeInteger(p.gear+gearParts[tier]) && Number.isSafeInteger(p.gem+gearGems[tier])){
+    p.gear+=gearParts[tier];p.gem+=gearGems[tier];return '拆解 +'+gearParts[tier]+' 零件、'+gearGems[tier]+' 晶石';
+  }
+  return '';
+}
+
+
+
+
+
+
+
+
+
+
+const sheetPages=['inventory','gear','home','craft','arts'];
+const movablePages=[...sheetPages,'broker','talents','map','character','pause','provisions'];
+const softWindow=name=>!name || sheetPages.includes(name);
+function windowPoint(w,h,width,height,x,y){
+  return [Math.round(Math.max(0,w-width)*Math.min(1,Math.max(0,x))),Math.round(Math.max(0,h-height)*Math.min(1,Math.max(0,y)))];
+}
+function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,feedback}){
+  const {profile,write}=device;
+  const get=k=>document.getElementById(k),modal=get('modal'),side=get('pairEquip'),mini=get('fieldPocket');
+  let paired=false,pinned='',moving=null,last='',timer=0;
+  function place(node,id){
+    const pos=profile.pos[id];
+    const free=innerWidth>760 && innerHeight>530;
+    if(!pos || !free || node===modal && !movablePages.includes(id)){
+      for(const k of ['inset','margin'])node.style.removeProperty(k);
+      return;
+    }
+    const [x,y]=windowPoint(innerWidth,innerHeight,node.offsetWidth,node.offsetHeight,...pos);
+    node.style.inset=y+'px auto auto '+x+'px';node.style.margin='0';
+  }
+  function fit(){
+    if(moving)return;
+    if(modal.open)place(modal,page());
+    if(!mini.hidden)place(mini,'mini');
+  }
+  function draggable(node,handle){
+    handle.addEventListener('pointerdown',e=>{
+      if(e.button!==0 || !e.isPrimary || e.target.closest('a,button,input') || innerWidth<=760 || innerHeight<=530 ||
+        node===modal && !movablePages.includes(page()))return;
+      const r=node.getBoundingClientRect();
+      moving={id:e.pointerId,key:node===modal?page():'mini',dx:e.clientX-r.left,dy:e.clientY-r.top};
+      handle.setPointerCapture(e.pointerId);e.preventDefault();
+    });
+    handle.addEventListener('pointermove',e=>{
+      if(!moving||moving.id!==e.pointerId)return;
+      const w=Math.max(1,innerWidth-node.offsetWidth),h=Math.max(1,innerHeight-node.offsetHeight);
+      profile.pos[moving.key]=[Math.max(0,Math.min(1,(e.clientX-moving.dx)/w)),Math.max(0,Math.min(1,(e.clientY-moving.dy)/h))];
+      place(node,moving.key);
+    });
+    handle.addEventListener('lostpointercapture',e=>{if(moving?.id===e.pointerId){moving=null;write();fit();}});
+  }
+  draggable(modal,modal.querySelector('.menuHeading'));draggable(mini,mini.querySelector('.miniHead'));
+  window.addEventListener('resize',fit);
+  const resize=new ResizeObserver(fit);resize.observe(modal);resize.observe(mini);
+  get('deskClose').onclick=close;
+  get('deskHelp').onclick=()=>{
+    const tip=get('featureTip');
+    if(tip.hidden)return menu('help');
+    if(tip.classList.toggle('wantHelp')){const d=tip.querySelector('details');if(d)d.open=true;}
+  };
+  get('deskPin').onclick=()=>{pinned=page();last='';pin();};
+  get('deskPair').onclick=()=>{
+    paired=page()==='gear'||!paired;
+    if(page()==='gear')menu('inventory');
+    else sync();
+  };
+  function outfit(root,p){
+    root.innerHTML='<canvas class="dressDoll" width="104" height="96" aria-label="目前穿搭"></canvas>'+
+      Object.entries(gearSlots).map(([id,label])=>{
+        const key=equippedItem(p,id);
+        const title=label+' · '+(key?gearName(key):'空欄');
+        return '<button type="button" data-worn="'+id+'" data-tip="'+title+'" data-info="點選查看同部位裝備" title="'+title+'"><canvas width="24" height="24"></canvas>'+label+'</button>';
+      }).join('');
+    mannequin(root.firstChild,p,p.look);
+    for(const btn of root.querySelectorAll('[data-worn]'))gearIcon(btn.firstChild,btn.dataset.worn,equippedItem(p,btn.dataset.worn));
+  }
+  function sync(){
+    const id=page(),sheet=sheetPages.includes(id)&&!blocked(),pair=sheet && id==='inventory' && paired;
+    modal.classList.toggle('gameSheet',sheet);modal.classList.toggle('hasPair',pair);
+    modal.classList.toggle('moveSheet',movablePages.includes(id));
+    side.hidden=!pair;
+    if(pair)outfit(side.querySelector('.outfit'),state.hero);
+    get('deskPair').hidden=!['inventory','gear'].includes(id);
+    get('deskPair').textContent=pair?'收合裝備':'雙窗';
+    get('deskPair').setAttribute('aria-pressed',String(pair));
+    get('deskPin').hidden=!['inventory','gear'].includes(id);
+    get('deskSalvage').hidden=id!=='gear'||brokerSite(state)!=='bench';
+    get('deskCaption').textContent=({inventory:'雙擊穿戴、飲食或存取　·　拖曳整組',gear:'雙擊穿脫　·　移入比較',arts:'拖曳招式到快捷格，或展開後按鍵',craft:'點選配方　·　按 '+mappedKey('KeyB')+' 查看背包',home:'按 '+mappedKey('Equal')+' 開工坊'})[id]??'';
+    if(!pair)side.querySelector('.outfit').replaceChildren();
+    if(!id){get('featureTip').classList.remove('wantHelp');modal.style.removeProperty('inset');modal.style.removeProperty('margin');}
+    fit();
+  }
+  function goSlot(btn){
+    const id=btn.dataset.worn;
+    menu('gear');
+    if(page()==='gear')modal.querySelector('[data-act="gear-slot-'+id+'"]')?.click();
+  }
+  side.onclick=e=>{
+    const btn=e.target.closest('[data-worn]');
+    if(btn)goSlot(btn);
+  };
+  mini.onclick=e=>{
+    if(e.target.closest('[data-unpin]')){pinned='';mini.hidden=true;return;}
+    if(e.target.closest('[data-expand]'))return menu(pinned);
+    const btn=e.target.closest('[data-worn]');
+    if(btn)return goSlot(btn);
+    const item=e.target.closest('[data-field-item]');
+    if(item)menu('inventory');
+  };
+  function tick(visible,now,p){
+    if(!visible||!pinned){mini.hidden=true;return;}
+    if(now<timer&&!mini.hidden)return;
+    timer=now+280;
+    const bag=pinned==='inventory',items=bag?[...carriedCounts(p)].slice(0,12):[];
+    const sig=JSON.stringify([pinned,items,p.wear,p.raidGear?.wear,p.look,p.id]);
+    mini.hidden=false;
+    if(sig===last)return;
+    last=sig;
+    mini.querySelector('strong').textContent=bag?'隨身物資':'穿戴中';
+    const body=mini.querySelector('section');
+    body.className=bag?'miniStock':'outfit';
+    if(!bag)outfit(body,p);
+    else{
+      body.innerHTML=items.map(([id,n])=>'<button data-field-item="'+id+'" title="'+lockerItem(id)[0]+'"><canvas width="32" height="32"></canvas><b>'+n+'</b></button>').join('')||'<small>背包空空</small>';
+      for(const c of body.querySelectorAll('canvas'))drawWarehouseItem(c,c.parentNode.dataset.fieldItem);
+    }
+    fit();
+  }
+  modal.addEventListener('dblclick',e=>{
+    if(page()!=='gear'||blocked()||e.target.closest('button'))return;
+    e.target.closest('.gearItem')?.querySelector('[data-act^="gear-wear-"]')?.click();
+  });
+  // 保留滑鼠單擊存取；同一格的第二擊僅執行一次穿戴或食用。拖曳及觸控按鈕走原處理。
+  function quickUse(slot){
+    if(page()!=='inventory'||blocked()||!slot.closest('[data-side=pack]'))return;
+    const id=slot.dataset.item;
+    if(gearItems[id]||raidItems[id])return {label:'穿戴',run:()=>wear(id)};
+    if(provisions[id]&&!slot.dataset.act?.startsWith('meal-'))
+      return {label:provisions[id].beverage||id==='water'?'飲用':'食用',run:()=>meal(id)};
+  }
+  let pending;
+  function useSlot(e,slot,transfer){
+    const id=slot.dataset.item,gear=gearItems[id]||raidItems[id],food=provisions[id];
+    if(slot.closest('[data-side=pack]') && (gear||food) && e.detail && !e.shiftKey && !e.pointerType?.includes('touch')){
+      if(pending?.slot===slot && e.detail===2){
+        clearTimeout(pending.handle);pending=null;
+        if(!blocked())gear?wear(id):meal(id);
+        return;
+      }
+      if(e.detail===1){
+        if(!slot.hasAttribute('data-movable'))feedback('雙擊穿戴或使用');
+        const handle=setTimeout(()=>{
+          if(pending?.handle===handle)pending=null;
+          if(slot.hasAttribute('data-movable')&&slot.isConnected&&page()==='inventory'&&!blocked())transfer();
+        },270);
+        pending={slot,handle};
+      }
+      return;
+    }
+    if(e.detail<=1)transfer();
+  }
+  return {sync,fit,tick,useSlot,quickUse};
+}
+
+// 暫存短按只屬於此角色、此場景，不隨存檔或轉場延續。
+const handlingMemory=new WeakMap();
+function handleKeys(p,area,i,dt,ordinary,allowCut) {
+  let h=handlingMemory.get(p);
+  if(!h || h.area!==area) {
+    h={area,attack:0,short:false};
+    handlingMemory.set(p,h);
+  }
+  h.attack=Math.max(0,h.attack-dt);
+  if(!ordinary || p.carry || (i.heldArts&31) || i.door || i.moveItem || i.next) h.attack=0;
+  else if(i.attackStart && p.swing>dt && p.swing<=.15) h.attack=.16;
+  if(h.attack && p.swing<=dt) {
+    h.attack=0;
+    if(!i.attack) i={...i,attack:true};
+  }
+  if(!allowCut || p.grounded || p.vy>=0) h.short=false;
+  if(h.short && i.jumpHeld===false && !i.jump) {
+    if(p.vy<0) p.vy*=.53;
+    h.short=false;
+  }
+  return {i,h};
+}
+// 行走和空中換向分開處理。轉身先煞住，避免平地滑過窄台；不改移速上限。
+function steerHero(p,desired,axis,dt) {
+  const reversing=axis && p.vx*axis<0;
+  const rate=p.grounded?(reversing?4020:axis?2380:3500):reversing?2680:1770;
+  const max=rate*dt;
+  p.vx+=Math.max(-max,Math.min(max,desired-p.vx));
+}
+
+function bufferedSlot(memory,slot,dt,lookup,remaining,blocked){
+  if(blocked || slot>=0)memory.buffer=null;
+  if(blocked)return slot;
+  if(slot>=0){
+    const key=lookup(slot),cd=key?remaining(key):0;
+    if(cd>0 && cd<=.15){
+      memory.buffer={slot,key,life:.18};
+      return -1;
+    }
+    return slot;
+  }
+  const b=memory.buffer;
+  if(!b)return -1;
+  if((b.life-=dt)<0 || lookup(b.slot)!==b.key){memory.buffer=null;return -1;}
+  if(remaining(b.key)>0)return -1;
+  memory.buffer=null;
+  return b.slot;
+}
+function releaseBuffer(p){handlingMemory.delete(p);}
+
+
+
+
+
+
+
+
+
+
+const partnerFilters=[
+  {...MATERIALS,...ingredients,coins:'電梯幣'},
+  {plain:'普通裝備',...Object.fromEntries(Object.entries(raidSets).map(([k,v])=>[k,v.name])),...Object.fromEntries(Array.from({length:10},(_,i)=>['tier'+i,i+' 階']))},
+  Object.fromEntries(Object.entries(GOODS).filter(([type])=>!isSupplyCase({type})).map(([k,v])=>[k,v.name]))
+];
+function newPartners(){
+  return {pets:[],slots:['','',''],mounts:{},active:'',riding:false,cards:0,warp:0,off:['fresh'],locks:[],
+    mode:[0,0,0],filters:[[],[],[]],actions:Array(10).fill(0),manual:true,freight:[],delivery:0};
+}
+const knownPartner=(id,g)=>typeof id==='string' && Object.hasOwn(partnersById,id) && partnersById[id].group===g;
+function validPartners(b){
+  if(b===undefined)return true;
+  const seq=(v,n)=>Array.isArray(v) && v.length===n;
+  const list=(v,fn)=>Array.isArray(v) && new Set(v).size===v.length && v.every(k=>typeof k==='string' && fn(k));
+  const nat=n=>Number.isSafeInteger(n) && n>=0;
+  return !!b && list(b.pets,k=>[0,1,2].some(g=>knownPartner(k,g))) &&
+    seq(b.slots,3) && b.slots.every((k,g)=>k==='' || knownPartner(k,g) && b.pets.includes(k)) &&
+    b.mounts && typeof b.mounts==='object' && !Array.isArray(b.mounts) && Object.entries(b.mounts).every(([k,v])=>
+      (knownPartner(k,3)||knownPartner(k,4)) && Number.isFinite(v?.hp) && v.hp>=0 && v.hp<=1 &&
+      (v.wait===undefined || seq(v.wait,6) && v.wait.every(t=>Number.isFinite(t) && t>=0 && t<=60))) &&
+    (b.active==='' || typeof b.active==='string' && Object.hasOwn(b.mounts,b.active)) &&
+    typeof b.riding==='boolean' && (!b.riding || b.mounts[b.active]?.hp>0) &&
+    nat(b.cards) && nat(b.warp) && b.warp<=8640000000000000 && list(b.off,k=>Object.hasOwn(petSwitches,k)) &&
+    list(b.locks,k=>Object.hasOwn(gearItems,k)||Object.hasOwn(raidItems,k)) &&
+    seq(b.mode,3) && b.mode.every(n=>nat(n)&&n<=2) && seq(b.filters,3) &&
+    b.filters.every((v,g)=>list(v,k=>Object.hasOwn(partnerFilters[g],k))) && seq(b.actions,10) &&
+    b.actions.every(n=>nat(n)&&n<gearUnlock.length) && typeof b.manual==='boolean' &&
+    Number.isFinite(b.delivery) && b.delivery>=0 && b.delivery<=30 && Array.isArray(b.freight);
+}
+function partnerAvailable(s){
+  return !s.dead && !s.travel && !s.duel && !s.hero.duel && inProfession(s.hero);
+}
+function flip(arr,key){
+  if(arr.includes(key))arr.splice(arr.indexOf(key),1);
+  else arr.push(key);
+}
+// 候選副本只複製夥伴欄。原本的角色與地圖物件仍供戰鬥及連線追蹤。
+function changePartner(s,op,id,write,n=1){
+  if(!partnerAvailable(s))return '';
+  const p=s.hero,b=p.partners?structuredClone(p.partners):newPartners();
+  const o=Object.hasOwn(partnersById,id)?partnersById[id]:null;
+  const pet=o && o.group<3,owned=o && (pet?b.pets.includes(id):Object.hasOwn(b.mounts,id));
+  let home=s.home,msg='已儲存';
+  if(op==='buy' && id==='card'){
+    if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(n+b.cards))return '';
+    home=payCoins(home,n*mountCardPrice);b.cards+=n;msg='坐騎復活卡 × '+n;
+  }else if(op==='buy' && o && !owned){
+    home=payCoins(home,o.price);
+    if(pet)b.pets.push(id);
+    else b.mounts[id]={hp:1};
+    msg='已購入'+o.name+'，可立即裝備';
+  }else if(op==='equip' && owned){
+    if(pet)b.slots[o.group]=b.slots[o.group]===id?'':id;
+    else {
+      if(!b.mounts[id].hp && b.active!==id)return '';
+      b.active=b.active===id?'':id;
+      b.riding=!!b.active;
+    }
+    msg=(pet?b.slots[o.group]:b.active)?'已裝備'+o.name:'已收回'+o.name;
+  }else if(op==='ride' && mountOf(p) && b.active===id){
+    if(!b.riding && (p.carry || p.pack?.riding || p.legion?.court?.seat)) return '';
+    b.riding=!b.riding;msg=b.riding?'已騎乘':o.skills?'獨立作戰':'已下騎';
+  }else if(owned && !pet && b.mounts[id].hp===0 && op==='revive' && b.cards){
+    b.cards--;b.mounts[id].hp=1;msg=o.name+'已復活';
+  }else if(owned && !pet && !b.mounts[id].hp && op==='release'){
+    delete b.mounts[id];if(b.active===id)b.active='';
+    msg='已放棄，可重新購買';
+  }else if(op==='lock' && (p.owned[id]===true || p.raidGear?.owned.includes(id) || s.home.locker?.[id])){
+    flip(b.locks,id);
+  }else if(op==='switch' && Object.hasOwn(petSwitches,id))flip(b.off,id);
+  else if(op==='manual')b.manual=!b.manual;
+  else if(op==='mode' && [0,1,2].includes(id) && [0,1,2].includes(n))b.mode[id]=n;
+  else if(op==='filter' && [0,1,2].includes(n) && Object.hasOwn(partnerFilters[n],id))flip(b.filters[n],id);
+  else if(op==='action' && Number.isInteger(id) && id>=0 && id<=10 && Number.isInteger(n) && gearUnlock[n]<=partnersById[b.slots[1]]?.i){
+    if(id===10)b.actions.fill(n);else b.actions[id]=n;
+  }else return '';
+  if(home && ['buy','revive','release'].includes(op))home={...home,marketStamp:(home.marketStamp??0)+1};
+  if(!home || !validPartners(b) || !write({...s,hero:{...p,partners:b},home}))return '';
+  p.partners=b;s.home=home;return msg;
+}
+
+
+
+
+
+
+
+function roomObjective(f) {
+  if(!inWorldRoom(f)) return;
+  const v=f.exploration,w=worldRooms[f.world.id],action=w.actions[v.step];
+  if(!action) return;
+  const reason=v.step===1 && ['fallout','outbreak'].includes(f.world.id) && f.rooms[v.room].enemies.some(m=>m.hp>0)?
+    '先清除室內敵人':v.timer>0 && !['relic','orbit'].includes(f.world.id)?'等待 '+Math.ceil(v.timer)+' 秒':'';
+  return {type:'explore',x:routePosition(f),action:reason||action,reason,step:v.step};
+}
+function roomTarget(s) {
+  const {hero:p,floor:f}=s;
+  if(!f.started || s.dead || s.travel || p.carry || !p.grounded || p.y!==BASE || collapsing(f)) return;
+  const o=roomObjective(f);
+  if(o && Math.abs(o.x-p.x)<=42) return o;
+}
+function roomClock(f,dt,emit) {
+  const v=f.exploration;
+  if(!v?.timer || f.tutorial) return;
+  v.timer=Math.max(0,v.timer-dt);
+  if(!v.timer && ['relic','orbit'].includes(f.world.id)) {
+    v.step=0;
+    emit('note',f.world.id==='orbit'?'星軌錯開，請重新校準':'星盤熄滅，可以重新校準');
   }
 }
-function regentGauntlet(c,x,y,theta){
-  c.save();c.translate(x,y);c.rotate(theta);
-  for(let i=-2;i<=1;i++){
-    const k=i*5;
-    poly(c,[[-11,k],[-6,k-3],[10,k-1],[12,k+4],[-6,k+6],[-11,k+4]],voidPlate);
-    poly(c,[[-9,k],[-6,k-1],[8,k],[9,k+3],[-6,k+4]],i===-2?bronze:royalEdge);
-    rect(c,-4,k,10,3,enamel);
+// 依現場步驟重新查核。生鮮、居民、一般物資各自沿用原本的返艙與死亡規則。
+function roomAction(s,site,emit) {
+  const o=roomTarget(s);
+  if(!o || o.x!==site.x || o.step!==site.step) return;
+  if(o.reason) return emit('note',o.reason);
+  const {floor:f,hero:p}=s,v=f.exploration,id=f.world.id,d=f.disaster;
+  const n=2+v.tier;
+  let note='',items={},cost=0;
+  if(!v.step) {
+    if(id==='market') {items={food:3};note='找到倉庫鑰匙';}
+    if(id==='warehouse') {v.timer=4;note='除霜中';}
+    if(id==='twilight') note='商廊亮起 · 本層照明恢復';
+    if(id==='outbreak') {
+      const room=f.rooms[v.room];
+      for(const [i,dx] of [-273,220,284].entries()) {
+        room.enemies.push({...monster(room.center+dx),kind:'cub',alert:true,undead:true,infectedLook:['heavy','ordinary','frenzied'][i]});
+      }
+      note='屍潮來襲 · 清除追兵再接人';
+    }
+    if(id==='fallout') {d.dose=0;note='穿戴防輻射服 · 本層輻射減半';}
+    if(id==='frost') {d.shield=45;d.dose=0;v.timer=5;note='暖爐點燃 · 戶外防護 45 秒';}
+    if(id==='flood') {d.dose=0;note='供氧閥啟動 · 靠近左閥換氣';}
+    if(id==='dunes') {d.dose=0;p.needs.drink=100;items={water:2};note='綠洲補水 · 取得祭壇泉水';}
+    if(id==='harvest') {v.timer=6;note='溫床開始生長';}
+    if(id==='orbit') {v.timer=8;note='鏡頭對準 · 8 秒內在另一端接收星圖';}
+    if(id==='relic') {v.timer=12;note='星盤共鳴 · 12 秒內完成';}
+  } else {
+    if(id==='market') items={food:n+3,flour:2};
+    if(id==='warehouse') items={fish:n,meat:2,milk:1};
+    if(id==='twilight') {
+      if(p.gear<2) return emit('note','帶 2 零件回來，商人會等你');
+      if(p.gem>Number.MAX_SAFE_INTEGER-n-1 || p.herb>Number.MAX_SAFE_INTEGER-2) return emit('note','隨身物資已達上限');
+      cost=2;
+      items={gem:n+1,herb:2};note='交易完成 · 零件 −2';
+    }
+    if(id==='outbreak') {
+      if(p.escort) return emit('note','先護送身邊的居民回艙');
+      p.escort=true;note='倖存者同行 · 返回電梯安置';
+    }
+    if(id==='fallout') items={gem:n,herb:3};
+    if(id==='frost') items={gem:n,gear:3};
+    if(id==='flood') items={gear:n+2,fish:2};
+    if(id==='dunes') items={gem:n,water:3};
+    if(id==='harvest') items={carrot:n+3,egg:n,flour:n};
+    if(id==='orbit') {
+      if(!v.timer) return;
+      v.timer=0;items={gear:n+4,gem:n+1};ensurePost(s.home).observed=true;
+      note='星圖接收完成 · 家園解鎖流星夜空';
+    }
+    if(id==='relic') {
+      if(v.step===1) note='雙星已對準 · 回到第一星盤取寶';
+      else {v.timer=0;items={gem:2*n+4,gear:n+4};}
+    }
   }
-  c.restore();
+  if(cost) {
+    p.gear-=cost;
+    if(p.keep.gear>p.gear) p.keep.gear=p.gear;
+  }
+  v.step++;
+  const lines=note?[note]:[];
+  for(const [key,count] of Object.entries(items)) {
+    const bag=Object.hasOwn(ingredients,key)?(p.finds??={}):p;
+    const gain=Math.min(count,Number.MAX_SAFE_INTEGER-(bag[key]??0));
+    bag[key]=(bag[key]??0)+gain;
+    lines.push((ingredients[key]??MATERIALS[key])+' +'+gain);
+  }
+  emit('bank',lines.join(' · '));
 }
-function armoredKing(c,t,v,power,kneel,reverse,palm){
-  const n=v.stage,x=-98+power*8,y=-158+18*kneel+Math.sin(t*2)*2;
-  const tint=n>=7?'#cf86ff':n>=6?'#ffe18a':iceLight;
-  glow(c,x,y,117,'#2259c4ca');
-  if(n>=4)sealRing(c,x,y,79,1,t*.24,tint+'99');
-  if(n>=6)sealRing(c,x,y,85,1,-t*.42,bronze);
-  if(n>=5)for(const side of [-1,1])for(let i=0;i<3;i++){
-    c.save();c.translate(x,y+38);c.scale(side,1);c.rotate(-.38+.63*i);
-    courtPlumes(c,t+i,146-21*i,tint);c.restore();
-  }
-  if(n>=8)for(let j=0;j<9;j++){
-    const a=t*.5+j*Math.PI*2/9;
-    glow(c,x+91*Math.cos(a),y+91*Math.sin(a),9,tint);
-  }
-  c.save();c.translate(x,y);
-  poly(c,[[-54,44],[59,44],[62,-y-29],[13,-y-15],[-34,-y-11],[-92,-y-25]],'#140b37');
-  for(let j=-4;j<=4;j++){
-    const bottom=-y-7-4*Math.abs(j)+Math.sin(t*3+j)*6;
-    const dx=10*Math.sin(t*2+j)-12;
-    poly(c,[[j*14-19,47],[j*14+17,49],[j*19+dx+12,bottom-11],[j*19+dx,bottom]],j%2?'#341c6d':'#120f38');
-    poly(c,[[j*14,65],[j*19+dx+2,bottom-11],[j*19+dx,bottom]],n>=3?'#8957a2':'#2849a1');
-  }
-  if(n<2)c.globalAlpha*=n?.91:.78;
-  regentPortrait(c,t,power);
-  if(n>=2)for(const s of [-1,1])soulTorch(c,s*66,19,t+s);
-  c.restore();
-  const hx=-163+62*power,hy=-70-29*power;
-  for(const [sx,ex,ey] of [[x-58,hx,hy],[x+53,-17,-palm+20]]){
-    const sy=y+36;
-    c.save();c.translate(sx,sy);c.rotate(Math.atan2(ey-sy,ex-sx));
-    const d=Math.hypot(ey-sy,ex-sx);
-    for(const i of [0,1,2]){
-      const a=d*.31*i,b=a+d*.42;
-      poly(c,[[a,-11],[b,-16],[b-2,14],[a,11]],i===2?bronze:royalEdge);
-      poly(c,[[a,-9],[b-2,-14],[b-4,12],[a,9]],voidPlate);
-      poly(c,[[a,-8],[b-3,-12],[b-7,1],[a,4]],enamel);
-    }
-    c.restore();
-  }
-  c.save();c.translate(hx,hy);if(reverse)c.scale(-1,1);
-  c.rotate(-.29+2.17*power);
-  if(power>.18){
-    c.beginPath();c.arc(0,0,142,-3,-1.56);c.arc(0,0,129,-1.56,-3,true);
-    c.fillStyle='#79faff80';c.fill();
-  }
-  glow(c,0,-76,31,'#23c7ffaa',2.6);
-  if(!seatSprite(c,3,0,-142,78,164))poly(c,[[-10,-20],[0,-139],[10,-20]],iceLight);
-  regentGauntlet(c,0,2,0);c.restore();
+
+
+
+
+
+
+
+// 本次試玩活動使用既有的地下診所。只有選擇參加後才會增加敵人。
+function trialOpen(f) {
+  return f.n%2===1 && !!f.rooms[0];
 }
-function royalDebris(c,t,age){
-  for(let i=0;i<34;i++){
-    const x=(i*53%169-84)*(age+1)-38,y=-(i*17%145)-80*age+180*age*age;
-    if(y>0)continue;
-    c.save();c.translate(x,y);c.rotate(t*5+i);c.globalAlpha=1-age;
-    glow(c,0,0,13,'#387fffcf');rect(c,-2,-6,4,12,i%3?iceLight:bronze);c.restore();
-  }
+function canJoin(s) {
+  const f=s.floor;
+  return inProfession(s.hero) && !s.dead && !s.travel && trialOpen(f) && f.gifts.trial==='idle' && inside(s.hero) &&
+    f.room===-1 && collapseRemaining(f)>45;
 }
-function regalRide(c,p,t,stride,gait,preview=false){
-  const seat=courtSeat(p),m=preview?null:readReaper(p);
-  const broken=m && m.t-m.shattered;
-  if(!seat && !(m && broken<1))return;
-  c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
-  if(m && broken<1)royalDebris(c,t,broken);
-  if(!seat){c.restore();return;}
-  const clock=m?.t??t,bob=Math.sin(clock*3)*2;
-  const rig=courtRig(p,m,clock,stride),lift=rig.lift;
-  if(seat===1)carriers(c,clock,stride,30-lift);
-  else if(seat===2){
-    for(let i=0;i<4;i++){
-      c.save();c.translate(38+38*(i%2)+11*Math.floor(i/2),i<2?-10:0);
-      c.globalAlpha=i<2?.64:.96;
-      c.filter='grayscale(1) sepia(1) hue-rotate(154deg) saturate(4) brightness(.88)';
-      drawSpiritFrame(c,'horse',t,1,stride>.1?(Math.abs(gait/6.28)+i*.23)%1:null,iceLight);
-      c.filter='none';
-      glow(c,-1,-20,35,'#297fff99');line(c,14,-34,20,-35,iceLight,2);c.restore();
-    }
-    line(c,8,-20,84,-14,bronze,2);
-    for(const x of [-18,14]){
-      glow(c,x,-14,20,voidPlate);sealRing(c,x,-14,14,1,gait,iceLight);
-    }
-  }else if(seat===3){
-    sealRing(c,0,-4,86,.14,t*.5,'#68bcffbd');
-    for(let j=0;j<10;j++){
-      const a=t*1.25+j*.628,x=Math.cos(a)*76,y=-24+Math.sin(a)*10;
-      poly(c,[[x,y-7],[x+3,y],[x,y+5],[x-3,y]],j%2?bronze:iceLight);
-    }
-    glow(c,0,-17,56,'#467bffad',.35);
-    sealRing(c,0,-18+bob,50,.26,t,iceLight);
-    sealRing(c,0,-11+bob,34,.25,-t,royalEdge);
-  }else{
-    const {stats:v,rise,kneel,scale:k}=rig;
-    c.scale(k,k);
-    const swing=m?(m.t-m.sword)/.44:2;
-    const power=swing>=0 && swing<1?Math.sin(Math.PI*swing):0;
-    sealRing(c,-40,-6,76+11*kneel,.17,-t,iceLight);
-    c.save();c.globalAlpha*=Math.min(1,rise*3);
-    c.translate(0,58*(1-rise));
-    armoredKing(c,t,v,power,kneel,power>0 && m.swordDir!==p.dir,lift/k+58*(1-rise));c.restore();
-    const palm=lift/k;
-    if(rise<1)sealRing(c,-43,-168*rise,74,.19,t*3,bronze);
-    poly(c,[[-32,-palm+11],[33,-palm+11],[17,-palm+26],[-16,-palm+27]],bronze);
-    for(let i=-2;i<=2;i++)regentGauntlet(c,i*11,-palm+17-Math.abs(i)*2,Math.PI/2+i*.17);
-    if(m && m.t-m.impact<.2)glow(c,-39,-100,110,'#ff555577');
-    c.scale(1/k,1/k);
-    if(!preview){
-      rect(c,-67,5,134,14,voidPlate);rect(c,-66,6,132*v.hp/v.max,12,'#2c659b');
-      c.save();c.scale(p.dir,1);
-      const hp=n=>n>=1e8?(n/1e8).toFixed(2)+'億':n>=1e5?(n/1e4).toFixed(1)+'萬':Math.ceil(n);
-      textAt(c,'真身 '+hp(v.hp)+' / '+hp(v.max),0,12,9,'#edffff');c.restore();
+function joinTrial(s) {
+  if(!canJoin(s)) return '';
+  const f=s.floor,r=f.rooms[0];
+  for(const dx of [-125,125]) {
+    r.enemies.push({...monster(r.center+dx,dx>0),trial:true,kind:dx>0?'ape':'lynx'});
+  }
+  f.gifts.trial='active';
+  return talentNotice(s.hero,'進化試煉開始 · 前往約 69 m 的地下診所，擊倒兩名試煉守衛');
+}
+function trialKill(s,m,emit) {
+  const f=s.floor;
+  if(!m.trial || f.room!==0 || f.gifts.trial!=='active') return;
+  if(f.rooms[0].enemies.some(o=>o.trial && o.hp>0)) return;
+  f.gifts.trial='done';
+  s.hero.talent.passes++;
+  emit('bank',talentNotice(s.hero,'試煉通關 · 可在天賦頁免費進化一次'));
+}
+function hazardPlan(s) {
+  const room=s.floor.rooms[s.floor.room];
+  if(!room?.secret) return null;
+  return changePlan(s.hero,s.hero.traits.at(-1),true);
+}
+function visitTalentRoom(s,emit) {
+  const f=s.floor,p=s.hero,t=p.talent;
+  if(f.room===0 && !f.gifts.clinic) {
+    f.gifts.clinic=true;
+    if(!t.choice && changePlan(p,p.traits[0],false)) {
+      t.choice=true;
+      emit('bank',talentNotice(p,'診所發現變異機會 · 到天賦頁選擇或拒絕'));
     }
   }
-  c.translate(0,-lift);courtChair(c,t,seat);
-  if(m?.b.nrClone)for(let j=-1;j<=1;j++)sealRing(c,j*28,-62+2*Math.sin(3*t+j),7,1,j+2*t,iceLight);
-  c.restore();
-  flyingRegalia(c,p,t,seat,lift,m);
-  return {lift};
+  const risk=hazardPlan(s);
+  if(risk && f.rooms[f.room].sites.some(o=>o.type==='cache' && !o.done)) emit('note',talentNotice(p,'污染警告 · 開箱將強制變異 '+heldLabel(p,risk.id)+' → '+geneLabel(risk.out,risk.grade)));
 }
-function courtPreview(canvas,p,t){
-  if(!canvas)return;
-  const c=canvas.getContext('2d'),a=p.legion;
-  const seat=a.court?.seat || (courtStats(a).load?4:3);
-  const actor={...p,carry:null,legion:{...a,court:{seat}},dir:1,seated:true,grounded:true,
-    x:0,y:0};
-  c.clearRect(0,0,356,256);
-  const scale=seat===4?.83:1;
-  c.save();c.translate(seat===4?213:178,239);c.scale(scale,scale);
-  actor.y-=regalRide(c,actor,t,.65,t*8,true).lift;
-  hero(c,actor,t,false,0,0,null);c.restore();
+function talentChest(s,vault,emit) {
+  const p=s.hero,g=s.floor.gifts;
+  if(vault) {
+    p.talent.cards++;
+    emit('bank',talentNotice(p,'守衛寶庫 · 天賦進化卡 +1'));
+    return;
+  }
+  if(!g.cache) {
+    g.cache=true;p.talent.crystals++;
+    emit('bank',talentNotice(p,'本層首次開箱 · 天賦結晶 +1'));
+  }
+  const risk=hazardPlan(s);
+  if(risk) emit('bank','污染強制變異 · '+changeGene(p,risk.id,true));
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const collapseTime=collapseDuration;
+// 以角色中心為準，紅線與死亡判定都停在艙內最後一個安全位置。
+const frontier=f=>Math.max(CABIN_RIGHT,worldFrontier(f,LENGTH));
+const passageClosed=(f,o)=>(o.type==='enter'||o.type==='exit') && o.x>frontier(f);
+function exitWarning(s) {
+  const f=s.floor;
+  if(f.room<0 || !collapsing(f)) return '';
+  const exit=area(f).sites.find(o=>o.type==='exit');
+  if(!exit || passageClosed(f,exit)) return '出口已崩塌 · '+(recallReason(s)?'無可用信標':'從背包使用回程信標');
+  const seconds=Math.ceil(passageSeconds(f,LENGTH,exit.x));
+  return (s.hero.x>exit.x?'← ':'→ ')+'中央出口約 '+seconds+' 秒後封閉';
+}
+const hiddenEntrance=(f,o)=>o.type==='enter' &&
+  f.blocks.some(b=>b.secret && (b.entryX??b.x)===o.x && b.hp>0);
+function portal(s) {
+  const f=s.floor,p=s.hero;
+  const star=riftTarget(s);
+  if(star) return star;
+  if(!p.grounded || p.y!==BASE) return null;
+  const objective=roomTarget(s);
+  if(objective) return objective;
+  const target=fieldInteraction(s);
+  if(target && !target.reason) return target.site;
+  return area(f).sites.find(o=>!o.done && !hiddenEntrance(f,o) && near(o,p,42) &&
+    o.type!=='crew' && o.type!=='pet');
+}
+function siteName(f,o) {
+  if(o.type==='rift' || o.type==='field' || o.type==='explore') return o.action;
+  if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
+  if(o.type==='exit') return '返回主街';
+  if(o.type==='crew' || o.type==='pet') return '';
+  if(o.type==='vault') return '開啟守衛寶庫';
+  return '搜索補給箱';
+}
+function warp(p,x) {
+  regroupPack(p);
+  p.x=x;p.y=BASE;
+  p.vx=p.vy=p.swing=p.jumpBuffer=0;
+  p.grounded=true;
+}
+// 保留原本的主題和物件，每層只在首次成功開門時結算一次。
+function openFloor(s,random) {
+  const f=s.floor;
+  if(f.started || !f.open || f.rich!==null) return;
+  if(f.arena) for(const m of f.enemies) m.alert=true;
+  addRift(f,monster);
+  f.rich=luckyRoll(s.hero,'floor',random);
+  if(f.rich) {
+    for(const x of [410,870,1350,...f.zones.map(z=>z.left+500)]) f.loot.push(drop(x,BASE,'gem'));
+  }
+}
+function interact(s,o,emit,random=Math.random) {
+  const p=s.hero,f=s.floor;
+  if(!o || s.dead || s.travel) return;
+  if(o.type==='rift') return riftAction(s,o,emit,monster,warp);
+  if(o.type==='explore') return roomAction(s,o,emit);
+  if(o.type==='field') return fieldAction(s,o,emit);
+  if(o!==portal(s)) return;
+  if(o.type==='enter' || o.type==='exit') {
+    if(passageClosed(f,o)) return emit('note','通道已崩塌');
+    f.room=o.type==='enter'?o.to:-1;
+    warp(p,o.type==='enter' && f.rift?.room===o.to?o.x+65:o.x);
+    if(f.room>=0) {
+      const room=area(f);
+      room.visited=true;
+      if(p.career.branch===1 && !room.surveyed) {
+        room.surveyed=true;
+        progressMission(s,1,emit);
+      }
+    }
+    emit('place',f.room<0?'回到主街':area(f).name);
+    if(f.room>=0) visitTalentRoom(s,emit);
+    return;
+  }
+  return openCache(s,o,emit,random);
+}
+function openCache(s,o,emit,random,byPet=false){
+  const {hero:p,floor:f}=s;
+  if(o.done)return;
+  if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
+  const vault=o.type==='vault',active=liveRules(f);
+  let rare=false;
+  const items=petBundles(p,()=>{
+    const win=luckyRoll(p,'chest',random);
+    rare||=win;
+    return {gem:(vault?4:1)+(win?rareGems:0)+(active.includes('ore')?1:0),
+      gear:(vault?6:2)+(active.includes('parts')?2:0),wood:active.includes('timber')?5:2,herb:active.includes('aid')?1:0};
+  },random);
+  if(byPet)petRejects(s,o.x,items);
+  for(const [k,n] of Object.entries(items)){p[k]+=n;coopGain(p,k,n);}
+  const {gear=0,gem:gems=0,wood=0,herb=0}=items;
+  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +'+herb:''));
+  o.done=true;
+  const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +'+rareGems+'　'+text):emit;
+  if(award(p,2)) report('bank','角色'+levelNotice(p));
+  if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',report);
+}
+function recallReason(s) {
+  if(s.floor.rooms?.[s.floor.room]?.sector!==undefined) return '請使用街區上方的回程信標';
+  if(inside(s.hero)) return '已在電梯內';
+  if(s.floor.recalled) return '本層已使用';
+  if(!hasDevice(s.elevator,'beacon')) return '需安置信標';
+  if(!hasDevice(s.elevator,'generator')) return '需安置發電機';
+  if(!s.floor.open || s.floor.aperture<1) return '電梯門未開';
+  return '';
+}
+function recall(s) {
+  if(s.dead || s.travel || recallReason(s)) return false;
+  s.floor.room=-1;
+  s.floor.recalled=true;
+  delete s.hero.guild;
+  warp(s.hero,140);
+  deposit(s);
+  return true;
+}
+function expeditionTick(s,dt,emit,random=Math.random) {
+  const f=s.floor,p=s.hero,a=area(f);
+  roomClock(f,dt,emit);
+  if(f.exploration && !f.tutorial && !collapsing(f)) {
+    const start=f.elapsed-dt;
+    if(start<120 && f.elapsed>=120) emit('note','臨時穿越規則已解除');
+    else if(start<30 && f.elapsed>=30 || start<75 && f.elapsed>=75) {
+      const id=f.exploration.hidden[Number(f.elapsed>=75)];
+      emit('note','規則變化 · '+voyageRules[id].join(' · '));
+    }
+  }
+  f.float=Math.max(0,f.float-dt);
+  if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*eventPeriod) return;
+  const id=f.events[f.ev++];
+  const [lo,hi]=edges(s);
+  const x=bound(p.x+110,Math.max(GATE+80,lo+70),hi-120);
+  if(id===0) a.loot.push(drop(x,BASE,'gear'),drop(x+38,BASE,'herb'));
+  if(id===1 && !f.tutorial) {
+    for(const dx of [0,60]) {
+      const m=monster(x+dx);
+      if(obstacles(s).some(b=>near(m,b,b.w/2+10))) m.x-=58;
+      m.alert=true;
+      a.enemies.push(dx?asHunter(m,'bat'):{...m,kind:'lynx'});
+    }
+  }
+  if(id===2) f.float=22;
+  if(id===3) s.elevator.door=Math.min(s.elevator.door,Math.max(1,s.elevator.door-12));
+  const rain=luckyRoll(p,'event',random);
+  if(rain) for(const dx of [-55,0,55]) a.loot.push(drop(x+dx,BASE,'gem'));
+  // 教學層不生成追獵者，仍保留同次事件的幸運星雨判定。
+  if(id===1 && f.tutorial) {
+    if(rain) emit('gate','星雨 · 附近落下晶石');
+    return;
+  }
+  emit('gate',EVENTS[id].name+' · '+EVENTS[id].description+(rain?'　星雨 · 附近落下晶石':''));
+}
+
+
+
+
+
+const rationIds=Object.keys(provisions);
+const rationKeys=['full','drink'];
+
+// 只補背包缺少的類別，先找能兼顧兩項的單份餐點，同等時優先基本補給。
+function packPlan(s) {
+  let missing=rationKeys.filter(k=>!rationIds.some(id=>s.hero[id]>0 && provisions[id][k]>=rationRules[k]));
+  const take=[];
+  if(inCabin(s)) {
+    while(missing.length) {
+      let best=null,count=0;
+      for(const id of rationIds) {
+        if(!s.home[id] || s.hero[id]>=Number.MAX_SAFE_INTEGER) continue;
+        const covered=missing.filter(k=>provisions[id][k]>=rationRules[k]).length;
+        if(covered>count) {best=id;count=covered;}
+      }
+      if(!best) break;
+      take.push(best);
+      missing=missing.filter(k=>provisions[best][k]<rationRules[k]);
+    }
+  }
+  return {take,missing};
+}
+
+function needPriority(n,s) {
+  const t=needSeconds(n,s);
+  return t.drink<=t.full?'drink':'full';
+}
+
+// 只推薦能補最先歸零項目的餐點。兩項都空時先找能同時補充的，否則先救一項。
+function suggestedMeal(s) {
+  const p=s.hero,n=p.needs;
+  if(Math.min(n.full,n.drink)>needRules.low) return null;
+  const key=needPriority(n,s),both=!n.full && !n.drink;
+  let best=null;
+  for(const id of rationIds) {
+    if(!p[id] && !(inCabin(s) && s.home[id])) continue;
+    const item=provisions[id];
+    if(!item[key] && !(both && item.full)) continue;
+    const after={...n};
+    enjoyMeal(after,item);
+    const time=needSeconds(after,s),seconds=Math.min(time.full,time.drink);
+    if(!best || seconds>best.seconds || (seconds===best.seconds && after[key]>best.after[key])) {
+      best={id,after,seconds};
+    }
+  }
+  return best;
+}
+
+// 限定當前區域已掉落的食物，略過主街已崩塌的區段。只提供方位，不保證路線安全。
+function localSupply(s) {
+  const f=s.floor,p=s.hero,key=needPriority(p.needs,s);
+  const edgeX=f.room<0?frontier(f):Infinity;
+  let best=null;
+  for(const o of area(f).loot) {
+    if(o.x>edgeX || !provisions[o.type]?.[key]) continue;
+    const dx=o.x-p.x,dy=o.y-p.y,distance=Math.hypot(dx,dy);
+    if(!best || distance<best.distance) best={id:o.type,dx,dy,distance};
+  }
+  return best;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// 保留已安置家具。依樓層找出最左側空位，無空位時收納，不更動艙房排列。
+function installStove(s) {
+  const c=s.elevator,h=s.home;
+  if([...c.items,...h.packed,s.hero.carry].some(o=>o?.type==='stove')) return '';
+  const width=housewares.stove.w;
+  const item={type:'stove',id:'工坊-壁爐',x:GATE+1,crafted:true};
+  for(let level=0;level<=c.decks.length;level++) {
+    const rise=level*DECK;
+    const edges=[deckLeft(c,level)+20,...c.items.map(o=>o.x+GOODS[o.type].w/2+2)].sort((a,b)=>a-b);
+    for(const left of edges) {
+      const placed={...item,x:left+width/2,rise};
+      if(!fitsCabin(c,placed)) continue;
+      c.items=[...c.items,placed];
+      return '已安置在電梯內';
+    }
+  }
+  h.packed=[...h.packed,item];
+  return '空間不足，已收納';
+}
+
+function upgradeLiving(s) {
+  if(!s?.hero || !s.home) return;
+  for(const bag of [s.hero,s.home]) for(const k of Object.keys(mealSlots())) if(bag[k]===undefined) bag[k]=0;
+  if(s.home.hearth!==undefined && s.elevator) installStove(s);
+}
+function validLiving(f) {
+  const flags=z=>z.searched===undefined || Array.isArray(z.searched) &&
+    new Set(z.searched).size===z.searched.length && z.searched.every(k=>fixtureTypes.includes(k));
+  return flags(f) && f.rooms.every(flags) && ['relaxed','rested','collected','rescued'].every(k=>f[k]===undefined || typeof f[k]==='boolean');
+}
+function contextTarget(s) {
+  const {floor:f,hero:p}=s;
+  if(!inProfession(p) || !p.grounded || p.carry || s.dead || s.travel || f.arena || f.tutorial || collapsing(f)) return null;
+  const cabin=inCabin(s),a=area(f);
+  if(!cabin && (groundedByIllness(p) || immobile(p) || atHaven(f) || !f.started)) return null;
+  let best=null,distance=Infinity;
+  function consider(o,fixed) {
+    const dx=Math.abs(o.x-p.x),dy=bottom(o)-p.y;
+    const height=fixed?0:GOODS[o.type].h;
+    const range=fixed?30:GOODS[o.type].w/2+20;
+    if(dx>range || Math.min(Math.abs(dy),Math.abs(dy-height))>14 || dx>=distance) return;
+    if(!cabin && !fixed && (!fieldCargo(o) || !Object.hasOwn(searchKinds,o.type))) return;
+    const name=fixed?searchKinds[o.type].name:GOODS[o.type].name;
+    const done=fixed?a.searched?.includes(o.type):o.searched;
+    if(!cabin && fixed && done) return;
+    if(cabin && !Object.hasOwn(furnishings,o.type) && !['bed','stove','barrel','fridge','bench','generator'].includes(o.type)) return;
+    best={o,name,cabin,fixed,done:!!done,label:(cabin?'使用':done?'拆解或搬運':'搜索')+name};
+    distance=dx;
+  }
+  for(const o of cabin?s.elevator.items:a.objects) consider(o,false);
+  if(!cabin) for(const o of searchSpots(f)) consider(o,true);
+  return best;
+}
+function performContext(s,cmd,random) {
+  const target=contextTarget(s);
+  if(!target) return '';
+  const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);
+  if(cabin) {
+    if(cmd==='relax' && works(o) && furnishings[o.type]?.relax && !f.relaxed) {
+      const gain=moodGain(p.needs,cabinHappiness(s.elevator));
+      if(!gain) return '';
+      p.needs.mood+=gain;
+      f.relaxed=true;worn(o);
+      return furnishings[o.type].relax+' · 心情 +'+gain;
+    }
+    if(cmd==='rest' && o.type==='bed') return sleepInBed(s);
+    if(cmd==='rain' && o.type==='barrel' && !f.collected && storeIngredient(h,'raw',rainYield)) {
+      f.collected=true;
+      return '生水 +'+rainYield+' 已入庫 · 請先煮沸';
+    }
+    return '';
+  }
+  if(cmd==='break' && !fixed) {
+    a.objects.splice(a.objects.indexOf(o),1);
+    p.carry=o;
+    return salvage(s)?'拆解完成，材料已放入背包':'';
+  }
+  if(cmd!=='search' || done) return '';
+  return searchFurniture(s,o,fixed,random);
+}
+function searchFurniture(s,o,fixed,random,byPet=false){
+  const {hero:p,home:h,floor:f}=s,a=area(f);
+  if(fixed?a.searched?.includes(o.type):o.searched)return '';
+  let rare=false;
+  const drops=petBundles(p,()=>{
+    const pack={...searchKinds[o.type].loot};
+    if(searchableChests.has(o.type) && luckyRoll(p,'chest',random)){
+      rare=true;pack.gem=(pack.gem??0)+rareGems;
+    }
+    const extra=regionalFinds[f.world.id];
+    if(extra && !fixed)pack[extra]=(pack[extra]??0)+1;
+    return pack;
+  },random);
+  if(byPet)petRejects(s,o.x,drops);
+  const result=[];
+  for(const [k,n] of Object.entries(drops)) {
+    const raw=Object.hasOwn(ingredients,k),coins=k==='coins';
+    const before=coins?coinBalance(h):raw?p.finds?.[k]??0:p[k];
+    if(!Number.isSafeInteger(before+n)) return '';
+    if(coins) h.elevatorCoins=before+n;
+    else if(raw) (p.finds??={})[k]=before+n;
+    else p[k]+=n;
+    coopGain(p,k,n);
+    result.push((coins?'電梯幣':ingredients[k]??MATERIALS[k])+' +'+n);
+  }
+  if(fixed) (a.searched??=[]).push(o.type);
+  else o.searched=true;
+  if(o.type==='locker' && f.world.id==='outbreak' && f.room>=0 && !f.rescued && !p.escort) {
+    f.rescued=true;p.escort=true;result.push('找到倖存者，請護送回艙');
+  }
+  return (rare?'珍稀開箱 · ':'')+result.join(' · ');
+}
+// 先在副本完成搜索、拆解或使用設施，寫入失敗時保留原物件及原進度。
+function contextAction(s,cmd,write,random=Math.random) {
+  if(!contextTarget(s)) return '';
+  const next=structuredClone(s);
+  const message=performContext(next,cmd,random);
+  if(!message || !write(next)) return '';
+  Object.assign(s.hero,next.hero);
+  Object.assign(s.floor,next.floor);
+  Object.assign(s.elevator,next.elevator);
+  s.home=next.home;
+  return message;
 }
 
 
@@ -14445,1025 +17353,6 @@ function stepBeast(s,dt,hit,emit,random){
     if(t.hp<=0 && i===4)v.shield=Math.min(Math.ceil(p.max*.3),v.shield+Math.ceil(p.max*.04));
   }
   v.charge=0;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// 保留已安置家具。依樓層找出最左側空位，無空位時收納，不更動艙房排列。
-function installStove(s) {
-  const c=s.elevator,h=s.home;
-  if([...c.items,...h.packed,s.hero.carry].some(o=>o?.type==='stove')) return '';
-  const width=housewares.stove.w;
-  const item={type:'stove',id:'工坊-壁爐',x:GATE+1,crafted:true};
-  for(let level=0;level<=c.decks.length;level++) {
-    const rise=level*DECK;
-    const edges=[deckLeft(c,level)+20,...c.items.map(o=>o.x+GOODS[o.type].w/2+2)].sort((a,b)=>a-b);
-    for(const left of edges) {
-      const placed={...item,x:left+width/2,rise};
-      if(!fitsCabin(c,placed)) continue;
-      c.items=[...c.items,placed];
-      return '已安置在電梯內';
-    }
-  }
-  h.packed=[...h.packed,item];
-  return '空間不足，已收納';
-}
-
-function upgradeLiving(s) {
-  if(!s?.hero || !s.home) return;
-  for(const bag of [s.hero,s.home]) for(const k of Object.keys(mealSlots())) if(bag[k]===undefined) bag[k]=0;
-  if(s.home.hearth!==undefined && s.elevator) installStove(s);
-}
-function validLiving(f) {
-  const flags=z=>z.searched===undefined || Array.isArray(z.searched) &&
-    new Set(z.searched).size===z.searched.length && z.searched.every(k=>fixtureTypes.includes(k));
-  return flags(f) && f.rooms.every(flags) && ['relaxed','rested','collected','rescued'].every(k=>f[k]===undefined || typeof f[k]==='boolean');
-}
-function contextTarget(s) {
-  const {floor:f,hero:p}=s;
-  if(!inProfession(p) || !p.grounded || p.carry || s.dead || s.travel || f.arena || f.tutorial || collapsing(f)) return null;
-  const cabin=inCabin(s),a=area(f);
-  if(!cabin && (groundedByIllness(p) || immobile(p) || atHaven(f) || !f.started)) return null;
-  let best=null,distance=Infinity;
-  function consider(o,fixed) {
-    const dx=Math.abs(o.x-p.x),dy=bottom(o)-p.y;
-    const height=fixed?0:GOODS[o.type].h;
-    const range=fixed?30:GOODS[o.type].w/2+20;
-    if(dx>range || Math.min(Math.abs(dy),Math.abs(dy-height))>14 || dx>=distance) return;
-    if(!cabin && !fixed && (!fieldCargo(o) || !Object.hasOwn(searchKinds,o.type))) return;
-    const name=fixed?searchKinds[o.type].name:GOODS[o.type].name;
-    const done=fixed?a.searched?.includes(o.type):o.searched;
-    if(!cabin && fixed && done) return;
-    if(cabin && !Object.hasOwn(furnishings,o.type) && !['bed','stove','barrel','fridge','bench','generator'].includes(o.type)) return;
-    best={o,name,cabin,fixed,done:!!done,label:(cabin?'使用':done?'拆解或搬運':'搜索')+name};
-    distance=dx;
-  }
-  for(const o of cabin?s.elevator.items:a.objects) consider(o,false);
-  if(!cabin) for(const o of searchSpots(f)) consider(o,true);
-  return best;
-}
-function performContext(s,cmd,random) {
-  const target=contextTarget(s);
-  if(!target) return '';
-  const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);
-  if(cabin) {
-    if(cmd==='relax' && works(o) && furnishings[o.type]?.relax && !f.relaxed) {
-      const gain=moodGain(p.needs,cabinHappiness(s.elevator));
-      if(!gain) return '';
-      p.needs.mood+=gain;
-      f.relaxed=true;worn(o);
-      return furnishings[o.type].relax+' · 心情 +'+gain;
-    }
-    if(cmd==='rest' && o.type==='bed') return sleepInBed(s);
-    if(cmd==='rain' && o.type==='barrel' && !f.collected && storeIngredient(h,'raw',rainYield)) {
-      f.collected=true;
-      return '生水 +'+rainYield+' 已入庫 · 請先煮沸';
-    }
-    return '';
-  }
-  if(cmd==='break' && !fixed) {
-    a.objects.splice(a.objects.indexOf(o),1);
-    p.carry=o;
-    return salvage(s)?'拆解完成，材料已放入背包':'';
-  }
-  if(cmd!=='search' || done) return '';
-  return searchFurniture(s,o,fixed,random);
-}
-function searchFurniture(s,o,fixed,random,byPet=false){
-  const {hero:p,home:h,floor:f}=s,a=area(f);
-  if(fixed?a.searched?.includes(o.type):o.searched)return '';
-  let rare=false;
-  const drops=petBundles(p,()=>{
-    const pack={...searchKinds[o.type].loot};
-    if(searchableChests.has(o.type) && luckyRoll(p,'chest',random)){
-      rare=true;pack.gem=(pack.gem??0)+rareGems;
-    }
-    const extra=regionalFinds[f.world.id];
-    if(extra && !fixed)pack[extra]=(pack[extra]??0)+1;
-    return pack;
-  },random);
-  if(byPet)petRejects(s,o.x,drops);
-  const result=[];
-  for(const [k,n] of Object.entries(drops)) {
-    const raw=Object.hasOwn(ingredients,k),coins=k==='coins';
-    const before=coins?coinBalance(h):raw?p.finds?.[k]??0:p[k];
-    if(!Number.isSafeInteger(before+n)) return '';
-    if(coins) h.elevatorCoins=before+n;
-    else if(raw) (p.finds??={})[k]=before+n;
-    else p[k]+=n;
-    coopGain(p,k,n);
-    result.push((coins?'電梯幣':ingredients[k]??MATERIALS[k])+' +'+n);
-  }
-  if(fixed) (a.searched??=[]).push(o.type);
-  else o.searched=true;
-  if(o.type==='locker' && f.world.id==='outbreak' && f.room>=0 && !f.rescued && !p.escort) {
-    f.rescued=true;p.escort=true;result.push('找到倖存者，請護送回艙');
-  }
-  return (rare?'珍稀開箱 · ':'')+result.join(' · ');
-}
-// 先在副本完成搜索、拆解或使用設施，寫入失敗時保留原物件及原進度。
-function contextAction(s,cmd,write,random=Math.random) {
-  if(!contextTarget(s)) return '';
-  const next=structuredClone(s);
-  const message=performContext(next,cmd,random);
-  if(!message || !write(next)) return '';
-  Object.assign(s.hero,next.hero);
-  Object.assign(s.floor,next.floor);
-  Object.assign(s.elevator,next.elevator);
-  s.home=next.home;
-  return message;
-}
-
-
-
-
-
-
-
-function roomObjective(f) {
-  if(!inWorldRoom(f)) return;
-  const v=f.exploration,w=worldRooms[f.world.id],action=w.actions[v.step];
-  if(!action) return;
-  const reason=v.step===1 && ['fallout','outbreak'].includes(f.world.id) && f.rooms[v.room].enemies.some(m=>m.hp>0)?
-    '先清除室內敵人':v.timer>0 && !['relic','orbit'].includes(f.world.id)?'等待 '+Math.ceil(v.timer)+' 秒':'';
-  return {type:'explore',x:routePosition(f),action:reason||action,reason,step:v.step};
-}
-function roomTarget(s) {
-  const {hero:p,floor:f}=s;
-  if(!f.started || s.dead || s.travel || p.carry || !p.grounded || p.y!==BASE || collapsing(f)) return;
-  const o=roomObjective(f);
-  if(o && Math.abs(o.x-p.x)<=42) return o;
-}
-function roomClock(f,dt,emit) {
-  const v=f.exploration;
-  if(!v?.timer || f.tutorial) return;
-  v.timer=Math.max(0,v.timer-dt);
-  if(!v.timer && ['relic','orbit'].includes(f.world.id)) {
-    v.step=0;
-    emit('note',f.world.id==='orbit'?'星軌錯開，請重新校準':'星盤熄滅，可以重新校準');
-  }
-}
-// 依現場步驟重新查核。生鮮、居民、一般物資各自沿用原本的返艙與死亡規則。
-function roomAction(s,site,emit) {
-  const o=roomTarget(s);
-  if(!o || o.x!==site.x || o.step!==site.step) return;
-  if(o.reason) return emit('note',o.reason);
-  const {floor:f,hero:p}=s,v=f.exploration,id=f.world.id,d=f.disaster;
-  const n=2+v.tier;
-  let note='',items={},cost=0;
-  if(!v.step) {
-    if(id==='market') {items={food:3};note='找到倉庫鑰匙';}
-    if(id==='warehouse') {v.timer=4;note='除霜中';}
-    if(id==='twilight') note='商廊亮起 · 本層照明恢復';
-    if(id==='outbreak') {
-      const room=f.rooms[v.room];
-      for(const [i,dx] of [-273,220,284].entries()) {
-        room.enemies.push({...monster(room.center+dx),kind:'cub',alert:true,undead:true,infectedLook:['heavy','ordinary','frenzied'][i]});
-      }
-      note='屍潮來襲 · 清除追兵再接人';
-    }
-    if(id==='fallout') {d.dose=0;note='穿戴防輻射服 · 本層輻射減半';}
-    if(id==='frost') {d.shield=45;d.dose=0;v.timer=5;note='暖爐點燃 · 戶外防護 45 秒';}
-    if(id==='flood') {d.dose=0;note='供氧閥啟動 · 靠近左閥換氣';}
-    if(id==='dunes') {d.dose=0;p.needs.drink=100;items={water:2};note='綠洲補水 · 取得祭壇泉水';}
-    if(id==='harvest') {v.timer=6;note='溫床開始生長';}
-    if(id==='orbit') {v.timer=8;note='鏡頭對準 · 8 秒內在另一端接收星圖';}
-    if(id==='relic') {v.timer=12;note='星盤共鳴 · 12 秒內完成';}
-  } else {
-    if(id==='market') items={food:n+3,flour:2};
-    if(id==='warehouse') items={fish:n,meat:2,milk:1};
-    if(id==='twilight') {
-      if(p.gear<2) return emit('note','帶 2 零件回來，商人會等你');
-      if(p.gem>Number.MAX_SAFE_INTEGER-n-1 || p.herb>Number.MAX_SAFE_INTEGER-2) return emit('note','隨身物資已達上限');
-      cost=2;
-      items={gem:n+1,herb:2};note='交易完成 · 零件 −2';
-    }
-    if(id==='outbreak') {
-      if(p.escort) return emit('note','先護送身邊的居民回艙');
-      p.escort=true;note='倖存者同行 · 返回電梯安置';
-    }
-    if(id==='fallout') items={gem:n,herb:3};
-    if(id==='frost') items={gem:n,gear:3};
-    if(id==='flood') items={gear:n+2,fish:2};
-    if(id==='dunes') items={gem:n,water:3};
-    if(id==='harvest') items={carrot:n+3,egg:n,flour:n};
-    if(id==='orbit') {
-      if(!v.timer) return;
-      v.timer=0;items={gear:n+4,gem:n+1};ensurePost(s.home).observed=true;
-      note='星圖接收完成 · 家園解鎖流星夜空';
-    }
-    if(id==='relic') {
-      if(v.step===1) note='雙星已對準 · 回到第一星盤取寶';
-      else {v.timer=0;items={gem:2*n+4,gear:n+4};}
-    }
-  }
-  if(cost) {
-    p.gear-=cost;
-    if(p.keep.gear>p.gear) p.keep.gear=p.gear;
-  }
-  v.step++;
-  const lines=note?[note]:[];
-  for(const [key,count] of Object.entries(items)) {
-    const bag=Object.hasOwn(ingredients,key)?(p.finds??={}):p;
-    const gain=Math.min(count,Number.MAX_SAFE_INTEGER-(bag[key]??0));
-    bag[key]=(bag[key]??0)+gain;
-    lines.push((ingredients[key]??MATERIALS[key])+' +'+gain);
-  }
-  emit('bank',lines.join(' · '));
-}
-
-
-
-
-
-
-
-// 本次試玩活動使用既有的地下診所。只有選擇參加後才會增加敵人。
-function trialOpen(f) {
-  return f.n%2===1 && !!f.rooms[0];
-}
-function canJoin(s) {
-  const f=s.floor;
-  return inProfession(s.hero) && !s.dead && !s.travel && trialOpen(f) && f.gifts.trial==='idle' && inside(s.hero) &&
-    f.room===-1 && collapseRemaining(f)>45;
-}
-function joinTrial(s) {
-  if(!canJoin(s)) return '';
-  const f=s.floor,r=f.rooms[0];
-  for(const dx of [-125,125]) {
-    r.enemies.push({...monster(r.center+dx,dx>0),trial:true,kind:dx>0?'ape':'lynx'});
-  }
-  f.gifts.trial='active';
-  return talentNotice(s.hero,'進化試煉開始 · 前往約 69 m 的地下診所，擊倒兩名試煉守衛');
-}
-function trialKill(s,m,emit) {
-  const f=s.floor;
-  if(!m.trial || f.room!==0 || f.gifts.trial!=='active') return;
-  if(f.rooms[0].enemies.some(o=>o.trial && o.hp>0)) return;
-  f.gifts.trial='done';
-  s.hero.talent.passes++;
-  emit('bank',talentNotice(s.hero,'試煉通關 · 可在天賦頁免費進化一次'));
-}
-function hazardPlan(s) {
-  const room=s.floor.rooms[s.floor.room];
-  if(!room?.secret) return null;
-  return changePlan(s.hero,s.hero.traits.at(-1),true);
-}
-function visitTalentRoom(s,emit) {
-  const f=s.floor,p=s.hero,t=p.talent;
-  if(f.room===0 && !f.gifts.clinic) {
-    f.gifts.clinic=true;
-    if(!t.choice && changePlan(p,p.traits[0],false)) {
-      t.choice=true;
-      emit('bank',talentNotice(p,'診所發現變異機會 · 到天賦頁選擇或拒絕'));
-    }
-  }
-  const risk=hazardPlan(s);
-  if(risk && f.rooms[f.room].sites.some(o=>o.type==='cache' && !o.done)) emit('note',talentNotice(p,'污染警告 · 開箱將強制變異 '+heldLabel(p,risk.id)+' → '+geneLabel(risk.out,risk.grade)));
-}
-function talentChest(s,vault,emit) {
-  const p=s.hero,g=s.floor.gifts;
-  if(vault) {
-    p.talent.cards++;
-    emit('bank',talentNotice(p,'守衛寶庫 · 天賦進化卡 +1'));
-    return;
-  }
-  if(!g.cache) {
-    g.cache=true;p.talent.crystals++;
-    emit('bank',talentNotice(p,'本層首次開箱 · 天賦結晶 +1'));
-  }
-  const risk=hazardPlan(s);
-  if(risk) emit('bank','污染強制變異 · '+changeGene(p,risk.id,true));
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-const collapseTime=collapseDuration;
-// 以角色中心為準，紅線與死亡判定都停在艙內最後一個安全位置。
-const frontier=f=>Math.max(CABIN_RIGHT,worldFrontier(f,LENGTH));
-const passageClosed=(f,o)=>(o.type==='enter'||o.type==='exit') && o.x>frontier(f);
-function exitWarning(s) {
-  const f=s.floor;
-  if(f.room<0 || !collapsing(f)) return '';
-  const exit=area(f).sites.find(o=>o.type==='exit');
-  if(!exit || passageClosed(f,exit)) return '出口已崩塌 · '+(recallReason(s)?'無可用信標':'從背包使用回程信標');
-  const seconds=Math.ceil(passageSeconds(f,LENGTH,exit.x));
-  return (s.hero.x>exit.x?'← ':'→ ')+'中央出口約 '+seconds+' 秒後封閉';
-}
-const hiddenEntrance=(f,o)=>o.type==='enter' &&
-  f.blocks.some(b=>b.secret && (b.entryX??b.x)===o.x && b.hp>0);
-function portal(s) {
-  const f=s.floor,p=s.hero;
-  const star=riftTarget(s);
-  if(star) return star;
-  if(!p.grounded || p.y!==BASE) return null;
-  const objective=roomTarget(s);
-  if(objective) return objective;
-  const target=fieldInteraction(s);
-  if(target && !target.reason) return target.site;
-  return area(f).sites.find(o=>!o.done && !hiddenEntrance(f,o) && near(o,p,42) &&
-    o.type!=='crew' && o.type!=='pet');
-}
-function siteName(f,o) {
-  if(o.type==='rift' || o.type==='field' || o.type==='explore') return o.action;
-  if(o.type==='enter') return f.rooms[o.to].stair+' · '+f.rooms[o.to].name;
-  if(o.type==='exit') return '返回主街';
-  if(o.type==='crew' || o.type==='pet') return '';
-  if(o.type==='vault') return '開啟守衛寶庫';
-  return '搜索補給箱';
-}
-function warp(p,x) {
-  regroupPack(p);
-  p.x=x;p.y=BASE;
-  p.vx=p.vy=p.swing=p.jumpBuffer=0;
-  p.grounded=true;
-}
-// 保留原本的主題和物件，每層只在首次成功開門時結算一次。
-function openFloor(s,random) {
-  const f=s.floor;
-  if(f.started || !f.open || f.rich!==null) return;
-  if(f.arena) for(const m of f.enemies) m.alert=true;
-  addRift(f,monster);
-  f.rich=luckyRoll(s.hero,'floor',random);
-  if(f.rich) {
-    for(const x of [410,870,1350,...f.zones.map(z=>z.left+500)]) f.loot.push(drop(x,BASE,'gem'));
-  }
-}
-function interact(s,o,emit,random=Math.random) {
-  const p=s.hero,f=s.floor;
-  if(!o || s.dead || s.travel) return;
-  if(o.type==='rift') return riftAction(s,o,emit,monster,warp);
-  if(o.type==='explore') return roomAction(s,o,emit);
-  if(o.type==='field') return fieldAction(s,o,emit);
-  if(o!==portal(s)) return;
-  if(o.type==='enter' || o.type==='exit') {
-    if(passageClosed(f,o)) return emit('note','通道已崩塌');
-    f.room=o.type==='enter'?o.to:-1;
-    warp(p,o.type==='enter' && f.rift?.room===o.to?o.x+65:o.x);
-    if(f.room>=0) {
-      const room=area(f);
-      room.visited=true;
-      if(p.career.branch===1 && !room.surveyed) {
-        room.surveyed=true;
-        progressMission(s,1,emit);
-      }
-    }
-    emit('place',f.room<0?'回到主街':area(f).name);
-    if(f.room>=0) visitTalentRoom(s,emit);
-    return;
-  }
-  return openCache(s,o,emit,random);
-}
-function openCache(s,o,emit,random,byPet=false){
-  const {hero:p,floor:f}=s;
-  if(o.done)return;
-  if(o.type==='vault' && f.enemies.some(m=>m.kind==='king' && !m.duel)) return emit('note','先擊倒沿途的晶冠守衛');
-  const vault=o.type==='vault',active=liveRules(f);
-  let rare=false;
-  const items=petBundles(p,()=>{
-    const win=luckyRoll(p,'chest',random);
-    rare||=win;
-    return {gem:(vault?4:1)+(win?rareGems:0)+(active.includes('ore')?1:0),
-      gear:(vault?6:2)+(active.includes('parts')?2:0),wood:active.includes('timber')?5:2,herb:active.includes('aid')?1:0};
-  },random);
-  if(byPet)petRejects(s,o.x,items);
-  for(const [k,n] of Object.entries(items)){p[k]+=n;coopGain(p,k,n);}
-  const {gear=0,gem:gems=0,wood=0,herb=0}=items;
-  emit('bank',(rare?'珍稀':'')+(vault?'守衛寶庫':'補給箱')+' · 零件 +'+gear+'　晶石 +'+gems+'　木材 +'+wood+(herb?'　藥草 +'+herb:''));
-  o.done=true;
-  const report=rare?(kind,text)=>emit(kind,'珍稀獎勵 · 額外晶石 +'+rareGems+'　'+text):emit;
-  if(award(p,2)) report('bank','角色'+levelNotice(p));
-  if(o.type==='cache'||o.type==='vault') talentChest(s,o.type==='vault',report);
-}
-function recallReason(s) {
-  if(s.floor.rooms?.[s.floor.room]?.sector!==undefined) return '請使用街區上方的回程信標';
-  if(inside(s.hero)) return '已在電梯內';
-  if(s.floor.recalled) return '本層已使用';
-  if(!hasDevice(s.elevator,'beacon')) return '需安置信標';
-  if(!hasDevice(s.elevator,'generator')) return '需安置發電機';
-  if(!s.floor.open || s.floor.aperture<1) return '電梯門未開';
-  return '';
-}
-function recall(s) {
-  if(s.dead || s.travel || recallReason(s)) return false;
-  s.floor.room=-1;
-  s.floor.recalled=true;
-  delete s.hero.guild;
-  warp(s.hero,140);
-  deposit(s);
-  return true;
-}
-function expeditionTick(s,dt,emit,random=Math.random) {
-  const f=s.floor,p=s.hero,a=area(f);
-  roomClock(f,dt,emit);
-  if(f.exploration && !f.tutorial && !collapsing(f)) {
-    const start=f.elapsed-dt;
-    if(start<120 && f.elapsed>=120) emit('note','臨時穿越規則已解除');
-    else if(start<30 && f.elapsed>=30 || start<75 && f.elapsed>=75) {
-      const id=f.exploration.hidden[Number(f.elapsed>=75)];
-      emit('note','規則變化 · '+voyageRules[id].join(' · '));
-    }
-  }
-  f.float=Math.max(0,f.float-dt);
-  if(f.ev>=f.events.length || f.elapsed<(f.ev+1)*eventPeriod) return;
-  const id=f.events[f.ev++];
-  const [lo,hi]=edges(s);
-  const x=bound(p.x+110,Math.max(GATE+80,lo+70),hi-120);
-  if(id===0) a.loot.push(drop(x,BASE,'gear'),drop(x+38,BASE,'herb'));
-  if(id===1 && !f.tutorial) {
-    for(const dx of [0,60]) {
-      const m=monster(x+dx);
-      if(obstacles(s).some(b=>near(m,b,b.w/2+10))) m.x-=58;
-      m.alert=true;
-      a.enemies.push(dx?asHunter(m,'bat'):{...m,kind:'lynx'});
-    }
-  }
-  if(id===2) f.float=22;
-  if(id===3) s.elevator.door=Math.min(s.elevator.door,Math.max(1,s.elevator.door-12));
-  const rain=luckyRoll(p,'event',random);
-  if(rain) for(const dx of [-55,0,55]) a.loot.push(drop(x+dx,BASE,'gem'));
-  // 教學層不生成追獵者，仍保留同次事件的幸運星雨判定。
-  if(id===1 && f.tutorial) {
-    if(rain) emit('gate','星雨 · 附近落下晶石');
-    return;
-  }
-  emit('gate',EVENTS[id].name+' · '+EVENTS[id].description+(rain?'　星雨 · 附近落下晶石':''));
-}
-
-
-
-// 裝備採單獨的試玩掉率，不修改原有幸運晶石、零件、罐頭及電梯幣的結算。
-const gearRates={normal:.08,big:.18,king:.5};
-const forgePrices={blade:12,hammer:10,coat:14,vest:12,boots:14,greaves:12,grip:6,magnet:15,focus:15,lens:18,sunring:10,ruby:18};
-const isGearDrop=id=>Object.hasOwn(gearItems,id);
-function rollGear(p,m,random) {
-  if(m.practice) return null;
-  const rate=(m.kind==='king'?gearRates.king:m.big?gearRates.big:gearRates.normal)*(1+(petOf(p,1)?.rate??0));
-  const roll=random();
-  if(roll>=rate) return null;
-  const all=Object.keys(gearItems),missing=all.filter(id=>!p.owned[id]);
-  const pool=missing.length?missing:all;
-  return pool[Math.floor(roll/rate*pool.length)]??null;
-}
-function receiveGear(p,id) {
-  if(!isGearDrop(id) || p.owned[id]) return '';
-  const item=gearItems[id];
-  p.owned[id]=true;
-  if(equippedItem(p,item.slot)) return item.name+'已取得 · 可在裝備頁替換';
-  toggleGear(p,id);
-  return item.name+'已穿戴';
-}
-
-
-
-
-
-
-
-
-
-// 白名單只收一般物品。新增的試玩單價獨立於製作成本、任務與掉落規則。
-const shopGroups={aid:'補給',meals:'飲食',kitchen:'食材',room:'家具',appliances:'設備',equipment:'裝備'};
-const shelfPrices={
-  room:{sofa:16,chair:8,bookcase:14,wardrobe:16,desk:12,plant:6,aquarium:18,guitar:14,cart:10,
-    toolbox:12,suitcase:8,safe:18,rack:14,trunk:12,bed:18,shelf:12,box:6},
-  appliances:{tv:22,radio:12,fan:12,computer:26,microwave:16,cooker:16,cooler:20,vending:28,washer:24,
-    medicine:22,climate:26,battery:20,shower:24,stove:18,barrel:14,bench:18,generator:30,beacon:30,fridge:24}
-};
-function createStock() {
-  const stock={};
-  function add(id,group,name,price,tip,color,kind,extra={}) {
-    stock[id]={page:'shop',group,name,price,tip,color,kind,...extra};
-  }
-  for(const [k,v] of Object.entries(supplies))
-    add(k,'aid',k==='kits'?RECIPES.kits[0]:MATERIALS[k],v.price,v.tip,v.color,'resource',v);
-  add('antidotes','aid','解毒劑',antidotePrice,'在急救頁解除感染或中毒。','#94ebd4','medicine');
-  for(const [k,v] of Object.entries(provisions)){
-    if(stock[k])continue;
-    const tip=[['飽足',v.full],['水分',v.drink],['心情',v.mood]].filter(([,n])=>n).map(([label,n])=>label+' +'+n).join('　');
-    add(k,'meals',v.name,v.cost?6:3,tip,'#ffce89','resource');
-  }
-  for(const [k,name] of Object.entries(ingredients))
-    add(k,'kitchen',name,k==='raw'?1:3,k==='raw'?'可在壁爐煮沸。':'回艙存入倉庫後可料理。','#94dfbd','ingredient');
-  for(const [group,prices] of Object.entries(shelfPrices))for(const [type,price] of Object.entries(prices))
-    add(cargoKey(type),group,GOODS[type].name,price,'回艙先存入倉庫，再取出搬到空位放下。','#a6d9ff','furniture',{type});
-  for(const [k,price] of Object.entries(forgePrices))add(k,'equipment',gearItems[k].name,price,gearText(k),'#e1b6ff','equipment');
-  return stock;
-}
-const marketCatalog=createStock();
-
-function shopHeld(p,id,item) {
-  switch(item.kind) {
-    case 'furniture':return (p.parcels?.[item.type]??0)+Number(p.carry?.type===item.type);
-    case 'ingredient':return batchSize(p.cargo?.[id])+(p.finds?.[id]??0);
-    case 'equipment':return Number(p.owned[id]);
-    case 'medicine':return p.health.antidotes;
-    default:return p[id];
-  }
-}
-
-// 家具先按種類計數，存入倉庫時才產生每件家具的編號。未拆封不佔手也不觸發搬運任務。
-function deliverPurchase(p,id,item,n) {
-  switch(item.kind) {
-    case 'furniture':return {...p,parcels:{...p.parcels,[item.type]:(p.parcels?.[item.type]??0)+n}};
-    case 'ingredient':{
-      const batch=p.cargo?.[id]?.slice()??Array(perishable(id)?shelfLife:1).fill(0);
-      batch[batch.length-1]+=n;
-      return {...p,cargo:{...p.cargo,[id]:batch}};
-    }
-    case 'equipment':return {...p,owned:{...p.owned,[id]:true}};
-    case 'medicine':return {...p,health:{...p.health,antidotes:p.health.antidotes+n}};
-  }
-}
-
-
-
-
-// 比照手動提領，購買當下不會被艙內下一次自動入庫收回。先建立副本，寫入成功才套用。
-function purchasedBag(p,id,n=1) {
-  const count=p[id]+n;
-  if(!Number.isSafeInteger(n) || n<1 || !Number.isSafeInteger(p[id]) || p[id]<0 || !Number.isSafeInteger(count))return null;
-  const next={...p,[id]:count};
-  if(id!=='kits')next.keep={...p.keep,[id]:(p.keep[id]??0)+n};
-  return next;
-}
-
-function supplyQuote(s,page,id,quantity=1) {
-  if(!Object.hasOwn(marketCatalog,id) || marketCatalog[id].page!==page) return null;
-  const item=marketCatalog[id],h=s.home;
-  const count=shopHeld(s.hero,id,item),destination='隨身背包';
-  const q=purchaseQuote(h,count,item.price,quantity);
-  let reason=q.reason;
-  if(item.kind==='equipment'){
-    q.max=count?0:Math.min(1,q.max);
-    if(count)reason='已擁有';
-    else if(quantity>1)reason='同款限持 1 件';
-  }
-  if(s.dead || s.travel) reason='暫時無法購買';
-  else if(!inProfession(s.hero)) reason='就職後開放';
-  return {...item,...q,count,destination,reason};
-}
-
-// 確認時重查單價、餘額及角色持有量。交易不計入探索入庫量。
-function buySupply(s,page,id,write,quantity=1) {
-  const item=supplyQuote(s,page,id,quantity);
-  if(!item || item.reason) return false;
-  const home=payCoins(s.home,item.price);
-  const hero=item.kind==='resource'?purchasedBag(s.hero,id,quantity):deliverPurchase(s.hero,id,item,quantity);
-  if(!home || !hero || !write({...s,home,hero})) return false;
-  s.home=home;
-  Object.assign(s.hero,hero);
-  return true;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// 服務必須本人到場。散步居民和店員皆不加入怪物、碰撞或戰利品清單。
-function shopAtHero(s) {
-  const p=s.hero,f=s.floor;
-  if(!atHaven(f) || !f.started || f.tutorial || f.room!==-1 || s.dead || s.travel ||
-    !inProfession(p) || p.carry || !p.grounded || p.y!==BASE) return null;
-  if(p.guild) return p.guild.level===1 && !p.guild.to && Math.abs(p.x-guildDesk)<=72?guildEntrance:null;
-  const shop=nearbyShop(p.x);
-  return shop===guildEntrance?null:shop??null;
-}
-function havenOffers(s,shop) {
-  if(shop.id!=='bazaar' || !atHaven(s.floor) || !havenNumber(s.floor.n))return shop.offers;
-  return [...(revivalShop(s.floor)?['reviveCards']:[]),'raidCard',...shop.offers];
-}
-function havenQuote(s,id,quantity=1) {
-  const shop=shopAtHero(s);
-  const {hero:p,home:h,elevator:c,floor:f}=s;
-  if(shop?.id==='forge' && Object.hasOwn(forgePrices,id)) {
-    const price=forgePrices[id];
-    const reason=p.owned[id]?(p.wear[id]?'穿戴中':'已擁有'):coinBalance(h)<price?'電梯幣不足':'';
-    return {label:gearItems[id].name,detail:gearText(id),price,reason,equipment:true};
-  }
-  if(!shop || !havenOffers(s,shop).includes(id)) return null;
-  if(id==='reviveCards') {
-    const count=p.reviveCards??0;
-    return {...purchaseQuote(h,count,revivalPrice,quantity),label:'復活卡',detail:revivalHint+' 隨身 '+count+' 張。',card:true};
-  }
-  if(id==='raidCard') {
-    const cards=raidCardCount(p);
-    const q=purchaseQuote(h,cards,raidCardPrice,quantity);
-    const reason=hasRaidSkills(p)?q.reason:'此職業沒有九階技能';
-    return {...q,label:'九階體驗卡',card:true,detail:raidCardPrice+' 電梯幣／張 · 已持有 '+cards+' 張。僅限公會三樓副本大廳，每場 1 張。沿用自身屬性，體驗本職九階技能，通關可得完整經驗，不掉裝備。',reason};
-  }
-  if(['food','water','kits'].includes(id)) {
-    const q=supplyQuote(s,'shop',id,quantity);
-    return {...q,label:'購買'+q.name,detail:q.destination+' × '+q.count,supply:true};
-  }
-  const full=n=>!Number.isSafeInteger((n??0)+1);
-  const joy=moodGain(p.needs,dinerMeal);
-  const offers={
-    supper:['享用'+dinerMeal.name,'補滿飽足與水分 · '+(joy?'心情 +'+joy:'心情已滿'),3,
-      p.needs.full===needRules.max && p.needs.drink===needRules.max && !joy?'已滿':''],
-    treat:['接受治療','生命 '+p.hp+' / '+p.max+'，恢復至全滿並治療感冒與骨折',3,p.hp>=p.max && p.health.fracture===null && !p.condition.ill?'生命已滿':''],
-    repair:['整修電梯門','門板耐久 '+c.door+' / 100，修復至全滿',2,c.door>=100?'門板完好':''],
-    parts:['加工零件','電梯箱木材 2 換零件 1　·　木材 '+h.wood,0,h.wood<2?'木材不足':!fitsStock(h,{wood:-2,gear:1})?'倉庫格已滿':''],
-    sellWood:['出售木材','交出電梯箱木材 1　·　庫存 '+h.wood,0,!h.wood?'沒有木材':full(coinBalance(h))?'電梯幣已滿':'',1],
-    sellGem:['出售晶石','交出電梯箱晶石 1　·　庫存 '+h.gem,0,!h.gem?'沒有晶石':!Number.isSafeInteger(coinBalance(h)+3)?'電梯幣已滿':'',3],
-    register:['登記到站','領取研究資料 1　·　每座安全層一次',0,f.registered?'本層已登記':full(h.research)?'研究資料已滿':'']
-  };
-  const [label,detail,price,reason,gain]=offers[id];
-  return {label,detail,price,gain,reason:reason || (coinBalance(h)<price?'電梯幣不足':'')};
-}
-// 重新核對交易與餘額，先存再生效，保留引導機追蹤的角色身分。
-function havenAction(s,id,write,quantity=1) {
-  const q=havenQuote(s,id,quantity);
-  if(!q || q.reason || (!q.card && !q.supply && quantity!==1)) return '';
-  const next={...s,hero:{...s.hero,needs:{...s.hero.needs}},home:{...s.home},floor:{...s.floor},elevator:{...s.elevator}};
-  const {hero:p,home:h,elevator:c,floor:f}=next;
-  let received='';
-  if(q.supply) {
-    if(!buySupply(next,'shop',id,write,quantity)) return '';
-    received=q.label+' × '+quantity+' · 已放入隨身背包';
-  } else {
-    if(q.price) {
-      const paid=payCoins(h,q.price);
-      if(!paid) return '';
-      h.elevatorCoins=paid.elevatorCoins;
-    }
-    if(q.equipment) {
-      p.owned={...p.owned};p.wear={...p.wear};
-      received=receiveGear(p,id);
-      if(!received) return '';
-    } else if(q.card) {
-      const key=id==='raidCard'?'raidCards':'reviveCards';
-      p[key]=(p[key]??0)+quantity;
-      received='獲得'+q.label+' × '+quantity+' · 持有 '+p[key]+' 張';
-    } else if(id==='supper') {
-      const gain=enjoyMeal(p.needs,dinerMeal);
-      received='已享用'+dinerMeal.name+(gain?' · 心情 +'+gain:'');
-    } else if(id==='treat') {
-      p.hp=p.max;p.condition={...p.condition,ill:false};p.health={...p.health,fracture:null};
-    }
-    else if(id==='repair') {c.door=100;f.repair=0;}
-    else if(id==='parts') {h.wood-=2;h.gear++;}
-    else if(id==='register') {
-      f.registered=true;h.research=(h.research??0)+1;
-      if(p.quests?.[10]?.done && !p.quests[10].marks.includes('registered')) {
-        p.quests=structuredClone(p.quests);
-        p.quests[10].marks.push('registered');
-        received='星野收下了介紹信 · 研究資料 +1';
-      }
-    }
-    else if(q.gain) {h[id==='sellWood'?'wood':'gem']--;h.elevatorCoins=coinBalance(h)+q.gain;}
-    else return '';
-    if(!write(next)) return '';
-  }
-  Object.assign(s.hero,next.hero);
-  Object.assign(s.floor,next.floor);
-  Object.assign(s.elevator,next.elevator);
-  s.home=next.home;
-  return (received || q.label+'完成')+(q.gain?' · 電梯幣 +'+q.gain:q.price?' · 電梯幣 −'+q.price:'');
-}
-
-
-
-
-
-
-
-
-
-
-const pocketItems={
-  kits:['隨身藥包','隨身補血，也能在急救頁治感冒。'],
-  antidotes:['解毒劑','在急救頁解除感染或中毒。','health'],
-  reviveCards:['復活卡','隨身攜帶，死亡自動消耗 1 張，'+revivalSeconds+' 秒後在電梯復活。存入倉庫後不會觸發。'],
-  raidCards:['九階體驗卡','公會三樓副本大廳使用，每場一張。'],
-  cards:['天賦進化卡','提升一項天賦的階級。','talent'],
-  crystals:['天賦結晶','在天賦融合時使用。','talent'],
-  dust:['星砂','用於強化與鑑定裂隙星印。','sigils']
-};
-// 同樣的星印才合併。保留尚未鑑定的副屬性，取出後使用當代角色的新編號。
-const sealKey=a=>'seal'+[a.family,a.grade,a.main,a.sub,a.level,Number(a.awake)].join('');
-function unpackSeal(k){
-  if(!/^seal[0-2][0-2][0-3][0-3][0-3][01]$/.test(k))return null;
-  const [family,grade,main,sub,level,awake]=[...k.slice(4)].map(Number);
-  return main===sub?null:{family,grade,main,sub,level,awake:!!awake};
-}
-const lockerKey=k=>Object.hasOwn(pocketItems,k) || Object.hasOwn(gearItems,k) || Object.hasOwn(raidItems,k) || !!unpackSeal(k);
-function validParcels(p) {
-  const v=p.parcels;
-  return v===undefined || !!v && typeof v==='object' && !Array.isArray(v) &&
-    Object.entries(v).every(([type,n])=>Object.hasOwn(GOODS,type) && !isSupplyCase({type}) &&
-      Number.isSafeInteger(n) && n>0 && Number.isSafeInteger(n+Number(p.carry?.type===type)));
-}
-function validLocker(h){
-  if(h.racks!==undefined && h.racks!==1 || !Number.isSafeInteger(rackCapacity(h)))return false;
-  const v=h.locker;
-  return v===undefined || !!v && typeof v==='object' && !Array.isArray(v) &&
-    Object.entries(v).every(([k,n])=>lockerKey(k) && Number.isSafeInteger(n) && n>0);
-}
-function lockerItem(k){
-  if(Object.hasOwn(pocketItems,k))return pocketItems[k];
-  if(Object.hasOwn(gearItems,k))return [gearItems[k].name,gearText(k)];
-  if(Object.hasOwn(raidItems,k))return [raidItems[k].name,raidItemText(raidItems[k])];
-  const seal=unpackSeal(k);
-  if(seal)return [sigilName(seal),sigilText(seal)];
-  if(k.startsWith('prop') && Object.hasOwn(GOODS,k.slice(4)))return [GOODS[k.slice(4)].name,'取出後在空位放下，或使用自由建造。'];
-  if(Object.hasOwn(ingredients,k))return [ingredients[k],k==='raw'?'在壁爐煮沸後飲用。':'存入倉庫後可在壁爐料理。'];
-  return [MATERIALS[k]];
-}
-function pocket(p,k){
-  const path=pocketItems[k][2];
-  return path?p[path]:p;
-}
-function carriedCounts(p){
-  const result=new Map();
-  const add=(k,n)=>{if(n>0)result.set(k,(result.get(k)??0)+n);};
-  for(const k of RESOURCES)add(k,p[k]);
-  for(const k of Object.keys(ingredients))add(k,batchSize(p.cargo?.[k])+(p.finds?.[k]??0));
-  for(const k of Object.keys(pocketItems))add(k,pocket(p,k)?.[k]);
-  for(const k of Object.keys(gearItems))if(p.owned[k] && !p.wear[k])add(k,1);
-  for(const k of p.raidGear?.owned??[])if(p.raidGear.wear[raidItems[k].slot]!==k)add(k,1);
-  for(const a of p.sigils?.items??[])if(p.sigils.on!==a.id)add(sealKey(a),1);
-  for(const [type,n] of Object.entries(p.parcels??{}))add(cargoKey(type),n);
-  if(p.carry && !isSupplyCase(p.carry))add(cargoKey(p.carry.type),1);
-  return result;
-}
-function receiveLimit(s,k,out,stock){
-  const p=s.hero;
-  if(!out)return roomFor(s.home,k,stock);
-  if(k.startsWith('prop'))return p.carry?0:1;
-  if(Object.hasOwn(gearItems,k))return Number(!p.owned[k]);
-  if(Object.hasOwn(raidItems,k))return Number(!p.raidGear?.owned.includes(k));
-  if(unpackSeal(k))return Math.min(sigilLimit-(p.sigils?.items.length??0),Number.MAX_SAFE_INTEGER-(p.sigils?.serial??0));
-  if(Object.hasOwn(pocketItems,k))return Number.MAX_SAFE_INTEGER-(pocket(p,k)?.[k]??0);
-  if(Object.hasOwn(ingredients,k))return Number.MAX_SAFE_INTEGER-batchSize(p.cargo?.[k])-(p.finds?.[k]??0);
-  return RESOURCES.includes(k)?Number.MAX_SAFE_INTEGER-p[k]:0;
-}
-// 生鮮提領後仍使用原有保鮮刻度。新採集的先留在 finds，避免提領品在下一幀自動回倉。
-function moveFresh(p,h,k,out,n){
-  const size=perishable(k)?shelfLife:1;
-  const box=(h.pantry??={})[k]??=Array(size).fill(0);
-  const bag=(p.cargo??={})[k]??=Array(size).fill(0);
-  const [from,to]=out?[box,bag]:[bag,box];
-  for(let i=0;i<size && n;i++){
-    const amount=Math.min(n,from[i]);
-    from[i]-=amount;to[i]+=amount;n-=amount;
-  }
-  if(n){
-    p.finds[k]-=n;
-    if(!p.finds[k])delete p.finds[k];
-    box[size-1]+=n;
-  }
-  if(!batchSize(bag))delete p.cargo[k];
-}
-function moveSpecial(p,h,k,out,n){
-  const delta=out?n:-n;
-  if(k==='dust' || unpackSeal(k))p.sigils??={items:[],serial:0,on:0,dust:0};
-  if(Object.hasOwn(pocketItems,k)){
-    const bag=pocket(p,k);
-    bag[k]=(bag[k]??0)+delta;
-  }else if(Object.hasOwn(gearItems,k))p.owned[k]=out;
-  else if(Object.hasOwn(raidItems,k)){
-    const r=p.raidGear??={owned:[],wear:{}};
-    if(out)r.owned.push(k);
-    else r.owned.splice(r.owned.indexOf(k),1);
-  }else{
-    const v=p.sigils;
-    for(let i=0;i<n;i++){
-      if(out)v.items.push({...unpackSeal(k),id:++v.serial});
-      else v.items.splice(v.items.findIndex(a=>a.id!==v.on && sealKey(a)===k),1);
-    }
-  }
-  const locker=h.locker??={};
-  locker[k]=(locker[k]??0)-delta;
-  if(!locker[k])delete locker[k];
-}
-// 整組與半組均以所點的那一格為準。所有原料和消耗品先取最早到期的批次。
-function moveStack(s,k,out,size,index=0){
-  const p=s.hero,h=s.home;
-  const total=(out?warehouseCounts(h):carriedCounts(p)).get(k)??0;
-  if(!Number.isSafeInteger(index) || index<0 || index*stackLimit>=total)return '';
-  const qty=Math.min(stackLimit,total-index*stackLimit);
-  const amount=size==='all'?qty:size==='half'?Math.ceil(qty/2):1;
-  const n=Math.min(amount,receiveLimit(s,k,out));
-  if(!n)return '';
-  if(RESOURCES.includes(k)){
-    if(transferAmount(s,k,out,n)!==n)return '';
-  }else if(Object.hasOwn(ingredients,k))moveFresh(p,h,k,out,n);
-  else if(k.startsWith('prop')){
-    if(out){
-      if(!unpack(s,h.packed.findIndex(o=>cargoKey(o.type)===k)))return '';
-    }else{
-      const type=k.slice(4),held=p.carry?.type===type;
-      const boxes=n-Number(held);
-      if(boxes>(p.parcels?.[type]??0) || !Number.isSafeInteger(h.serial+boxes))return '';
-      if(held && !pack(s))return '';
-      if(boxes){
-        for(let i=0;i<boxes;i++)h.packed.push({type,id:'商城-'+(++h.serial),x:GATE+1,crafted:true,searched:true});
-        p.parcels[type]-=boxes;
-        if(!p.parcels[type])delete p.parcels[type];
-      }
-    }
-  }else if(lockerKey(k))moveSpecial(p,h,k,out,n);
-  else return '';
-  return (out?'已取出':'已存入')+lockerItem(k)[0]+' × '+n+(amount>n?'，其餘留在原處':'');
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function brokerSite(s){
-  if(s.travel || s.dead || s.duel || s.hero.guild)return '';
-  if(inCabin(s) && hasDevice(s.elevator,'bench'))return 'bench';
-  const id=shopAtHero(s)?.id;
-  return ['forge','bazaar'].includes(id)?id:'';
-}
-// 回收單價是試玩值。只列出可明確扣帳的物資，永久解鎖、任務品與各種卡片不入帳。
-function saleList(s){
-  const p=s.hero,rows=[];
-  for(const [source,list] of [['bag',carriedCounts(p)],['box',warehouseCounts(s.home)]]){
-    for(const [id,count] of list){
-      const gear=raidItems[id]||gearItems[id],tier=gear?.tier??0,item=marketCatalog[id];
-      if(!gear && !['resource','ingredient','medicine'].includes(item?.kind))continue;
-      rows.push({source,id,key:source+'-'+id,count,name:lockerItem(id)[0],gear:!!gear,tier,locked:!!gear && lockedItem(p,id),
-        price:gear?gearGold[tier]:id==='gear'?1:Math.max(1,Math.floor(item.price/2))});
-    }
-  }
-  return rows;
-}
-// 同款家電依品級、耐久和製作來源分列，避免選取老舊品時拆到高階品。
-function furnitureKey(item){
-  const {grade,life}=unitInfo(item);
-  return ['packed',item.type,grade,life,Number(workshopMade(item))].join('-');
-}
-function furnitureList(s){
-  if(brokerSite(s)!=='bench')return [];
-  const groups=new Map();
-  for(const item of s.home.packed){
-    if(!Object.hasOwn(GOODS,item.type) || isSupplyCase(item))continue;
-    const key=furnitureKey(item);
-    if(!groups.has(key))groups.set(key,{
-      key,id:cargoKey(item.type),name:GOODS[item.type].name,count:0,made:workshopMade(item),
-      ...unitInfo(item),materials:salvageYield(s.hero,item)
-    });
-    groups.get(key).count++;
-  }
-  return [...groups.values()];
-}
-// 每種只保留一件。先留可運作的，再比較品級與剩餘耐久。
-function spareFurniture(rows){
-  const best=new Map();
-  const rank=r=>(r.life===0?0:1000)+(r.grade??0)*100+(r.life??0);
-  for(const row of rows){
-    if(!best.has(row.id) || rank(row)>rank(best.get(row.id)))best.set(row.id,row);
-  }
-  return rows.map(r=>({key:r.key,n:r.count-Number(best.get(r.id)===r)})).filter(v=>v.n>0);
-}
-function saleQuote(s,order,op){
-  const site=brokerSite(s),parts=op==='parts',furniture=op==='furniture';
-  if(!site || !Array.isArray(order) || !order.length)return null;
-  if(op!=='sell' && (site!=='bench' || !(parts || furniture)))return null;
-  const stock=new Map((furniture?furnitureList(s):saleList(s)).map(row=>[row.key,row]));
-  const q={count:0,gold:0,wood:0,gear:0,gem:0,rows:[]};
-  for(const line of order){
-    const row=stock.get(line?.key),n=line?.n;
-    if(!row || row.locked || !Number.isSafeInteger(n) || n<1 || n>row.count || (parts && !row.gear))return null;
-    stock.delete(row.key);
-    q.count+=n;
-    if(furniture){q.wood+=row.materials.wood*n;q.gear+=row.materials.gear*n;}
-    else if(parts){q.gear+=gearParts[row.tier]*n;q.gem+=gearGems[row.tier]*n;}
-    else q.gold+=row.price*n;
-    q.rows.push({...row,n});
-  }
-  const totals=[q.count,coinBalance(s.home)+q.gold,s.hero.wood+q.wood,s.hero.gear+q.gear,s.hero.gem+q.gem,(s.home.marketStamp??0)+1];
-  return totals.every(Number.isSafeInteger)?q:null;
-}
-function removeSale(p,h,{id,source,n}){
-  const box=source==='box',bag=box?h:p;
-  if(box && h.locker?.[id]){
-    h.locker[id]-=n;if(!h.locker[id])delete h.locker[id];
-  }else if(gearItems[id])p.owned[id]=false;
-  else if(raidItems[id])p.raidGear.owned.splice(p.raidGear.owned.indexOf(id),1);
-  else if(id==='antidotes')p.health.antidotes-=n;
-  else if(RESOURCES.includes(id) || id==='kits'){
-    moveBatch(bag,null,id,n);
-    bag[id]-=n;
-    if(!box && p.keep[id])p.keep[id]=Math.min(p.keep[id],p[id]);
-  }else{
-    const stock=box?h.pantry:p.cargo,a=stock?.[id];
-    for(let i=0;a && i<a.length && n;i++){
-      const take=Math.min(n,a[i]);n-=take;a[i]-=take;
-    }
-    if(a && !batchSize(a))delete stock[id];
-    if(n && !(p.finds[id]-=n))delete p.finds[id];
-  }
-}
-// 重新查價、核對每一列後才在副本扣貨。整單僅存一次。
-function settleSale(s,order,op,write,preview){
-  const q=saleQuote(s,order,op);
-  if(!q || preview && JSON.stringify(q)!==JSON.stringify(preview))return false;
-  const p=structuredClone(s.hero),h=structuredClone(s.home);
-  if(op==='furniture'){
-    const left=new Map(q.rows.map(row=>[row.key,row.n]));
-    h.packed=h.packed.filter(item=>{
-      const key=furnitureKey(item),n=left.get(key);
-      if(!n)return true;
-      left.set(key,n-1);return false;
-    });
-    for(const k of ['wood','gear']){
-      if(h.manualStorage)p[k]+=q[k];
-      else deliverStock({hero:p,home:h},k,q[k]);
-    }
-  }else{
-    for(const row of q.rows)removeSale(p,h,row);
-    h.elevatorCoins=coinBalance(h)+q.gold;p.gear+=q.gear;p.gem+=q.gem;
-  }
-  h.marketStamp=(h.marketStamp??0)+1;
-  if(!write({...s,hero:p,home:h}))return false;
-  Object.assign(s.hero,p);s.home=h;
-  return true;
-}
-function petGearMode(p,id){
-  const pet=petOf(p,1),b=p.partners,o=raidItems[id]||gearItems[id];
-  if(!pet || !o || b.off.includes('equipment'))return -1;
-  const tier=o.tier??0,dupe=p.owned[id] || p.raidGear?.owned.includes(id);
-  if(pet.i && b.mode[1]){
-    const keys=b.filters[1],white=b.mode[1]===1;
-    const pass=k=>keys.includes(k)===white;
-    if((!white || keys.some(k=>k.startsWith('tier'))) && !pass('tier'+tier) ||
-      (!white || keys.some(k=>!k.startsWith('tier'))) && !pass(o.set??'plain') || !keys.length && white)return -1;
-  }
-  if(!dupe)return 0;
-  const action=b.actions[tier];
-  return !b.off.includes('fresh') || !action || lockedItem(p,id) || gearUnlock[action]>pet.i?-1:action;
-}
-function collectEquipment(p,h,id,mode){
-  const o=raidItems[id],tier=o?.tier??0;
-  if(mode>0 && lockedItem(p,id) && mode!==2)return '';
-  if(mode===0)return o?receiveRaidItem(p,o):receiveGear(p,id);
-  if(mode===1 && Number.isSafeInteger(coinBalance(h)+gearGold[tier])){
-    h.elevatorCoins=coinBalance(h)+gearGold[tier];return '出售 +'+gearGold[tier]+' 幣';
-  }
-  if(mode===2 && roomFor(h,id)){
-    const box=h.locker??={};box[id]=(box[id]??0)+1;return '已送倉';
-  }
-  if(mode===3 && Number.isSafeInteger(p.gear+gearParts[tier]) && Number.isSafeInteger(p.gem+gearGems[tier])){
-    p.gear+=gearParts[tier];p.gem+=gearGems[tier];return '拆解 +'+gearParts[tier]+' 零件、'+gearGems[tier]+' 晶石';
-  }
-  return '';
 }
 
 
@@ -16030,36 +17919,6 @@ function metroTick(s,dt,hit,emit,now=Date.now()) {
   }
 }
 
-// 暫存短按只屬於此角色、此場景，不隨存檔或轉場延續。
-const handlingMemory=new WeakMap();
-function handleKeys(p,area,i,dt,ordinary,allowCut) {
-  let h=handlingMemory.get(p);
-  if(!h || h.area!==area) {
-    h={area,attack:0,short:false};
-    handlingMemory.set(p,h);
-  }
-  h.attack=Math.max(0,h.attack-dt);
-  if(!ordinary || p.carry || (i.heldArts&31) || i.door || i.moveItem || i.next) h.attack=0;
-  else if(i.attackStart && p.swing>dt && p.swing<=.12) h.attack=.13;
-  if(h.attack && p.swing<=dt) {
-    h.attack=0;
-    if(!i.attack) i={...i,attack:true};
-  }
-  if(!allowCut || p.grounded || p.vy>=0) h.short=false;
-  if(h.short && i.jumpHeld===false && !i.jump) {
-    if(p.vy<0) p.vy*=.53;
-    h.short=false;
-  }
-  return {i,h};
-}
-// 行走和空中換向分開處理。轉身先煞住，避免平地滑過窄台；不改移速上限。
-function steerHero(p,desired,axis,dt) {
-  const reversing=axis && p.vx*axis<0;
-  const rate=p.grounded?(reversing?4020:axis?2380:3500):reversing?2680:1770;
-  const max=rate*dt;
-  p.vx+=Math.max(-max,Math.min(max,desired-p.vx));
-}
-
 
 
 
@@ -16430,6 +18289,64 @@ function echoAction(s,cmd,write) {
   } else return '';
   if(!write({...s,home:h})) return '';
   s.home=h;return text;
+}
+
+// 七件實體武裝各自往返。座標以座墊為原點，戰鬥保留離陣時的世界位置，回程追隨移動中的御座。
+const weaponTrip=.58;
+function royalRack(seat,n,t,dir=1){
+  const a=(n-3)*.459;
+  const offset=seat===4?33:0;
+  const x=offset+Math.sin(a)*(seat===4?87:104);
+  const y=-19-(seat===4?101:111)*Math.cos(a)+Math.sin(2.5*t+n*1.25)*3;
+  return {x:x*dir,y,angle:-Math.PI/2+dir*(a*.79+Math.sin(1.9*t+n)*.055)};
+}
+function royalDispatch(m,p,seat,lift,weapon,target,all){
+  const rack=m.flights??=Array(7).fill(null);
+  const dir=Math.sign(target.x-p.x)||p.dir;
+  for(let j=0;j<(all?7:1);j++){
+    const n=(weapon+j)%7,prev=rack[n];
+    if(prev && prev.seat===seat && m.t-prev.at<weaponTrip)continue;
+    const from=royalRack(seat,n,m.t,p.dir);
+    const spread=all?Math.sin(j*2.4)*12:0;
+    rack[n]={seat,at:m.t+j*.064,x:p.x+from.x,y:p.y-lift+from.y,angle:from.angle,
+      to:target.x+dir*(all?spread:0),ty:target.y-25+(all?Math.cos(j*2.4)*12:0),dir};
+  }
+}
+function advanceRack(m,p,getLift,dt){
+  let lift;
+  for(let n=0;n<7;n++){
+    const f=m.flights[n];
+    if(!f || f.at<=m.t-dt+1e-8 || f.at>m.t)continue;
+    lift??=getLift();
+    const from=royalRack(f.seat,n,f.at,p.dir);
+    f.x=p.x+from.x;f.y=p.y-lift+from.y;f.angle=from.angle;
+  }
+}
+function turnWeapon(a,b,q){
+  return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*q;
+}
+function royalFlight(f,home,now,n){
+  if(!f || now<f.at || now-f.at>=weaponTrip)return null;
+  const u=(now-f.at)/weaponTrip,dx=f.to-f.x,dy=f.ty-f.y;
+  const angle=Math.atan2(dy,dx),s=f.dir;
+  const size=Math.sin(u*Math.PI),swing=n===1 || n===2 || n===4;
+  let x,y,rot;
+  if(u<.49){
+    const q=u/.49,z=q*q*(3-2*q);
+    x=f.x+dx*z-s*Math.sin(q*Math.PI)*12;
+    y=f.y+dy*z-30*Math.sin(q*Math.PI);
+    rot=turnWeapon(f.angle,angle,q)+(swing?s*q*2*Math.PI:0);
+  }else if(u<.62){
+    const q=(u-.49)/.13;
+    x=f.to+s*10*Math.sin(q*Math.PI);y=f.ty-5*Math.sin(q*2*Math.PI);
+    rot=angle+s*Math.sin(q*Math.PI)*(swing?1.65:.34);
+  }else{
+    const q=(u-.62)/.38,z=1-(1-q)**2;
+    x=f.to+(home.x-f.to)*z+s*Math.sin(q*Math.PI)*28;
+    y=f.ty+(home.y-f.ty)*z-45*Math.sin(q*Math.PI);
+    rot=turnWeapon(angle,home.angle,z);
+  }
+  return {x,y,angle:rot,scale:.88+size*.37,impact:u>=.46 && u<.67};
 }
 
 
@@ -17455,71 +19372,6 @@ function bladeTravel(s,spec,walls,targets) {
 
 
 
-
-
-
-// 暫定試玩時間。以遊戲步進計算，暫停和讀檔不會讓半空的裝備先被撿走。
-const tossDuration=.55;
-const groundGear=id=>isGearDrop(id) || Object.hasOwn(raidItems,id);
-function tossGear(s,from,id) {
-  let [lo,hi]=edges(s);
-  lo+=22;hi-=10;
-  // 與零件錯開，保留擊倒地點所在的那一側。牆頂的敵人掉在牆上。
-  let y=BASE;
-  for(const wall of obstacles(s)) {
-    const left=wall.x-wall.w/2,right=wall.x+wall.w/2;
-    if(from<left) hi=Math.min(hi,left-9);
-    else if(from>right) lo=Math.max(lo,right+9);
-    else {lo=left;hi=right;y=BASE-wall.h;break;}
-  }
-  const dir=from>=s.hero.x?1:-1;
-  const dx=s.duel?.raid?42:27;
-  let x=bound(from+dir*dx,lo,hi);
-  // 任務短劍與隨機裝備可能由同一隻怪物掉落，優先分到兩側。
-  if(area(s.floor).loot.some(o=>groundGear(o.type) && Math.abs(x-o.x)<24)) {
-    const other=bound(from-dir*dx,lo,hi);
-    if(Math.abs(x-other)>=24) x=other;
-  }
-  return {...drop(x,y,id),toss:{from,left:tossDuration}};
-}
-function validToss(o) {
-  const t=o.toss;
-  return t===undefined || (isGearDrop(o.type) && Number.isFinite(t?.from) &&
-    Number.isFinite(t.left) && t.left>0 && t.left<=tossDuration);
-}
-function advanceDrops(loot,dt) {
-  for(const o of loot) if(o.toss && (o.toss.left-=dt)<=0) delete o.toss;
-}
-// 拾取按鈕與鍵盤共用判定，技能和物資也沿用同一套遮擋規則。
-function lootReach(s,art) {
-  const p=s.hero,pull=art==='pull' || art==='cyclone';
-  const extra=fashionStat(p,'reach')+gearBonus(p,'reach');
-  const reach=pull?(art==='pull'?230:suitArts.cyclone.range):(p.career.branch===1?70:20)+extra;
-  // 連續走動時留一點煞停空間。裝備暫用較寬的水平範圍，其他物資和技能沿用原距離。
-  const gearReach=pull?reach:Math.max(reach,48+extra);
-  const height=pull?180:(p.career.branch===1?60:30)+extra;
-  const walls=obstacles(s);
-  return o=>!o.toss && Math.abs(o.x-p.x)<=(groundGear(o.type)?gearReach:reach) && Math.abs(o.y-p.y)<=height &&
-    !walls.some(w=>(o.x-w.x)*(p.x-w.x)<0 && (pull || p.y>BASE-w.h));
-}
-function nearbyGear(s,canReach) {
-  const p=s.hero;
-  if(s.dead || s.travel || p.guild || immobile(p)) return null;
-  let target=null,best=Infinity;
-  for(const o of area(s.floor).loot) {
-    if(!groundGear(o.type) || o.toss) continue;
-    canReach??=lootReach(s);
-    const dist=(o.x-p.x)**2+(o.y-p.y)**2;
-    if(dist<best && canReach(o)) {target=o;best=dist;}
-  }
-  return target;
-}
-
-
-
-
-
-
 // 優先標記當地獵物。先清場、讀檔或緊急撤離都不會讓任務失去目標。
 function prepareQuestFloor(s,x=490) {
   const {hero:p,floor:f}=s,n=p.commission;
@@ -18100,10 +19952,11 @@ function reinforce(s) { return craft(s,'armor'); }
 function healing(s) {
   return (hasDevice(s.elevator,'fridge')?50:30)+talentStat(s.hero,'food')+fashionStat(s.hero,'food')+gearBonus(s.hero,'food')+(s.hero.career.job===1?10:0);
 }
-function eat(s,emit) {
+function eat(s,emit,onlyKit=false) {
   const p=s.hero;
   if(p.hp>=p.max) return emit('note','生命已滿');
-  const source=p.food?p:inCabin(s)?s.home:null;
+  if(onlyKit && !p.kits)return emit('note','沒有隨身藥包');
+  const source=onlyKit?null:p.food?p:inCabin(s)?s.home:null;
   const kit=!source?.food && p.kits>0;
   if(!source?.food && !kit) return emit('note',s.home.food?'回電梯使用庫存罐頭':'沒有罐頭或藥包');
   if(kit) p.kits--;
@@ -18617,9 +20470,9 @@ function fighterStep(s,i,dt,emit,random,receive) {
   p.skill=Math.max(0,p.skill-dt);
   p.hurt=Math.max(0,p.hurt-dt);
   p.swing=Math.max(0,p.swing-dt);
-  if(p.grounded) p.grace=.1;
+  if(p.grounded) p.grace=.125;
   else p.grace=Math.max(0,p.grace-dt);
-  p.jumpBuffer=i.jump?.13:Math.max(0,p.jumpBuffer-dt);
+  p.jumpBuffer=i.jump?.16:Math.max(0,p.jumpBuffer-dt);
   const burden=p.carry && !talentStat(p,'carry');
   const divine=p.divine && !s.duel?.result && godContext(s,dt,emit,random,direct);
   const reaper=p.legion && reaperContext(s,dt,emit,random,direct);
@@ -18670,7 +20523,7 @@ function fighterStep(s,i,dt,emit,random,receive) {
   const free=wearingGod(p,'wukong');
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
-  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.57:1);
+  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.69:1);
   steerHero(p,desired,axis,dt);
   if((free || wearingGod(p,'nezha')) && !p.carry && !p.guild && (s.duel || !inside(p))) {
     if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;
@@ -18709,6 +20562,9 @@ function fighterStep(s,i,dt,emit,random,receive) {
   if(dim?.left && slot>=0 && equippedArt(p,slot)==='secondScroll') {
     exchangeEcho(s,dim,emit);slot=-1;
   }
+  // 蓄力放開與連段特例仍先判定。只保留冷卻末段一次意圖，不預支資源。
+  slot=bufferedSlot(handling.h,slot,dt,k=>equippedArt(p,k),k=>nextDraw(p.swordplay,k)?0:remaining(p,k),
+    still || p.carry || i.door || i.moveItem || i.next || i.eat || s.travel || s.duel?.result || motion?.auto || motion?.hold || motion?.finale>.18 || reaper?.m.end);
   const end=slot>=0 && equippedArt(p,slot)===finalBlade;
   const marks=end?endTargets(s):null;
   const focus=p.swordplay?.focus;
@@ -18851,7 +20707,7 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
     if(p.swing) emit('note','停止攻擊後再搬運');
     else moveItem(s,emit);
   }
-  if(i.eat) eat(s,emit);
+  if(i.eat) eat(s,emit,i.onlyKit);
   if(i.next) {
     depart(s,emit,random);
     if(s.travel) return;
@@ -18931,6 +20787,553 @@ function step(s,i,dt,emit=()=>{},random=Math.random) {
     hunt(target,m,enemyDt,walls,coopActors.get(target.hero)?.emit??emit,random);
     if(s.dead) break;
   }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+// 飲食頁與實際操作共用檢查。倉庫食材不能從街上或支線隔空使用。
+function provisionReason(s,cmd) {
+  const {hero:p,home:h}=s;
+  if(s.dead || s.travel || !inProfession(p)) return '就職後開放';
+  const [op,id]=cmd.split('-'),item=Object.hasOwn(provisions,id)?provisions[id]:null;
+  if(op==='use' && item) {
+    if(!p[id] && !(inCabin(s) && h[id])) return h[id]?'回艙取用':'缺貨';
+    if(moodGain(p.needs,item) || item.full && p.needs.full<needRules.max || item.drink && p.needs.drink<needRules.max ||
+      id==='food' && p.hp<p.max) return '';
+    return '已滿';
+  }
+  if(!inCabin(s)) return '需回電梯';
+  if(cmd==='pack') return packPlan(s).take.length?'':'沒有需要提領的補給';
+  if(op==='take' && item) return !h[id]?'無庫存':p[id]>=Number.MAX_SAFE_INTEGER?'已達上限':'';
+  const missing=cost=>Object.entries(cost).filter(([k,n])=>stockOf(h,k)<n).map(([k,n])=>'缺'+(ingredients[k]??MATERIALS[k])+' × '+(n-stockOf(h,k))).join('、');
+  if(cmd==='unlock') return h.hearth===undefined?(commissionPack(s,'stove')?'':missing(hearthCost)):'已解鎖';
+  if(h.hearth===undefined) return '先解鎖壁爐';
+  if(cmd==='light') return h.hearth?'燃燒中':commissionPack(s,'fire')?'':missing({wood:1});
+  if(op!=='cook' || !item?.cost) return '無效配方';
+  if(!h.hearth) return '先添柴';
+  if(id==='soup' && commissionPack(s,'soup')) return '';
+  if(h[id]>=Number.MAX_SAFE_INTEGER) return '已達上限';
+  return missing(item.cost) || (fitsStock(h,{...Object.fromEntries(Object.entries(item.cost).map(([k,n])=>[k,-n])),[id]:1})?'':'倉庫格已滿');
+}
+
+// 一般進食與微波加熱共用扣貨、隨身保留量和罐頭治療。呼叫端先驗證，再於副本上結算。
+function eatDish(s,id) {
+  const p=s.hero,bag=p[id]?p:s.home;
+  moveBatch(bag,null,id,1);
+  bag[id]--;
+  if(bag===p && p.keep[id]) p.keep[id]--;
+  const gain=replenish(p,id);
+  if(id==='food') p.hp=Math.min(p.max,p.hp+healing(s));
+  return gain;
+}
+
+function provisionAction(s,cmd,write) {
+  if(!/^(pack|unlock|light|(?:use|take|cook)-[a-z]+)$/.test(cmd) || provisionReason(s,cmd)) return '';
+  const p={...s.hero,needs:{...s.hero.needs},keep:{...s.hero.keep}},h={...s.home};
+  if(h.pantry) h.pantry=structuredClone(h.pantry);
+  const next={...s,hero:p,home:h,elevator:{...s.elevator}},[op,id]=cmd.split('-');
+  const mark=({'cook-soup':'soup',unlock:'stove',light:'fire'})[cmd];
+  const supplied=mark && commissionPack(s,mark);
+  if(supplied) {
+    p.quests=structuredClone(p.quests);
+    if(!questMark(p,mark)) return '';
+  }
+  let message;
+  if(op==='use') {
+    const gain=eatDish(next,id);
+    message='已享用'+MATERIALS[id]+(gain?' · 心情 +'+gain+'（'+p.needs.mood+' / '+needRules.max+'）':'');
+  } else if(op==='pack') {
+    const {take}=packPlan(next);
+    for(const key of take) if(transferAmount(next,key,true)!==1) return '';
+    message='已裝入背包 · '+take.map(k=>MATERIALS[k]+' × 1').join('、');
+  } else if(op==='take') {
+    if(!transferAmount(next,id,true)) return '';
+    message=MATERIALS[id]+' × 1 已放入背包';
+  } else if(op==='light') {
+    if(!supplied) h.wood--;
+    h.hearth=woodHeat;
+    message='投入木材 × 1，可烹調 '+woodHeat+' 次';
+  } else if(supplied && mark==='soup') {
+    h.hearth--;
+    message='已用任務食材煮好胡蘿蔔湯，封裝給阿穗';
+  } else {
+    const cost=op==='unlock'?hearthCost:provisions[id].cost;
+    if(!supplied) for(const [k,n] of Object.entries(cost)) spendIngredient(h,k,n);
+    if(op==='unlock') {
+      h.hearth=0;
+      message='壁爐已解鎖，'+installStove(next)+' · 投入木材生火';
+    } else {
+      h.hearth--;h[id]++;
+      message=MATERIALS[id]+' × 1 已入庫'+(h.hearth?'':'，爐火已熄滅');
+    }
+  }
+  if(op==='unlock' && occupiedSlots(h)>rackCapacity(h))return '請先騰出位置安置壁爐';
+  if(!write(next)) return '儲存失敗，未消耗物資';
+  // 保留角色物件的身分，避免重設小機器人追蹤的路線。
+  Object.assign(s.hero,p);
+  s.home=h;
+  if(op==='unlock') s.elevator.items=next.elevator.items;
+  return message;
+}
+
+
+
+
+function regentSteel(c,n,col){
+  const x=[9,28,10,42,10,14,22][n];
+  c.translate(-[10,17,19,28,23,6,17][n],0);
+  iceBlade(c,n);
+  for(const side of [-1,1]){
+    c.save();c.translate(x,0);c.scale(1,side);
+    poly(c,[[-7,0],[-1,3],[6,11],[0,9],[-5,5]],'#30162d');
+    poly(c,[[-5,0],[0,3],[5,10],[0,7],[-4,4]],'#ffc261');
+    line(c,-1,3,4,9,'#fff3b9');
+    c.restore();
+  }
+  poly(c,[[x-6,0],[x,-5],[x+6,0],[x,5]],'#895429');
+  poly(c,[[x-4,0],[x,-3],[x+4,0],[x,3]],col);
+  if(n===0 || n===2 || n===3){
+    const tip=n===0?29:n===2?46:64;
+    poly(c,[[x+4,0],[x+9,-2],[tip,0],[x+9,2]],'#efffff');
+    line(c,x+6,-3,tip-5,-2,col);
+  }
+  if(n===5)poly(c,[[15,0],[7,-5],[30,0],[7,5]],col);
+}
+function regentWeapon(c,n,pos,lead,ghost){
+  const col=throneColors[n];
+  c.save();c.translate(pos.x,pos.y);c.rotate(pos.angle);
+  const k=[.93,.76,.9,.76,.8,.77,.93][n]*(pos.scale||1)*(lead?1.1:1);
+  c.scale(k,k);
+  if(!ghost){
+    glow(c,0,0,lead?35:27,lead?'#f3ac53c9':'#0b1e52eb');
+    glow(c,8,0,23,col+'8a',.6);
+    if(lead && !pos.scale){
+      poly(c,[[-29,0],[-22,-4],[-15,0],[-22,4]],'#ffbc46');
+      poly(c,[[-26,0],[-22,-2],[-18,0],[-22,2]],'#fffacc');
+    }
+    if(pos.impact){
+      c.beginPath();c.arc(0,0,28,-1.5,1.5);c.arc(-8,0,30,1.24,-1.24,true);
+      c.fillStyle=col;c.fill();
+    }
+  }
+  if(n===0){
+    c.save();c.translate(0,-6);c.rotate(.35);regentSteel(c,n,col);c.restore();
+    c.translate(0,5);c.rotate(-.35);
+  }
+  regentSteel(c,n,col);c.restore();
+}
+function flyingRegalia(c,p,t,seat,lift,m){
+  const now=m?.t??t;
+  for(let n=0;n<7;n++){
+    const home=royalRack(seat,n,now,p.dir);
+    home.x+=p.x;home.y+=p.y-lift;
+    const f=m?.flights?.[n],lead=n===p.legion.weapon;
+    const pos=f?.seat===seat && royalFlight(f,home,now,n);
+    if(pos){
+      for(let i=2;i>0;i--){
+        const ghost=royalFlight(f,home,now-i*.032,n);
+        if(!ghost)continue;
+        c.save();c.globalAlpha*=.3/i;regentWeapon(c,n,ghost,lead,true);c.restore();
+      }
+    }
+    regentWeapon(c,n,pos||home,lead,false);
+  }
+}
+
+
+// 透明圖集一格 160 像素，腳底在第 156 像素。實戰縮至一半，契約卡保留原尺寸。
+const spiritSheets={
+  magic:'assets/spirits/magic.webp?v=134',
+  twins:'assets/spirits/twins.webp?v=162',
+  aerial:'assets/spirits/aerial.webp?v=162',
+  grove:'assets/spirits/grove.webp?v=162',
+  terra:'assets/spirits/terra.webp?v=162'
+};
+// 以爪尖離地高度補償每格的姿勢。飛行類對齊胸甲，避免換翼時身體突然上跳。
+const spiritFrames={
+  night:['twins',0,[0,0,0,6,0,0,0,1,6,0]],
+  frost:['twins',2,[0,0,0,6,0,0,0,1,6,0]],
+  crane:['aerial',0,[0,0,0,1,1]],
+  phoenix:['aerial',1,[0,0,2,0,0]],
+  dragon:['aerial',2,[0,1,1,0,1]],
+  horse:['grove',0,[0,0,1,7,0]],
+  tiger:['grove',1,[0,0,2,9,0]],
+  rabbit:['grove',2,[0,0,5,11,0]],
+  python:['terra',0,[0,0,0,1,0]],
+  bull:['terra',1,[0,0,1,5,0]],
+  ram:['terra',2,[0,0,1,4,0]]
+};
+const loadedSheets=new Map();
+function spiritTexture(shape) {
+  if(typeof Image==='undefined') return null;
+  const key=shape==='magic'?'magic':spiritFrames[shape]?.[0];
+  if(!key) return null;
+  if(!loadedSheets.has(key)) {
+    const img=new Image();
+    img.src=spiritSheets[key];
+    loadedSheets.set(key,img);
+  }
+  return loadedSheets.get(key);
+}
+
+// 出招優先於移動。試演台、契約卡和冒險共用一套幀序。
+function spiritPose(shape,t,phase,cycle) {
+  const sheet=spiritFrames[shape][0];
+  const flying=sheet==='aerial',hound=sheet==='twins';
+  if(phase<1) {
+    if(flying) return phase<.2?2:phase<.74?4:1;
+    if(phase<.2) return hound?2:1;
+    return phase<.72?3:4;
+  }
+  if(flying) return Math.floor((t*(shape==='dragon'?1.24:1.75)%1)*4);
+  if(typeof cycle==='number') {
+    if(hound) return 5+Math.floor(cycle*5);
+    if(shape==='python') return [4,1,2,1][Math.floor(cycle*4)];
+    return 1+Math.floor(cycle*4);
+  }
+  if(hound && t%3.7>3.56) return 1;
+  if(shape==='python' && t%4>3.1) return 4;
+  return 0;
+}
+function drawSpiritFrame(c,shape,t,phase,cycle,color) {
+  const img=spiritTexture(shape);
+  spiritTexture('magic');
+  if(!img?.complete || !img.naturalWidth) return false;
+  const [,row,lifts]=spiritFrames[shape];
+  const pose=spiritPose(shape,t,phase,cycle);
+  const x=pose%5*160,y=(row+Math.floor(pose/5))*160;
+  const lift=lifts[pose],pulse=phase<1?Math.sin(Math.PI*phase):0;
+  c.save();
+  c.imageSmoothingEnabled=Math.abs(c.getTransform?.()?.a??1)<2;
+  c.imageSmoothingQuality='low';
+  glow(c,0,-20-lift,33,color+(pulse>.3?'67':'28'),.78);
+  if(pulse>.35) {
+    for(let i=0;i<3;i++) {
+      const h=-12-lift-i*5;
+      poly(c,[[-20-21*pulse,h+2],[-10,h-2],[-5,h],[-16,h+1]],color+'9e');
+    }
+  }
+  c.drawImage(img,x,y,160,160,-40,-78-lift,80,80);
+  // 碎光避開眼睛，保留大隊伍與化身的透明度。
+  for(let i=0;i<3;i++) {
+    const q=(t*.64+i*.33)%1;
+    const px=Math.round(-10-21*q),py=Math.round(-13-lift-19*q+Math.sin(i*8+t*2)*5);
+    if(q<.1 || q>.86) continue;
+    const r=q>.35&&q<.65?2:1;
+    poly(c,[[px,py-r],[px+1,py],[px,py+r],[px-1,py]],i%2?'#ffecac':color);
+  }
+  c.restore();
+  return true;
+}
+
+// 特效依招式在命中點展開，落雷與地刺以地面為錨，冰牙上下各自咬合。
+const spellFrames={
+  night:[38,20,364,346,56],frost:[380,16,706,342,54],crane:[710,16,1072,346,56],
+  python:[32,362,354,706,52],horse:[354,360,708,706,64],tiger:[712,360,1072,706,64],
+  rabbit:[14,716,352,1030,56],bull:[352,710,714,1032,66],ram:[720,712,1072,1026,60],
+  phoenix:[0,1050,382,1408,78],dragon:[388,1040,682,1422,86],spark:[708,1040,1074,1410,28]
+};
+function spiritImpact(c,shape,phase) {
+  const img=spiritTexture('magic');
+  if(!img?.complete || !img.naturalWidth) return false;
+  const [l,t,r,b,size]=spellFrames[shape];
+  const w=r-l,h=b-t;
+  const fade=Math.min(1,phase*5),peak=Math.sin(Math.PI*phase);
+  const scale=size/Math.max(w,h)*(.68+.32*fade+.08*peak);
+  c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+  if(shape!=='spark') c.globalAlpha*=Math.min(1,phase*4.6);
+  if(shape==='crane') c.rotate(phase*4.5);
+  if(shape==='rabbit') c.rotate(phase*1.8-1);
+  if(shape==='night'||shape==='tiger') {
+    if(shape==='tiger') c.scale(-1,1);
+    c.translate(phase*17-7,5-phase*22);
+  }
+  if(shape==='horse') c.translate(9,-9);
+  if(['ram','dragon','phoenix','bull'].includes(shape)) {
+    if(shape==='bull') c.translate(0,6);
+    c.translate(0,20-h*scale/2);
+  }
+  if(shape==='frost') {
+    const gap=Math.abs(phase-.38)*29-6;
+    for(const sign of [-1,1]) {
+      const upper=sign<0;
+      c.drawImage(img,l/2,upper?t/2:(t+h/2)/2,w/2,h/4,
+        -w*scale/2,upper?-h*scale/2-gap:gap,w*scale,h*scale/2);
+    }
+  } else c.drawImage(img,l/2,t/2,w/2,h/2,-w*scale/2,-h*scale/2,w*scale,h*scale);
+  c.restore();
+  return true;
+}
+
+
+
+
+
+
+
+
+
+const enamel='#121e49',royalEdge='#629ddc',iceLight='#81f9ff',bronze='#e4b366',voidPlate='#060c22';
+function sealRing(c,x,y,r,tilt,t,tint){
+  c.save();c.translate(x,y);c.scale(1,tilt);c.rotate(t);
+  c.strokeStyle=tint;c.lineWidth=1.5;
+  for(const n of [r,r*.84]){c.beginPath();c.arc(0,0,n,0,Math.PI*2);c.stroke();}
+  for(let j=0;j<16;j++){
+    c.rotate(Math.PI/8);
+    poly(c,[[0,r-1],[3,r*.91],[0,r*.8],[-3,r*.91]],j%4?tint:bronze);
+    if(j%4===0)line(c,0,r*.84,0,r*.67,tint,2);
+  }
+  c.restore();
+}
+function boneChair(c){
+  poly(c,[[-23,4],[-25,-52],[-13,-41],[0,-61],[14,-41],[25,-52],[23,4]],bronze);
+  poly(c,[[-21,3],[-23,-47],[-13,-38],[0,-57],[14,-38],[23,-47],[21,3]],enamel);
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    poly(c,[[16,3],[18,-34],[31,-48],[26,-24],[30,-28],[23,1]],voidPlate);
+    line(c,19,-30,29,-44,royalEdge,2);line(c,19,-19,26,-28,iceLight);
+    rect(c,15,-18,10,20,royalEdge);rect(c,16,-15,8,16,enamel);
+    poly(c,[[14,-18],[20,-26],[26,-18],[20,-13]],bronze);
+    poly(c,[[17,-19],[20,-24],[23,-19],[20,-15]],iceLight);
+    c.restore();
+  }
+  rect(c,-27,0,54,6,voidPlate);rect(c,-27,0,54,2,bronze);
+  poly(c,[[-18,5],[18,5],[0,13]],royalEdge);poly(c,[[-11,5],[11,5],[0,11]],enamel);
+}
+function soulTorch(c,x,y,t){
+  c.save();c.translate(x,y);
+  const dx=Math.sin(t*6)*3;
+  glow(c,0,-4,19,'#00bbffc9');
+  poly(c,[[0,4],[-5,-1],[-2,-10],[0,-6],[dx,-19],[5,-4],[4,2]],'#147bed');
+  poly(c,[[0,3],[-3,-1],[dx,-12],[4,-2]],iceLight);
+  poly(c,[[-2,1],[1,-6],[2,1]],'#ffffff');c.restore();
+}
+function carriers(c,t,stride,rail){
+  const ivory='#ffefcf',shade='#8983a3';
+  for(let i=0;i<4;i++){
+    const phase=t*13+i*Math.PI,step=Math.sin(phase)*stride;
+    c.save();c.translate((i-1.5)*34,0);
+    for(const side of [-1,1]){
+      const foot=side*(4+step*6),knee=side*4+Math.max(0,side*Math.cos(phase))*stride*5;
+      const heel=-3-Math.max(0,Math.cos(phase)*side)*stride*5;
+      for(const [col,w] of [[voidPlate,5],[shade,3],[ivory,1]]){
+        line(c,side*3-w/2,-16,knee-w/2,-10,col,w);
+        line(c,knee-w/2,-10,foot-w/2,heel,col,w);
+      }
+      rect(c,foot-2,heel,7,3,voidPlate);rect(c,foot-1,heel,5,1,bronze);
+    }
+    c.translate(0,rail);
+    poly(c,[[-8,8],[7,6],[10,24],[0,20],[-10,25]],voidPlate);
+    for(let j=0;j<3;j++){
+      line(c,-5,10+3*j,0,12+3*j,ivory);line(c,0,12+3*j,5,10+3*j,shade);
+    }
+    rect(c,-7,18,14,3,bronze);rect(c,-2,18,4,3,iceLight);
+    for(const s of [-1,1]){
+      line(c,s*7,10,s*11,14,shade,3);line(c,s*11,14,s*12,0,ivory,2);
+      poly(c,[[s*4,6],[s*9,5],[s*13,11],[s*6,13]],bronze);
+      poly(c,[[s*5,7],[s*9,6],[s*11,10],[s*6,12]],enamel);
+      rect(c,s*12-2,-1,5,5,ivory);
+    }
+    const skull=[[-8,-2],[-5,-7],[4,-7],[8,-3],[8,4],[5,6],[5,10],[-3,10],[-4,6],[-8,4]];
+    c.save();c.scale(1.2,1.2);poly(c,skull,voidPlate);c.restore();poly(c,skull,shade);
+    poly(c,[[-6,-3],[-3,-6],[5,-6],[7,-2],[7,4],[4,5],[4,9],[-2,9],[-3,5],[-6,3]],ivory);
+    for(const x of [-4,3]){
+      rect(c,x,0,4,4,voidPlate);rect(c,x+1,1,3,2,iceLight);glow(c,x+2,1,5,'#00ddffbb');
+    }
+    rect(c,1,4,2,2,voidPlate);
+    for(let j=0;j<3;j++)rect(c,j*2,7,1,3,voidPlate);
+    c.restore();
+  }
+  rect(c,-70,rail-11,140,6,voidPlate);rect(c,-70,rail-10,140,2,bronze);
+  for(const s of [-1,1]){
+    for(const u of [0,1,2]){
+      const x=s*(26+u*12);
+      poly(c,[[x-6,rail-8],[x+6,rail-8],[x,rail]],u===1?bronze:enamel);
+    }
+    rect(c,s*67-3,rail-16,6,14,bronze);
+    rect(c,s*67-5,rail-19,10,5,enamel);
+    soulTorch(c,s*67,rail-19,t+s);
+  }
+}
+function courtPlumes(c,t,length,tint){
+  for(let j=0;j<8;j++){
+    const l=length*(1-j*.054);
+    c.save();c.rotate(-.9+j*.178+.04*Math.sin(t*2-j*.4));
+    poly(c,[[0,0],[l*.57,-14],[l,-18],[l-13,1],[l*.56,7],[4,9]],voidPlate);
+    poly(c,[[7,1],[l*.53,-11],[l-2,-16],[l-15,-2],[l*.54,4]],j%2?'#1b367c':'#3147a0');
+    poly(c,[[15,0],[l*.65,-4],[l-2,-16],[l*.72,-3]],tint);
+    c.restore();
+  }
+}
+function courtChair(c,t,seat){
+  const floating=seat===3,small=seat===2 || seat===4;
+  const w=small?78:floating?123:98,h=small?90:126,top=small?-69:seat===1?-106:-97;
+  if(floating){
+    glow(c,0,-47,99,'#3763e9ac');
+    sealRing(c,0,-45,61,1,t*.23,'#56d3ff91');
+    for(const s of [-1,1]){
+      c.save();c.scale(s,1);c.translate(22,-18);
+      c.rotate(.09*Math.sin(2*t));courtPlumes(c,t,69,'#56caff');c.restore();
+    }
+  }
+  if(!seatSprite(c,seat===1?0:1,0,top,w,h)){boneChair(c);return;}
+  if(seat===1){
+    for(const s of [-1,1]){
+      glow(c,s*6,-78,8,'#00efffca');
+      glow(c,s*31,-22,7,'#52ffffd6');
+    }
+  }else{
+    glow(c,0,top+h*.08,11+3*Math.sin(4*t),'#59ffffb6');
+    glow(c,0,top+h*.89,16,'#16d9ffff');
+  }
+}
+function regentGauntlet(c,x,y,theta){
+  c.save();c.translate(x,y);c.rotate(theta);
+  for(let i=-2;i<=1;i++){
+    const k=i*5;
+    poly(c,[[-11,k],[-6,k-3],[10,k-1],[12,k+4],[-6,k+6],[-11,k+4]],voidPlate);
+    poly(c,[[-9,k],[-6,k-1],[8,k],[9,k+3],[-6,k+4]],i===-2?bronze:royalEdge);
+    rect(c,-4,k,10,3,enamel);
+  }
+  c.restore();
+}
+function armoredKing(c,t,v,power,kneel,reverse,palm){
+  const n=v.stage,x=-98+power*8,y=-158+18*kneel+Math.sin(t*2)*2;
+  const tint=n>=7?'#cf86ff':n>=6?'#ffe18a':iceLight;
+  glow(c,x,y,117,'#2259c4ca');
+  if(n>=4)sealRing(c,x,y,79,1,t*.24,tint+'99');
+  if(n>=6)sealRing(c,x,y,85,1,-t*.42,bronze);
+  if(n>=5)for(const side of [-1,1])for(let i=0;i<3;i++){
+    c.save();c.translate(x,y+38);c.scale(side,1);c.rotate(-.38+.63*i);
+    courtPlumes(c,t+i,146-21*i,tint);c.restore();
+  }
+  if(n>=8)for(let j=0;j<9;j++){
+    const a=t*.5+j*Math.PI*2/9;
+    glow(c,x+91*Math.cos(a),y+91*Math.sin(a),9,tint);
+  }
+  c.save();c.translate(x,y);
+  poly(c,[[-54,44],[59,44],[62,-y-29],[13,-y-15],[-34,-y-11],[-92,-y-25]],'#140b37');
+  for(let j=-4;j<=4;j++){
+    const bottom=-y-7-4*Math.abs(j)+Math.sin(t*3+j)*6;
+    const dx=10*Math.sin(t*2+j)-12;
+    poly(c,[[j*14-19,47],[j*14+17,49],[j*19+dx+12,bottom-11],[j*19+dx,bottom]],j%2?'#341c6d':'#120f38');
+    poly(c,[[j*14,65],[j*19+dx+2,bottom-11],[j*19+dx,bottom]],n>=3?'#8957a2':'#2849a1');
+  }
+  if(n<2)c.globalAlpha*=n?.91:.78;
+  regentPortrait(c,t,power);
+  if(n>=2)for(const s of [-1,1])soulTorch(c,s*66,19,t+s);
+  c.restore();
+  const hx=-163+62*power,hy=-70-29*power;
+  for(const [sx,ex,ey] of [[x-58,hx,hy],[x+53,-17,-palm+20]]){
+    const sy=y+36;
+    c.save();c.translate(sx,sy);c.rotate(Math.atan2(ey-sy,ex-sx));
+    const d=Math.hypot(ey-sy,ex-sx);
+    for(const i of [0,1,2]){
+      const a=d*.31*i,b=a+d*.42;
+      poly(c,[[a,-11],[b,-16],[b-2,14],[a,11]],i===2?bronze:royalEdge);
+      poly(c,[[a,-9],[b-2,-14],[b-4,12],[a,9]],voidPlate);
+      poly(c,[[a,-8],[b-3,-12],[b-7,1],[a,4]],enamel);
+    }
+    c.restore();
+  }
+  c.save();c.translate(hx,hy);if(reverse)c.scale(-1,1);
+  c.rotate(-.29+2.17*power);
+  if(power>.18){
+    c.beginPath();c.arc(0,0,142,-3,-1.56);c.arc(0,0,129,-1.56,-3,true);
+    c.fillStyle='#79faff80';c.fill();
+  }
+  glow(c,0,-76,31,'#23c7ffaa',2.6);
+  if(!seatSprite(c,3,0,-142,78,164))poly(c,[[-10,-20],[0,-139],[10,-20]],iceLight);
+  regentGauntlet(c,0,2,0);c.restore();
+}
+function royalDebris(c,t,age){
+  for(let i=0;i<34;i++){
+    const x=(i*53%169-84)*(age+1)-38,y=-(i*17%145)-80*age+180*age*age;
+    if(y>0)continue;
+    c.save();c.translate(x,y);c.rotate(t*5+i);c.globalAlpha=1-age;
+    glow(c,0,0,13,'#387fffcf');rect(c,-2,-6,4,12,i%3?iceLight:bronze);c.restore();
+  }
+}
+function regalRide(c,p,t,stride,gait,preview=false){
+  const seat=courtSeat(p),m=preview?null:readReaper(p);
+  const broken=m && m.t-m.shattered;
+  if(!seat && !(m && broken<1))return;
+  c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
+  if(m && broken<1)royalDebris(c,t,broken);
+  if(!seat){c.restore();return;}
+  const clock=m?.t??t,bob=Math.sin(clock*3)*2;
+  const rig=courtRig(p,m,clock,stride),lift=rig.lift;
+  if(seat===1)carriers(c,clock,stride,30-lift);
+  else if(seat===2){
+    for(let i=0;i<4;i++){
+      c.save();c.translate(38+38*(i%2)+11*Math.floor(i/2),i<2?-10:0);
+      c.globalAlpha=i<2?.64:.96;
+      c.filter='grayscale(1) sepia(1) hue-rotate(154deg) saturate(4) brightness(.88)';
+      drawSpiritFrame(c,'horse',t,1,stride>.1?(Math.abs(gait/6.28)+i*.23)%1:null,iceLight);
+      c.filter='none';
+      glow(c,-1,-20,35,'#297fff99');line(c,14,-34,20,-35,iceLight,2);c.restore();
+    }
+    line(c,8,-20,84,-14,bronze,2);
+    for(const x of [-18,14]){
+      glow(c,x,-14,20,voidPlate);sealRing(c,x,-14,14,1,gait,iceLight);
+    }
+  }else if(seat===3){
+    sealRing(c,0,-4,86,.14,t*.5,'#68bcffbd');
+    for(let j=0;j<10;j++){
+      const a=t*1.25+j*.628,x=Math.cos(a)*76,y=-24+Math.sin(a)*10;
+      poly(c,[[x,y-7],[x+3,y],[x,y+5],[x-3,y]],j%2?bronze:iceLight);
+    }
+    glow(c,0,-17,56,'#467bffad',.35);
+    sealRing(c,0,-18+bob,50,.26,t,iceLight);
+    sealRing(c,0,-11+bob,34,.25,-t,royalEdge);
+  }else{
+    const {stats:v,rise,kneel,scale:k}=rig;
+    c.scale(k,k);
+    const swing=m?(m.t-m.sword)/.44:2;
+    const power=swing>=0 && swing<1?Math.sin(Math.PI*swing):0;
+    sealRing(c,-40,-6,76+11*kneel,.17,-t,iceLight);
+    c.save();c.globalAlpha*=Math.min(1,rise*3);
+    c.translate(0,58*(1-rise));
+    armoredKing(c,t,v,power,kneel,power>0 && m.swordDir!==p.dir,lift/k+58*(1-rise));c.restore();
+    const palm=lift/k;
+    if(rise<1)sealRing(c,-43,-168*rise,74,.19,t*3,bronze);
+    poly(c,[[-32,-palm+11],[33,-palm+11],[17,-palm+26],[-16,-palm+27]],bronze);
+    for(let i=-2;i<=2;i++)regentGauntlet(c,i*11,-palm+17-Math.abs(i)*2,Math.PI/2+i*.17);
+    if(m && m.t-m.impact<.2)glow(c,-39,-100,110,'#ff555577');
+    c.scale(1/k,1/k);
+    if(!preview){
+      rect(c,-67,5,134,14,voidPlate);rect(c,-66,6,132*v.hp/v.max,12,'#2c659b');
+      c.save();c.scale(p.dir,1);
+      const hp=n=>n>=1e8?(n/1e8).toFixed(2)+'億':n>=1e5?(n/1e4).toFixed(1)+'萬':Math.ceil(n);
+      textAt(c,'真身 '+hp(v.hp)+' / '+hp(v.max),0,12,9,'#edffff');c.restore();
+    }
+  }
+  c.translate(0,-lift);courtChair(c,t,seat);
+  if(m?.b.nrClone)for(let j=-1;j<=1;j++)sealRing(c,j*28,-62+2*Math.sin(3*t+j),7,1,j+2*t,iceLight);
+  c.restore();
+  flyingRegalia(c,p,t,seat,lift,m);
+  return {lift};
+}
+function courtPreview(canvas,p,t){
+  if(!canvas)return;
+  const c=canvas.getContext('2d'),a=p.legion;
+  const seat=a.court?.seat || (courtStats(a).load?4:3);
+  const actor={...p,carry:null,legion:{...a,court:{seat}},dir:1,seated:true,grounded:true,
+    x:0,y:0};
+  c.clearRect(0,0,356,256);
+  const scale=seat===4?.83:1;
+  c.save();c.translate(seat===4?213:178,239);c.scale(scale,scale);
+  actor.y-=regalRide(c,actor,t,.65,t*8,true).lift;
+  hero(c,actor,t,false,0,0,null);c.restore();
 }
 
 
@@ -19208,1364 +21611,6 @@ function horizonTrial(){
     staff:[{person:1,deck:0,kind:2}]});
   Object.assign(s.home,{residents:3,research:12,frontier:v,gear:18,wood:16});
   return s;
-}
-
-
-
-// 地面、搬運和自由建造都以同一個底邊中心與實際尺寸繪製。
-function drawFurnishing(c,type,cx,y,t=0) {
-  const {w,h}=furnishings[type];
-  const ink='#101729',shade='#2b364e',steel='#758ba2',silver='#b7d2db',white='#f0f6e9',
-    gold='#ffca60',amber='#c3793c',oak='#935238',dark='#543044',red='#ce4651',pink='#ff8973',
-    blue='#337fb3',sky='#64d5f4',mint='#64e4ba',green='#28977d';
-  c.save();c.translate(Math.round(cx-w/2),Math.round(y-h));
-  const r=(x,y,a,b,k)=>rect(c,x,y,a,b,k);
-  const l=(x,y,u,v,k,n=2)=>line(c,x,y,u,v,k,n);
-  function panel(x,y,a,b,k,shine) {
-    r(x,y,a,b,ink);r(x+2,y+2,a-4,b-4,k);
-    if(shine) r(x+2,y+2,a-4,2,shine);
-  }
-  function disc(x,y,d,k) {
-    for(let j=-d;j<=d;j++) {
-      const size=Math.round(Math.sqrt(d*d-j*j));
-      r(x-size,y+j,2*size+1,1,k);
-    }
-  }
-  function legs(inset=4) {
-    for(const x of [inset,w-inset-6]) panel(x,h-9,6,9,steel);
-  }
-  function dial(x,y,d) {
-    disc(x,y,d,ink);disc(x,y,d-2,silver);disc(x,y,d-4,shade);
-    l(x-2,y-2,x+1,y-4,white,1);
-  }
-  function drawer(x,y,a,b,k,light) {
-    panel(x,y,a,b,k,light);r(x+a/2-4,y+4,8,3,ink);r(x+a/2-3,y+4,6,1,silver);
-  }
-  function screen(x,y,a,b) {
-    panel(x,y,a,b,blue,sky);
-    l(x+4,y+b-5,x+a/2,y+4,sky);l(x+10,y+b-4,x+a/2+6,y+4,silver,1);
-    r(x+4,y+4,3,3,white);
-  }
-  if(type==='climate') {
-    panel(0,0,w,h,steel,white);panel(2,2,34,55,silver,white);
-    panel(5,6,28,17,shade);r(7,9,12,2,sky);r(25,9,4,3,mint);
-    for(let j=0;j<3;j++) r(7,14+j*3,24,1,steel);
-    for(let j=0;j<5;j++) r(6,31+j*4,26,2,steel);
-    r(6,52,26,2,white);r(5,58,28,2,ink);
-  } else if(type==='battery') {
-    for(const x of [5,25]) panel(x,0,8,7,x===5?red:steel);
-    panel(0,5,w,29,shade,steel);panel(4,11,30,18,ink);
-    for(let j=0;j<4;j++) r(7+j*6,15,4,10,j===3?green:mint);
-    r(6,7,6,2,pink);r(26,7,6,2,silver);
-  } else if(type==='shower') {
-    panel(0,0,w,h,steel,silver);panel(3,3,42,68,blue,sky);
-    r(7,5,3,51,silver);r(7,8,16,3,white);r(17,11,12,4,silver);
-    for(let i=0;i<5;i++) for(let j=0;j<3;j++) r(14+i*4,18+j*10+i%2*3,2,5,sky);
-    r(5,46,8,4,red);r(5,52,8,4,sky);
-    r(32,5,3,64,silver);r(37,13,2,22,white);r(29,40,3,13,white);
-    panel(0,68,48,10,silver,white);
-  } else if(type==='sofa'||type==='chair') {
-    const big=type==='sofa',fabric=big?red:green,light=big?pink:mint;
-    legs();panel(4,0,w-8,h-9,fabric,light);
-    if(big) r(31,3,2,20,dark);
-    for(let x=15;x<w-8;x+=16) r(x,10,3,3,dark);
-    panel(4,h-17,w-8,13,fabric,light);r(6,h-9,w-12,3,dark);
-    for(const x of [0,w-10]) panel(x,h-23,10,19,fabric,light);
-    if(big) {
-      poly(c,[[11,9],[23,6],[26,17],[14,20]],gold);
-      l(13,10,21,8,white);r(18,12,2,3,amber);
-    }
-  } else if(type==='desk') {
-    for(const x of [3,45]) panel(x,10,8,24,oak,amber);
-    panel(27,12,28,18,dark);
-    for(const y of [12,20]) drawer(28,y,26,9,oak,amber);
-    panel(0,7,58,8,oak,gold);panel(7,2,19,6,red);r(11,4,14,2,white);
-    r(34,0,6,7,mint);r(40,1,3,4,silver);
-  } else if(type==='bookcase'||type==='wardrobe'||type==='medicine') {
-    const med=type==='medicine',light=med?white:amber;
-    legs();panel(1,2,w-2,h-6,med?silver:oak,light);panel(0,0,w,7,med?steel:oak,light);
-    if(type==='bookcase') {
-      for(let y=8;y<=40;y+=16) {
-        r(5,y,36,14,ink);
-        for(let i=0;i<6;i++) {
-          const a=8+(i*3+y)%6;
-          r(6+i*6,y+14-a,5,a,[red,green,gold,blue,oak][(i+y)%5]);r(7+i*6,y+16-a,3,1,white);
-        }
-      }
-    } else if(med) {
-      panel(5,8,30,28,white);r(17,12,6,19,red);r(10,19,20,6,red);
-      drawer(5,36,30,11,steel,silver);
-    } else {
-      for(const x of [5,24]) {
-        panel(x,8,19,47,oak,amber);r(x+4,14,11,34,dark);r(x+5,16,9,32,oak);
-      }
-      for(const x of [18,27]) r(x,29,3,7,gold);
-    }
-  } else if(type==='plant') {
-    for(const [x,y] of [[2,8],[20,5],[9,0],[0,18],[21,17]]) {
-      l(16,29,x+6,y+5,green);
-      poly(c,[[x,y],[x+10,y+1],[x+12,y+9],[x+7,y+13],[x+1,y+8]],ink);
-      r(x+2,y+2,7,7,green);r(x+5,y+6,6,4,green);l(x+2,y+2,x+7,y+7,mint,1);
-    }
-    panel(7,28,20,14,oak,amber);panel(4,25,26,7,amber,gold);r(10,33,3,6,pink);
-  } else if(type==='tv') {
-    l(22,10,11,0,steel);l(22,10,34,1,steel);legs();panel(0,9,w,30,oak,amber);
-    screen(3,12,32,24);disc(40,18,3,gold);disc(40,25,3,silver);
-    for(let y=30;y<=34;y+=2) r(37,y,7,1,ink);
-  } else if(type==='radio') {
-    panel(8,2,20,11,steel);r(12,6,12,6,ink);l(29,11,34,0,silver,1);
-    panel(0,8,w,20,red,pink);dial(10,18,8);r(20,12,13,5,ink);r(22,13,9,2,gold);r(28,12,1,5,white);
-    for(let i=0;i<3;i++) r(20+5*i,20,3,4,silver);
-  } else if(type==='fan') {
-    panel(13,29,8,22,steel,silver);panel(3,47,28,7,blue,sky);
-    disc(16,16,16,ink);disc(16,16,14,silver);disc(16,16,12,shade);
-    for(let i=0;i<3;i++) {
-      const a=t*3+i*Math.PI*2/3;
-      disc(16+Math.round(Math.cos(a)*7),16+Math.round(Math.sin(a)*7),4,sky);
-    }
-    for(let x=8;x<=24;x+=4) r(x,7,1,19,steel);
-    disc(16,16,4,white);r(16,38,2,4,mint);
-  } else if(type==='aquarium') {
-    panel(0,0,w,h,shade,steel);r(3,6,50,25,blue);r(3,6,50,3,sky);r(3,29,50,3,amber);
-    for(const x of [6,10,43,48]) l(x,28,x-2,18+x%7,mint);
-    for(const [x,y,k] of [[14,12,gold],[29,21,pink]]) {
-      const a=x+Math.round(Math.sin(t*2+y)*3);
-      r(a,y,9,6,k);r(a-3,y+1,14,4,k);r(a-4,y,2,6,k);r(a+6,y+1,2,2,ink);
-    }
-    r(37,10,2,2,white);r(40,14,3,3,sky);r(5,9,2,9,silver);
-  } else if(type==='guitar') {
-    for(const [y,d] of [[34,10],[43,12]]) {disc(14,y,d,ink);disc(14,y,d-2,amber);disc(13,y-1,d-3,gold);}
-    panel(11,6,7,29,oak);panel(9,0,11,10,amber,gold);
-    for(const y of [2,6]) r(7,y,15,2,silver);
-    disc(14,36,5,oak);disc(14,36,4,ink);r(8,46,13,3,dark);
-    for(const x of [13,15]) r(x,10,1,37,white);
-  } else if(type==='computer') {
-    panel(14,25,8,12,steel);panel(0,2,36,28,steel,silver);screen(3,5,30,22);
-    panel(37,0,15,41,shade,steel);r(40,6,9,3,ink);r(41,13,3,3,mint);
-    for(let y=22;y<35;y+=4) r(41,y,7,2,steel);
-    panel(0,34,36,8,steel,silver);for(let x=3;x<34;x+=4) r(x,36,2,2,white);
-  } else if(type==='microwave'||type==='washer') {
-    legs();panel(0,0,w,h-2,silver,white);
-    if(type==='washer') {
-      r(3,5,36,5,steel);r(5,6,11,3,shade);r(32,6,4,3,mint);
-      dial(21,26,14);r(14,28,15,4,blue);r(17,32,9,3,sky);
-    } else {
-      panel(3,4,26,18,shade,steel);r(5,10,21,4,ink);r(25,7,2,12,white);
-      r(31,5,8,5,shade);r(32,6,6,2,mint);disc(35,17,4,ink);disc(35,17,2,steel);
-    }
-  } else if(type==='cooker') {
-    panel(0,10,36,7,steel);panel(4,6,28,22,red,pink);
-    panel(3,4,30,8,silver,white);panel(12,0,12,6,steel);
-    panel(12,15,12,10,silver);r(16,18,4,4,gold);
-  } else if(type==='cooler') {
-    panel(5,0,20,23,blue,sky);r(8,5,3,9,white);r(4,14,22,3,sky);
-    panel(0,21,w,40,silver,white);panel(4,26,22,20,shade);
-    for(const x of [8,18]) {r(x,28,5,5,x===8?red:sky);r(x+1,33,3,4,white);}
-    r(6,42,18,2,steel);r(7,51,16,3,steel);
-  } else if(type==='vending') {
-    panel(0,0,w,h,red,pink);panel(3,4,36,30,shade,sky);
-    for(let j=0;j<2;j++) for(let i=0;i<5;i++) {
-      const x=6+i*6,y=8+j*12;
-      r(x,y,4,8,[mint,pink,gold,sky,red][(i+j)%5]);r(x,y+2,4,2,white);r(x,y+9,3,1,mint);
-    }
-    r(5,38,17,3,white);panel(26,36,12,10,shade);r(28,38,8,2,mint);panel(6,48,30,11,shade,steel);
-  } else if(type==='cart') {
-    for(const x of [16,42]) {disc(x,35,4,ink);disc(x,35,2,silver);}
-    l(6,2,15,30,steel,3);r(0,0,12,5,red);r(14,29,33,3,steel);
-    r(16,6,12,14,gold);r(32,3,8,17,mint);r(34,0,4,4,red);
-    l(51,9,46,24,silver);
-    for(let j=0;j<4;j++) r(10+j,9+5*j,43-3*j,2,silver);
-    for(let x=15;x<47;x+=6) r(x,10,2,15,steel);
-  } else if(type==='toolbox') {
-    legs();panel(0,0,w,36,red,pink);r(3,4,40,3,shade);
-    for(let y=7;y<=25;y+=9) drawer(4,y,38,10,red,pink);
-  } else if(type==='suitcase'||type==='trunk') {
-    const small=type==='suitcase',top=small?10:5;
-    if(small) legs();
-    panel(w/2-8,0,16,top+4,steel);r(w/2-5,4,10,top,ink);
-    panel(0,top,w,h-top-(small?4:0),small?blue:oak,small?sky:amber);
-    r(2,top+9,w-4,3,ink);
-    for(const x of [5,w-10]) {r(x,top+2,5,22,dark);r(x,top+8,5,6,gold);}
-    r(w/2-3,top+8,6,5,silver);
-  } else if(type==='safe') {
-    panel(0,0,w,h,steel,silver);panel(4,5,32,31,shade,steel);dial(16,20,9);
-    r(28,13,4,15,silver);r(27,17,6,5,white);r(14,14,4,3,gold);
-  } else if(type==='rack') {
-    for(const x of [6,36]) panel(x,0,6,56,oak,amber);
-    panel(0,4,48,8,oak,amber);panel(1,50,46,8,oak,amber);
-    poly(c,[[9,16],[18,10],[24,15],[30,10],[39,16],[43,26],[35,28],[35,45],[13,45],[13,28],[5,26]],ink);
-    r(14,16,20,26,steel);r(17,19,14,19,shade);r(10,17,8,8,silver);r(30,17,8,8,silver);
-    l(15,21,23,26,gold);l(23,26,31,21,gold);r(14,35,20,4,oak);r(21,34,6,5,gold);
-  }
-  c.restore();
-}
-
-
-
-
-// 小圖示沿用實戰武器，配件以同一套深色描邊和亮邊區分材質。
-function gearIcon(canvas,slot,id) {
-  const c=canvas.getContext('2d');
-  c.imageSmoothingEnabled=false;
-  paintGear(c,slot,id);
-}
-function paintGear(c,slot,id) {
-  const style=raidSets[raidItems[id]?.set];
-  const color=style?.color||({blade:'#91e0ff',hammer:'#bfa18d',coat:'#83b9df',vest:'#62ce9b',boots:'#51eed4',
-    greaves:'#db9562',grip:'#ffc561',magnet:'#f26677',focus:'#d190ff',lens:'#39dab8',sunring:'#ffa735',ruby:'#ff5676'})[id]||'#8197ac';
-  const shadow='#29334d',gold='#ffd68a',glint='#fff9dc';
-  c.save();
-  if(!id) c.globalAlpha=.55;
-  if(slot==='weapon') {
-    c.translate(4,21);c.rotate(-.78);c.scale(.65,.65);handWeapon(c,style?'blade':id||'blade');
-  } else if(slot==='body') {
-    poly(c,[[2,8],[7,4],[10,4],[12,8],[15,4],[18,4],[22,8],[20,13],[18,12],[18,20],[6,20],[6,12],[4,13]],color);
-    rect(c,11,8,2,12,shadow);rect(c,5,15,14,3,shadow);rect(c,10,15,5,3,gold);
-    line(c,4,8,8,5,glint,2);line(c,15,6,18,8,glint);
-  } else if(slot==='feet') {
-    for(const [x,y] of [[4,4],[10,6]]) {
-      rect(c,x-1,y-1,9,13,shadow);rect(c,x,y,7,11,color);rect(c,x,y+9,11,5,color);
-      rect(c,x,y+13,11,2,gold);rect(c,x,y,7,2,glint);rect(c,x+4,y+5,4,2,shadow);
-    }
-  } else if(slot==='hands') {
-    for(let j=0;j<4;j++) rect(c,5+3*j,5-j%2*2,2,8,color);
-    rect(c,5,10,12,8,color);line(c,15,13,19,9,color,3);
-    rect(c,6,18,10,3,gold);rect(c,7,12,6,2,glint);
-  } else if(slot==='charm') {
-    line(c,3,3,11,12,gold,2);line(c,20,3,11,12,gold,2);
-    poly(c,[[12,8],[19,13],[12,22],[5,13]],color);
-    line(c,9,13,12,10,glint,2);line(c,15,14,12,19,shadow);
-  } else {
-    rect(c,5,9,14,11,gold);rect(c,8,11,8,7,'#152438');
-    poly(c,[[12,2],[18,6],[12,13],[6,6]],color);rect(c,10,5,3,2,glint);
-  }
-  c.restore();
-  if(style) {
-    rect(c,16,16,8,8,'#0b1b30');rect(c,17,17,6,6,color);rect(c,18,18,2,2,glint);
-  }
-}
-
-
-
-
-
-
-
-const snackColors={noodles:'#ff793e',sandwich:'#94dd6b',burger:'#ffbe45',cola:'#ff5357',
-  riceball:'#a4f0da',hotdog:'#ff9864',juice:'#ffc747',sports:'#50cdfc'};
-
-// 地面散裝與箱面使用相同的輪廓，空間只有二十個畫素。
-function drawSnack(c,id,x,y) {
-  c.save();c.translate(Math.round(x),Math.round(y));
-  const ink='#281e31',bread='#ec963c',white='#fff6d6',accent=snackColors[id];
-  const bar=(a,b,w,h,color)=>rect(c,a,b,w,h,color);
-  if(id==='burger') {
-    bar(-9,-4,18,11,ink);bar(-7,-7,14,3,ink);bar(-5,-8,10,1,ink);
-    bar(-8,-4,16,3,bread);bar(-6,-6,12,3,'#ffbf58');
-    for(const a of [-4,0,3]) bar(a,-5+(a===0),2,1,white);
-    bar(-9,-1,18,2,'#91d441');bar(-7,1,14,1,'#e74d35');
-    bar(-8,2,16,2,'#743428');bar(-7,4,14,2,bread);
-    poly(c,[[-6,1],[1,1],[-2,4]],'#ffe55e');
-  } else if(id==='sandwich') {
-    poly(c,[[-10,3],[5,-9],[9,-6],[9,8],[-10,8]],ink);
-    for(const [dy,color] of [[3,bread],[1,'#ff7c63'],[-1,'#87c841'],[-3,white]])
-      poly(c,[[-8,3+dy],[6,-4+dy],[7,3+dy]],color);
-    line(c,-7,0,5,-7,'#ffcb80',2);
-  } else if(id==='noodles') {
-    line(c,1,-5,8,-11,ink,2);line(c,0,-5,7,-11,'#ffdf8f');
-    poly(c,[[-9,-6],[9,-6],[6,8],[-6,8]],ink);
-    poly(c,[[-7,-4],[7,-4],[5,7],[-5,7]],'#e84829');
-    bar(-9,-6,18,3,white);bar(-6,-5,12,1,'#ffb335');bar(-5,5,10,2,white);
-    for(let i=-5;i<6;i++) bar(i,Math.round(Math.sin(i*1.3)),1,2,'#ffe780');
-  } else if(id==='riceball') {
-    poly(c,[[-10,5],[-3,-8],[3,-8],[10,5],[8,8],[-8,8]],ink);
-    poly(c,[[-8,4],[-2,-7],[2,-7],[8,4],[7,6],[-7,6]],white);
-    bar(-3,0,6,7,'#183837');bar(-2,1,1,5,'#577f63');bar(0,-4,2,2,'#fa7854');
-  } else if(id==='hotdog') {
-    c.rotate(-.48);bar(-10,-5,20,11,ink);bar(-9,-4,18,9,bread);bar(-10,-2,20,5,'#c13727');
-    for(let i=-8;i<9;i++) bar(i,Math.round(Math.cos(i)),1,2,'#ffe769');
-    bar(-7,3,14,1,'#ffcf88');
-  } else if(id==='juice') {
-    line(c,1,-6,5,-11,white,2);bar(-7,-7,14,16,ink);bar(-6,-6,12,14,accent);
-    bar(-6,-6,12,3,white);bar(3,-3,3,11,'#ec852e');bar(-4,0,6,6,'#ff7b18');
-    bar(-1,-2,4,2,'#66a844');bar(-3,1,2,2,white);
-  } else if(id==='cola') {
-    bar(-6,-8,12,17,ink);bar(-5,-7,10,15,'#c42139');bar(-4,-6,6,11,accent);
-    for(const j of [-8,7]) bar(-5,j,10,2,'#d8e5ee');
-    line(c,-5,3,4,-2,white,2);bar(-4,-5,1,6,'#ffac87');
-  } else {
-    bar(-3,-10,6,6,ink);bar(-6,-5,12,14,ink);bar(-3,-10,6,3,'#ffb53f');bar(-2,-7,4,4,white);
-    bar(-5,-4,10,12,accent);bar(-5,-2,10,8,'#247cca');bar(-4,-4,2,11,'#a9faff');
-    poly(c,[[0,-2],[4,-2],[1,1],[3,1],[-2,6],[0,2],[-2,2]],white);
-  }
-  c.restore();
-}
-function drawSupplyCase(c,type,x,y) {
-  const id=supplyCases[type].foodId,color=snackColors[id];
-  rect(c,x-17,y-29,34,30,'#111326');rect(c,x-16,y-28,32,27,'#94512e');
-  rect(c,x-15,y-24,30,21,'#ca803d');rect(c,x-16,y-28,32,4,color);
-  for(const dx of [-14,12]) rect(c,x+dx,y-25,2,22,'#ffdb8f');
-  rect(c,x-11,y-24,22,21,'#392c36');rect(c,x-10,y-23,20,19,'#493748');
-  drawSnack(c,id,x,y-13);
-}
-// 從擊倒位置拋出，觸地後輕彈一次。動畫只讀物理步進，不改動物品座標。
-function drawGearDrop(c,id,x,y,t) {
-  const item=raidItems[id]??gearItems[id],color=raidSets[item.set]?.color??'#ffda76';
-  c.save();c.translate(Math.round(x),Math.round(y));
-  glow(c,0,0,23,color+'84');
-  c.translate(-12,-12);paintGear(c,item.slot,id);
-  const rise=Math.round(t*9)%14;
-  rect(c,23,5-rise,1,5,'#ffefb9');rect(c,21,7-rise,5,1,'#ffefb9');
-  c.restore();
-}
-function drawGroundGear(c,o,t,cam,width,row) {
-  const item=raidItems[o.type]??gearItems[o.type],color=raidSets[item.set]?.color??'#ffda76';
-  const u=o.toss?1-o.toss.left/tossDuration:1;
-  const flight=Math.min(1,u/.75);
-  const x=o.toss?o.toss.from+(o.x-o.toss.from)*flight:o.x;
-  const lift=o.toss?(u<.75?24*(1-flight)+176*flight*(1-flight):8*Math.sin((u-.75)*4*Math.PI)):2*Math.sin(t*3+x);
-  const y=o.y-16-lift;
-  c.save();
-  glow(c,o.x,o.y-1,23,color+'b8',.2);
-  rect(c,o.x-10,o.y-2,20,2,color);
-  if(!o.toss) {
-    for(let i=0;i<4;i++) {
-      const phase=(t*.68+i/4)%1;
-      c.globalAlpha=Math.sin(phase*Math.PI);
-      rect(c,x+Math.sin(5*i+1)*16,o.y-5-phase*42,1,3,color);
-    }
-    c.globalAlpha=1;
-  }
-  c.save();
-  c.translate(x,y);c.rotate(Math.sin(flight*Math.PI)*.45);
-  if(item.set) c.scale(1.25,1.25);
-  drawGearDrop(c,o.type,0,0,t);
-  c.restore();
-  if(!o.toss) {
-    const name=item.set?item.name:'0階 '+item.name;
-    const half=Math.ceil(name.length*5.1)+6;
-    const tx=Math.max(cam+half+3,Math.min(cam+width-half-3,x));
-    const ty=o.y-61-row*20;
-    rect(c,tx-half,ty-9,half*2,17,'#081223ef');
-    rect(c,tx-half,ty+7,half*2,1,color);
-    textAt(c,name,tx,ty,10,color);
-  }
-  c.restore();
-}
-
-
-// 爐火僅反映庫存火力，畫面更新不推進遊戲時間。
-function drawHearth(c,lit,t,clear=true) {
-  if(clear) c.clearRect(0,0,100,72);
-  const box=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
-  box(12,63,76,5,'#080f1a');
-  box(20,12,60,48,'#222333');
-  for(let i=0;i<6;i++) for(let j=0;j<4;j++) {
-    const x=21+15*j,y=13+8*i;
-    box(x,y,14,7,['#754740','#925846','#814d42'][(j+i)%3]);
-    box(x,y,14,1,'#bf8060');
-  }
-  box(13,7,75,7,'#4c3032');box(13,6,75,5,'#bb7846');box(13,6,75,2,'#f0b26d');
-  box(32,25,36,37,'#d09965');box(29,29,42,33,'#9e6851');
-  box(32,31,36,30,'#171422');box(36,27,28,7,'#171422');
-  box(15,60,70,5,'#675259');box(15,59,70,2,'#d59e73');
-  if(lit) {
-    glow(c,50,49,36,'#fa701f99');
-    for(let i=0;i<5;i++) {
-      const x=40+i*5,h=Math.round(10+(2-Math.abs(i-2))*5+3*Math.sin(t*7+i*3));
-      for(let j=0;j<h;j+=2) {
-        const w=Math.ceil(5*(1-j/h));
-        box(x-w+Math.sin(t*6+j*.3)*2,54-j,w*2,2,j>h*.68?'#ff6027':j>h*.3?'#ffab2b':'#ffea85');
-      }
-    }
-    for(let i=0;i<4;i++) box(40+6*i+Math.sin(t*4+i)*2,46-(t*12+i*4)%16,1,2,'#ffd86a');
-  }
-  for(const d of [-1,1]) {
-    line(c,50+d*11,51,50-d*8,55,'#502d23',4);
-    line(c,50+d*11,51,50-d*8,55,lit?'#f18a32':'#966345',1);
-  }
-  box(37,0,26,5,'#455769');box(34,0,32,2,'#a3c2c4');
-}
-
-
-
-
-// 沿用家具的腳底錨點，供遊戲與自由建造預覽共用。
-function drawHouseware(c,type,x,y,lit,t) {
-  const d=GOODS[type];
-  c.save();c.translate(Math.round(x-d.w/2),Math.round(y-d.h));
-  const r=(...args)=>rect(c,...args);
-  if(type==='stove') {
-    c.scale(d.w/100,d.h/72);
-    drawHearth(c,lit,t,false);
-  } else if(type==='bed') {
-    for(const a of [1,53]) {
-      r(a,14,6,16,'#442e32');r(a,16,4,12,'#bc7646');
-    }
-    r(0,0,6,26,'#8c4b31');r(0,0,6,3,'#ffca6b');
-    r(5,9,52,13,'#d0b9a6');r(6,6,17,6,'#fff0ce');
-    r(4,19,55,5,'#7f4935');r(3,19,56,2,'#e1a059');
-    r(20,7,33,16,'#8c3036');r(23,8,28,12,'#bd4644');
-    r(19,7,7,14,'#ffc46b');r(29,11,21,2,'#f57558');
-    r(34,15,5,6,'#932a35');r(57,11,3,14,'#b47a43');
-  } else {
-    r(2,4,32,39,'#163344');r(4,5,28,37,'#20758b');
-    r(6,7,4,34,'#53bfbc');r(25,6,5,36,'#205264');
-    for(const a of [3,31,39]) {r(1,a,34,4,'#35516a');r(1,a,34,2,'#91aec0');}
-    r(4,0,28,4,'#11384d');r(5,1,26,2,'#7ce8f4');
-    r(13,9,10,19,'#143241');r(15,11,6,15,'#13304c');
-    r(15,14+Math.sin(t*3),6,11,'#51cafa');r(15,14+Math.sin(t*3),6,2,'#d0ffff');
-    r(27,24,8,4,'#ffc571');r(32,27,3,4,'#dc8955');
-  }
-  c.restore();
-}
-function searchIcon(c,x,y,t) {
-  const top=y+Math.round(2*Math.sin(t*3+x));
-  glow(c,x,top,12,'#ffbf4466');
-  rect(c,x-6,top-6,12,12,'#132535');
-  rect(c,x-4,top-4,8,8,'#ffd571');rect(c,x-2,top-2,4,4,'#1c4256');
-  line(c,x+3,top+3,x+5,top+5,'#ffda84',3);
-}
-function drawSearchSpot(c,o,y,done,t) {
-  const h=o.type==='locker'?54:o.type==='bin'?30:37;
-  c.save();c.translate(o.x-14,y-h);
-  if(done) c.globalAlpha=.62;
-  const r=(...args)=>rect(c,...args);
-  r(-1,-1,30,h+1,'#071723');
-  if(o.type==='bin') {
-    r(2,4,24,24,'#33535e');r(1,1,26,5,'#6a9195');
-    r(4,2,20,2,'#192c37');r(3,7,22,2,'#a6cf8b');
-    for(const x of [5,11,17,23]) r(x,11,2,15,'#507a80');
-  } else if(o.type==='till') {
-    r(0,22,28,14,'#855434');r(0,22,28,3,'#e6b377');
-    r(1,11,26,10,'#82a6b7');r(4,15,20,4,'#375361');
-    r(3,0,17,11,'#507482');r(5,2,13,6,'#16283c');
-    r(8,4,8,2,done?'#725b48':'#65ffb5');r(22,7,4,5,'#ff9073');
-    for(let i=5;i<17;i+=3) r(i,12,2,2,'#f2f1db');
-  } else {
-    r(0,0,28,52,'#587388');r(3,3,22,46,'#173748');r(4,4,20,44,done?'#142634':'#446174');
-    for(const a of [7,10,13]) r(8,a,12,2,'#182a3a');
-    r(6,22,5,10,'#233945');r(7,23,3,5,'#eead53');r(0,0,28,2,'#98b0bb');
-  }
-  c.restore();
-  if(!done) searchIcon(c,o.x,y-h-12,t);
-}
-
-
-// 以各店員的互動座標為中心。保留櫃面高度和前景走道，屋頂與陳列獨立繪製。
-const shopInk='#10192b',shopGold='#ffce76';
-function shopBeam(c,x,y,w,h,body,light) {
-  rect(c,x-2,y-2,w+4,h+4,shopInk);
-  rect(c,x,y,w,h,body);
-  rect(c,x,y,w,2,light);
-  rect(c,x,y+h-3,w,3,'#11132b50');
-}
-function shopWindow(c,x,y,w,h,a,b) {
-  rect(c,x-3,y-3,w+6,h+6,shopInk);
-  fade(c,x,y,w,h,a,b);
-  for(let k=x+5;k<x+w-12;k+=24) {
-    poly(c,[[k,y],[k+9,y],[k-3,y+23],[k-5,y+23]],'#dbfaff28');
-    rect(c,k+13,y,2,h,'#0a1c3788');
-  }
-}
-function shopSign(c,shop,i,y,w,body,light,letters) {
-  shopBeam(c,-w/2,y,w,30,body,light);
-  rect(c,-w/2+2,y+26,w-4,1,light);
-  const a=17-w/2;
-  textAt(c,'0'+(i+1),a,y+15,10,light);
-  rect(c,a+13,y+7,1,15,light);
-  textAt(c,shop.name,10,y+15,18,letters);
-  glow(c,9,y+14,62,light+'29',.45);
-}
-function shopLamp(c,x,y) {
-  rect(c,x-4,y-4,9,6,shopInk);
-  rect(c,x-7,y+3,15,19,'#a32c32');
-  rect(c,x-5,y,11,25,'#fb6534');
-  rect(c,x-3,y+1,7,23,'#ffcb63');
-  for(const dy of [4,10,16,21]) rect(c,x-7,y+dy,15,1,'#9a2934aa');
-  rect(c,x-4,y+25,9,3,shopInk);rect(c,x,y+28,2,6,shopGold);
-  glow(c,x,y+12,30,'#ff873c87');
-}
-function havenDiner(c,s,i) {
-  fade(c,-100,134,200,96,'#632635','#cc6c38');
-  shopWindow(c,-49,145,98,81,'#ffdc80','#b84a38');
-  for(let x=-50;x<=50;x+=10) rect(c,x,144,2,83,'#58253a');
-  for(const y of [155,178,201]) rect(c,-50,y,101,3,'#58253a');
-  for(const side of [-1,1]) {
-    const x=side*75;
-    shopBeam(c,x-20,160,40,59,'#4b2830','#dd9451');
-    for(let j=0;j<5;j++) {
-      rect(c,x-14,168+j*9,8+(j%3)*5,2,'#eac78f');
-      rect(c,x+10,168+j*9,5,2,'#f07044');
-    }
-    shopLamp(c,side*92,141);
-    // 屋瓦末端微翹。
-    for(let j=0;j<8;j++) {
-      const a=side*(8+j*14),y=88+j*4-(j===7?6:0);
-      rect(c,a-8,y,16,43-j*3,'#361c32');
-      rect(c,a-6,y+3,13,32-j*3,'#b73d36');rect(c,a-6,y+3,13,3,'#f78244');
-      rect(c,a-5,y+6,3,23-j*3,'#dd5140');
-    }
-  }
-  shopBeam(c,-110,126,220,10,'#883037','#ffad56');
-  for(let j=0;j<8;j++) {
-    const x=-68+17*j;
-    rect(c,x,136,15,18,'#9e2732');rect(c,x,151,15,2,shopGold);
-    rect(c,x+6,139,3,7,'#fbc578');
-  }
-  shopSign(c,s,i,103,110,'#752533','#ffb256','#fff4cb');
-  // 湯碗、蔥花、蛋與熱氣。
-  for(let j=-1;j<=1;j++) for(let k=0;k<5;k++)
-    rect(c,11*j+(k%3===1?2:0),53+k*4,3,5,'#ffecd3df');
-  line(c,8,82,33,59,shopInk,3);line(c,14,83,37,63,shopInk,3);
-  rect(c,-20,77,40,8,'#ef9134');rect(c,-14,73,10,6,'#8ab947');
-  rect(c,0,70,13,11,'#fff4d3');rect(c,4,72,6,6,'#ffb638');
-  for(let j=0;j<5;j++) {
-    const w=26-j*4;
-    rect(c,-w,81+j*4,w*2,5,shopInk);rect(c,-w+2,81+j*4,w*2-4,4,j===1?'#e84435':'#ffe6b8');
-  }
-  rect(c,-10,99,20,3,'#ffd995');glow(c,0,87,42,'#ffad4766');
-}
-const shopGoods=['#e55e48','#f0bd59','#6dc296','#87d6ed','#e8e9c8'];
-function shopStock(c,x,y,cols,rows,medical) {
-  rect(c,x-4,y-5,cols*10+5,rows*17+3,'#132b3e');
-  for(let row=0;row<rows;row++) {
-    const a=y+row*17;
-    for(let k=0;k<cols;k++) {
-      const u=x+k*10,t=shopGoods[(row*2+Math.floor(k/2))%5],h=(row+k)%3===0?9:12;
-      rect(c,u,a+12-h,7,h,medical?'#d9f0ee':t);
-      rect(c,u+1,a+6,5,3,medical?t:'#fff5d4');
-      rect(c,u+1,a+10-h,5,2,medical?'#ea8291':'#c8eef7');
-    }
-    rect(c,x-3,a+12,cols*10+3,3,'#72959e');rect(c,x-3,a+12,cols*10+3,1,'#b4e8e4');
-  }
-}
-function havenMart(c,s,i) {
-  shopBeam(c,-105,103,210,126,'#165461','#72eac0');
-  shopWindow(c,-96,144,192,80,'#89dec6','#45869c');
-  shopStock(c,-91,154,6,4,false);shopStock(c,36,154,6,4,false);
-  for(const x of [-98,-66,-33,32,64,96]) {
-    rect(c,x,144,3,84,'#285563');rect(c,x+1,144,1,84,'#9bd7d3');
-  }
-  for(const x of [-96,34]) {
-    rect(c,x,145,61,80,'#2f97bb29');
-    poly(c,[[x+29,145],[x+39,145],[x+4,223],[x,223]],'#c1eeff40');
-  }
-  shopBeam(c,-109,106,218,34,'#f5efcc','#c0fff1');
-  rect(c,-109,110,218,9,'#25ab79');rect(c,-109,123,218,5,'#ff9851');rect(c,-109,131,218,6,'#168c75');
-  shopSign(c,s,i,107,110,'#105246','#7bffb1','#f1ffe8');
-  shopBeam(c,-31,77,62,28,'#185553','#8ceab6');
-  line(c,-16,82,-11,82,'#fffdd1',3);line(c,-11,82,-7,96,'#fffdd1',3);
-  line(c,-7,96,12,96,'#fffdd1',3);line(c,12,96,16,86,'#fffdd1',3);
-  rect(c,-9,86,25,3,'#fffdd1');rect(c,-7,91,21,2,'#69eeb2');
-  for(const x of [-6,9]) rect(c,x,100,4,4,'#ffb450');
-  glow(c,0,90,43,'#69ffc53f');
-  for(const x of [-28,-3,22]) rect(c,x,146,5,82,'#173345');
-  for(const x of [-27,2]) rect(c,x,175,22,4,'#c2eeb4');
-}
-function havenClinic(c,s,i) {
-  shopBeam(c,-83,83,166,54,'#98b8c5','#ecf9f7');
-  for(const x of [-76,32]) shopWindow(c,x,90,44,22,'#41789c','#9ce8e6');
-  shopBeam(c,-25,68,50,51,'#eff9f5','#ffffff');
-  rect(c,-6,75,12,36,'#f13959');rect(c,-18,87,36,12,'#f13959');
-  glow(c,0,93,40,'#ff6c8559');
-  shopBeam(c,-103,126,206,102,'#76a9bc','#dbfaff');
-  shopWindow(c,-44,148,88,80,'#a3e7ed','#6396b0');
-  rect(c,-2,148,4,80,'#314e66');rect(c,-43,174,86,5,'#dff8f5');
-  shopBeam(c,-108,118,216,25,'#edfaf6','#ffffff');
-  for(const x of [-105,52]) rect(c,x,134,53,6,'#e35975');
-  shopSign(c,s,i,116,104,'#214360','#92f9ff','#f7feff');
-  shopStock(c,54,157,4,4,true);
-  shopBeam(c,-94,155,42,30,'#122941','#497e99');
-  const pulse=[0,0,-4,4,-14,10,0,0,0];
-  pulse.slice(1).forEach((n,j)=>line(c,-90+j*4,171+pulse[j],-86+j*4,171+n,'#62f9c1',2));
-  rect(c,-91,200,36,27,'#eaf9f8');rect(c,-83,193,20,7,'#3b647e');
-  rect(c,-76,204,6,19,'#e74464');rect(c,-83,211,20,6,'#e74464');
-}
-function havenForge(c,s,i) {
-  for(const x of [-88,-60]) {
-    const y=x===-88?57:74;
-    shopBeam(c,x,y,18,72,'#513e42','#b77347');
-    for(let k=y+6;k<114;k+=14) rect(c,x,k,18,2,'#281d2e');
-    shopBeam(c,x-3,y,24,8,'#713837','#ff9c3e');
-    glow(c,x+9,y,22,'#ff642c55');
-  }
-  for(let j=0;j<3;j++) {
-    const x=-107+70*j;
-    poly(c,[[x,126],[x+70,85],[x+70,144],[x,144]],shopInk);
-    line(c,x,124,x+70,84,'#b69274',3);
-    for(let k=0;k<4;k++) rect(c,x+24+k*11,120-k*6,8,6+6*k,'#e5753e');
-  }
-  fade(c,-101,132,202,97,'#362533','#694138');
-  for(let j=0;j<8;j++) for(let x=-102+j%2*12;x<=80;x+=24) rect(c,x,141+j*11,21,9,'#a660412e');
-  shopBeam(c,-109,124,218,15,'#544e52','#97a3a0');
-  for(let x=-103;x<=97;x+=13) line(c,x,136,x+8,127,'#ed9f3e',4);
-  shopSign(c,s,i,110,110,'#342837','#f6ae49','#fff1c2');
-  // 鍛爐與耐火磚拱頂。
-  for(let j=0;j<6;j++){
-    const w=17+4*j;
-    rect(c,-60-w,146+4*j,w*2,82-4*j,'#271d2d');
-    rect(c,-58-w,148+4*j,w*2-4,80-4*j,'#845245');
-  }
-  rect(c,-90,168,61,57,'#331e2b');rect(c,-81,159,43,20,'#331e2b');
-  fade(c,-87,180,55,41,'#811e2000','#ff5317');
-  for(let j=0;j<5;j++) {
-    const x=-86+j*10,y=175+(j%2)*17;
-    poly(c,[[x,217],[x+6,y],[x+15,217]],'#ff7a18');
-    poly(c,[[x,217],[x+5,y+13],[x+10,217]],'#ffdf64');
-  }
-  glow(c,-59,200,63,'#ff642e9e');
-  for(let x=54;x<90;x+=25) {
-    line(c,x,140,x,169,shopInk,2);
-    line(c,x,165,x-13,198,'#c38553',4);
-    line(c,x-8,161,x+9,168,'#a9c0c3',7);
-  }
-  shopBeam(c,55,206,39,6,'#7e93ab','#cad6df');
-  rect(c,65,212,16,13,'#4b617b');rect(c,57,223,34,5,'#92a6ad');
-}
-function havenBazaar(c,s,i) {
-  fade(c,-99,128,198,100,'#15405b','#552c46');
-  for(const x of [-94,86]) shopBeam(c,x,133,8,95,'#8c5342',shopGold);
-  rect(c,-2,60,4,37,shopGold);
-  poly(c,[[2,60],[42,65],[32,71],[42,77],[2,74]],'#eb4d67');
-  rect(c,7,64,7,7,shopGold);
-  for(let j=0;j<10;j++) {
-    const x=-110+j*22,t=j%2?'#217582':'#34b7aa';
-    poly(c,[[0,79],[x,135],[x+23,135]],t);
-    line(c,0,79,x,135,'#10546b',1);
-    rect(c,x,135,22,10,t);rect(c,x+3,145,16,4,t);rect(c,x+7,149,8,3,shopGold);
-  }
-  for(const a of [-1,1]) line(c,0,79,a*109,134,shopGold,2);
-  rect(c,-110,133,220,3,shopGold);
-  shopSign(c,s,i,109,134,'#15435d',shopGold,'#fff4cf');
-  for(const side of [-1,1]) {
-    const x=side*85;
-    poly(c,[[x,151],[x-side*44,151],[x,178]],'#802451');
-    for(let j=0;j<4;j++) rect(c,x-side*(7+j*8),153,3,20-j*5,'#c34764');
-    rect(c,x-3,151,7,6,shopGold);
-  }
-  for(const x of [-26,-12,2,16,30]) {
-    poly(c,[[x,151],[x+10,151],[x+5,163]],x%4?shopGold:'#d75472');
-  }
-  glow(c,-67,189,49,'#ffc86444');
-  // 天平與寶石貨箱。
-  rect(c,-68,162,4,58,shopGold);rect(c,-91,168,50,3,shopGold);
-  for(const x of [-83,-49]) {
-    for(const a of [-1,1]) line(c,x,171,x+10*a,191,'#ffd386');
-    rect(c,x-11,191,23,4,'#f39b4d');rect(c,x-7,195,15,3,shopGold);
-  }
-  for(const x of [-94,49]) {
-    for(let j=0;j<5;j++){
-      const a=x+5+j*8,y=207-j%3*5;
-      poly(c,[[a-5,216],[a-5,y],[a,y-6],[a+5,y],[a+5,216]],x<0?'#f2a03e':'#48cfd2');
-      rect(c,a-3,y,3,8,x<0?'#ffdc62':'#b4fcf3');
-    }
-    shopBeam(c,x,214,45,13,'#854936','#db9253');
-  }
-}
-
-// 三段塔身、雙翼尖塔與升降井。動態轎廂由前景依畫面時間繪製。
-function havenTower(c,s,i) {
-  const bronze='#b67a54',lilac='#afa4ff';
-  glow(c,0,66,120,'#8274fa70');
-  for(const side of [-1,1]){
-    const x=side*81;
-    rect(c,x-2,44,4,28,shopGold);
-    glow(c,x,44,14,'#bb88ffbb');rect(c,x-2,42,5,5,'#fff7da');
-    shopBeam(c,x-11,65,22,74,'#34335b',shopGold);
-    shopBeam(c,x-18,79,36,86,'#232a4a',bronze);
-    for(const dx of [-11,-2,7]) {
-      fade(c,x+dx,85,4,52,lilac,'#7454bd');
-      rect(c,x+dx,85,4,3,'#fffde4');
-    }
-    for(const y of [108,133]) shopBeam(c,x-20,y,40,4,'#4c3c6c',bronze);
-  }
-  for(let j=0;j<4;j++){
-    const w=14+j*14;
-    shopBeam(c,-w,23+j*12,2*w,124-j*12,'#252443',shopGold);
-    for(const side of [-1,1]) {
-      rect(c,w*side-2,23+12*j,4,119-12*j,bronze);
-      rect(c,w*side-1,23+12*j,2,119-12*j,shopGold);
-    }
-  }
-  for(const x of [-49,-36,28,41]) {
-    for(let y=66;y<127;y+=20) fade(c,x,y,8,16,'#efe1ff','#6254cc');
-  }
-  shopBeam(c,-19,38,38,107,'#100f2f',lilac);
-  for(const side of [-1,1]) {
-    rect(c,side*14-1,43,2,88,'#827cfb');
-    for(let y=46;y<130;y+=9) rect(c,side*10-1,y,2,3,'#9f95ff');
-  }
-  for(const side of [-1,1]) {
-    for(const y of [74,94,114]) {
-      rect(c,side*39-17,y+9,35,2,'#83658c');
-      rect(c,side*39-17,y+11,35,1,'#ffcf88');
-    }
-    glow(c,side*39,93,32,'#9e7bfc60');
-  }
-  // 星形塔冠。
-  glow(c,0,23,39,'#ae90ffb3');
-  poly(c,[[0,2],[6,17],[21,23],[6,28],[0,44],[-6,28],[-21,23],[-6,17]],shopGold);
-  poly(c,[[0,10],[5,23],[0,36],[-5,23]],'#ffffed');
-  shopBeam(c,-108,140,216,91,'#443763',shopGold);
-  shopWindow(c,-52,155,104,72,'#a4a2fb','#383965');
-  for(const x of [-50,-2,46]) rect(c,x,152,4,76,shopGold);
-  for(const side of [-1,1]) {
-    const x=side*78;
-    shopBeam(c,x-21,148,42,80,'#262547',bronze);
-    poly(c,[[x-15,151],[x+15,151],[x+15,198],[x,213],[x-15,198]],'#7953b3');
-    for(const dy of [0,10]) {
-      line(c,x-10,180+dy,x,171+dy,shopGold,3);
-      line(c,x,171+dy,x+10,180+dy,shopGold,3);
-    }
-    rect(c,x-16,150,33,4,shopGold);
-  }
-  shopBeam(c,-112,136,224,13,'#46366b',shopGold);
-  shopSign(c,s,i,119,148,'#291d4c',shopGold,'#f7efff');
-}
-function havenCar(c,t) {
-  const y=75+Math.round(27*Math.cos(t*.85));
-  glow(c,0,y+6,26,'#997bffac');
-  rect(c,-11,y-2,22,16,shopInk);rect(c,-10,y,20,12,shopGold);
-  rect(c,-8,y+1,16,9,'#a496ff');rect(c,-7,y+1,14,3,'#fcf8ff');
-  rect(c,-1,y,2,12,'#584d9a');
-}
-const havenFacades={diner:havenDiner,mart:havenMart,clinic:havenClinic,forge:havenForge,bazaar:havenBazaar,guild:havenTower};
-function havenFront(c,s,i) {
-  rect(c,-109,134,218,126,shopInk);
-  havenFacades[s.id](c,s,i);
-  fade(c,-98,153,196,23,'#160f224d','#19112800');
-  fade(c,-98,202,196,26,'#0e162600','#11162867');
-  for(const x of [-107,99]) shopBeam(c,x,149,8,102,s.coat,s.color);
-  shopBeam(c,-102,229,204,29,s.coat,s.color);
-  rect(c,-102,234,204,23,'#1a182b80');
-  for(let x=-99;x<99;x+=18) rect(c,x,235,2,20,'#101b3055');
-  rect(c,-106,255,212,5,shopInk);
-  glow(c,0,260,103,s.color+'30',.16);
-}
-
-
-
-
-// 店徽由左至右為熱湯、購物籃、醫療十字、鐵鎚、天平和電梯。
-const havenEmblems=[
-  ['..#.#..','.#.#...','..#.#..','.......','#######','.#####.','..###..'],
-  ['..#.#..','.#...#.','#######','.#.#.#.','.#.#.#.','.#####.','.#...#.'],
-  ['..###..','..###..','#######','#######','#######','..###..','..###..'],
-  ['.#####.','..#####','..###..','..##...','.##....','##.....','#......'],
-  ['...#...','#######','.#.#.#.','#.###.#','#######','...#...','.#####.'],
-  ['#######','#..#..#','#.###.#','#.....#','#.###.#','#..#..#','#######']
-];
-function shopBadge(c,x,i,color) {
-  rect(c,x-18,234,21,20,'#212438');
-  havenEmblems[i].forEach((row,y)=>[...row].forEach((v,j)=>{
-    if(v==='#') rect(c,x-15+j*2,237+y*2,2,2,color);
-  }));
-}
-
-// 屋頂遮住後方燈串，避免燈泡穿過招牌與升降井。
-function havenBackdrop(c) {
-  fade(c,219,74,1391,190,'#0c1e3300','#283454');
-  for(let x=225;x<1605;x+=18) {
-    const y=67+Math.sin((x-222)*Math.PI/226)**2*21;
-    const z=67+Math.sin((x-204)*Math.PI/226)**2*21;
-    line(c,x,y,x+18,z,'#241c31',2);
-    rect(c,x-1,y+2,4,5,'#ffdc91');glow(c,x,y+4,11,'#ffb44e88');
-  }
-  havenShops.forEach((shop,i)=>{
-    c.save();c.translate(shop.x,0);
-    havenFront(c,shop,i);
-    if(shop.id==='guild') {
-      rect(c,-47,153,94,109,'#251e3f');
-      fade(c,-39,160,78,103,'#473975','#ffe5ad');
-      for(const a of [-45,39]) rect(c,a,156,6,105,'#ffcd76');
-      rect(c,-42,253,84,10,'#964451');
-      textAt(c,'入 口',0,175,12,'#fff8d6');
-    } else shopBadge(c,0,i,shop.color);
-    c.restore();
-  });
-  rect(c,219,260,1392,4,'#202537');
-  for(let x=221;x<1610;x+=24) rect(c,x,264,22,4,'#b18262');
-}
-// 以兩畫素為單位。店員會轉頭、眨眼和招手，居民在櫥窗前交談或散步。
-function townPerson(c,x,y,t,shop,i,role,face,walk=0) {
-  const main=role===0,ink='#1a1829',skin=['#ffdab1','#f6ba87','#ffe1b8','#d28d69'][(i+role)%4];
-  const {coat,hair,color}=shop;
-  const size=main?2:role===1?1.45:1.65;
-  c.save();c.translate(Math.round(x),y);c.scale(face*size,size);
-  const box=(...a)=>rect(c,...a);
-  for(const a of [-1,1]){
-    const foot=a*3+Math.round(walk*2*a),up=walk*a>.4?1:0;
-    box(foot-2,-6-up,4,6,ink);box(foot-1,-6-up,2,4,'#435074');box(foot-1,-2-up,4,1,'#a57855');
-  }
-  c.translate(0,Math.round(Math.abs(walk)+Math.sin(t*3)*.55)*-1);
-  box(-6,-14,12,11,ink);box(-5,-13,10,9,coat);box(-5,-13,10,2,color);
-  box(0,-11,1,7,ink);box(2,-10,2,1,'#ffe293');
-  if(main && i<2) {box(-3,-12,6,8,'#ffe4b9');box(-2,-8,4,2,'#b58163');}
-  for(const a of [-1,1]) {
-    const wave=main && a===1 && (t%5)<1.8;
-    const h=wave?Math.round(Math.sin(t*10))-16:-9+Math.round(walk*a*2);
-    box(a>0?5:-8,-13,4,6,ink);box(a>0?5:-7,-12,3,4,coat);
-    box(a>0?7:-9,h,4,4,ink);box(a>0?8:-8,h+1,2,2,skin);
-  }
-  if((i+role)%3===1) {box(-11,-23,6,12,ink);box(-10,-22,3,10,hair);box(-11,-22,5,2,color);}
-  box(-7,-26,14,14,ink);box(-9,-23,18,9,ink);box(-5,-27,10,2,ink);
-  box(-7,-24,14,10,hair);box(-8,-22,16,6,hair);
-  box(-5,-20,12,6,skin);box(-4,-14,9,1,skin);
-  box(-6,-23,13,3,hair);box(-4,-21,3,3,hair);box(0,-21,2,2,hair);
-  box(-5,-24,9,1,'#ffffff42');box(-7,-22,3,1,'#ffffff42');
-  for(const a of [-2,5]) {
-    if(t%3.7<.16) box(a-1,-16,3,1,ink);
-    else {box(a-1,-18,2,3,ink);box(a,-18,1,1,'#ffffff');}
-    box(a-2,-15,2,1,'#e88878');
-  }
-  box(1,-15,2,1,'#b2645c');
-  if(main && i===0) {
-    box(-7,-30,14,6,ink);box(-9,-33,18,7,ink);box(-5,-35,10,3,ink);
-    box(-8,-32,16,5,'#fff8da');box(-4,-34,8,4,'#fff8da');box(-6,-28,12,3,'#d3dcea');
-  } else if(main && i===2) {
-    box(-6,-29,12,6,'#fffce7');box(-1,-29,2,5,'#e74d64');box(-3,-27,6,1,'#e74d64');
-  } else if(main && i===3) {
-    box(-8,-26,16,4,ink);for(const a of [-6,2]) {box(a,-26,5,4,'#d78643');box(a+1,-25,3,2,'#8cd7db');}
-    box(-3,-14,8,2,hair);box(-2,-15,6,1,hair);
-  } else if(main || role===2) {
-    box(-7,-27,13,4,coat);box(-4,-28,8,1,coat);box(-7,-24,15,2,color);box(3,-26,2,2,'#ffefd0');
-  }
-  c.restore();
-}
-function havenCrowd(c,cam,width,t,px) {
-  havenShops.forEach((shop,i)=>{
-    const x=shop.x,phase=t+i*1.37;
-    if(x<cam-125 || x>cam+width+125) return;
-    if(shop.id==='guild') {
-      c.save();c.translate(x,0);havenCar(c,t);c.restore();
-      const y=188+Math.sin(t*4)*3;
-      poly(c,[[x-7,y],[x,y+6],[x+7,y]],'#fff3ab');
-      return;
-    }
-    townPerson(c,x-23,235,phase+1,havenShops[(i+4)%6],i,1,1);
-    townPerson(c,x+32,243,phase,shop,i,0,px<x+32?-1:1);
-    rect(c,x-103,228,206,5,'#332837');rect(c,x-102,228,204,2,'#e5b27b');
-    rect(c,x+3,234,58,20,'#212438');rect(c,x+5,235,54,1,shop.color);
-
-    textAt(c,shop.host,x+32,245,11,'#fff3d6');
-    const cycle=phase*.7,a=x-61+Math.sin(cycle)*23;
-    rect(c,a-12,258,25,3,'#0a101db0');
-    townPerson(c,a,259,phase+2,havenShops[(i+2)%6],i,2,Math.cos(cycle)>0?1:-1,Math.sin(phase*7)*Math.min(1,Math.abs(Math.cos(cycle))*2));
-    const top=163+Math.round(Math.sin(phase*3)*2);
-    rect(c,x+23,top-6,19,12,'#12182a');rect(c,x+24,top-5,17,10,shop.color);
-    poly(c,[[x+28,top+4],[x+32,top+9],[x+36,top+4]],shop.color);
-    for(let j=0;j<3;j++) rect(c,x+27+j*5,top-1,2,2,'#171429');
-  });
-}
-
-// 公會右側留出眺望台，讓橫向手機的操作鍵落在街景上，不遮住櫃檯。
-function havenTerrace(c,x) {
-  const edge=c.canvas.width;
-  fade(c,x,164,edge-x,100,'#12244100','#112037');
-  // 補齊塔樓旁突出街道的眺望台底座。
-  fade(c,x,282,edge-x,78,'#14273d','#030914');
-  for(let a=x;a<edge;a+=78) {
-    rect(c,a,284,76,8,'#24364b');rect(c,a,284,76,1,'#4f6174');
-    rect(c,a,292,9,68,'#0a1426');line(c,a+9,336,a+68,293,'#071425',5);
-    rect(c,a+30,288,17,2,'#76e2de');glow(c,a+38,289,29,'#50e0ce5c',.45);
-  }
-  rect(c,x,260,edge-x,22,'#30394a');
-  for(let a=x;a<edge;a+=42){
-    rect(c,a,219,4,41,'#142639');rect(c,a,219,1,41,'#769194');
-    rect(c,a,264,40,3,'#ba9067');
-    for(let j=1;j<4;j++) rect(c,a+j*10,224,2,37,'#213445');
-  }
-  rect(c,x,219,edge-x,4,'#0c182b');rect(c,x,219,edge-x,1,'#ffcf9b');
-  for(let a=x+36;a<edge;a+=156) {
-    rect(c,a,142,5,118,'#0b192a');rect(c,a+1,143,1,117,'#93694a');
-    rect(c,a-5,249,15,15,'#151b31');rect(c,a-3,237,11,13,'#312634');
-    rect(c,a-10,142,24,6,'#1c2130');rect(c,a-7,144,18,21,'#1a1f32');
-    rect(c,a-5,147,14,15,'#f9be69');rect(c,a-3,148,10,11,'#ffedbe');
-    rect(c,a-4,139,12,4,'#94724a');glow(c,a+2,154,43,'#ffaf446e');
-    rect(c,a+29,232,76,19,'#733e38');rect(c,a+29,237,76,2,'#ab6850');rect(c,a+29,243,76,2,'#ab6850');
-    rect(c,a+25,250,84,4,'#c38455');
-    for(const leg of [32,95]) rect(c,a+leg,254,6,10,'#0e1a28');
-  }
-  rect(c,x+80,105,156,32,'#183142');rect(c,x+82,107,152,1,'#79c9be');
-  textAt(c,'◀　星燈商街',x+158,121,15,'#a1f6df');
-}
-
-
-
-
-function cable(c,x,y,x2,y2,sag,color,width=1) {
-  for(let i=0;i<x2-x;i++) {
-    const t=i/(x2-x);
-    rect(c,x+i,y+(y2-y)*t+sag*4*t*(1-t),1,width,color);
-  }
-}
-
-function skyline(theme) {
-  const c=surface(1800,360), r=seed(114);
-  const air=['#347c93','#467eaf','#935376'][theme];
-  fade(c,0,0,1800,181,'#0d1930',air);
-  rect(c,0,181,1800,179,air);
-  for(let i=0;i<270;i++) rect(c,r()*1800,40+r()*80,r()*36,1+r()*2,'#89e5f30b');
-  for(let n=0;n<3;n++) {
-    for(let x=-6;x<1800;) {
-      const w=19+Math.floor(r()*46), y=Math.floor(20+78*r())+n*28;
-      const color=['#20405b','#19374d','#11293e'][n];
-      rect(c,x,y,w,200,color);
-      rect(c,x+7,y-5,w/2,5,color);
-      if(r()<.5) {
-        rect(c,x+12,y-21,1,22,color);
-        rect(c,x+12,y-21,1,2,'#ff846d');
-        glow(c,x+12,y-21,6,'#ff685d99');
-      }
-      rect(c,x+1,y,2,136,'#76c7d21a');
-      for(let j=y+4;j<185;j+=6) for(let k=x+4;k<x+w-4;k+=5) {
-        if(r()<.27) rect(c,k,j,2,3,r()<.2?'#f6ba7366':'#7be8ef40');
-      }
-      x+=w+Math.floor(r()*8);
-    }
-    fade(c,0,17+n*32,1800,137,'#72e5ec00',air+'99');
-  }
-  return c.canvas;
-}
-
-function stripe(c,x,y,w,h,light='#e59d46',dark='#152130') {
-  rect(c,x,y,w,h,dark);
-  for(let k=0;k<h;k++) for(let j=x;j<x+w-h;j+=h*2) rect(c,j+h-k,y+k,h,1,light);
-}
-function foliage(c,x,y,len,r,pal=['#0d2630','#104043','#206555','#418466']) {
-  let dx=x;
-  for(let i=0;i<len;i+=2) {
-    dx+=Math.floor(r()*3)-1;
-    const a=i>len*.75?1:2;
-    rect(c,dx,y+i,1,3,pal[1]);
-    if(r()<.8) {
-      const z=r()<.5?-a:a;
-      rect(c,dx+z,y+i,a,3,pal[0]);
-      rect(c,dx+z,y+i,a,2,pal[Math.floor(r()*3)+1]);
-    }
-  }
-}
-
-function stock(c,x,y,w,r) {
-  rect(c,x,y,w,56,'#081627');
-  const colors=['#a1694b','#50647c','#2d7274','#977843','#9b4c52','#367c8a','#364962'];
-  for(let k=0;k<4;k++) {
-    const bottom=y+12+k*13;
-    for(let j=x+3;j<x+w-6;j+=6) {
-      const h=Math.floor(5+r()*5);
-      if(r()<.28) continue;
-      const col=colors[Math.floor(r()*colors.length)];
-      rect(c,j,bottom-h,4,h,col);rect(c,j,bottom-h,4,1,'#dfeab461');
-      rect(c,j,bottom-h+3,3,2,'#040f2a66');
-      if(r()<.34) rect(c,j+1,bottom-h-2,2,2,col);
-    }
-    rect(c,x,bottom,w,2,'#354b59');
-    rect(c,x+7,bottom,4,2,'#99895d');
-    rect(c,x,bottom+2,w,1,'#08101f');
-  }
-  for(const a of [x,x+w-3]) rect(c,a,y,3,54,'#244858');
-}
-function neon(c,x,y,theme,sign) {
-  const col=['#ff5d72','#4cbdff','#f981cf'][theme];
-  rect(c,x-78,y-19,156,39,'#0a1121');
-  rect(c,x-76,y-18,152,35,'#405360');
-  rect(c,x-75,y-17,150,34,'#142236');
-  rect(c,x-73,y-15,146,30,'#241c32');
-  c.save();
-  c.shadowColor=col;c.shadowBlur=6;
-  c.strokeStyle=col;c.lineWidth=1;
-  c.strokeRect(x-72.5,y-14.5,145,29);
-  for(let k=0;k<2;k++) {
-    textAt(c,sign,x+13,y-1,21,k?'#ffddce':col);
-    const a=x-61;
-    line(c,a,y-8,a+4,y-8,col,2);
-    line(c,a+4,y-8,a+9,y+5,col,2);
-    line(c,a+6,y-5,a+25,y-5,col,2);
-    line(c,a+25,y-5,a+22,y+3,col,2);
-    line(c,a+8,y+4,a+22,y+4,col,2);
-    rect(c,a+10,y+8,3,3,'#ffcfbc');rect(c,a+20,y+8,3,3,'#ffcfbc');
-  }
-  c.restore();
-  glow(c,x,y,117,col+'59',.48);
-  for(const i of [-1,1]) for(let j=0;j<3;j++) rect(c,x+i*(83+j*6)-2,y-2,4,3,col);
-}
-function storeFront(c,x,theme,r,index,sign) {
-  const roof=119;
-  const wall='#0c1a2b';
-  rect(c,x,roof,366,146,wall);
-  rect(c,x,roof-5,366,6,'#1d3544');
-  rect(c,x,roof-6,366,2,'#456275');
-  for(let i=0;i<9;i++){
-    const left=x+i*41;
-    rect(c,left,roof+4,40,22,'#273646');
-    rect(c,left,roof+6,40,18,'#152637');
-    rect(c,left+2,roof+9,2,2,'#64848b');
-  }
-  for(let j=0;j<3;j++) {
-    const a=x+j*122+6;
-    fade(c,a,151,113,106,'#183043',theme===2?'#764967':'#236070');
-    rect(c,a,175,111,4,'#1a3342');
-    rect(c,a+8,163,50,2,'#92eeeb');
-    glow(c,a+33,165,45,'#7fffee62',.45);
-    for(let k=0;k<2;k++) {
-      const p=a+3+k*55;
-      if((index+j+k)%4===2) {
-        rect(c,p,184,50,68,'#152338');
-        for(let t=0;t<3;t++) {
-          rect(c,p+2+t*16,188,14,59,'#397186');
-          for(let v=0;v<5;v++) rect(c,p+2+t*16,193+v*11,14,2,'#172e47');
-          rect(c,p+3+t*16,189,1,55,'#72e9eabb');
-        }
-        rect(c,p,183,50,3,'#68d0d5');
-      } else stock(c,p,191,52,r);
-    }
-    rect(c,a,154,113,102,'#0a243f55');
-    for(const i of [0,54,111]) {
-      rect(c,a+i,151,4,106,'#102231');rect(c,a+i,158,1,97,'#406779');
-    }
-    poly(c,[[a+32,155],[a+76,155],[a+25,247],[a,247],[a,220]],'#80f4fe15');
-    poly(c,[[a+80,155],[a+86,155],[a+33,247],[a+27,247]],'#80f4fe13');
-    rect(c,a,155,114,6,'#0f1b2eb0');
-    rect(c,a,177,110,3,'#142c3e');
-    if(r()<.67) {
-      const px=a+30;
-      line(c,px,177,px+11,189,'#85ccd67a');
-      line(c,px+11,189,px-2,211,'#85ccd65a');
-      line(c,px+11,189,px+30,194,'#85ccd64a');
-    }
-  }
-  rect(c,x,248,366,16,'#16293a');
-  for(let i=0;i<366;i+=22) {
-    const col=i%44?(theme===1?'#3b72a0':'#9b3d51'):'#9c896e';
-    rect(c,x+i,144,22,10,col);
-    rect(c,x+i,154,21,3,col);
-    rect(c,x+i,145,22,1,'#feeec055');
-    rect(c,x+i,151,22,4,'#0c1e3745');
-    rect(c,x+i+1,157,18,2,'#0a152c6e');
-  }
-  for(const dx of [0,361]) {
-    rect(c,x+dx,113,6,151,wall);
-    rect(c,x+dx+1,117,2,142,'#335964');
-  }
-  if(index%2===0) neon(c,x+181,122,theme,sign);
-  else {
-    rect(c,x+70,111,226,30,'#182634');
-    textAt(c,index===1?'生 鮮 冷 藏   /   02':'補 給 倉 庫   /   04',x+183,126,14,'#85bcbd');
-  }
-  const lamp=x+319;
-  rect(c,lamp-23,123,46,16,'#111426');
-  textAt(c,'24 H',lamp,131,12,'#6cfbe2');
-  glow(c,lamp,131,28,'#37ffe540',.6);
-  for(let i=0;i<28;i++) foliage(c,x+(r()<.6?r()*60:300+r()*60),112,6+r()*62,r);
-  for(let i=0;i<65;i++) {
-    const u=x+r()*365;
-    rect(c,u,260-r()*4,3+r()*9,3,'#0a1c2a');
-  }
-}
-function lift(c,r,lit=true) {
-  const n='#091324';
-  rect(c,0,0,224,265,n);
-  for(let x=3;x<210;x+=27) {
-    rect(c,x,0,18,94,'#122334');
-    rect(c,x+1,0,2,94,'#30404a');
-    rect(c,x-3,60,24,7,'#233245');
-  }
-  for(let i=0;i<9;i++) cable(c,-4,40+i*5,229,38+r()*42,8+r()*51,'#050e19',2);
-  rect(c,9,94,206,165,'#283343');
-  rect(c,12,98,199,164,'#091422');
-  fade(c,20,130,181,134,'#685044','#242738');
-  for(let x=21;x<195;x+=36) {
-    rect(c,x,140,35,106,'#141c2844');
-    rect(c,x,140,1,106,'#bea07e40');
-    rect(c,x+2,144,31,2,'#10152765');
-    rect(c,x+2,148,31,1,'#f9b66042');
-    rect(c,x+2,233,31,1,'#10152765');
-    for(const y of [152,225]) rect(c,x+4,y,2,2,'#0f1925');
-  }
-  rect(c,20,212,181,8,'#101929');
-  rect(c,20,212,181,2,'#bb8d63');
-  rect(c,20,215,181,1,'#71594d');
-  rect(c,20,246,181,17,'#131d2e');
-  for(let x=21;x<198;x+=18) rect(c,x,251,16,5,'#343139');
-  for(const x of [10,196]) {
-    rect(c,x,93,14,172,'#0b1421');
-    rect(c,x+1,96,10,166,'#39414b');
-    rect(c,x+3,99,2,162,'#826957');
-    for(const y of [109,137,222,253]) {
-      rect(c,x,y,12,6,'#121e2a');
-      rect(c,x+2,y+1,7,2,'#806959');
-    }
-    rect(c,x+4,154,3,52,'#ffbf63');
-    glow(c,x+5,179,18,'#ff993577',2.3);
-  }
-  rect(c,15,98,184,36,'#131d2a');
-  for(let j=0;j<2;j++){
-    const a=j?152:23;
-    rect(c,a,104,42,21,'#2d3841');
-    for(let i=0;i<5;i++) rect(c,a+4,107+i*3,34,2,'#101724');
-    if(lit) rect(c,a+7,132,32,3,'#ffce6e');
-  }
-  rect(c,67,99,83,28,'#675144');rect(c,69,100,79,25,'#101522');
-  for(let i=0;i<3;i++) {
-    line(c,85,113-i*3,89,109-i*3,'#ffbd53');line(c,89,109-i*3,93,113-i*3,'#ffbd53');
-  }
-  stripe(c,19,87,188,6,'#b68042');
-  if(lit) {
-  rect(c,56,132,106,4,'#fff1b4');
-  poly(c,[[57,137],[161,137],[201,264],[21,264]],'#ffb85912');
-  glow(c,107,135,105,'#ffae424d',.9);
-  glow(c,107,135,89,'#ffad43a1',.28);
-  }
-  rect(c,33,165,29,36,'#172132');
-  rect(c,34,166,27,34,'#5f574b');
-  rect(c,36,168,23,29,'#182333');
-  for(let i=0;i<3;i++) for(let j=0;j<3;j++) rect(c,39+i*7,182+j*5,3,3,i===j?'#ffd372':'#647278');
-  textAt(c,'HOME',48,174,6,'#ffce81');
-  for(let i=0;i<10;i++) foliage(c,157+r()*67,75+r()*9,12+r()*44,r);
-  rect(c,204,83,19,23,n);
-  stripe(c,205,90,18,5);
-  rect(c,205,102,17,8,'#384653');
-}
-
-function street(c,r) {
-  rect(c,0,264,LENGTH+40,96,'#07111f');
-  const w=LENGTH+30;
-  fade(c,0,264,w,20,'#375061','#122334');
-  rect(c,0,264,GATE,15,'#574435');
-  for(let x=0;x<w;x+=36) {
-    rect(c,x,264,35,2,x<GATE?'#f3c680':'#85b3bb');
-    rect(c,x+2,267,33,3,'#adc5c717');
-    line(c,x,264,x-9,282,'#0d1526');
-    rect(c,x,284,35,9,'#1b2c3d');
-    rect(c,x,284,35,1,'#456272');
-    rect(c,x+3,287,2,2,'#071526');
-  }
-  stripe(c,12,279,GATE-6,6);
-  for(let x=225;x<w;x+=48) rect(c,x,278,32,2,'#d8ad63aa');
-  for(let x=232;x<w;x+=366) {
-    for(let i=0;i<85;i++) {
-      const a=(r()-.5)*306;
-      rect(c,x+170+a,265+r()*12,1+r()*16,1,Math.abs(a)<75?'#ff668459':'#44fadd45');
-    }
-  }
-  for(let i=0;i<5;i++){
-    const y=298+i*10;
-    rect(c,0,y,w,7,'#101d2c');
-    rect(c,0,y,w,1,'#203145');
-    for(let x=10;x<w;x+=89) rect(c,x,y-1,6,10,'#050e19');
-  }
-  for(let x=0;x<w;x+=165) {
-    cable(c,x,294,x+165,291,21+r()*26,'#050e18',3);
-    rect(c,x+8,296,9,41,'#0b1422');
-    if(r()<.6) {
-      rect(c,x+53,289,19,2,'#66ecdc');
-      glow(c,x+62,290,31,'#49e0e455',.55);
-    }
-  }
-  for(let i=0;i<750;i++) {
-    const x=r()*w;
-    const y=311+Math.sin(x*.025)*18+r()*32;
-    line(c,x,y,x+r()*14-7,y-8-r()*17,'#071421',2);
-    rect(c,x,y,r()*26,42,'#060f1d');
-  }
-  fade(c,0,285,w,75,'#02091800','#030914');
-}
-function district(theme,profile,region,lit=true) {
-  const c=surface(LENGTH+(profile.id==='haven'?660:60),360),r=seed(131+theme+17*(region-1));
-  if(profile.id!=='haven') for(let i=0;i<4;i++){
-    const x=218+i*366;
-    rect(c,x+49,96,45,18,'#192c40');
-    for(let a=0;a<6;a++) rect(c,x+52,99+a*2,34,1,'#0f1e30');
-    rect(c,x+295,72,4,44,'#112134');
-    rect(c,x+280,78,32,3,'#142132');
-    for(let j=0;j<3;j++) cable(c,x-69,39+j*3,x+296,76,19+j*9,'#071629',j===0?2:1);
-    rect(c,x+94,38,3,77,'#152435');
-    rect(c,x+87,43,17,2,'#152435');
-    rect(c,x+94,36,3,2,'#ff674e');
-    glow(c,x+95,37,8,'#ff485478');
-    cable(c,x+296,80,x+460,39,28,'#091521',2);
-    storeFront(c,x,theme,r,i,i===0?profile.name:profile.regions[region-1]);
-  }
-  street(c,r);
-  if(profile.id==='haven') havenBackdrop(c);
-  lift(c,r,lit);
-  if(profile.id==='haven') havenTerrace(c,LENGTH);
-  else rect(c,LENGTH,91,36,172,'#081421');
-  return c.canvas;
-}
-
-
-
-
-
-
-
-
-
-
-
-function gate(c,f,h,t,lit=true) {
-  if(lit) textAt(c,String(f.n).padStart(2,'0')+' F',117,112,17,'#ffcd74');
-  if(lit) glow(c,115,112,29,'#ffb63c4a',.6);
-  const x=GATE-5, y=109, height=Math.round((BASE-y)*(1-f.aperture));
-  const light=!lit?'#1a2530':h.door===0?'#ff473d':f.open?'#6bffcc':'#ffb33b';
-  c.save(); c.beginPath();c.rect(x,y,15,height);c.clip();
-  rect(c,x,y,15,height,'#0d1522');
-  for(let j=0;j<height;j+=11) {
-    rect(c,x+2,y+j,11,10,'#4b5661');
-    rect(c,x+3,y+j,10,2,'#7e8782');
-    rect(c,x+2,y+j+3,4,6,'#344053');
-    rect(c,x+10,y+j+1,2,7,'#263343');
-  }
-  stripe(c,x+1,y+height-8,14,5);
-  rect(c,x+2,y+height-3,11,2,light);
-  c.restore();
-  rect(c,x-3,y-5,20,3,light);
-  if(lit) glow(c,GATE,y-3,21,light+'aa');
-  rect(c,187,191,16,24,'#0c1727');
-  rect(c,189,193,12,20,'#58616a');
-  rect(c,190,194,10,12,'#15202b');
-  const flash=lit && Math.sin(t*5)>.15?'#fff8c9':light;
-  for(let i=0;i<4;i++) {
-    rect(c,193+i,197+i,2,1,flash);
-    rect(c,193+i,203-i,2,1,flash);
-  }
-  rect(c,191,208,8,3,light);
-  if(lit) glow(c,194,205,17,light+'62');
-  if(h.door<100) {
-    rect(c,174,89,45,5,'#210e1b');rect(c,175,90,43*h.door/100,3,'#ff6439');
-  }
-  if(lit && f.open) glow(c,208,263,40,'#65fcc551',.24);
-}
-function platform(c,o) {
-  const x=o.x-o.w/2, y=BASE-o.h;
-  for(const z of [x+7,x+o.w-24]) {
-    line(c,z,y+8,z+10,y+17,'#091623',3);
-    line(c,z+21,y+8,z+11,y+17,'#091623',3);
-  }
-  rect(c,x,y,o.w,9,'#08131d');
-  rect(c,x,y,o.w,2,'#ada376');
-  rect(c,x+1,y+2,o.w-2,3,'#655344');
-  for(let i=x+3;i<x+o.w-10;i+=12) rect(c,i,y+6,6,2,'#999584');
-  rect(c,x,y,6,3,'#ffcf62');rect(c,x+o.w-6,y,6,3,'#ffcf62');
-}
-function wall(c,b) {
-  const x=b.x-16,y=BASE-b.h;
-  rect(c,x,y,32,b.h,'#101625');
-  for(let j=0;j<10;j++){
-    const a=y+j*15;
-    rect(c,x+1,a+1,30,14,'#4c5060');
-    rect(c,x+2,a+1,28,2,'#838286');
-    rect(c,x+2,a+4,28,7,'#313841');
-    rect(c,x+4,a+6,21,3,'#222a3b');
-  }
-  for(const a of [y+8,y+85,y+127]) stripe(c,x,a,32,7,'#ffc35b');
-  const col='#ff7554';
-  for(const i of [-1,1]) line(c,x+15+i*7,y+46,x+15-i*7,y+60,col,3);
-  glow(c,x+16,y+54,28,'#ff502d64');
-  for(let j=0;j<b.max-b.hp;j++){
-    const a=y+95+j*11;
-    line(c,x+2,a,x+18,a-8,'#091320',2);
-    line(c,x+18,a-8,x+27,a+1,'#091320',2);
-  }
-  rect(c,x-1,y-6,34,5,'#140e19');rect(c,x,y-5,32*b.hp/b.max,3,'#f97b51');
-}
-function prop(c,type,cx,y,lit=false,t=0) {
-  if(Object.hasOwn(furnishings,type)) return drawFurnishing(c,type,cx,y,t);
-  if(Object.hasOwn(supplyCases,type)) return drawSupplyCase(c,type,cx,y);
-  if(Object.hasOwn(housewares,type)) return drawHouseware(c,type,cx,y,lit,t);
-  const {w,h}=GOODS[type];
-  const x=cx-w/2;
-  y-=h;
-  rect(c,x-1,y-1,w+2,h+1,'#07101c');
-  if(type==='bench') {
-    for(const dx of [3,34]) rect(c,x+dx,y+14,7,22,'#855136');
-    rect(c,x+1,y+12,w-2,8,'#bb693a');rect(c,x,y+12,w,2,'#ffcf72');
-    rect(c,x+4,y+3,17,9,'#dc5846');rect(c,x+8,y,9,3,'#ffc377');
-    rect(c,x+27,y+6,10,5,'#7bcfcb');rect(c,x+31,y+1,3,6,'#bdffdf');
-  } else if(type==='generator') {
-    for(let i=0;i<4;i++) rect(c,x+2+i*5,y+2,3,39,'#637491');
-    rect(c,x+19,y+4,23,33,'#c9792e');rect(c,x+21,y+7,19,24,'#1e2434');
-    poly(c,[[x+30,y+9],[x+24,y+21],[x+30,y+20],[x+27,y+29],[x+37,y+16],[x+31,y+17],[x+35,y+9]],'#ffdc6d');
-    stripe(c,x+2,y+36,40,5);
-  } else if(type==='beacon') {
-    rect(c,x+2,y+2,w-4,h-3,'#29425e');rect(c,x+5,y+5,w-10,34,'#0a1932');
-    for(let i=0;i<3;i++) rect(c,x+7,y+43+i*4,18,2,'#5bc8dc');
-    poly(c,[[x+16,y+6],[x+24,y+22],[x+16,y+35],[x+8,y+22]],'#64f7ec');
-    glow(c,x+16,y+22,27,'#4be5ff84');
-  } else if(type==='box') {
-    rect(c,x,y,w,h-2,'#6b3e31');
-    for(let i=1;i<32;i+=6) rect(c,x+i,y+2,5,30,'#96603b');
-    for(const j of [0,27]) {
-      rect(c,x,y+j,w,5,'#ba7540');rect(c,x,y+j,w,1,'#ffd282');
-    }
-    line(c,x+4,y+27,x+28,y+4,'#5a392f',5);
-    line(c,x+4,y+26,x+28,y+3,'#da8a4b',4);
-    for(const j of [1,29]) {
-      rect(c,x+j,y+2,5,29,'#cb8145');
-      rect(c,x+j+1,y+2,1,26,'#edb469');
-      for(const b of [3,27]) rect(c,x+j+1,y+b,2,2,'#543b39');
-    }
-  } else if(type==='fridge') {
-    rect(c,x,y,w,h-3,'#334964');rect(c,x+2,y+1,30,58,'#84b7c4');
-    rect(c,x+3,y+2,25,55,'#b0d6cd');rect(c,x+5,y+2,2,52,'#deede0');
-    rect(c,x+1,y+21,33,3,'#1b3248');rect(c,x+2,y,30,2,'#e1ffff');
-    for(const t of [12,27]) {
-      rect(c,x+23,y+t,3,9,'#273d54');rect(c,x+23,y+t,1,6,'#ffffff');
-    }
-    rect(c,x+10,y+6,7,9,'#f1d59a');rect(c,x+11,y+5,3,3,'#fd653b');
-    rect(c,x+9,y+35,5,4,'#519aa6');rect(c,x+12,y+37,3,4,'#518092');
-    for(let j=3;j<30;j+=4) rect(c,x+j,y+59,2,3,'#101a25');
-  } else {
-    rect(c,x+2,y+2,w-4,h-6,'#2c3042');
-    const colors=['#ffa352','#65c395','#ed6350','#fae598','#609cbd'];
-    for(let j=0;j<3;j++) {
-      for(let i=0;i<7;i++) {
-        const a=x+5+i*7,b=y+j*14+3;
-        if((i+j)%5===0) continue;
-        rect(c,a,b,5,9,colors[(i*3+j)%5]);rect(c,a,b+3,4,2,'#fff0c4');
-      }
-    }
-    for(let i=0;i<4;i++) {
-      rect(c,x,y+14*i,w,3,'#536173');rect(c,x,y+14*i,w,1,'#a9bec3');
-    }
-    for(const i of [x,x+w-3]) rect(c,i,y,3,h,'#88a4a6');
-  }
-}
-function prize(c,type,x,y,t) {
-  if(isGearDrop(type)) return drawGearDrop(c,type,x,y,t);
-  const a=({food:'#ffb04a',water:'#75deff',wood:'#e7ab5e',herb:'#8def6d',gem:'#d495ff'})[type]||'#58fff1';
-  glow(c,x,y,19,a+'64');
-  if(Object.hasOwn(snacks,type)) drawSnack(c,type,x,y);
-  else if(type==='wood') {
-    for(const d of [-4,2]) {
-      rect(c,x-8,y+d,16,6,'#81412b');rect(c,x-7,y+d,13,2,'#e8a655');rect(c,x+4,y+d,4,5,'#ffdf9a');
-    }
-    rect(c,x-3,y-5,3,14,'#ecc497');
-  } else if(type==='herb') {
-    for(const i of [-1,1]) {
-      line(c,x,y+4,x+i*6,y-5,'#449d57',3);rect(c,x+i*6-2,y-6,6,4,a);
-    }
-    rect(c,x-1,y-7,3,14,'#b4ed66');rect(c,x-3,y+3,7,2,'#ffc65c');
-  } else if(type==='gem') {
-    poly(c,[[x,y-10],[x+7,y-2],[x,y+9],[x-7,y-2]],a);
-    line(c,x-5,y-2,x,y-8,'#f8dcff',2);rect(c,x-3,y,6,3,'#aa66ed');
-  } else if(type==='water') {
-    rect(c,x-3,y-10,6,3,'#3383cb');rect(c,x-2,y-7,4,3,'#d6fcff');
-    rect(c,x-5,y-5,10,14,'#14344d');rect(c,x-4,y-5,8,13,'#b1efff');
-    rect(c,x-4,y-3,8,10,'#288dde');rect(c,x-4,y-1,8,4,'#7cdefb');
-    rect(c,x-2,y-4,2,9,'#e1ffff');rect(c,x,y+6,3,1,'#72ccff');
-  } else if(type==='food') {
-    rect(c,x-6,y-7,12,14,'#381f26');rect(c,x-5,y-6,10,12,'#f15c3b');
-    rect(c,x-5,y-3,10,6,'#ffca5e');rect(c,x-3,y-2,6,4,'#fffcbd');
-    for(const j of [-6,5]) rect(c,x-5,y+j,10,2,'#fff2bb');
-  } else {
-    for(let i=0;i<8;i++) rect(c,x-1+6*Math.cos(i*.785),y-1+6*Math.sin(i*.785),3,3,'#89fff1');
-    rect(c,x-5,y-5,11,11,'#58d7dd');rect(c,x-2,y-2,5,5,'#123648');
-  }
-  const z=Math.round((t*9+x)%14);
-  rect(c,x+7,y-1-z,1,3,a);rect(c,x+6,y-z,3,1,a);
 }
 
 
@@ -21171,110 +22216,6 @@ function changeLodging(s,cmd,write,trial=false){
   return result;
 }
 
-// 職業圖示依專屬技能代號對應，沿用技能色。
-const jobIcons={
-  gdCloud:'M12 2L17 6L22 4L20 14L17 19L12 22L7 19L4 14L2 4L7 6ZM5 10L10 12L9 14L6 13ZM19 10L14 12L15 14L18 13ZM12 5V9M9 18L12 16L15 18',
-  nrCut:'M3 5L8 10L12 2L16 10L21 5L19 16H5ZM6 19H18L12 22ZM10 13L12 10L14 13L12 15Z',
-  bnGive:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 14l2 4h4l2-4-3 1-1-3-1 3Z',
-  veil:'M3 3L10 6L18 15L15 18L6 10ZM21 3L14 6L12 9M15 12L18 10L21 3M9 12L6 15L9 18L12 15M13 20L20 13M4 13L11 20M17 17L21 21M7 17L3 21',
-  trio:'M3 5Q20 2 19 21L3 5ZM4 20L21 3M14 4L21 3L20 10M3 16L4 20L8 21',
-  moonCut:'M12 2 9 7l1 9h4l1-9Z M12 6v8 M6 14l2 2h8l2-2 M12 16v5 M10 21h4 M5 5Q-1 12 6 18 M19 5Q25 12 18 18',
-  summon:'M12 10C9 10 3 16 5 19S10 20 12 20 17 22 19 19 15 10 12 10Z M3 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M9 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M15 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M21 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
-  wave:'M6 15 17 4l4-1-1 5L9 18 M4 13l7 7 M3 21l4-4 M3 9l6-6 M15 21l6-6',
-  heal:'M8 3h8 M10 3v6L5 16a3.4 3.4 0 0 0 3 5h8a3.4 3.4 0 0 0 3-5l-5-7V3 M7 13h10 M10 17h4 M12 15v4',
-  frost:'M12 2v20 M4 7l16 10 M4 17 20 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-2-1-4 M17 19l-1-4 4-2 M4 13l4 2-1 4 M17 5l-1 4 4 2',
-  ward:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2Z M12 6v11 M8 11h8',
-  pull:'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0Z M4 8h5 M15 8h5'
-};
-
-
-const cabinSymbols={
-  craft:'M3 6l4-4 10 10-4 4zM6 10 2 14l-1 5 5-1 4-4M15 5l4-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
-  build:'M2 6l10-4 10 4-10 5zM2 6v11l10 5 10-5V6M12 11v11M7 4l10 5v5',
-  inventory:'M3 10V7q0-4 4-4h10q4 0 4 4v3M3 10h18v10H3zM10 10v4h4v-4M7 4v5m10-5v5',
-  studio:'M4 14l11-11q3-2 5 0t0 5L9 18M4 14q-3 1-2 7 7 0 7-3zM12 6l5 5',
-  domestic:'M3 12V5q2-4 5 0l2 3m-4 0 5-3M2 12h20l-2 7H4zM6 19v2m12-2v2',
-  kitchen:'M3 11h18v3q0 6-7 6h-4q-7 0-7-6zM3 13H1m20 0h2M7 8q-3-2 0-5m5 5q-3-2 0-5m5 5q-3-2 0-5',
-  farm:'M12 21V12Q2 13 2 4q10 0 10 8m0 3q0-10 10-10 0 10-10 10M5 21h14',
-  outpost:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
-  stops:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
-  shelter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6z',
-  signal:'M12 14v7M7 21h10M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16',
-  zero:'M4 21V4h16v17M8 21V8h8v13M2 21h20M12 8v13'
-};
-
-// 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
-const uiPaths={
-  bladeDraw:'M3 20Q5 7 21 3 8 10 3 20zM9 19l10-9M17 8l4 4',
-  tornado:'M2 7Q6 2 22 5l-9 3H5M3 12q7-4 17-2l-7 4H6M8 17l8-1-6 6',
-  flurry:'M3 14 14 3M3 20 20 3M10 21 21 10',
-  thermometer:'M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0M12 9v9M17 5h3m-3 4h2',
-  mail:'M2 5h20v14H2zM3 6l9 7 9-7',
-  ...cabinSymbols,...jobIcons,
-  home:'M4 21V5h16v16H4M12 6v15M9 2h6M2 21h20',
-  horizon:'M3 14a9 9 0 1 1 18 0M6 20l6-14 6 14-6-4zM1 15h4m14 0h4',
-  gear:'M7 3l5 3 5-3 5 5-3 4-2-2v11H7V10l-2 2-3-4zM8 4l4 8 4-8M7 16h10',
-  arts:'M14 2 4 14h7l-1 8 10-13h-7z',talents:'M3 8l5-5h8l5 5-9 13zM3 8h18M12 3 8 8l4 13 4-13z',
-  character:'M7 8a5 5 0 1 1 10 0 5 5 0 1 1-10 0M3 21a9 6 0 0 1 18 0z',
-  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
-  shop:'M2 10l3-7h14l3 7q-3 5-7 0-3 5-6 0-4 5-7 0M5 13v8h14v-8M10 21v-5h4v5',
-  move:'M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5',jump:'M3 19q1-16 16-13M14 2l6 4-4 6M12 19h10',
-  down:'M3 9h5m8 0h5M12 2v19m-6-6 6 6 6-6',door:'M5 20V3h13v17M3 21h18M5 3l9 3v15M11 12h1',
-  next:'M3 17l9-8 9 8M3 10l9-8 9 8M12 15v7',
-  food:'M5 4h14v16H5zM4 3h16M4 21h16M5 9h14M5 15h14',
-  water:'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2zM9 15q0 3 3 3',
-  heart:'M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8zM5 12h4l2-4 2 7 2-3h4',
-  mood:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M8 8v2m8-2v2M7 14q5 7 10 0',
-  target:'M12 1v6m0 10v6M1 12h6m10 0h6M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M11 12h2',
-  search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10q0-3 3-3',
-  handin:'M4 3h16v17H4zM8 3V1h8v2M7 12l4 4 7-8',
-  plant:'M12 20v-8Q4 13 3 4q8 0 9 8m0 3q1-10 9-10 0 10-9 10M4 21h16',
-  fire:'M13 2C5 6 11 10 5 12Q1 21 12 22q12-1 7-15l-3 5zM12 14q-6 7 0 8 6-1 0-8z',
-  pair:'M5 3l5 5-5 5-4-5zM18 11l5 5-5 5-5-5zM13 6h6v2M5 16v3h5',
-  clock:'M3 13a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 1h6m-3 6v6l4 2',
-  dash:'M10 4l8 8-8 8h5l7-8-7-8zM2 8h6m-7 4h11m-9 4h5',
-  cut:'M3 19Q14 14 20 2q-1 13-17 17zM7 22q11-2 14-11',
-  rain:'M3 12V3l3 4m-3-4L1 7M12 20V5m-4 11 4 5 4-5M21 3v9m-3-3 3 4 2-4',
-  bite:'M3 4q9 4 18 0l-4 13-3-9h-4L7 17zM4 15q8 11 16 0',
-  burst:'M11 2l3 7 7-3-4 7 5 5-8-1-4 5-1-7-7-2 6-4-3-6z',
-  eye:'M2 12q10-15 20 0-10 15-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  chain:'M7 11 4 14a4 4 0 1 0 6 6l3-3M17 13l3-3a4 4 0 1 0-6-6l-3 3M8 16l8-8',
-  wings:'M12 20 7 17 2 4l8 4 2 5 2-5 8-4-5 13zM4 9l5 3m11-3-5 3',
-  spear:'M3 21 16 8m-2-2 8-4-4 8-4-4M6 14l4 4',
-  echo:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
-  book:'M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14',
-  skull:'M5 15a9 8 0 1 1 14 0h-2v6H7v-6zM7 10l2 2m8-2-2 2M10 21v-3m4 3v-3',
-  add:'M4 12h16M12 4v16'
-};
-function uiGlyph(id,color='currentColor'){
-  return '<svg class="uiGlyph" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(uiPaths[id]??uiPaths.echo)+'"/></svg>';
-}
-const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','search','food','book','ward','clock','fire','horizon','wings','bnGive','wings','plant','spear','burst','build','gear','target','chain','jump','talents','skull'];
-function talentGlyph(id){return uiGlyph(talentSigns[id]);}
-const artSigns={
-  wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
-  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
-  knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
-  gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
-  gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
-  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
-  summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
-  veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
-  nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'
-};
-const artMotifs=[
-  [/旋風|氣旋/,'tornado'],[/千鋒|百影|連斬|連劍/,'flurry'],[/終焉|歸墟|天災|天地俱滅|射日|爆發|引爆|爆裂|滅世/,'burst'],[/降神|天眼|凝視|定身|印記|隱匿/,'eye'],
-  [/刃|斬|拔刀|連擊|撕裂|爪/,'cut'],[/收割|亡|死亡|審判|噬魂|死神/,'skull'],[/護|守|壁|鎧|體|甲|不屈/,'ward'],
-  [/箭雨|槍林|雨|落雷/,'rain'],[/突|步|疾|閃|速|瞬|影遁|衝|移形|奔|穿雲/,'dash'],[/弓|箭|射/,'trio'],
-  [/槍|突刺|穿刺|貫穿/,'spear'],[/禁|束|鏈|縛|連結|綾|牽引/,'chain'],[/風|翼|羽|飛|蝠/,'wings'],
-  [/焰|火|燎|燒/,'fire'],[/冰|霜|雪/,'frost'],[/復|生|回血|回流|治|療/,'heart'],[/咬|噬/,'bite'],[/血|祭|汲/,'bnGive'],
-  [/召|獸|犬|靈魂|契|夥伴/,'summon'],[/軍|王|君|令/,'nrCut'],[/域|界|國度|天宮/,'horizon'],[/劍|刀|棒|兵/,'wave']
-];
-function artGlyph(key,name,color){
-  const icon=artSigns[key]??artMotifs.find(([re])=>re.test(name))?.[1]??(key?'arts':'add');
-  return uiGlyph(icon,color);
-}
-
 
 
 const quickRoutes=[
@@ -21839,96 +22780,6 @@ function bindOrders(root,quote) {
 
 
 
-const partnerFilters=[
-  {...MATERIALS,...ingredients,coins:'電梯幣'},
-  {plain:'普通裝備',...Object.fromEntries(Object.entries(raidSets).map(([k,v])=>[k,v.name])),...Object.fromEntries(Array.from({length:10},(_,i)=>['tier'+i,i+' 階']))},
-  Object.fromEntries(Object.entries(GOODS).filter(([type])=>!isSupplyCase({type})).map(([k,v])=>[k,v.name]))
-];
-function newPartners(){
-  return {pets:[],slots:['','',''],mounts:{},active:'',riding:false,cards:0,warp:0,off:['fresh'],locks:[],
-    mode:[0,0,0],filters:[[],[],[]],actions:Array(10).fill(0),manual:true,freight:[],delivery:0};
-}
-const knownPartner=(id,g)=>typeof id==='string' && Object.hasOwn(partnersById,id) && partnersById[id].group===g;
-function validPartners(b){
-  if(b===undefined)return true;
-  const seq=(v,n)=>Array.isArray(v) && v.length===n;
-  const list=(v,fn)=>Array.isArray(v) && new Set(v).size===v.length && v.every(k=>typeof k==='string' && fn(k));
-  const nat=n=>Number.isSafeInteger(n) && n>=0;
-  return !!b && list(b.pets,k=>[0,1,2].some(g=>knownPartner(k,g))) &&
-    seq(b.slots,3) && b.slots.every((k,g)=>k==='' || knownPartner(k,g) && b.pets.includes(k)) &&
-    b.mounts && typeof b.mounts==='object' && !Array.isArray(b.mounts) && Object.entries(b.mounts).every(([k,v])=>
-      (knownPartner(k,3)||knownPartner(k,4)) && Number.isFinite(v?.hp) && v.hp>=0 && v.hp<=1 &&
-      (v.wait===undefined || seq(v.wait,6) && v.wait.every(t=>Number.isFinite(t) && t>=0 && t<=60))) &&
-    (b.active==='' || typeof b.active==='string' && Object.hasOwn(b.mounts,b.active)) &&
-    typeof b.riding==='boolean' && (!b.riding || b.mounts[b.active]?.hp>0) &&
-    nat(b.cards) && nat(b.warp) && b.warp<=8640000000000000 && list(b.off,k=>Object.hasOwn(petSwitches,k)) &&
-    list(b.locks,k=>Object.hasOwn(gearItems,k)||Object.hasOwn(raidItems,k)) &&
-    seq(b.mode,3) && b.mode.every(n=>nat(n)&&n<=2) && seq(b.filters,3) &&
-    b.filters.every((v,g)=>list(v,k=>Object.hasOwn(partnerFilters[g],k))) && seq(b.actions,10) &&
-    b.actions.every(n=>nat(n)&&n<gearUnlock.length) && typeof b.manual==='boolean' &&
-    Number.isFinite(b.delivery) && b.delivery>=0 && b.delivery<=30 && Array.isArray(b.freight);
-}
-function partnerAvailable(s){
-  return !s.dead && !s.travel && !s.duel && !s.hero.duel && inProfession(s.hero);
-}
-function flip(arr,key){
-  if(arr.includes(key))arr.splice(arr.indexOf(key),1);
-  else arr.push(key);
-}
-// 候選副本只複製夥伴欄。原本的角色與地圖物件仍供戰鬥及連線追蹤。
-function changePartner(s,op,id,write,n=1){
-  if(!partnerAvailable(s))return '';
-  const p=s.hero,b=p.partners?structuredClone(p.partners):newPartners();
-  const o=Object.hasOwn(partnersById,id)?partnersById[id]:null;
-  const pet=o && o.group<3,owned=o && (pet?b.pets.includes(id):Object.hasOwn(b.mounts,id));
-  let home=s.home,msg='已儲存';
-  if(op==='buy' && id==='card'){
-    if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(n+b.cards))return '';
-    home=payCoins(home,n*mountCardPrice);b.cards+=n;msg='坐騎復活卡 × '+n;
-  }else if(op==='buy' && o && !owned){
-    home=payCoins(home,o.price);
-    if(pet)b.pets.push(id);
-    else b.mounts[id]={hp:1};
-    msg='已購入'+o.name+'，可立即裝備';
-  }else if(op==='equip' && owned){
-    if(pet)b.slots[o.group]=b.slots[o.group]===id?'':id;
-    else {
-      if(!b.mounts[id].hp && b.active!==id)return '';
-      b.active=b.active===id?'':id;
-      b.riding=!!b.active;
-    }
-    msg=(pet?b.slots[o.group]:b.active)?'已裝備'+o.name:'已收回'+o.name;
-  }else if(op==='ride' && mountOf(p) && b.active===id){
-    if(!b.riding && (p.carry || p.pack?.riding || p.legion?.court?.seat)) return '';
-    b.riding=!b.riding;msg=b.riding?'已騎乘':o.skills?'獨立作戰':'已下騎';
-  }else if(owned && !pet && b.mounts[id].hp===0 && op==='revive' && b.cards){
-    b.cards--;b.mounts[id].hp=1;msg=o.name+'已復活';
-  }else if(owned && !pet && !b.mounts[id].hp && op==='release'){
-    delete b.mounts[id];if(b.active===id)b.active='';
-    msg='已放棄，可重新購買';
-  }else if(op==='lock' && (p.owned[id]===true || p.raidGear?.owned.includes(id) || s.home.locker?.[id])){
-    flip(b.locks,id);
-  }else if(op==='switch' && Object.hasOwn(petSwitches,id))flip(b.off,id);
-  else if(op==='manual')b.manual=!b.manual;
-  else if(op==='mode' && [0,1,2].includes(id) && [0,1,2].includes(n))b.mode[id]=n;
-  else if(op==='filter' && [0,1,2].includes(n) && Object.hasOwn(partnerFilters[n],id))flip(b.filters[n],id);
-  else if(op==='action' && Number.isInteger(id) && id>=0 && id<=10 && Number.isInteger(n) && gearUnlock[n]<=partnersById[b.slots[1]]?.i){
-    if(id===10)b.actions.fill(n);else b.actions[id]=n;
-  }else return '';
-  if(home && ['buy','revive','release'].includes(op))home={...home,marketStamp:(home.marketStamp??0)+1};
-  if(!home || !validPartners(b) || !write({...s,hero:{...p,partners:b},home}))return '';
-  p.partners=b;s.home=home;return msg;
-}
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -22120,90 +22971,6 @@ function setupPartners(s,root,write,notify,leave,initial=0,location=()=>s,warp=n
 
 
 
-// 商品與街上掉落物使用相同的像素圖，另繪製工坊藥包。
-function drawSupply(canvas,id) {
-  const c=canvas.getContext('2d');
-  if(id!=='kits') return prize(c,id,16,16,0);
-  glow(c,16,16,16,'#ff80804a');
-  rect(c,12,7,8,5,'#a9c1d5');rect(c,14,9,4,2,'#202d41');
-  rect(c,6,11,20,14,'#571d2a');rect(c,7,11,18,12,'#c93b48');
-  rect(c,8,11,16,3,'#ff7770');rect(c,8,17,16,1,'#802a38');
-  rect(c,12,16,8,2,'#fff9d9');rect(c,15,13,2,8,'#fff9d9');
-}
-
-
-
-// 散裝物沿用街上的圖示。料理用陶碗、深盤和點心切片區分，顏色取自主食材。
-const plates={soup:'#ff923d',stew:'#de7749',chowder:'#ffe6a1',omelet:'#ffcb45',roast:'#d56742',steak:'#b74834',poultry:'#ed9549',grill:'#8ccbcf',bread:'#efad54',cheese:'#f9d753'};
-function drawBagItem(canvas,k) {
-  if(!Object.hasOwn(plates,k)) return drawSupply(canvas,k);
-  const c=canvas.getContext('2d'),fill=plates[k];
-  const block=(x,y,w,h,color)=>rect(c,x,y,w,h,color);
-  const bowl=['soup','stew','chowder'].includes(k);
-  block(7,21,18,3,'#091724');
-  block(5,17,22,4,'#87a6bc');block(4,16,24,2,'#ffeccc');
-  if(bowl) {
-    block(9,20,14,4,'#669aba');block(11,24,10,1,'#bcdfdf');
-    block(6,13,20,4,fill);block(9,12,14,2,fill);
-    for(const x of [10,16,21]) block(x,5+x%3,2,4,'#ecf8fc');
-  } else {
-    block(7,12,18,5,fill);block(10,9,12,5,fill);
-    block(9,11,9,2,'#ffdf99');block(16,14,5,2,'#9b522b');
-    if(k==='grill') block(5,10,4,6,fill);
-    if(k==='poultry') block(21,9,6,3,'#ffefc7');
-  }
-  block(11,14,4,2,'#fff5c3');block(19,12,3,3,'#86c65d');
-}
-
-
-
-
-
-
-
-// 食材和隨身物品以小型像素圖繪製，金色亮邊標記卡片與星印。
-const cargoSprites={
-  carrot:['.....g.g','....ggg.','...yrog.','..yrror.','..roro..','.yrr....','.ro.....','r.......'],
-  egg:['...ww...','..wwwy..','.wwwwwy.','.wwwwwy.','wwwwwwyy','ywwwwwyo','.yyyyyo.','..oooo..'],
-  chicken:['.....ww.','....www.','..ooo.w.','.yyyoo..','oyyroo..','orrroo..','orooo...','.ooo....'],
-  meat:['...rrr..','..rwwrr.','.rwrrwr.','rwrwwrrr','rwrwrrro','rrwwrroo','.rrrroo.','..ooo...'],
-  fish:['..bba...','...aab.g','.aaaabbg','awbaaaa.','aaawwwbg','.bwwbb.g','..bb....','........'],
-  flour:['..y..y..','..oyyo..','...oo...','..yyyy..','.yywwyy.','.ywwwwy.','oyyyyyyo','.oooooo.'],
-  milk:['..bbbb..','...ww...', '..awwa..','.awwwwa.','.abbbba.','.aabbba.','.awwwwa.','.aaaaaa.'],
-  raw:['...aa...','...gb...','..ggga..','.ggagga.','.gwagga.','.gaagga.','.agggga.','..aaaa..'],
-  antidotes:['..oooo..','..yyyy..','...aw...','..awwa..','.agggga.','.wgggga.','.agggga.','..aaaa..'],
-  cards:['.yyyyyy.','.yggggy.','.ygwwgy.','.ygwwgy.','.yggggy.','.ywwwwy.','.yggggy.','.yyyyyy.'],
-  reviveCards:['.yyyyyy.','.yrrrwy.','.yrwwry.','.ywwwwy.','.ywwwwy.','.yrwwry.','.ywrrry.','.yyyyyy.'],
-  raidCards:['.yyyyyy.','.yppppy.','.ypwwpy.','.ypwwpy.','.yppwpy.','.ypwwpy.','.yppppy.','.yyyyyy.'],
-  dust:['....y...','...ywy..','.y..y...','.....y..','..y.yy..','.yywwwy.','yywwyyyo','.oooooo.'],
-  crystals:['.....p..','..w.ppp.','.pwppwp.','.ppppwp.','.ppappa.','..papa..','..pap...','...p....'],
-  seal:['...yy...','..yppy..','.ypwwpy.','ypwppwpy','ypwppwpy','.ypwwpy.','..yppy..','...yy...']
-};
-function drawWarehouseItem(canvas,k){
-  const gear=gearItems[k]??raidItems[k];
-  if(gear){
-    canvas.width=canvas.height=24;
-    return gearIcon(canvas,gear.slot,k);
-  }
-  if(k.startsWith('prop')){
-    const type=k.slice(4),item=GOODS[type];
-    const size=Math.max(item.w,item.h)+6;
-    canvas.width=canvas.height=size;
-    return prop(canvas.getContext('2d'),type,Math.floor(size/2),Math.floor((size+item.h)/2));
-  }
-  const seal=k.startsWith('seal'),sprite=cargoSprites[seal?'seal':k];
-  if(!sprite)return drawBagItem(canvas,k);
-  const palette={g:'#78dd8c',p:seal?['#69df97','#bb90fa','#ff924d'][k[5]]:'#c596ff',o:'#b56838',r:'#ff6640',w:'#fff9ec',y:'#ffd16e',a:'#74ddeb',b:'#438bc5'};
-  const c=canvas.getContext('2d');
-  for(const edge of [true,false]) sprite.forEach((row,y)=>[...row].forEach((id,x)=>{
-    if(id==='.')return;
-    c.fillStyle=edge?'#08132a':palette[id];
-    c.fillRect(4+3*x-Number(edge),4+3*y-Number(edge),edge?5:3,edge?5:3);
-  }));
-}
-
-
-
 
 
 
@@ -22217,7 +22984,7 @@ function paintTrade(root){
   for(const canvas of root.querySelectorAll('[data-ware]'))drawWarehouseItem(canvas,canvas.dataset.ware);
 }
 function setupBroker(s,root,write,notify,initial){
-  let page='all',op=initial==='furniture'?'furniture':'sell',order=null,preview=null;
+  let page='all',op=initial==='furniture'?'furniture':initial==='parts' && brokerSite(s)==='bench'?'parts':'sell',order=null,preview=null;
   const quantities=new Map();
   function basket(){
     return [...quantities].map(([key,n])=>({key,n}));
@@ -22546,6 +23313,7 @@ function radioTransit(c,s,w,t) {
 
 
 
+
 const godButton=(cmd,text,on=false,off=false)=>'<button type="button" data-act="god-'+cmd+'" aria-pressed="'+on+'"'+(off?' disabled':'')+'>'+text+'</button>';
 function incensePanel(p) {
   const a=p.divine;
@@ -22633,8 +23401,8 @@ function maskCommand(s,cmd,lab,write,battle=null) {
 function setupGodBar(bar,active,blocked,lab,command) {
   let stamp='';
   window.addEventListener('keydown',e=>{
-    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target?.closest?.('input,textarea,[contenteditable=true]') || !/^Digit[1-9]$/.test(e.code) || blocked() || !active().hero.divine) return;
-    const n=Number(e.code.slice(5));
+    if(e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target?.closest?.('input,textarea,[contenteditable=true]') || !/^Digit[1-9]$/.test(gameKey(e)) || blocked() || !active().hero.divine) return;
+    const n=Number(gameKey(e).slice(5));
     if(n<6 && (!lab || !masks[n-1])) return;
     e.preventDefault();e.stopImmediatePropagation();
     command(n<6?'pick-'+masks[n-1].id:'form-'+(n===9?0:n-5));
@@ -24988,6 +25756,7 @@ function reaperPromotionPanel(p,page,report,demo,why) {
 
 
 
+
 function setupLegion({activeState,menu,display,refresh,write,blocked,note}) {
   const bar=document.getElementById('necroBar'),box=document.getElementById('content');
   let tab='call',offset=0;
@@ -25085,11 +25854,11 @@ function setupLegion({activeState,menu,display,refresh,write,blocked,note}) {
     } else note(message);
   }
   window.addEventListener('keydown',e=>{
-    if(!hot[e.code] || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select') ||
-      !(activeState().hero.legion || activeState().hero.pack && hot[e.code]==='royal') ||
-      (menu()?menu()!=='legion'||e.code!=='KeyH':!available())) return;
+    if(!hot[gameKey(e)] || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select') ||
+      !(activeState().hero.legion || activeState().hero.pack && hot[gameKey(e)]==='royal') ||
+      (menu()?menu()!=='legion'||gameKey(e)!=='KeyH':!available())) return;
     e.preventDefault();e.stopImmediatePropagation();
-    if(!e.repeat) order(hot[e.code]);
+    if(!e.repeat) order(hot[gameKey(e)]);
   },true);
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-necro]');
@@ -26172,12 +26941,12 @@ const floorCourses=[
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
     visitLesson('role','認識自己的職業','character','選職時點圖示看演示，按「試用職業」自己出招。試打不存檔，正式確認後無法改選職業。左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
-    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。點技能卡查看效果，再點目標按鍵。照提示施放第一招，其他按鍵可以點「更多」展開。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
+    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。拖到快捷格，或展開技能後點格、按鍵。冷卻最後 0.15 秒可先按下一招。照提示施放第一招，其他按鍵可以點「更多」展開。點「配鍵」可改鍵。F1～F4 用道具，左側頁碼切換三列。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
     visitLesson('branch','選一條任務路線','routes','從分支圖示查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
     caseLesson('pact','召喚師的契約','召喚師從黑白雙犬起步。'+spiritAttackHint+'預設 K 管理召喚或收回，可讓多隻共存並自動出招。L 集火、I 治療、O 解放。V 可進技能樹分配 SP，轉階後解鎖新夥伴與技能。陣亡可耗魔復甦。土螻出戰後可餵食隨身材料或未穿戴裝備，餵下的物資會消耗。',1,'收回夥伴可減少負擔。魔力耗盡時夥伴會被自動收回。')
   ]},
   {n:3,title:'出門帶什麼',intro:guideMeet.pack[0],steps:[
-    visitLesson('pack','把物資帶在身上','inventory','小禾的罐頭和水是任務物資，兩格都打勾後開背包打包，保留自己的口糧。按 B，用名稱搜尋背包與電梯倉庫。頂部可左右滑動切換選單，滑鼠移到圖示看說明，點背包存入、點倉庫取出。手機先看說明再按動作。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
+    visitLesson('pack','把物資帶在身上','inventory','小禾的罐頭和水是任務物資，兩格都打勾後開背包打包，保留自己的口糧。按 B，用名稱搜尋背包與電梯倉庫。用分類或「整理」找物品。雙窗看穿搭，釘選後能邊走邊看。桌機拖標題移動視窗。滑鼠移到圖示看說明，點背包存入、點倉庫取出。手機點物品可選穿戴、飲食或存取。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
     visitLesson('rations','準備餐食與飲水','provisions','餐點卡的罐頭、水滴和心形代表飽足、水分和生命。第三層可到餐飲試吃，看飽足和水分如何恢復。練習不消耗口糧。艙內可一鍵備糧，出門只能用隨身物資。點頭像下的飲食列選餐，或按 B 點餐飲。美食提高心情，影響暴擊與珍稀開箱機率。Q 可補血。','.needPair'),
     visitLesson('scavenge','找出補給和退路','map','按 G 看地圖，黃點是自己、綠門是電梯、橙色箭頭指向目標。右上可調小地圖大小。靠近散裝物資自動拾取，金色放大鏡處按 X 搜索，整箱按 F 搬回艙自動拆封。用 E 進入支線，記住中央出口和回程方向。'),
     caseLesson('escape','出口封閉了','小禾的補給要在背包打包，家書可回小禾身邊再接或取消，是選接的支線。開門後最低停留與崩塌分開計時，關門不重置。完全崩塌會自動撤離，未帶復活卡且留在外面會永久死亡。背包可使用已安置且有供電的回程信標。',0,'信標每層只有一次機會。最低停留限制主動換樓，不妨礙提早回艙。')
@@ -26185,7 +26954,7 @@ const floorCourses=[
   {n:4,title:'把電梯變成家',intro:guideMeet.cabin[0],steps:[
     visitLesson('cabin','幸福度與擴建','home','按 T 打開電梯管理，核對家具圖與升級材料。建設可製作與擺家具，日常能洗衣、做飯，探索可回訪樓層。帶維修箱回艙後，從建設進工坊製作工作台，按 F 放下再擴建。安置不同種類的家具，提升舒適、飲食、娛樂、收納和工作分數。達標並存好材料後可向左或向上擴建，也能加大電梯箱或強化門板。','[data-act="tab-build"]'),
     visitLesson('layout','安置與收納','build','按 N 查看艙房及重排功能，選擇手中、收納或已放下的家具。拖曳預覽，避開碰撞再確認。空艙可先看可用區域。按 B 開啟背包可收納家具。選擇拆解會消耗家具。'),
-    visitLesson('bench','找到工作台配方','craft','點功能列的製作，或從背包、電梯管理進入工坊。選電梯箱材料再點 3×3 格子，也可拖放。上排兩份木材、下排兩份零件對齊就能做工作台。點配方簿可自動排料，清空不扣料。確認製作後點「放下」或按 F 安置，才能做裝備、發電機與回程信標。工坊的「批量拆解家具」只拆已收納的家具。選「每種留 1 件」或輸入數量，預覽材料後再確認。','[data-act="make-bench"]'),
+    visitLesson('bench','找到工作台配方','craft','按 = 或點製作進工坊。選電梯箱材料再點 3×3 格子，也可拖放。上排兩份木材、下排兩份零件對齊就能做工作台。點配方簿可自動排料，清空不扣料。確認製作後點「放下」或按 F 安置，才能做裝備、發電機與回程信標。工坊的「批量拆解家具」只拆已收納的家具。選「每種留 1 件」或輸入數量，預覽材料後再確認。','[data-act="make-bench"]'),
     caseLesson('furnish','設備為什麼沒反應','搬運時不能攻擊。靠近已安置的沙發、電視等按 X 放鬆，床鋪可睡眠。收進電梯的家具要重新擺放才有效。',1,'收納能保住家具，安置後才提供效果。')
   ]},
   {n:5,title:'守住生命線',intro:guideMeet.power[0],steps:[
@@ -26214,7 +26983,7 @@ const floorCourses=[
     caseLesson('boss','晶冠王的前搖','先看退路再挑戰。遇到俯衝或鑽地先離開落點。晶冠王的橘色震波要跳過，紫色劍影要繞背。半血後當心晶牢。',1,'用跳躍避開地面攻擊，落地後再找機會反擊。')
   ]},
   {n:9,title:'把戰利品用在刀口',intro:guideMeet.gear[0],steps:[
-    {...visitLesson('gear','整理六個裝備欄','gear','查看武器、防具、鞋靴、手套、護符與戒指。'+bladeHint+'怪物掉的裝備會彈到地上，走近按 Z 或點「撿取」，按住可連撿。未擁有的工坊裝備可點「查看配方」，安置工作台後確認製作會直接穿戴。安全層可向鐵叔購買。拾獲或購買只自動穿上空欄，手動撿取重複裝備會回收零件。裝備寵物可分階設定重複品的處理方式，先鎖定想保留的款式。裝備只分 0～9 階。公會三樓的星門會依你的階級通往不同房間。入場前先看首領外觀、招式與破解提示。可打到冷卻套、攻擊套、攻速套、血牛套。跨階同套穿 2、4、6 件取最高效果。'),demo:['raid&tier=0','試穿套裝與挑戰 0～9 階首領']},
+    {...visitLesson('gear','整理六個裝備欄','gear','按 - 看武器、防具、鞋靴、手套、護符與戒指。移入比較，雙擊穿脫。先鎖定要留的裝備，再到工作台批量拆解裝備。'+bladeHint+'怪物掉的裝備會彈到地上，走近按 Z 或點「撿取」，按住可連撿。未擁有的工坊裝備可點「查看配方」，安置工作台後確認製作會直接穿戴。安全層可向鐵叔購買。拾獲或購買只自動穿上空欄，手動撿取重複裝備會回收零件。裝備寵物可分階設定重複品的處理方式，先鎖定想保留的款式。裝備只分 0～9 階。公會三樓的星門會依你的階級通往不同房間。入場前先看首領外觀、招式與破解提示。可打到冷卻套、攻擊套、攻速套、血牛套。跨階同套穿 2、4、6 件取最高效果。'),demo:['raid&tier=0','試穿套裝與挑戰 0～9 階首領']},
     visitLesson('store','區分電梯幣與零件','shop','擊倒敵人可得電梯幣。在商店切換道具、素材、時裝、電梯布置和夥伴，先看價格和送達位置。'+purchaseHint+'同類每格最多 99 件，倉庫可擴充。'),
     visitLesson('style','試穿與套裝技能','fashion','在時裝頁先試穿，查看衣櫃、套裝效果和技能欄，再決定購買或套用。時裝可使用試玩券。頭像進角色資訊可換原裝顏色。'),
     visitLesson('studio','預覽電梯布置','studio','查看背景、掛飾和家具樣板，先看家具收納數及幸福度變化。套用樣板前需空手回艙，農牧場保留原位。'),
@@ -26395,9 +27164,9 @@ function noteAction(s,t) {
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
-    case 'keys':return show('對照技能圖示，展開一招再選按鍵。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
+    case 'keys':return show('把技能拖到快捷格，或展開一招再選按鍵。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
-    case 'pack':return cabin('背包上方能搜尋物品名稱，左右滑動切換選單。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
+    case 'pack':return cabin('背包上方能搜尋物品名稱。點「雙窗」看穿搭，點「釘選」邊走邊看。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
     case 'scavenge':return show('先看圖例，找到綠門和黃點。讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
@@ -26429,7 +27198,7 @@ function noteAction(s,t) {
     case 'gear':
       if(p.commission!==9 && !p.owned.blade && !p.wear.blade)return show('點鋼鋒短劍旁的「查看配方」，回艙安置工作台後可製作並穿戴。',act('gear-make-blade'));
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
-      return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄，選鋼鋒短劍穿戴。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
+      return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄比較屬性，雙擊鋼鋒短劍或按「穿戴」。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。'+purchaseHint,act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');
@@ -26459,7 +27228,7 @@ function notePrompt(s,t,tip,root) {
 
 
 // 試演和正式帳號完全分開。任意跳層只存在獨立試演連結中。
-function courseTrial(raw) {
+function courseTrial(raw,desk=false) {
   if(Number(raw)===11) {
     const s=havenTrial(true);
     s.hero.quests={10:{done:true,marks:['kill','found','safe']}};
@@ -26470,6 +27239,10 @@ function courseTrial(raw) {
   const s=fieldTrial('outbreak');
   s.floor=floorState(n,()=>.31);
   // 試演讓兩種清潔都能立即練習，不改正式角色的清潔度。
+  if(n===6 && desk){
+    Object.assign(s.hero.owned,{blade:true,hammer:true});
+    s.hero.wear.blade=true;
+  }
   if(n===5) Object.assign(s.hero.condition,{body:72,clothes:64});
   if(n===2) {
     s.hero=start(()=>.31).hero;
@@ -26967,167 +27740,6 @@ function firstAid(s,id,write,now=Date.now(),quantity=1) {
   Object.assign(s.hero,next.hero);Object.assign(s.elevator,next.elevator);
   Object.assign(s.floor,next.floor);s.home=next.home;
   return id==='risk'?'已中毒！立即使用解毒劑':op.label+' · 完成';
-}
-
-
-
-
-
-const rationIds=Object.keys(provisions);
-const rationKeys=['full','drink'];
-
-// 只補背包缺少的類別，先找能兼顧兩項的單份餐點，同等時優先基本補給。
-function packPlan(s) {
-  let missing=rationKeys.filter(k=>!rationIds.some(id=>s.hero[id]>0 && provisions[id][k]>=rationRules[k]));
-  const take=[];
-  if(inCabin(s)) {
-    while(missing.length) {
-      let best=null,count=0;
-      for(const id of rationIds) {
-        if(!s.home[id] || s.hero[id]>=Number.MAX_SAFE_INTEGER) continue;
-        const covered=missing.filter(k=>provisions[id][k]>=rationRules[k]).length;
-        if(covered>count) {best=id;count=covered;}
-      }
-      if(!best) break;
-      take.push(best);
-      missing=missing.filter(k=>provisions[best][k]<rationRules[k]);
-    }
-  }
-  return {take,missing};
-}
-
-function needPriority(n,s) {
-  const t=needSeconds(n,s);
-  return t.drink<=t.full?'drink':'full';
-}
-
-// 只推薦能補最先歸零項目的餐點。兩項都空時先找能同時補充的，否則先救一項。
-function suggestedMeal(s) {
-  const p=s.hero,n=p.needs;
-  if(Math.min(n.full,n.drink)>needRules.low) return null;
-  const key=needPriority(n,s),both=!n.full && !n.drink;
-  let best=null;
-  for(const id of rationIds) {
-    if(!p[id] && !(inCabin(s) && s.home[id])) continue;
-    const item=provisions[id];
-    if(!item[key] && !(both && item.full)) continue;
-    const after={...n};
-    enjoyMeal(after,item);
-    const time=needSeconds(after,s),seconds=Math.min(time.full,time.drink);
-    if(!best || seconds>best.seconds || (seconds===best.seconds && after[key]>best.after[key])) {
-      best={id,after,seconds};
-    }
-  }
-  return best;
-}
-
-// 限定當前區域已掉落的食物，略過主街已崩塌的區段。只提供方位，不保證路線安全。
-function localSupply(s) {
-  const f=s.floor,p=s.hero,key=needPriority(p.needs,s);
-  const edgeX=f.room<0?frontier(f):Infinity;
-  let best=null;
-  for(const o of area(f).loot) {
-    if(o.x>edgeX || !provisions[o.type]?.[key]) continue;
-    const dx=o.x-p.x,dy=o.y-p.y,distance=Math.hypot(dx,dy);
-    if(!best || distance<best.distance) best={id:o.type,dx,dy,distance};
-  }
-  return best;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-// 飲食頁與實際操作共用檢查。倉庫食材不能從街上或支線隔空使用。
-function provisionReason(s,cmd) {
-  const {hero:p,home:h}=s;
-  if(s.dead || s.travel || !inProfession(p)) return '就職後開放';
-  const [op,id]=cmd.split('-'),item=Object.hasOwn(provisions,id)?provisions[id]:null;
-  if(op==='use' && item) {
-    if(!p[id] && !(inCabin(s) && h[id])) return h[id]?'回艙取用':'缺貨';
-    if(moodGain(p.needs,item) || item.full && p.needs.full<needRules.max || item.drink && p.needs.drink<needRules.max ||
-      id==='food' && p.hp<p.max) return '';
-    return '已滿';
-  }
-  if(!inCabin(s)) return '需回電梯';
-  if(cmd==='pack') return packPlan(s).take.length?'':'沒有需要提領的補給';
-  if(op==='take' && item) return !h[id]?'無庫存':p[id]>=Number.MAX_SAFE_INTEGER?'已達上限':'';
-  const missing=cost=>Object.entries(cost).filter(([k,n])=>stockOf(h,k)<n).map(([k,n])=>'缺'+(ingredients[k]??MATERIALS[k])+' × '+(n-stockOf(h,k))).join('、');
-  if(cmd==='unlock') return h.hearth===undefined?(commissionPack(s,'stove')?'':missing(hearthCost)):'已解鎖';
-  if(h.hearth===undefined) return '先解鎖壁爐';
-  if(cmd==='light') return h.hearth?'燃燒中':commissionPack(s,'fire')?'':missing({wood:1});
-  if(op!=='cook' || !item?.cost) return '無效配方';
-  if(!h.hearth) return '先添柴';
-  if(id==='soup' && commissionPack(s,'soup')) return '';
-  if(h[id]>=Number.MAX_SAFE_INTEGER) return '已達上限';
-  return missing(item.cost) || (fitsStock(h,{...Object.fromEntries(Object.entries(item.cost).map(([k,n])=>[k,-n])),[id]:1})?'':'倉庫格已滿');
-}
-
-// 一般進食與微波加熱共用扣貨、隨身保留量和罐頭治療。呼叫端先驗證，再於副本上結算。
-function eatDish(s,id) {
-  const p=s.hero,bag=p[id]?p:s.home;
-  moveBatch(bag,null,id,1);
-  bag[id]--;
-  if(bag===p && p.keep[id]) p.keep[id]--;
-  const gain=replenish(p,id);
-  if(id==='food') p.hp=Math.min(p.max,p.hp+healing(s));
-  return gain;
-}
-
-function provisionAction(s,cmd,write) {
-  if(!/^(pack|unlock|light|(?:use|take|cook)-[a-z]+)$/.test(cmd) || provisionReason(s,cmd)) return '';
-  const p={...s.hero,needs:{...s.hero.needs},keep:{...s.hero.keep}},h={...s.home};
-  if(h.pantry) h.pantry=structuredClone(h.pantry);
-  const next={...s,hero:p,home:h,elevator:{...s.elevator}},[op,id]=cmd.split('-');
-  const mark=({'cook-soup':'soup',unlock:'stove',light:'fire'})[cmd];
-  const supplied=mark && commissionPack(s,mark);
-  if(supplied) {
-    p.quests=structuredClone(p.quests);
-    if(!questMark(p,mark)) return '';
-  }
-  let message;
-  if(op==='use') {
-    const gain=eatDish(next,id);
-    message='已享用'+MATERIALS[id]+(gain?' · 心情 +'+gain+'（'+p.needs.mood+' / '+needRules.max+'）':'');
-  } else if(op==='pack') {
-    const {take}=packPlan(next);
-    for(const key of take) if(transferAmount(next,key,true)!==1) return '';
-    message='已裝入背包 · '+take.map(k=>MATERIALS[k]+' × 1').join('、');
-  } else if(op==='take') {
-    if(!transferAmount(next,id,true)) return '';
-    message=MATERIALS[id]+' × 1 已放入背包';
-  } else if(op==='light') {
-    if(!supplied) h.wood--;
-    h.hearth=woodHeat;
-    message='投入木材 × 1，可烹調 '+woodHeat+' 次';
-  } else if(supplied && mark==='soup') {
-    h.hearth--;
-    message='已用任務食材煮好胡蘿蔔湯，封裝給阿穗';
-  } else {
-    const cost=op==='unlock'?hearthCost:provisions[id].cost;
-    if(!supplied) for(const [k,n] of Object.entries(cost)) spendIngredient(h,k,n);
-    if(op==='unlock') {
-      h.hearth=0;
-      message='壁爐已解鎖，'+installStove(next)+' · 投入木材生火';
-    } else {
-      h.hearth--;h[id]++;
-      message=MATERIALS[id]+' × 1 已入庫'+(h.hearth?'':'，爐火已熄滅');
-    }
-  }
-  if(op==='unlock' && occupiedSlots(h)>rackCapacity(h))return '請先騰出位置安置壁爐';
-  if(!write(next)) return '儲存失敗，未消耗物資';
-  // 保留角色物件的身分，避免重設小機器人追蹤的路線。
-  Object.assign(s.hero,p);
-  s.home=h;
-  if(op==='unlock') s.elevator.items=next.elevator.items;
-  return message;
 }
 
 
@@ -27766,7 +28378,7 @@ function expiryTip(bag,k){
 }
 
 // 對話框內的提示層避開視窗邊緣。觸控先顯示用途，再由明確的操作鍵送出。
-function bindItemTips(modal){
+function bindItemTips(modal,extraAction){
   const tip=document.createElement('aside');
   tip.id='itemTip';tip.hidden=true;modal.append(tip);
   let current=null,touch=null;
@@ -27810,6 +28422,16 @@ function bindItemTips(modal){
         if(!blocked && el.isConnected)el.click();
       };
       tip.append(btn);
+      const extra=extraAction?.(el);
+      if(extra){
+        const alt=document.createElement('button');
+        alt.type='button';alt.textContent=extra.label;alt.className='quickUse';
+        alt.onclick=e=>{
+          e.stopPropagation();close();
+          if(el.isConnected)extra.run();
+        };
+        tip.append(alt);
+      }
     }
     tip.classList.toggle('touchCard',interactive);
     tip.setAttribute('role',interactive?'group':'tooltip');
@@ -27859,6 +28481,26 @@ function bindItemTips(modal){
 
 
 
+
+
+
+
+
+const stockTypes=['全部','食藥','裝備','材料','家具','其他'];
+function stockKind(id){
+  if(gearItems[id] || raidItems[id] || id.startsWith('seal'))return 2;
+  if(provisions[id] || ['kits','antidotes'].includes(id))return 1;
+  if(id.startsWith('prop'))return 4;
+  if(RESOURCES.includes(id) || Object.hasOwn(ingredients,id))return 3;
+  return 5;
+}
+function visibleStock(all,view){
+  const q=view?.query?.trim(),group=view?.category;
+  const rows=[...all].filter(([k])=>(!group||stockKind(k)===group) && (!q||lockerItem(k)[0].includes(q)));
+  // 只整理顯示順序，同物品仍按原本批次、保鮮度和堆疊上限扣帳。
+  if(view?.sorted)rows.sort(([a,x],[b,y])=>stockKind(a)-stockKind(b)||y-x||a.localeCompare(b));
+  return new Map(rows);
+}
 const bagSymbols={
   pack:'M6 9V7a6 6 0 0 1 12 0v2M5 7h14l2 4v10H3V11zM7 21v-7h10v7M10 10h4',
   chest:'M2 10V6l3-2h14l3 2v15H2V10h20M10 10v4h4v-4M6 4v6m12-6v6',
@@ -27891,8 +28533,8 @@ function stockPage(counts,page=0,capacity=0){
 function slotGrid(s,out,aboard,view,stock) {
   const bag=out?s.home:s.hero,side=out?'chest':'pack';
   const all=out?stock:carriedCounts(bag),query=view?.query?.trim();
-  const counts=query?new Map([...all].filter(([id])=>lockerItem(id)[0].includes(query))):all;
-  const {cells,used,page,pages}=stockPage(counts,view?.[side],out && !query?capacity(bag):0);
+  const counts=visibleStock(all,view),filtered=query||view?.category;
+  const {cells,used,page,pages}=stockPage(counts,view?.[side],out && !filtered?capacity(bag):0);
   if(view)view[side]=page;
   const items=cells.map(({id:k,total,index,qty})=>{
     const [name]=lockerItem(k),dish=provisions[k],limit=receiveLimit(s,k,out,stock);
@@ -27900,7 +28542,8 @@ function slotGrid(s,out,aboard,view,stock) {
     const reason=aboard?(!limit?blocked:''):dish?provisionReason(s,'use-'+k):'回艙存放';
     const verb=reason || (aboard?out?'取出':'存入':dish.beverage || k==='water'?'飲用':'食用');
     const cmd=aboard?(out?'out-':'in-')+k+(index?':'+index:''):'meal-use-'+k;
-    return '<button type="button" class="bagSlot" data-item="'+k+'" data-tip="'+name+'" data-info="'+itemDetails(k)+
+    const equip=gearItems[k]??raidItems[k],compare=equip?gearContrast(s.hero,k):'';
+    return '<button type="button" class="bagSlot" '+(equip?'data-tier="'+equip.tier+'" data-lock="'+Number(!!lockedItem(s.hero,k))+'" ':'')+'data-item="'+k+'" data-tip="'+name+'" data-info="'+itemDetails(k)+(compare?'　'+compare:'')+
       '" data-expiry="'+expiryTip(bag,k)+'" data-qty="'+qty+'" data-total="'+total+'" data-limit="'+limit+'" data-op="'+verb+
       '" aria-label="'+name+' × '+qty+'，'+verb+'" '+(reason?'aria-disabled="true"':'data-act="'+cmd+'"'+(aboard?' data-movable':''))+'>'+
       '<canvas width="32" height="32" aria-hidden="true"></canvas><span>'+qty+'</span></button>';
@@ -27911,7 +28554,7 @@ function slotGrid(s,out,aboard,view,stock) {
   const counter=pages>5?'<input type="number" min="1" max="'+pages+'" value="'+(page+1)+'" data-jump="'+side+'" aria-label="前往頁數">':page+1;
   const nav=pages>1?'<div class="stockNav">'+jump(page-1,'上一頁','‹')+'<span>'+counter+' / '+pages+'</span>'+jump(page+1,'下一頁','›')+'</div>':'';
   return '<section class="bagSide" data-side="'+side+'" aria-label="'+title+'">'+
-    '<div class="bagHeading"><strong>'+bagIcon(side)+title+'</strong><span>'+(query?'符合 '+used:used)+(out && !query?' / '+capacity(bag):'')+' 格</span></div>'+
+    '<div class="bagHeading"><strong>'+bagIcon(side)+title+'</strong><span>'+(filtered?'符合 '+used:used)+(out && !filtered?' / '+capacity(bag):'')+' 格</span></div>'+
     '<div class="bagGrid">'+items.join('')+empty+'</div>'+nav+'</section>';
 }
 function rackOffer(s){
@@ -27943,7 +28586,10 @@ function bagPanel(s,action,view) {
     [['craft','製作','製作工坊'],['provisions','飲食','吃喝與備糧'],['aid','急救','生存急救'],['gear','裝備','裝備與星印']].map(([id,name,hint])=>
       '<button class="do" data-act="tab-'+id+'" data-tip="'+hint+'">'+bagIcon(id)+name+'</button>').join('')+'</div>':'';
   const search='<input type="search" id="bagFilter" autocomplete="off" maxlength="32" aria-label="搜尋物品名稱" placeholder="搜尋物品">';
-  return '<div class="bagHead">'+links+search+'</div>'+satchel+options+'<div class="bagPair">'+slotGrid(s,false,aboard,view,stock)+(aboard?slotGrid(s,true,true,view,stock):'')+'</div>'+
+  const filters='<div class="stockFilters" aria-label="物品分類">'+stockTypes.map((label,i)=>'<button type="button" data-stock-kind="'+i+'" aria-pressed="'+((view?.category??0)===i)+'">'+label+'</button>').join('')+
+    '<button data-stock-sort aria-pressed="'+!!view?.sorted+'">整理</button></div>';
+  const parts=brokerSite(s)==='bench'?'<button class="do" data-act="salvage-parts">拆解裝備</button>':'';
+  return '<div class="bagHead">'+links+search+parts+'</div>'+satchel+filters+options+'<div class="bagPair">'+slotGrid(s,false,aboard,view,stock)+(aboard?slotGrid(s,true,true,view,stock):'')+'</div>'+
     (aboard?rackOffer(s):'')+'<div class="bagNote">'+(aboard?'電梯箱內物品可繼承':'回電梯存放')+'</div>';
 }
 
@@ -31342,6 +31988,7 @@ function metroTrial(params) {
 
 
 
+
 const metroNum=n=>Math.ceil(n).toLocaleString('zh-TW');
 const metroPut=(el,text)=>{if(el.textContent!==text) el.textContent=text;};
 function adamCountdown(until,now=Date.now()) {
@@ -31519,8 +32166,8 @@ function setupMetro(s,params,demo,write,blocked,stop,note,visit=null) {
   const quickStart=()=>waiting && mode==='boss' && (s.hero.swordplay || s.hero.bow || s.hero.divine && (s.hero.divine.form>0 || params.get('god')===s.hero.divine.god)) && !modal.open && !blocked();
   if(demo && (job==='medium' || job==='blade' || job==='archer')) {
     window.addEventListener('keydown',e=>{
-      if(quickStart() && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.code.startsWith('Key') &&
-        opener(bindingKeys.indexOf(e.code.slice(3)))) start.onclick();
+      if(quickStart() && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && gameKey(e).startsWith('Key') &&
+        opener(bindingKeys.indexOf(gameKey(e).slice(3)))) start.onclick();
     },true);
     window.addEventListener('pointerdown',e=>{
       const key=e.target.closest?.('[data-key]:enabled')?.dataset.key;
@@ -31956,14 +32603,14 @@ function migratePack(p) {
 
 
 const lessons=[
-  {id:'arts',title:'技能配置',hint:'請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
+  {id:'arts',title:'技能配置',hint:'拖招式到快捷格，或展開後按鍵。冷卻剩 0.15 秒可先按。點配鍵或按 ] 設定，重複鍵會互換。F1～F4 用道具，按反引號切列。請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
   {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
   {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
-  {id:'inventory',title:'背包與電梯箱',hint:'回艙按 B。滑鼠移到圖示看說明，點擊存取。手機先點查看，再按動作。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
+  {id:'inventory',title:'背包與電梯箱',hint:'按 B 用分類或整理找物品。雙窗看裝備，釘選後能移動。拖標題調位置。回艙後，滑鼠移到圖示看說明，點擊存取。手機點物品後可選穿戴、飲食或存取。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
   {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
   {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
   {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。點「批量拆解家具」可選倉庫家具，預覽木材和零件再確認。'},
-  {id:'gear',title:'裝備管理',hint:'商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
+  {id:'gear',title:'裝備管理',hint:'按 - 看穿搭，移入比較，雙擊穿脫。按 = 進工坊，先鎖定要留的裝備再拆解。商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
   {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
   {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
   {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
@@ -33511,7 +34158,7 @@ function coopWorld(s,me,emit,write=()=>true){
 
 
 
-const coopButtons=['attack','attackStart','pickup','jump','jumpHeld','down','moveItem','door','next','eat','giveBlood','takeBlood',...artInputs];
+const coopButtons=['attack','attackStart','pickup','jump','jumpHeld','down','moveItem','door','next','eat','onlyKit','giveBlood','takeBlood',...artInputs];
 function coopKeys(i){
   const keys={axis:i?.axis===-1?-1:i?.axis===1?1:0,heldArts:(i?.heldArts|0)&63};
   for(const k of coopButtons)if(i?.[k]===true)keys[k]=true;
@@ -33690,6 +34337,7 @@ function coopPanel(s,command,clear){
   }
   return {sync,toggle,hide,get open(){return !panel.hidden;}};
 }
+
 
 
 
@@ -33904,7 +34552,9 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,blocked=(
     if(idle)guest.keys={};
     const edit=now>=guest.retry?guest.edits.next:undefined;
     Object.assign(guest.keys,k);
-    if(now<guest.last+(guest.reset?350:55) || !edit && !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
+    const edge=sig!==guest.sig || guest.panel!==panel.open || Object.keys(guest.keys).some(key=>!Object.hasOwn(heldCoop({}),key));
+    // 按下及放開都走快速通道。持續相同輸入沿用心跳，不逐幀傳送。
+    if(now<guest.last+(guest.reset?350:edge?20:55) || !edit && !guest.cmd && !guest.reset && now<guest.last+700 && !edge)return;
     if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,edit,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
       if(edit)guest.retry=now+450;
       guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
@@ -33970,7 +34620,7 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,blocked=(
     if(!session || blocked() || !w?.raid && !meta?.scene?.duel || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
     const p=w?.team[0]?.battle?.hero??(w?s.hero:meta?.scene?.hero);
     if(!p)return;
-    const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[e.code];
+    const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[gameKey(e)];
     if(k){e.preventDefault();e.stopImmediatePropagation();command(k);}
   },true);
   function resume(){
@@ -34063,6 +34713,7 @@ function paintFriendRoom(canvas,w,p,t){
   hero(c,a,t,false,w.vx?Math.sin(t*14):0,w.vx?1:0);
   textAt(c,'▼ 我',w.x,y-70,12,'#a4ffdf');c.restore();
 }
+
 
 
 
@@ -34255,10 +34906,10 @@ function setupFriends(s,api,blocked,stop,note,coop){
   };
   d.onkeydown=e=>{
     if(e.target.tagName==='INPUT' || !walk)return;
-    if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(e.code)){
-      e.preventDefault();walk.axis=['KeyA','ArrowLeft'].includes(e.code)?-1:1;
+    if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(gameKey(e))){
+      e.preventDefault();walk.axis=['KeyA','ArrowLeft'].includes(gameKey(e))?-1:1;
     }
-    if(!e.repeat && ['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();shift(['KeyW','ArrowUp'].includes(e.code)?1:-1);}
+    if(!e.repeat && ['KeyW','KeyS','ArrowUp','ArrowDown'].includes(gameKey(e))){e.preventDefault();shift(['KeyW','ArrowUp'].includes(gameKey(e))?1:-1);}
   };
   d.onkeyup=()=>{if(walk)walk.axis=0;};
   d.onfocusin=()=>{if(walk)walk.axis=0;};
@@ -36658,6 +37309,7 @@ function paintZeroRun(canvas,r,p,t) {
 
 
 
+
 function setupZero(s,active,write,trial,el,sound) {
   const root=el('content'),keys=new Map(),down={};
   const actions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'jump',ArrowUp:'jump',Space:'jump',KeyJ:'hit',KeyE:'use'};
@@ -36745,7 +37397,7 @@ function setupZero(s,active,write,trial,el,sound) {
     if(cmd.startsWith('world-') && root.querySelector('details')) root.querySelector('details').open=true;
   });
   for(const name of ['keydown','keyup']) window.addEventListener(name,e=>{
-    const key=actions[e.code];
+    const key=actions[gameKey(e)];
     if(!active() || !r || r.lost || wait || !key || e.metaKey || e.altKey || e.ctrlKey) return;
     e.preventDefault();e.stopImmediatePropagation();
     if(name==='keydown') keys.set(e.code,key);else keys.delete(e.code);
@@ -38220,171 +38872,6 @@ function sigilPanel(p,confirmId) {
 
 
 
-function partText(id,part) {
-  const [stat,value]=pieceStats[id][part];
-  return fashionStats[stat]+' +'+value;
-}
-function styleSummary(look) {
-  return Object.keys(fashionStats).map(k=>{
-    const n=lookStat(look,k);
-    return n?fashionStats[k]+' +'+n:'';
-  }).filter(Boolean).join('　') || '無時裝加成';
-}
-function styleDetails(look,wearing) {
-  const power=suitPower(look);
-  const progress=outfits.filter(o=>suitPowers[o.id]).map(o=>{
-    const count=setParts.filter(k=>look[k]===o.id).length;
-    return count?o.name+' '+count+'/3':'';
-  }).filter(Boolean);
-  const title=wearing?'目前生效':'試穿預覽';
-  const gear=Object.entries(fashionParts).map(([k,label])=>{
-    const o=outfits.find(item=>item.id===look[k]);
-    return '<div><b style="color:'+(o?.accent||'#9aafc0')+'">'+(o?o.pieces[k]:label+' · 原裝')+
-      '</b><span>'+(o?partText(o.id,k):'無加成')+'</span></div>';
-  }).join('');
-  let info=progress.length?progress.join('　')+' · 同套頭飾、服裝、背飾解鎖被動與技能':'這組搭配只有單件屬性';
-  if(power) {
-    const art=suitArts[power.skill];
-    info='<b>'+progress[0]+'</b>　被動「'+power.name+'」'+power.desc+
-      '<br><b>主動「'+art.name+'」</b>'+art.desc+
-      (wearing?'　<button data-act="tab-arts">配置技能 →</button>':'');
-  }
-  return '<div class="styleEffects"><div><b>'+title+'</b>　'+styleSummary(look)+'</div><div>'+info+'</div>'+
-    '<details><summary>各部位屬性</summary><div class="stylePieces">'+gear+'</div></details></div>';
-}
-
-
-
-
-
-
-
-const displayParts={all:'整套',...fashionParts};
-const originalStyle={id:'',name:'原始造型',pieces:{hat:'原色兜帽',suit:'原裝外套',back:'紅圍巾',hair:'銀白髮',face:'無臉飾',gloves:'原裝手套',shoes:'原裝鞋',weapon:'裝備原貌'},accent:'#ffd071'};
-const outfitById=id=>outfits.find(o=>o.id===id) || originalStyle;
-const styleButton=(cmd,label,active)=>'<button type="button" data-act="style-'+cmd+'"'+
-  (active===undefined?'':' aria-pressed="'+active+'"')+'>'+label+'</button>';
-
-// 縮圖、試衣台與遊戲使用同一個紙娃娃。試穿期間不寫入角色，也不播放受傷與攻擊效果。
-function mannequin(canvas,p,look,time=0,dir=1,walk=false) {
-  const c=canvas.getContext('2d');
-  c.clearRect(0,0,canvas.width,canvas.height);
-  c.imageSmoothingEnabled=false;
-  const x=canvas.width/2+dir*4,y=canvas.height-10;
-  c.fillStyle='#06122299';
-  c.beginPath();c.ellipse(x,y,17,3,0,0,Math.PI*2);c.fill();
-  hero(c,{...p,x,y,dir,look,grounded:true,hurt:0,swing:0,carry:null},time,false,walk?Math.sin(time*12):0,walk?1:0);
-}
-function setupFashion(s,write,onSuccess) {
-  const node=id=>document.getElementById(id);
-  const container=node('content');
-  let closet=false,part='all',review='',dir=1,walk=false;
-  const initial=outfits.find(o=>!s.home.wardrobe.owned.includes(o.id)) || outfits[0];
-  let preview=Object.values(s.hero.look).some(Boolean)?{...s.hero.look}:makeLook(initial.id);
-  // 可混搭預覽尚未收藏的部件。一次只確認一套，所有部件入櫃才可套用。
-  const missing=()=>outfits.filter(o=>Object.values(preview).includes(o.id) && !s.home.wardrobe.owned.includes(o.id));
-  function nextPurchase() {
-    const pending=missing();
-    return pending.find(o=>o.id===preview[part]) || pending[0];
-  }
-  const still=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  let stage;
-  function draw(time) {
-    if(!still || walk) mannequin(stage,s.hero,preview,time,dir,walk);
-  }
-  function render(note='',focus='') {
-    const {owned,tickets}=s.home.wardrobe;
-    const items=outfits.filter(o=>!closet || owned.includes(o.id));
-    const offer=nextPurchase();
-    const wearing=sameLook(s.hero.look,preview);
-    const buy=!!offer;
-    const title=lookName(preview);
-    const detail=part==='all'?'頭飾、服裝及背飾決定套裝技能':fashionParts[part]+' · '+outfitById(preview[part]).pieces[part];
-    const accent=outfitById(preview[part] || preview.suit || preview.hat || preview.back).accent;
-    const cards=items.map(o=>{
-      const full=makeLook(o.id),trial=tryPiece(preview,part,o.id);
-      const current=part==='all'?sameLook(s.hero.look,full):s.hero.look[part]===o.id;
-      const label=part==='all'?(suitPowers[o.id]?'專屬技能 · ':'')+
-        (current?'穿著中':owned.includes(o.id)?'已擁有':outfitCoinPrice+' 電梯幣'):partText(o.id,part);
-      return '<button type="button" data-act="style-pick-'+o.id+'" aria-pressed="'+sameLook(preview,trial)+
-        '" style="--tint:'+o.accent+'"><canvas aria-hidden="true" id="thumb-'+o.id+'" width="104" height="96"></canvas>'+
-        '<b>'+(part==='all'?o.name:o.pieces[part])+'</b><span>'+label+'</span></button>';
-    }).join('');
-    const coins=coinBalance(s.home);
-    const price=outfitCoinPrice+' 電梯幣';
-    const action=review?
-      '<strong>用 '+(review.payment==='coins'?price:fashionPrice+' 張試玩券')+' 購買「'+outfitById(review.id).name+'」整套？</strong>'+
-      styleButton('cancel','取消')+'<button class="stylePrimary" data-act="style-pay-'+review.id+'">確認購買</button>':
-      '<span role="status">'+(note || (wearing?'目前穿搭':buy?
-        (coins<outfitCoinPrice?'電梯幣不足':'購買'+offer.name+'整套'):'試穿中，套用後才會儲存'))+'</span>'+
-      (buy?'<button data-act="style-ticket"'+(tickets<fashionPrice?' disabled':'')+'>'+fashionPrice+' 張券兌換</button>'+
-        '<button class="stylePrimary" data-act="style-buy"'+(coins<outfitCoinPrice?' disabled':'')+'>'+price+'購買</button>':
-        '<button class="stylePrimary" data-act="style-wear"'+(wearing?' disabled':'')+'>'+
-        (wearing?'已穿上':part==='all' && !closet?'穿上整套':'套用穿搭')+'</button>');
-    container.innerHTML='<div class="styleBar">'+styleButton('shop','精選套裝',!closet)+
-      styleButton('closet','我的衣櫃 · '+owned.length,closet)+'<button data-act="tab-gear">裝備</button><b>電梯幣 × '+coins+'　試玩券 × '+tickets+'</b></div>'+
-      '<div class="styleGrid"><div class="styleStage" style="--tint:'+accent+'">'+
-      '<div class="styleMirror"><canvas width="104" height="96" id="mannequin" aria-label="試穿'+title+'"></canvas></div>'+
-      '<div class="styleName"><strong>'+title+'</strong><span>'+detail+'</span>'+
-      '<div>'+styleButton('turn','轉身')+styleButton('walk',walk?'站立':'走動')+'</div></div></div>'+
-      '<div class="styleShelf"><div class="styleFilters">'+Object.entries(displayParts).map(([k,v])=>
-        styleButton('part-'+k,v,part===k)).join('')+styleButton('clear',part==='all'?'還原':'卸下')+'</div>'+
-      (cards?'<div class="styleCards">'+cards+'</div>':'<div class="styleEmpty">衣櫃還是空的。<br>到精選套裝試穿第一套時裝吧。</div>')+
-      '</div></div><div class="styleActions">'+action+'</div>'+styleDetails(preview,wearing)+
-      '<div class="styleInfo">售價、屬性及技能為試玩設定 · 永久收藏 · 重新創角不補發試玩券</div>';
-    stage=node('mannequin');
-    mannequin(stage,s.hero,preview,0,dir,walk);
-    for(const o of items) mannequin(node('thumb-'+o.id),s.hero,tryPiece(preview,part,o.id));
-    if(focus) container.querySelector('[data-act="style-'+focus+'"]')?.focus({preventScroll:true});
-  }
-  function act(cmd) {
-    let note='',focus=cmd;
-    if(cmd==='closet' || cmd==='shop') {
-      if(closet===(cmd==='closet')) return;
-      closet=cmd==='closet';
-      part='all';
-      if(closet) preview={...s.hero.look};
-    } else if(cmd.startsWith('part-') && Object.hasOwn(displayParts,cmd.slice(5))) {
-      part=cmd.slice(5);
-    } else if(cmd==='clear') {
-      preview=tryPiece(preview,part,'');
-    } else if(cmd.startsWith('pick-')) {
-      const item=outfitById(cmd.slice(5));
-      if(!item.id || (closet && !s.home.wardrobe.owned.includes(item.id))) return;
-      preview=tryPiece(preview,part,item.id);
-    } else if(cmd==='turn' || cmd==='walk') {
-      if(cmd==='turn') dir=-dir;
-      else walk=!walk;
-      render('',focus);
-      return;
-    } else if((cmd==='buy' || cmd==='ticket') && !closet && !review && nextPurchase()) {
-      const id=nextPurchase().id,payment=cmd==='buy'?'coins':'ticket';
-      if(!purchaseFashion(s,id,payment)) return;
-      review={id,payment};
-      render('','cancel');
-      return;
-    } else if(review && cmd==='pay-'+review.id) {
-      if(saveFashion(s,purchaseFashion(s,review.id,review.payment),write)) {
-        note=outfitById(review.id).name+' 已入櫃'+(missing().length?'，還差 '+missing().length+' 套':'，現在可以穿上');
-        focus=missing().length?'buy':'wear';
-        onSuccess();
-      } else note='購買失敗，未扣款或扣券。請檢查存檔。';
-    } else if(cmd==='wear' && !review) {
-      if(saveFashion(s,changeLook(s,preview),write)) {
-        note='已換上'+lookName(preview);
-        onSuccess();
-      } else note='未能儲存，已保留原穿搭。';
-    } else if(cmd==='cancel' && review) focus=review.payment==='coins'?'buy':'ticket';
-    else return;
-    review='';
-    render(note,focus);
-  }
-  render();
-  return {act,draw};
-}
-
-
-
 
 
 
@@ -38407,9 +38894,9 @@ function raidChoices(p,slot) {
       '<button class="do" data-act="gear-wear-'+o.id+'">'+(on?'卸下':equippedItem(p,slot)?'替換':'穿戴')+'</button></div>';
   }).join('');
 }
-function setupEquipment(s,write,onSuccess) {
+function setupEquipment(s,write,onSuccess,initial='weapon') {
   const content=document.getElementById('content');
-  let slot='weapon',plain=false,confirmId=0;
+  let slot=Object.hasOwn(gearSlots,initial)?initial:'weapon',plain=false,confirmId=0;
   function render(message='') {
     const nav=equipmentSections('body');
     const p=s.hero;
@@ -38440,6 +38927,18 @@ function setupEquipment(s,write,onSuccess) {
       '<div role="status" class="gearMessage">'+(message||'每欄擇一。時裝可以蓋住裝備外觀，兩者加成各自生效。')+'</div>'+
       '<div class="quick"><button class="do" data-act="tab-craft">工坊與工作台</button><button class="do" data-act="tab-fashion">時裝商店</button></div>'+
       '<p>卸下後到背包存入倉庫，下一位角色可繼承。</p>';
+    for(const item of content.querySelectorAll('.gearItem')){
+      const id=item.querySelector('[data-piece]').dataset.piece;
+      item.dataset.tip=gearName(id);
+      item.dataset.info=gearContrast(p,id);
+      item.dataset.tier=(raidItems[id]??gearItems[id]).tier;
+      item.tabIndex=0;
+      if(!item.classList.contains('worn')){
+        const line=document.createElement('small');
+        line.className='compareGear';line.textContent=item.dataset.info;
+        item.querySelector('div').append(line);
+      }
+    }
     paintSections(content);
     mannequin(document.getElementById('gearModel'),p,plain?makeLook():p.look);
     for(const canvas of content.querySelectorAll('[data-icon]')) {
@@ -41767,6 +42266,7 @@ function paintErrand(c,q,cam,w,t,s,host=null) {
 
 
 
+
 // 特效以世界座標對齊平台和街面，不消耗地圖或戰鬥亂數。
 function disasterScene(c,f,cam,width,t) {
   const w=disasterOf(f.world.id);
@@ -41892,7 +42392,7 @@ function drawInfected(c,m,t,step=-1) {
   if(!height) fallbackInfected(c,m,t);
   const y=m.y-(height || 46)-6;
   if(m.wind) {glow(c,m.x,m.y-37,29,'#ff452ab3');textAt(c,'！',m.x,y-9,14,'#ffe774');}
-  rect(c,m.x-12,y,24,3,'#161926');rect(c,m.x-12,y,24*m.hp/m.max,2,'#ff6653');
+  foeMeter(c,m,m.x,y,32,'#ff6653');
 }
 
 // 純顯示佇列。只留命中瞬間的世界座標與數值，避免重播或持有已離場的角色。
@@ -41996,6 +42496,11 @@ function numberLayout(numbers,cam,width,lift,stage=null) {
     if(group) {group.amount+=n.amount;group.count+=n.count;}
     else visible.push(crowded?{...n}:n);
   }
+  // 密集時先為玩家和暴擊安排位置，同級仍優先顯示新命中。
+  if(crowded){
+    const priority=n=>Number(n.critical)*2+Number(n.source==='hero');
+    visible.sort((a,b)=>priority(a)-priority(b));
+  }
   for(let i=visible.length-1;i>=0;i--) {
     const n=visible[i];
     const moon=stage?.pose?.moon;
@@ -42036,6 +42541,9 @@ function drawDamage(c,numbers,cam,width,lift,stage=null) {
     c.globalAlpha=Math.min(1,(n.life-n.age)/.22);
     const pop=scale*(1+.18*Math.max(0,1-n.age/.115));
     c.scale(pop,pop);
+    const pad=Math.ceil(span/2)+2;
+    rect(c,-pad,-6,2*pad,13,n.critical?'#411426b8':'#080f2366');
+    if(n.critical)rect(c,-pad+1,6,2*pad-2,1,'#ffad52bf');
     if(n.critical) {
       rect(c,-10,-16,20,10,'#4f1627e6');
       textAt(c,'暴擊',0,-11,8,'#ffdd62');
@@ -42140,6 +42648,7 @@ function makeEnemyMotion() {
   }
   return {sync,advance,frame:m=>tracks.get(m)?.frame??-1};
 }
+
 
 
 
@@ -42251,10 +42760,10 @@ function drawAbyss(c,m,t,frame=-1) {
     textAt(c,(m.wind?'! ':'')+name,m.x,y,10,color);
   }
   const bar=m.practice || m.trial?m.y-(m.big?65:47):y+8;
-  rect(c,m.x-w/2,bar,w,5,'#21192a');
-  rect(c,m.x-w/2+1,bar+1,(w-2)*m.hp/m.max,3,color);
+  foeMeter(c,m,m.x,bar,w,color);
   if(m.duel) rect(c,m.x-1,bar,2,5,'#fff6bf');
 }
+
 
 
 
@@ -42355,8 +42864,7 @@ function drawHunter(c,m,type,t,frame=-1) {
   const y=m.y-(m.kind==='mantis'?72:m.kind==='toad'?68:59);
   rect(c,m.x-27,y-7,54,15,'#0d1125ec');
   textAt(c,(m.wind?'! ':'')+type.name,m.x,y,10,type.color);
-  rect(c,m.x-23,y+7,46,4,'#21192a');
-  rect(c,m.x-22,y+8,44*m.hp/m.max,2,type.color);
+  foeMeter(c,m,m.x,y+8,54,type.color);
 }
 
 
@@ -43543,7 +44051,7 @@ function makeView(canvas,fixed=false) {
     if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero);
     if(feedback.numbers.length) {
       const stage=frameBlood?.pose?.moon || frameBlood?.pose?.realm?frameBlood:null;
-      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage);
+      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage||{heroX:x,heroTop:y-45});
     }
     feedback.advance(dt);
     c.restore();
@@ -43628,6 +44136,7 @@ function survivalPanel(s,action) {
 }
 
 const rationHint='試玩備糧 · 餐食每份至少補飽足 '+rationRules.full+'，飲品每份至少補水分 '+rationRules.drink+'。各備一份，湯品可兼顧兩項。只提領缺項，不自動吃喝。';
+
 
 
 
@@ -43802,20 +44311,20 @@ function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
   let lastJoy=-Infinity,lastBalance=null;
-  let mapMode=null,folded=false,lastRadar=-Infinity,lastRank=null;
+  let mapMode=null,folded=null,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
     const order=['small','large','off'];
     mapMode=order[(order.indexOf(radar.dataset.mode)+1)%order.length];
   };
-  el('fold').onclick=()=>{folded=!folded;};
+  el('fold').onclick=()=>{folded=el('fold').getAttribute('aria-expanded')==='true';};
   function setDock(open) {
     dock.classList.toggle('expanded',open);
     menu.setAttribute('aria-expanded',String(open));
   }
   menu.onclick=()=>setDock(!dock.classList.contains('expanded'));
   document.addEventListener('pointerdown',e=>{
-    if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target)) setDock(false);
+    if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target) && !e.target.closest?.("#pocketBar")) setDock(false);
   });
   dock.addEventListener('click',e=>{if(!e.target.closest('#introMore'))setDock(false);});
   let color=-1,hat='',hair='',face='';
@@ -43959,18 +44468,19 @@ function hud(avatar,cloud=null) {
       coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
     const count=quest?quest.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
-    const compact=folded && !guide && !urgent && !claim;
+    const required=!!(guide || urgent || claim || danger || primary);
+    const compact=(folded??(f.n>3 && !coach)) && !required;
     tracker.hidden=s.dead || !!s.travel;
     tracker.classList.toggle('urgent',urgent);
     tracker.classList.toggle('opening',!!guide);
-    el('fold').disabled=!!guide || urgent || !!claim;
+    el('fold').disabled=required;
     if(el('tasks').hidden!==compact) {
       el('tasks').hidden=compact;el('fold').setAttribute('aria-expanded',String(!compact));
     }
     put('taskName',name);put('taskCount',count);
     const text=inWorldRoom(f)?goal(s,touch):tip??(coach?'':goal(s,touch));
     el('cue').hidden=!text;
-    put('cue',text);
+    put('cue',touch?text:text?.replace(/\b[A-Z]\b/g,k=>mappedKey('Key'+k)));
     el('fieldCoach').hidden=!coach;
     if(coach) {
       put('fieldInstruction',coach.text);
@@ -44014,12 +44524,13 @@ function hud(avatar,cloud=null) {
     if(waiting) hint.style.setProperty('--stay-progress',String(f.stay.elapsed/f.stay.required));
     hint.classList.toggle('departure',action?.[1]==='next');
     hint.classList.toggle('guided',!!(guide?.action || primary?.action));
-    const signature=action?.join('|');
+    const hot=action && (/^[A-Z]$/.test(action[0])?mappedKey('Key'+action[0]):action[0]);
+    const signature=action && hot+'|'+action.join('|');
     if(signature!==last) {
       last=signature;
       hint.hidden=!action;
       if(action) {
-        hint.innerHTML='<kbd>'+action[0]+'</kbd>';
+        hint.innerHTML='<kbd></kbd>';hint.firstChild.textContent=hot;
         hint.append(action[2]);
         hint.dataset.action=action[1];
       }
@@ -44147,6 +44658,7 @@ function setupAccount(state,save) {
 
 
 
+
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
   Digit1:'giveBlood',Digit2:'takeBlood',KeyW:'jump',Space:'jump',ArrowUp:'jump',KeyJ:'attack',KeyZ:'pickup',KeyE:'door',KeyR:'next',KeyQ:'eat',KeyF:'moveItem'};
 
@@ -44159,6 +44671,7 @@ function input(menu,active,sound,instant) {
     sound.unlock();
     pressed[name]=true;
     if(name==='attack') pressed.attackStart=true;
+    if(name==='onlyKit') pressed.eat=true;
   }
   function press(id,name){
     // 在按下當下依境界分流，避免送神與出招同幀時誤花香火。
@@ -44166,23 +44679,26 @@ function input(menu,active,sound,instant) {
     held.set(id,name);pressOnce(name);
   }
   function release(id) { held.delete(id); }
-  function clear() {
-    held.clear();pressed={};
+  function clear(walking=false) {
+    // 只有連續切換一般視窗才保留仍按著的實體方向鍵。失焦和觸控一律放開。
+    for(const [id,key] of held)if(walking!==true || typeof id!=='string' || !['left','right'].includes(key))held.delete(id);
+    pressed={};
     document.querySelectorAll('.pressed').forEach(el=>el.classList.remove('pressed'));
   }
   window.addEventListener('keydown',e=>{
     if(e.target?.closest?.('#friendDialog'))return;
     if(e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select,[contenteditable=true]')) return;
-    if(e.code==='Digit0' || e.code==='Numpad0'){
+    const code=gameKey(e);
+    if(code==='Digit0' || code==='Numpad0'){
       e.preventDefault();if(!e.repeat)menu('horizon');return;
     }
-    if(e.code==='KeyY' || e.code==='KeyX' || e.code==='Escape' || e.code==='KeyB' || e.code==='KeyH' || e.code==='KeyG' || e.code==='KeyT' || e.code==='KeyC' || e.code==='KeyV' || e.code==='KeyN' || e.code==='KeyP') {
+    if(code==='KeyY' || code==='KeyX' || code==='Escape' || code==='KeyB' || code==='KeyH' || code==='KeyG' || code==='KeyT' || code==='KeyC' || code==='KeyV' || code==='KeyN' || code==='KeyP') {
       e.preventDefault();
-      if(!e.repeat) menu(({KeyY:'signal',KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[e.code] || 'pause');
+      if(!e.repeat) menu(({KeyY:'signal',KeyX:'inspect',KeyB:'inventory',KeyG:'map',KeyT:'home',KeyC:'character',KeyV:'arts',KeyN:'build',KeyP:'talents'})[code] || 'pause');
       return;
     }
-    if(e.code==='KeyM' && !e.repeat) sound.toggle();
-    const name=keys[e.code];
+    if(code==='KeyM' && !e.repeat) sound.toggle();
+    const name=keys[code];
     if(!name || !active(name)) return;
     e.preventDefault();
     if(!e.repeat) press(e.code,name);
@@ -44243,7 +44759,7 @@ function input(menu,active,sound,instant) {
 
 function audio(button,waves) {
   const notes={lowKey:[294,294,.27],midKey:[370,370,.27],highKey:[440,440,.27],jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
-    gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
+    openUI:[335,552,.076],closeUI:[490,310,.069],chooseUI:[540,650,.046],impactUI:[120,53,.05],critUI:[392,820,.079],gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
     leave:[200,470,.41],arrive:[988,659,.48]};
   let ctx,output,muted=false;
   function unlock() {
@@ -44643,7 +45159,7 @@ function artsPage(p,selected) {
     const price=(spec.price<0?'全部血池 · ':spec.price?'血池 '+bloodFee(p,spec.price)+' · ':'')+(spec.intent?'殺意 '+spec.intent+' · ':'')+
       (!p.swordplay&&spec.mp&&spec.kind?'耗魔 '+spec.mp+(spec.kind==='開關'?'/秒':'')+' · ':'');
     const at=slots.indexOf(key);
-    return '<details class="artCard" data-skill-fold="a-'+key+'" style="--glint:'+spec.color+'"><summary>'+
+    return '<details class="artCard" draggable="true" data-skill-fold="a-'+key+'" style="--glint:'+spec.color+'"><summary>'+
       artGlyph(key,spec.name,spec.color)+'<div><b>'+(tiered && !shared?'':source+' · ')+spec.name+'</b><small>'+price+
       (sec?'剩 '+sec+' 秒':'冷卻 '+Number(recharge(p,key).toFixed(2))+' 秒')+'</small></div>'+
       (at<0?'<strong>配鍵</strong>':'<kbd>'+bindingKeys[at]+'</kbd>')+'</summary>'+
@@ -44870,7 +45386,7 @@ function directions(s) {
     row('④ 練習攻擊','交貨後才出怪，按住 J 擊倒牠')+
     row('⑤ 關門　⑥ 換樓','關妥門後找「？」交任務，再點「換樓」或按 R')+
     intro('練習怪不會反擊。交貨、換樓並選好職業與分支後，即可自由操作。')+'</details>';
-  return keyMap(false)+intro(inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+
+  return '<button type="button" class="deckEntry" data-open-deck>'+uiGlyph('gear')+' 道具快捷列與鍵盤設定　›</button>'+keyMap(false)+intro(inWorldRoom(f)?worldRooms[f.world.id].hint:worldById(f.world.id).tip)+
     '<details class="visualNotes"><summary>完整按鍵與探索說明</summary>'+intro('最低停留倒數結束後，回電梯關門，點「換樓」或按 R 自行換樓。崩塌時間由世界決定。')+
     '<div class="pactOptions hunterLink"><a class="do" href=\'?training=worlds\' target="_blank" rel="noopener">末日世界試玩（不存檔）</a><a class="do" href="?training=monsters" target="_blank" rel="noopener">怪物練習場 · 七種怪物與首領試作（不存檔）</a></div>'+
     row('前十層委託','開門後找「！」按 E 接任務。沿著標記尋物、作戰或護送，回「？」交付。點任務日誌可重溫劇情、補接漏掉的章節。')+
@@ -44889,7 +45405,7 @@ function panel(s,page,message='',plan=null) {
   const guide=openingGuide(s),command=guideCommand(s,guide);
   const shop=page==='inspect' && shopAtHero(s);
   byId('modal').dataset.page=page;
-  byId('clearAccount').hidden=!['pause','character','arrival','dead','course','help'].includes(page);
+  byId('clearAccount').hidden=!['pause','character','dead','help'].includes(page);
   byId('heading').textContent=draft?'倖存者 '+String(p.id).padStart(2,'0')+'　·　'+({talent:'配點與天賦抽獎',ready:'出生天賦',job:'自選職業',route:'選擇分支'})[stage]:death?'倖存者 '+p.id+' 已陣亡':shop?'星燈商街 · '+shop.name:titles[page];
   const recreate=page==='recreate';
   byId('feedback').textContent=message;
@@ -46808,6 +47324,15 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
+
+
+
+
+
+
+
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -46871,7 +47396,7 @@ if(lab && ['medium','divine'].includes(params.get('job'))) {
   labMask(lab.state.hero,params.get('god')??'wukong',Number(params.get('form')??1));
 }
 if(lab && bloodGuest) selectLabBuild(lab,params.get('build')==='royal'?'royal':'moon');
-const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor')):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial(recycleDemo):bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
+const state=horizonDemo?horizonTrial():adamDemo?metroTrial(params):portDemo?plazaTrial(params.get('stairs')==='1'):riftDemo?riftTrial(params):zeroDemo?zeroTrial(params.get('stage'),params.get('core')):signalDemo?signalTrial(params.get('event')):outpostDemo?outpostTrial():lab?lab.state:reaperDemo?reaperTrial(params.get('tier')??9,bowFull,fullArmy,auraDemo):bloodDemo?bloodTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):shadowDemo?assassinTrial(params.get('tier')??9,bowFull,params.get('start')==='job',chainDemo):bowDemo?bowTrial(params.get('tier')??9,bowFull,params.get('start')==='job'):swordDemo?swordTrial(params.get('tier'),params.get('start')==='job',fullBlade,params.get('start')==='dojo'):courseDemo?courseTrial(params.get('floor'),params.get('desk')==='1'):raidDemo?raidTrial(params.get('tier'),params.get('set'),trialJob,fullBlade):promotionDemo?promotionTrial(params.get('tier'),trialJob,fullBlade):returnDemo?returnTrial():bazaarDemo?bazaarTrial(params.get('job'),params.get('revive')==='1',Number(params.get('floor'))):havenDemo?havenTrial(params.get('start')==='guild',params.get('start')==='forge'):assemblyDemo?assemblyTrial(recycleDemo):bagDemo?bagTrial(params.get('stacks')==='1'):emergencyDemo?emergencyTrial():domesticDemo?domesticTrial():studioDemo?studioTrial():happinessDemo?happinessTrial():furnitureDemo?furnitureTrial():livingDemo?livingTrial(haulDemo,tastingDemo):survivalDemo?survivalTrial():kitchenDemo?kitchenTrial():farmDemo?farmTrial():worldDemo?fieldTrial(params.get('world'),17,params.get('tier')??0,params.get('start')==='room'):practiceKind?hunterTrial(practiceKind):trial?readyTrial(params.get('tier')):save.read() || start(Math.random,true);
 const rideTrial=trial && params.has('ride') && (training==='summoner' || reaperDemo);
 if(rideTrial){
   const p=state.hero,id=Number(params.get('ride'));
@@ -47020,6 +47545,56 @@ let partnerAction=null,partnerGroup=0,tradeAction=null;
 let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=null;
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
+const device=readDevice(trial);
+const canConfigure=()=>!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!state.dead&&!state.travel&&!save.retired&&
+  state.hero.career.stage==='play'&&!playerGuide()&&!story.open&&!friends?.busy&&!cloud?.locked&&!plaza.busy()&&!cityUI.busy()&&!el('accountDialog').open&&
+  (!page||page==='pause'||softWindow(page));
+const beltReady=()=>!page&&canConfigure()&&!timeStop(activeState().hero)&&!cabinVisit;
+const desk=gameWindows(device,{
+  state,page:()=>page,menu:toggleMenu,close:dismissPage,pin:()=>display(''),blocked:()=>!!(match||lab||openingLock()||state.dead||state.travel||state.hero.career.stage!=='play'),
+  feedback:text=>{el('feedback').textContent=text;},
+  wear:id=>{
+    if(page!=='inventory'||checkDeadline())return;
+    const ok=saveGear(state,id,false,save.write);
+    if(ok)sound.play('bank');
+    refreshPanel(page,ok?'已穿戴':'未能穿戴，原裝備保留');
+  },
+  meal:id=>{
+    if(page!=='inventory'||checkDeadline())return;
+    refreshPanel(page,provisionAction(state,'use-'+id,save.write)||provisionReason(state,'use-'+id)||'未使用');
+  }
+});
+const deck=actionDeck(device,{
+  available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
+  page:()=>page,close:dismissPage,clear:controls.clear,play:sound.play,refreshPosition:desk.fit
+});
+function usePocket(id){
+  if(!beltReady()||checkDeadline())return;
+  if(id==='kits'||id==='door'||id==='pickup'||id==='moveItem')return controls.tap(id==='kits'?'onlyKit':id);
+  if(['gear','craft','inspect','map','provisions'].includes(id))return toggleMenu(id);
+  coop?.syncHero();
+  const p=state.hero;
+  if(id==='ride'){
+    if(!p.partners?.active){partnerGroup=3;return toggleMenu('partners');}
+    const msg=changePartner(state,'ride',p.partners.active,save.write);
+    return ui.note(msg || '請先放下物品、離開御座或復活坐騎');
+  }
+  if(id==='antidotes'){
+    const ill=['infection','poison'].filter(k=>p.health[k]!=null);
+    if(ill.length!==1)return toggleMenu('aid');
+    return ui.note(firstAid(state,ill[0],save.write)||'請確認解毒劑存量');
+  }
+  if(!Object.hasOwn(provisions,id))return;
+  if(!p[id])return ui.note('背包沒有'+provisions[id].name+'，請先回艙提領');
+  const cmd='use-'+id,msg=provisionAction(state,cmd,save.write);
+  if(msg)sound.play('bank');
+  ui.note(msg||provisionReason(state,cmd)||'未使用');
+}
+function syncDeck(now){
+  const visible=!page&&!state.dead&&!state.travel&&!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!story.open&&!friends?.busy&&
+    !cloud?.locked&&!cityUI.busy()&&!plaza.busy()&&state.hero.career.stage==='play'&&!cabinVisit;
+  deck.tick(state.hero,visible,now);desk.tick(visible,now,state.hero);
+}
 const quick=el('quickMenu'),scrollMemory=new Map();
 let resumeStation=false;
 const terminal=createHorizon(state,cloud,el('content'),save.write,{
@@ -47041,7 +47616,7 @@ quick.onwheel=e=>{
   if(quick.scrollWidth<=quick.clientWidth || Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   e.preventDefault();quick.scrollLeft+=e.deltaY;
 };
-const closeItemTip=bindItemTips(modal);
+const closeItemTip=bindItemTips(modal,desk.quickUse);
 let bagSize='one',bagView={},assembly=null;
 function changeAssembly(cmd){
   if(page!=='craft' || save.retired || state.dead || !editAssembly(assembly,cmd))return;
@@ -47070,6 +47645,12 @@ modal.addEventListener('input',e=>{
 let selectedSkillTier=null;
 let audition;
 function refreshPanel(...args) {
+  renderMenu(...args);
+  el('edition').classList.toggle('persistent',!!(liveWorld()||trial));
+  if(trial && !liveWorld() && softWindow(page))el('editionText').textContent='試演 · 不存檔';
+  desk.sync();deck.legends();
+}
+function renderMenu(...args) {
   audition?.close();audition=null;
   closeItemTip();
   quickNavigation(quick,page,state,!!(match || lab || playerGuide() || state.reviveAt));
@@ -47379,7 +47960,13 @@ function display(name,message='',review=null,draft=null) {
   else if(!quick.hidden && page)scrollMemory.set(page,el('content').scrollTop);
   if(!name) {bagSize='one';bagView={};study.phase='';study.note=null;}
   if(page==='zero' && name!=='zero') zeroUI.reset();
-  walkingTo=null;page=name; controls.clear();farmPreview=null;
+  const soft=!match && !lab && !state.dead && !state.travel && softWindow(page) && softWindow(name) && !openingLock();
+  if(page!==name){
+    el('featureTip').classList.remove('wantHelp');
+    if(!state.dead && !state.travel && !match && (page||name))sound.play(!name?'closeUI':page?'chooseUI':'openUI');
+  }
+  releaseBuffer(activeState().hero);
+  walkingTo=null;page=name; controls.clear(soft);farmPreview=null;
   assembly=page==='craft'?(draft??assemblyStart(state)):null;
   el('confirm').hidden=false;
   if(page!=='contract') contractRequest='';
@@ -47408,10 +47995,11 @@ function display(name,message='',review=null,draft=null) {
     const focus=page==='course'?el('content').querySelector('.studyGo,.studyChoices button'):page==='arrival' && el('confirm').disabled?
       el('content').querySelector('input[name="job"],[data-act^="route-"]'):el('confirm');
     if(!message && !quick.hidden && scrollMemory.has(page))el('content').scrollTop=scrollMemory.get(page);
-    focus?.focus({preventScroll:true});
+    desk.fit();
+    (modal.classList.contains('gameSheet')?el('deskClose'):focus)?.focus({preventScroll:true});
   } else {
     view.sync(activeState());
-    modal.close(); el('screen').focus();
+    modal.close();desk.sync();el('screen').focus();
   }
 }
 function toggleMenu(name) {
@@ -47581,7 +48169,7 @@ function selectPostSlot(i) {
 }
 window.addEventListener('keydown',event=>{
   if(page!=='outpost' || event.ctrlKey || event.altKey || event.metaKey) return;
-  const step=({KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1})[event.code];
+  const step=({KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1})[gameKey(event)];
   if(step) {event.preventDefault();selectPostSlot(postSlot+step);}
 });
 modal.addEventListener('keydown',tierKeyboard);
@@ -47608,6 +48196,21 @@ modal.addEventListener('click',event=>{
     refreshPanel(page);
     el('content').scrollTop=scroll;
     return;
+  }
+  if(page==='inventory'&&!openingLock()){
+    const filter=event.target.closest('[data-stock-kind],[data-stock-sort]');
+    if(filter){
+      if(filter.hasAttribute('data-stock-sort'))bagView.sorted=!bagView.sorted;
+      else bagView.category=Number(filter.dataset.stockKind);
+      bagView.pack=bagView.chest=0;
+      refreshPanel(page);sound.play('chooseUI');return;
+    }
+    const slot=event.target.closest('.bagSlot');
+    if(slot && !event.defaultPrevented){
+      const choice=slot.dataset.act,size=event.shiftKey?'all':bagSize;
+      if(choice?.startsWith('meal-')){if(event.detail>1)return;}
+      else return desk.useSlot(event,slot,()=>{if(choice)moveBag(choice,size);});
+    }
   }
   const size=event.target.closest('.bagSizes [data-size]');
   if(page==='inventory' && size) {
@@ -47890,6 +48493,7 @@ modal.addEventListener('click',event=>{
     return;
   }
   if(partnerAction && cmd.startsWith('pal-')){if(event.detail<=1)partnerAction(cmd);return;}
+  if(cmd==='salvage-parts' && ['inventory','gear'].includes(page) && brokerSite(state)==='bench')return openSubpage('broker','parts');
   if(cmd==='salvage-stock')return openSubpage('broker','furniture');
   if(tradeAction && cmd.startsWith('trade-')){if(event.detail<=1)tradeAction(cmd);return;}
   if(page==='gear' && ['gear-preview-pet','gear-preview-mount'].includes(cmd)){
@@ -48194,6 +48798,7 @@ el('fieldInstruction').onclick=()=>{
 document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>toggleMenu(b.dataset.menu));
 window.addEventListener('pagehide',()=>{if(!cloud?.suspended) persist();});
 let hallRequest='';
+let lastImpact=-Infinity;
 function emit(kind,message,x,y,cue,number) {
   if(coop?.active && document.hidden)return;
   if(kind==='inspect'){hallRequest=kind;return;}
@@ -48210,6 +48815,9 @@ function emit(kind,message,x,y,cue,number) {
   const casting=scene?.gesture && scene.gesture.at===scene.clock && scene.gesture.key===actor.career.fx;
   sound.play(shrineSoundCue(actor,kind)??bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
   if(kind==='bloodBeat') return;
+  if((kind==='hit'||kind==='critical') && performance.now()-lastImpact>105){
+    lastImpact=performance.now();sound.play(kind==='hit'?'impactUI':'critUI');
+  }
   view.effect(kind==='bloodSnap'?'break':kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
 }
@@ -48312,7 +48920,8 @@ function checkDeadline() {
 document.addEventListener('click',event=>{
   if(checkDeadline()) {event.preventDefault();event.stopImmediatePropagation();}
 },true);
-document.addEventListener('visibilitychange',checkDeadline);
+window.addEventListener('blur',()=>releaseBuffer(activeState().hero));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseBuffer(activeState().hero);controls.clear();}checkDeadline();});
 el('aidAlarm').onclick=()=>{
   if(match) return;
   if(page==='course') {parents.length=0;display('aid');}
@@ -48517,7 +49126,7 @@ function renderTogether(frameData,delta,now){
   const travelers=plaza.travelers?.size?new Map(plaza.travelers):null;
   if(travelers)for(const player of frameData.roster)travelers.delete(player.id);
   const point=view.draw(t,time,delta,1,null,null,travelers,false,cabinVisit,null,match?null:frameData.allies);
-  ui.update(t,point,null,null,null,true);
+  ui.update(t,point,null,null,null,true);syncDeck(now);
   if(!coop.raid){
     if(page==='zero')zeroUI.frame(delta);
     if(coop.guest && scene.hero.guild?.level===4 && !scene.hero.guild.to)state.elevator.guildChat=true;
@@ -48567,7 +49176,7 @@ function frame(now) {
   legionUI.sync();
   if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
   syncGod();cityUI.sync();plaza.sync(dt);
-  ui.update(activeState(),point,lock,mission,host,introView.skip());
+  ui.update(activeState(),point,lock,mission,host,introView.skip());syncDeck(now);
   introView.update(guide,!!(page || story.open || match || walkingTo));
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
@@ -48606,7 +49215,7 @@ cloud?.attach(persist,state);
 if(state.dead) display('dead');
 else if(coop?.resume())display('');
 // 限第六層獨立教學試演，方便直接檢查改版畫面，不改正式遊戲的初始選單。
-else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid'].includes(params.get('panel'))) display(params.get('panel'));
+else if(courseDemo && state.floor.n===6 && ['pause','arts','character','talents','home','map','provisions','aid','inventory','gear','craft'].includes(params.get('panel'))) display(params.get('panel'));
 else if(courseDemo && state.floor.n===6 && params.get('panel')==='course') journalChapter(6);
 else if(assemblyDemo) display('craft');
 else if(bagDemo) display('inventory','試演不存檔 · 移到圖示或輕點查看物品');

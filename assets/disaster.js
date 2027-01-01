@@ -1,3 +1,4 @@
+import { foeMeter } from './paint.js';
 import { rect, line, glow, poly, textAt, fade } from './paint.js';
 import { disasterOf, encounters } from '../src/disaster-data.js';
 import { infectedSprite, visitorSprite } from './outbreak-cast.js';
@@ -129,5 +130,5 @@ export function drawInfected(c,m,t,step=-1) {
   if(!height) fallbackInfected(c,m,t);
   const y=m.y-(height || 46)-6;
   if(m.wind) {glow(c,m.x,m.y-37,29,'#ff452ab3');textAt(c,'！',m.x,y-9,14,'#ffe774');}
-  rect(c,m.x-12,y,24,3,'#161926');rect(c,m.x-12,y,24*m.hp/m.max,2,'#ff6653');
+  foeMeter(c,m,m.x,y,32,'#ff6653');
 }

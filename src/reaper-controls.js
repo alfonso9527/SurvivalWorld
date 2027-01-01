@@ -1,3 +1,4 @@
+import { gameKey } from './action-keys.js';
 import { courtOrder, courtStats } from './sovereign.js';
 import { summonAction } from './contract.js';
 import { spiritList } from './contract-data.js';
@@ -106,11 +107,11 @@ export function setupLegion({activeState,menu,display,refresh,write,blocked,note
     } else note(message);
   }
   window.addEventListener('keydown',e=>{
-    if(!hot[e.code] || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select') ||
-      !(activeState().hero.legion || activeState().hero.pack && hot[e.code]==='royal') ||
-      (menu()?menu()!=='legion'||e.code!=='KeyH':!available())) return;
+    if(!hot[gameKey(e)] || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.target?.closest?.('input,textarea,select') ||
+      !(activeState().hero.legion || activeState().hero.pack && hot[gameKey(e)]==='royal') ||
+      (menu()?menu()!=='legion'||gameKey(e)!=='KeyH':!available())) return;
     e.preventDefault();e.stopImmediatePropagation();
-    if(!e.repeat) order(hot[e.code]);
+    if(!e.repeat) order(hot[gameKey(e)]);
   },true);
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-necro]');

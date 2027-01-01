@@ -5,7 +5,7 @@ import { fieldTrial } from './disaster-trial.js';
 import { courseFor } from './course-progress.js';
 
 // 試演和正式帳號完全分開。任意跳層只存在獨立試演連結中。
-export function courseTrial(raw) {
+export function courseTrial(raw,desk=false) {
   if(Number(raw)===11) {
     const s=havenTrial(true);
     s.hero.quests={10:{done:true,marks:['kill','found','safe']}};
@@ -16,6 +16,10 @@ export function courseTrial(raw) {
   const s=fieldTrial('outbreak');
   s.floor=floorState(n,()=>.31);
   // 試演讓兩種清潔都能立即練習，不改正式角色的清潔度。
+  if(n===6 && desk){
+    Object.assign(s.hero.owned,{blade:true,hammer:true});
+    s.hero.wear.blade=true;
+  }
   if(n===5) Object.assign(s.hero.condition,{body:72,clothes:64});
   if(n===2) {
     s.hero=start(()=>.31).hero;

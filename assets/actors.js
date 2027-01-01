@@ -1,3 +1,4 @@
+import { foeMeter } from './paint.js';
 import { swingProgress, attackStance } from './attack-motion.js';
 import { wearsDeathCrown, deathMantle } from './reaper-regalia.js';
 import { graveArms } from './reaper-art.js';
@@ -324,8 +325,7 @@ export function foe(c,m,t) {
     rect(c,-1,y-17,3,8,'#ffc09a');rect(c,-1,y-7,3,2,'#ff6673');
   }
   if(m.hp<m.max) {
-    rect(c,-15,y-6,30,3,'#200f24');
-    rect(c,-14,y-5,28*m.hp/m.max,1,'#ff5063');
+    foeMeter(c,m,0,y-6,34,'#ff5063');
   }
   c.restore();
 }

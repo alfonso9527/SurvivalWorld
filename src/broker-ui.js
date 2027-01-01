@@ -14,7 +14,7 @@ function paintTrade(root){
   for(const canvas of root.querySelectorAll('[data-ware]'))drawWarehouseItem(canvas,canvas.dataset.ware);
 }
 export function setupBroker(s,root,write,notify,initial){
-  let page='all',op=initial==='furniture'?'furniture':'sell',order=null,preview=null;
+  let page='all',op=initial==='furniture'?'furniture':initial==='parts' && brokerSite(s)==='bench'?'parts':'sell',order=null,preview=null;
   const quantities=new Map();
   function basket(){
     return [...quantities].map(([key,n])=>({key,n}));

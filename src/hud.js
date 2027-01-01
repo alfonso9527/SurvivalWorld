@@ -1,3 +1,4 @@
+import { mappedKey } from './action-keys.js';
 import { artGlyph } from '../assets/interface-icons.js';
 import { riftHere, riftGoal } from './rift.js';
 import { readReaper } from './legion-battle.js';
@@ -172,20 +173,20 @@ export function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
   let lastJoy=-Infinity,lastBalance=null;
-  let mapMode=null,folded=false,lastRadar=-Infinity,lastRank=null;
+  let mapMode=null,folded=null,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
     const order=['small','large','off'];
     mapMode=order[(order.indexOf(radar.dataset.mode)+1)%order.length];
   };
-  el('fold').onclick=()=>{folded=!folded;};
+  el('fold').onclick=()=>{folded=el('fold').getAttribute('aria-expanded')==='true';};
   function setDock(open) {
     dock.classList.toggle('expanded',open);
     menu.setAttribute('aria-expanded',String(open));
   }
   menu.onclick=()=>setDock(!dock.classList.contains('expanded'));
   document.addEventListener('pointerdown',e=>{
-    if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target)) setDock(false);
+    if(dock.classList.contains('expanded') && !menu.contains(e.target) && !dock.contains(e.target) && !e.target.closest?.("#pocketBar")) setDock(false);
   });
   dock.addEventListener('click',e=>{if(!e.target.closest('#introMore'))setDock(false);});
   let color=-1,hat='',hair='',face='';
@@ -329,18 +330,19 @@ export function hud(avatar,cloud=null) {
       coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
     const count=quest?quest.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
-    const compact=folded && !guide && !urgent && !claim;
+    const required=!!(guide || urgent || claim || danger || primary);
+    const compact=(folded??(f.n>3 && !coach)) && !required;
     tracker.hidden=s.dead || !!s.travel;
     tracker.classList.toggle('urgent',urgent);
     tracker.classList.toggle('opening',!!guide);
-    el('fold').disabled=!!guide || urgent || !!claim;
+    el('fold').disabled=required;
     if(el('tasks').hidden!==compact) {
       el('tasks').hidden=compact;el('fold').setAttribute('aria-expanded',String(!compact));
     }
     put('taskName',name);put('taskCount',count);
     const text=inWorldRoom(f)?goal(s,touch):tip??(coach?'':goal(s,touch));
     el('cue').hidden=!text;
-    put('cue',text);
+    put('cue',touch?text:text?.replace(/\b[A-Z]\b/g,k=>mappedKey('Key'+k)));
     el('fieldCoach').hidden=!coach;
     if(coach) {
       put('fieldInstruction',coach.text);
@@ -384,12 +386,13 @@ export function hud(avatar,cloud=null) {
     if(waiting) hint.style.setProperty('--stay-progress',String(f.stay.elapsed/f.stay.required));
     hint.classList.toggle('departure',action?.[1]==='next');
     hint.classList.toggle('guided',!!(guide?.action || primary?.action));
-    const signature=action?.join('|');
+    const hot=action && (/^[A-Z]$/.test(action[0])?mappedKey('Key'+action[0]):action[0]);
+    const signature=action && hot+'|'+action.join('|');
     if(signature!==last) {
       last=signature;
       hint.hidden=!action;
       if(action) {
-        hint.innerHTML='<kbd>'+action[0]+'</kbd>';
+        hint.innerHTML='<kbd></kbd>';hint.firstChild.textContent=hot;
         hint.append(action[2]);
         hint.dataset.action=action[1];
       }
