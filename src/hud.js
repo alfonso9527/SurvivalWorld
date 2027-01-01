@@ -387,13 +387,14 @@ export function hud(avatar,cloud=null) {
     hint.classList.toggle('departure',action?.[1]==='next');
     hint.classList.toggle('guided',!!(guide?.action || primary?.action));
     const hot=action && (/^[A-Z]$/.test(action[0])?mappedKey('Key'+action[0]):action[0]);
-    const signature=action && hot+'|'+action.join('|');
+    const hintLabel=action && action[2].replace(/\b[A-Z]\b/g,k=>mappedKey('Key'+k));
+    const signature=action && hot+'|'+action[1]+'|'+hintLabel;
     if(signature!==last) {
       last=signature;
       hint.hidden=!action;
       if(action) {
         hint.innerHTML='<kbd></kbd>';hint.firstChild.textContent=hot;
-        hint.append(action[2]);
+        hint.append(hintLabel);
         hint.dataset.action=action[1];
       }
     }

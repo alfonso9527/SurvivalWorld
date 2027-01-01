@@ -6,7 +6,7 @@ export const deckGroups=[
 ];
 export const deckDefault=['kits','food','water','ride','pickup','moveItem','inspect','door','gear','craft','provisions','map'];
 const codes=deckGroups.flatMap(([,items])=>Object.keys(items));
-const allowedCode=k=>typeof k==='string'&&/^(Key[A-Z]|Digit\d|Arrow(Left|Right|Down|Up)|Space|F[1-4]|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[1-46-9])$/.test(k);
+export const allowedCode=k=>typeof k==='string'&&/^(Key[A-Z]|Digit\d|Arrow(Left|Right|Down|Up)|Space|F[1-4]|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[1-46-9]|Insert|Delete|Home|End|PageUp|PageDown|Numpad(Divide|Multiply|Subtract|Add|Decimal))$/.test(k);
 export function deviceProfile(data,validItem=()=>false){
   const entries=codes.map(k=>data?.keys?.[k]??k);
   const keys=entries.every(allowedCode)&&new Set(entries).size===entries.length?Object.fromEntries(codes.map((k,i)=>[k,entries[i]])):Object.fromEntries(codes.map(k=>[k,k]));
@@ -25,7 +25,7 @@ export function exchangeKey(keys,id,next){
   keys[id]=next;
   return true;
 }
-const shortCode={ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',ArrowLeft:'←',Space:'空白',Minus:'-',Equal:'=',Backquote:'`',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
+const shortCode={PageUp:'PgUp',PageDown:'PgDn',Insert:'Ins',Delete:'Del',NumpadAdd:'N+',NumpadSubtract:'N−',NumpadMultiply:'N×',NumpadDivide:'N÷',NumpadDecimal:'N.',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',ArrowLeft:'←',Space:'空白',Minus:'-',Equal:'=',Backquote:'`',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
 export const keyText=code=>shortCode[code]??code.replace(/^(Key|Digit)/,'').replace('Numpad','N');
 let actionKeyMap={},gameMap={};
 export function useKeyMap(keys){

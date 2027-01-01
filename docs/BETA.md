@@ -2,6 +2,10 @@
 
 [內測入口](https://alfonso9527.github.io/SurvivalWorld/?beta=1) · [單機試玩](https://alfonso9527.github.io/SurvivalWorld/)
 
+## v0.112.0 圖像化鍵盤配置
+
+[完整鍵盤試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=keys&v=0.112.0)獨立於單機與內測進度。正式配鍵沿用原瀏覽器設定，沒有新增資料表或權限。可用背包和地圖交換驗證，再確認私聊輸入與選單關閉行為。多人開選單仍會受傷。
+
 ## v0.111.0 隨身視窗、操作配置與戰鬥手感
 
 [背包換裝試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=inventory&v=0.111.0) · [技能配置試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=arts&v=0.111.0)。兩個入口使用獨立試演。內測請從原入口登入，視窗位置、配鍵與道具列只記在目前瀏覽器，不跟著帳號換機。多人開選單時仍可能受傷，共闖副本保留原本限制。沒有資料庫或授權變更。

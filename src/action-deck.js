@@ -1,4 +1,5 @@
-import { deckGroups, deviceProfile, exchangeKey, gameKey, mappedKey, useKeyMap } from './action-keys.js';
+import { keyboardBoard, keyboardLegend } from './keyboard-layout.js';
+import { deviceProfile, exchangeKey, gameKey, mappedKey, useKeyMap } from './action-keys.js';
 import { bindingKeys } from './skill-bar.js';
 import { provisions } from './provision-data.js';
 import { uiGlyph } from '../assets/interface-icons.js';
@@ -23,15 +24,18 @@ export function readDevice(trial){
   }
   return {profile,write};
 }
-export function actionDeck(device,{available,configurable,menu,showPause,act,page,close,clear,play,refreshPosition}){
+export function actionDeck(device,{hero,available,configurable,menu,showPause,act,page,close,clear,play,refreshPosition}){
   const {profile,write}=device;
   const root=document.getElementById('pocketBar'),modal=document.getElementById('modal'),settings=document.getElementById('deckEditor');
-  let pick=0,listen='',panel='items',last='',stamp=0,drag=null;
+  let pick=0,listen='',panel='keys',last='',stamp=0,drag=null;
   const put=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   function legends(){
     for(const k of document.querySelectorAll('#bar kbd,#pickGear kbd,#quickMenu kbd,.keyMap kbd,.loadout kbd,.artCard summary kbd,.artBind button')){
       if(!k.dataset.defaultKey)k.dataset.defaultKey=k.textContent.trim();
       const tag=k.dataset.defaultKey;
+      if(/^[A-Z]( [A-Z])+$/.test(tag)){
+        put(k,tag.split(' ').map(v=>mappedKey(stem(v))).join(' '));continue;
+      }
       if(/^[0-9A-Z]$/.test(tag)||tag==='Space'||tag==='空白'){
         const key=mappedKey(tag==='空白'?'Space':stem(tag));
         put(k,key);
@@ -40,6 +44,17 @@ export function actionDeck(device,{available,configurable,menu,showPause,act,pag
           k.setAttribute('aria-label',k.dataset.originalLabel.slice(0,-1)+key);
         }
       }
+    }
+    for(const hint of document.querySelectorAll('#trialBar.swordBar > span,.bladeRoutes > div > b,.bladeRoutes > div > span')){
+      hint.dataset.originalKeys??=hint.textContent;
+      put(hint,hint.dataset.originalKeys.replace(/\b[A-Z]\b/g,k=>mappedKey(stem(k))));
+    }
+    for(const [key,word] of [['Digit1','獻血'],['Digit2','回流']]){
+      const b=document.querySelector('#bloodTransfer [data-key="'+(key==='Digit1'?'giveBlood':'takeBlood')+'"]');
+      if(b)put(b,mappedKey(key)+' '+word);
+    }
+    for(const btn of document.querySelectorAll('#pactRideBar [data-necro=royal],#necroBar [data-necro=royal]')){
+      btn.title='上下坐騎或御座 ('+mappedKey('Digit5')+')';
     }
     for(const btn of document.querySelectorAll('#dock [data-hot]')){
       btn.dataset.legend??=btn.dataset.hot;btn.dataset.hot=mappedKey(stem(btn.dataset.legend));
@@ -62,49 +77,136 @@ export function actionDeck(device,{available,configurable,menu,showPause,act,pag
     last=q.join('|');
     root.querySelectorAll('[data-belt]').forEach((b,i)=>{put(b.lastElementChild,String(q[i]));b.classList.toggle('depleted',q[i]===0);});
   }
+  const body=settings.querySelector('.deckBody'),status=settings.querySelector('output');
+  const undo=settings.querySelector('[data-undo-key]'),cancel=settings.querySelector('[data-cancel-key]');
+  const history=[];
+  let direct=false,dragKey='',hover=null;
+  const locate=code=>body.querySelector('[data-code="'+code+'"]');
+  settings.querySelector('.boardLegend').innerHTML=keyboardLegend();
+  function keyDetails(){
+    const details={},p=hero();
+    const job=p.legion?['呼喊','出戰','撤回','換武','御座']:p.pack?['','','','','騎乘']:p.blood?['獻血','回流']:p.divine?['','','','','','扮演','化神','成神','送神']:[];
+    for(let i=1;i<=9;i++)details['Digit'+i]={label:job[i-1]||'職業',idle:!job[i-1]};
+    if(p.legion)details.KeyH={label:'亡靈殿'};
+    else details.KeyH={label:'暫停'};
+    // 使用戰鬥列當前狀態，換招和套裝覆蓋後仍可直接認圖。
+    document.querySelectorAll('#bar .combatKeys button').forEach((btn,i)=>{
+      const title=btn.querySelector('span')?.textContent;
+      if(title && !btn.hidden)details[topKeys[i]]={label:title,icon:btn.querySelector('svg')?.outerHTML||''};
+    });
+    beltKeys().forEach((id,i)=>{details['F'+(i+1)]={label:id==='kits'?'藥包':beltNames[id].split('／')[0],icon:beltIcon(id)};});
+    return details;
+  }
+  const hintText='點功能鍵再選新鍵，或直接拖曳交換。';
+  function selectKey(id='',message=''){
+    listen=id;
+    cancel.hidden=!id;
+    body.querySelector('.keyCap[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    if(id){
+      const current=locate(profile.keys[id]);
+      current?.setAttribute('aria-pressed','true');
+      status.textContent=message || current.title+'　→　點新位置或按實體鍵';
+    }else status.textContent=message||hintText;
+  }
   function edit(msg=''){
-    const body=settings.querySelector('.deckBody'),scroll=body.scrollTop;
+    const scroll=body.scrollTop,left=body.scrollLeft;
     const list=beltKeys();
+    settings.dataset.layout=panel;
+    undo.hidden=panel!=='keys';undo.disabled=!history.length;
+    cancel.hidden=true;
     settings.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===panel)));
-    settings.querySelector('output').textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':'點按功能後按新鍵，重複鍵會互換。Esc 取消。');
+    status.textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':hintText);
     body.innerHTML=panel==='items'?'<nav class="deckTabs">'+[0,1,2].map(t=>'<button data-belt-page="'+t+'" aria-pressed="'+(t===profile.tab)+'">第 '+(t+1)+' 列</button>').join('')+'</nav>'+
       '<div class="beltPick">'+list.map((id,i)=>'<button data-pick-slot="'+i+'" aria-pressed="'+(pick===i)+'"><kbd>'+mappedKey('F'+(i+1))+'</kbd>'+beltIcon(id)+beltNames[id]+'</button>').join('')+'</div>'+
       '<div class="beltChoices">'+Object.entries(beltNames).map(([id,n])=>'<button data-pocket-id="'+id+'" aria-pressed="'+(list[pick]===id)+'">'+beltIcon(id)+n+'</button>').join('')+'</div>':
-      deckGroups.map(([name,group])=>'<h3>'+name+'</h3><div class="configureKeys">'+Object.entries(group).map(([k,n])=>'<button type="button" data-remap="'+k+'" aria-pressed="'+(listen===k)+'">'+n+'<kbd>'+(listen===k?'…':mappedKey(k))+'</kbd></button>').join('')+'</div>').join('');
-    drawBelt(body);body.scrollTop=scroll;
+      keyboardBoard(profile.keys,keyDetails());
+    drawBelt(body);body.scrollTop=scroll;body.scrollLeft=left;
   }
-  function commit(){
+  function commit(message='已套用'){
     useKeyMap(profile.keys);render();
-    edit(write()?'已套用':'無法寫入瀏覽器，僅本次有效');
+    edit(write()?message:'無法寫入瀏覽器，僅本次有效');
+  }
+  function rememberKeys(){
+    history.push({...profile.keys});
+    if(history.length>24)history.shift();
+  }
+  function assignKey(id,code){
+    if(!id)return;
+    const old=locate(profile.keys[id]),target=locate(code);
+    if(target===old)return selectKey();
+    if(!target||target.disabled)return selectKey(id,'這是保留鍵，請換一個位置。');
+    const message=old.title+(target.dataset.remap?'　⇄　':'　→　')+target.title;
+    rememberKeys();
+    if(!exchangeKey(profile.keys,id,code)){history.pop();return selectKey(id,'無法配置這個按鍵');}
+    listen='';clear();commit(message);play('chooseUI');
+    const btn=locate(code);
+    btn.focus({preventScroll:true});btn.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   function open(){
     if(settings.open||!configurable())return;
-    if(!page())showPause();
+    direct=!page();
+    if(direct)showPause();
     if(!modal.open)return;
-    clear();listen='';settings.showModal();edit();play('openUI');
+    clear();listen='';history.length=0;panel='keys';
+    settings.showModal();edit();body.scrollTop=body.scrollLeft=0;play('openUI');
   }
-  settings.addEventListener('close',()=>{listen='';clear();play('closeUI');});
+  function finish(){
+    const back=direct && page()==='pause';
+    direct=false;listen='';settings.close();
+    if(back)close();
+  }
+  settings.addEventListener('cancel',e=>{e.preventDefault();if(listen)selectKey();else finish();});
+  settings.addEventListener('close',()=>{listen='';dragKey='';clear();play('closeUI');});
   modal.addEventListener('close',()=>{if(settings.open&&!modal.open)settings.close();});
   settings.onclick=e=>{
     const b=e.target.closest('button');
-    if(!b)return;
+    if(!b||b.disabled)return;
     const d=b.dataset;
+    if(d.exitDeck!==undefined)return finish();
+    if(d.cancelKey!==undefined)return selectKey();
+    if(d.locate){
+      const target=locate(d.locate);
+      if(target)body.scrollLeft=body.scrollLeft+target.getBoundingClientRect().left-body.getBoundingClientRect().left-(body.clientWidth-target.offsetWidth)/2;
+      return;
+    }
+    if(d.code){
+      if(listen)return assignKey(listen,d.code);
+      return d.remap?selectKey(d.remap):selectKey('','空鍵 · 先選要移動的功能，再點這裡。');
+    }
     listen='';
-    if(d.exitDeck!==undefined)return settings.close();
-    if(d.section){panel=d.section;settings.querySelector('.deckBody').scrollTop=0;}
+    if(d.section){panel=d.section;body.scrollTop=body.scrollLeft=0;}
     if(d.beltPage!==undefined){profile.tab=Number(d.beltPage);pick=0;return commit();}
     if(d.pickSlot!==undefined)pick=Number(d.pickSlot);
     if(d.pocketId){profile.belt[profile.tab*4+pick]=d.pocketId;return commit();}
-    if(d.remap)listen=d.remap;
+    if(d.undoKey!==undefined && history.length){profile.keys=history.pop();return commit('已復原上一步');}
     if(d.resetDeck!==undefined){
       if(panel==='items'){profile.belt=deviceProfile().belt;profile.tab=0;}
-      else profile.keys=deviceProfile().keys;
-      return commit();
+      else{rememberKeys();profile.keys=deviceProfile().keys;}
+      return commit('已還原預設');
     }
     if(d.resetWindows!==undefined){profile.pos={};refreshPosition();return commit();}
-    edit(listen?'請按新鍵，按 Esc 取消。':'');
-    if(listen)settings.querySelector('[data-remap="'+listen+'"]').focus({preventScroll:true});
+    edit();
   };
+  body.addEventListener('dragstart',e=>{
+    const cap=e.target.closest('[data-remap]');
+    if(!cap)return;
+    dragKey=cap.dataset.remap;selectKey(dragKey);
+    e.dataTransfer.setData('text/plain',dragKey);e.dataTransfer.effectAllowed='move';
+  });
+  function resetDragKey(){dragKey='';hover?.classList.remove('overKey');hover=null;}
+  body.addEventListener('dragover',e=>{
+    if(!dragKey)return;
+    const cap=e.target.closest('.keyCap:enabled');
+    if(hover!==cap){hover?.classList.remove('overKey');hover=cap;hover?.classList.add('overKey');}
+    if(cap)e.preventDefault();
+  });
+  body.addEventListener('drop',e=>{
+    if(!dragKey)return;
+    e.preventDefault();
+    const code=e.target.closest('.keyCap:enabled')?.dataset.code,id=dragKey;
+    resetDragKey();if(code)assignKey(id,code);
+  });
+  body.addEventListener('dragend',()=>{if(dragKey){resetDragKey();selectKey();}});
   function next(){profile.tab=(profile.tab+1)%3;write();render();play('chooseUI');}
   function trigger(i){if(available())act(beltKeys()[i]);}
   root.onclick=e=>{
@@ -149,11 +251,24 @@ export function actionDeck(device,{available,configurable,menu,showPause,act,pag
   window.addEventListener('keydown',e=>{
     if(settings.open){
       e.stopImmediatePropagation();
-      if(e.code==='Escape'){e.preventDefault();if(listen){listen='';edit();}else settings.close();return;}
-      if(!listen || e.repeat || e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
-      e.preventDefault();
-      if(!exchangeKey(profile.keys,listen,e.code))return edit('請用英數、方向鍵、空白鍵、F1～F4 或標點鍵。');
-      listen='';clear();commit();return;
+      if(e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+      if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(listen)selectKey();else finish();}return;}
+      if(panel!=='keys'||e.code==='Tab')return;
+      if(listen){
+        e.preventDefault();
+        if(!e.repeat && e.code==='Enter' && e.target.matches('.keyCap:enabled'))assignKey(listen,e.target.dataset.code);
+        else if(!e.repeat)assignKey(listen,e.code);
+        return;
+      }
+      const cap=locate(e.code);
+      if(cap && !cap.disabled && !(e.code==='Space' && e.target.matches('button:focus-visible'))){
+        e.preventDefault();
+        if(!e.repeat){
+          cap.classList.add('testKey');status.textContent=cap.title;
+          setTimeout(()=>{cap.classList.remove('testKey');if(!listen&&status.textContent===cap.title)status.textContent=hintText;},430);
+        }
+      }
+      return;
     }
     if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||e.target.closest?.('dialog:not(#modal)'))return;
     if(page()==='inventory' && e.target.id==='bagFilter' && e.code==='Escape'){

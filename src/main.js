@@ -402,7 +402,7 @@ const desk=gameWindows(device,{
   }
 });
 const deck=actionDeck(device,{
-  available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
+  hero:()=>state.hero,available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
   page:()=>page,close:dismissPage,clear:controls.clear,play:sound.play,refreshPosition:desk.fit
 });
 function usePocket(id){
@@ -2100,4 +2100,5 @@ const backgroundBusy=bindWorldFocus({
   }
 });
 requestAnimationFrame(frame);
+if(courseDemo && state.floor.n===6 && params.get('panel')==='keys')requestAnimationFrame(()=>deck.open());
 }

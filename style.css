@@ -3593,14 +3593,13 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 #deckEditor h3{font-size:1em;color:#ffdc9c;margin:.4em 0}
 .deckTabs,#deckEditor footer{display:flex;gap:.4em;margin:0}
 .deckTabs button{flex:1}
-.beltPick,.beltChoices,.configureKeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}
+.beltPick,.beltChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}
 .beltPick{margin:.76em 0}
-#deckEditor .beltPick button,#deckEditor .beltChoices button,#deckEditor .configureKeys button{display:flex;gap:.38em;align-items:center;justify-content:center;white-space:normal;min-width:0;padding:.34em;font-size:.92em}
-#deckEditor .configureKeys button{justify-content:space-between}
+#deckEditor .beltPick button,#deckEditor .beltChoices button{display:flex;gap:.38em;align-items:center;justify-content:center;white-space:normal;min-width:0;padding:.34em;font-size:.92em}
 #deckEditor .beltPick button{flex-direction:column;border-color:#d3a964}
 #deckEditor :is(canvas,svg){height:28px;width:28px;flex-shrink:0;margin:0}
 #deckEditor kbd{border:1px solid #567688;color:#fff1bb;background:#0d1e30;padding:3px 6px;min-width:25px}
-#deckEditor [data-remap][aria-pressed=true]{outline:2px solid #ffd490;outline-offset:-2px}
+#deckEditor nav button{width:auto;height:auto}
 @media (prefers-reduced-motion:no-preference){
  #modal.gameSheet[open],#deckEditor[open],#fieldPocket:not([hidden]){animation:sheetIn .125s ease-out}
  @keyframes sheetIn{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:none}}
@@ -3630,7 +3629,7 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
  #modal.gameSheet.hasPair .bagTools{display:flex;flex-wrap:wrap}
  #modal.gameSheet.hasPair .bagHead .bagQuick{flex-basis:100%}
  #modal.gameSheet.hasPair .bagSizes{width:100%}
- .beltChoices,.configureKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .beltChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
  #deskTools button,#modal.gameSheet #deskTools button:is(#deskHelp,#deskClose){padding:.25em .42em;font-size:13px;min-width:34px}
  .stockFilters{gap:.22em}
  .stockFilters button{padding:.3em;font-size:.87em}
@@ -3645,4 +3644,100 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
  #modal.gameSheet .stockFilters button{min-height:33px}
  #modal.gameSheet .bagHead .do,#modal.gameSheet .bagTools button{min-height:34px}
  #modal.gameSheet.hasPair #pairEquip{padding:.36em}
+}
+
+/* 操作配置：保留實體鍵距，窄視窗用分區導覽及水平捲動。 */
+#deckEditor[open]{padding:15px 18px;gap:10px;border:1px solid #56819a;border-top:3px solid #80e9d9;background:linear-gradient(146deg,#172e42,#091826 65%);box-shadow:0 20px 72px #010812bd,inset 0 0 0 3px #ffffff04;overflow:hidden}
+#deckEditor[open][data-layout=keys]{width:min(97vw,1350px);max-width:97vw;max-height:96dvh}
+#deckEditor::backdrop{background:#020913b8;backdrop-filter:blur(3px)}
+#deckEditor .deckHeading{padding:0;gap:12px}
+#deckEditor .deckHeading b{white-space:nowrap;font-size:1.28em;letter-spacing:.04em}
+#deckEditor .deckHeading nav{width:min(370px,56vw);margin-right:auto;padding:3px;background:#071525;border:1px solid #315169;border-radius:8px}
+#deckEditor .deckHeading nav button{white-space:nowrap;background:none;border:0;min-height:33px;color:#bdcede;font-weight:700}
+#deckEditor .deckHeading nav [aria-pressed=true],#deckEditor footer [data-exit-deck]{background:#8debd8;color:#06262e;box-shadow:inset 0 -3px #51b4ad}
+#deckEditor .deckStatus{display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:3px 10px;gap:6px;background:#07162699;border-left:3px solid #e9bf71}
+#deckEditor .deckStatus output{font-size:.92em;color:#ffe1aa}
+#deckEditor button[data-cancel-key]{min-height:26px;padding:2px 9px;white-space:nowrap}
+#deckEditor footer{align-items:center;gap:7px}
+#deckEditor footer [data-exit-deck]{margin-left:auto;min-width:108px;font-weight:bold}
+#deckEditor .boardTools{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#deckEditor[data-layout=items] .boardTools,.boardTools nav{display:none}
+#deckEditor .boardTools button{min-height:32px;padding:3px 10px;font-size:.9em}
+.boardLegend{display:flex;gap:1.15em;padding:3px 1px;font-size:.87em}
+.boardLegend span{display:flex;align-items:center;gap:.42em;color:#deebf3}
+.boardLegend span::before{content:"";width:9px;height:9px;border-radius:2px;background:var(--tone)}
+#deckEditor [data-color=walk]{--tone:#81f0d0;--tile:#184a49}
+#deckEditor [data-color=use]{--tone:#93cbff;--tile:#173c62}
+#deckEditor [data-color=fight]{--tone:#ffcd82;--tile:#503521}
+#deckEditor [data-color=belt]{--tone:#e1b6ff;--tile:#442e5b}
+#deckEditor [data-color=panel]{--tone:#a5bafa;--tile:#27395b}
+#deckEditor [data-color=fixed]{--tone:#8395a8;--tile:#162333}
+#deckEditor [data-color=free]{--tone:#b0c4d5;--tile:#203647}
+#deckEditor[data-layout=keys] .deckBody{background:#06101c;border:1px solid #315268;box-shadow:inset 0 2px 6px #0008;border-radius:10px;scrollbar-color:#4d7b91 #071520;overscroll-behavior:contain}
+.keyBoard{display:grid;grid-template-columns:15fr 3fr 4fr;gap:1.1%;padding:9px;min-width:985px;--kh:clamp(53px,min(4.8vw,10.4dvh),69px);user-select:none;-webkit-user-select:none}
+.keyZone{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));grid-template-rows:repeat(6,var(--kh))}
+.keyZone:nth-child(2){grid-template-columns:repeat(12,minmax(0,1fr))}
+.keyZone:nth-child(3){grid-template-columns:repeat(16,minmax(0,1fr))}
+#deckEditor .keyCap{display:grid;grid-template-rows:1fr auto;justify-items:start;align-content:start;position:relative;min-width:0;min-height:0;margin:2px;padding:5px 5px 8px;line-height:1.02;overflow:hidden;border-radius:6px;opacity:1;outline-offset:-2px;
+  color:var(--tone);background:linear-gradient(145deg,var(--tile),#102030 128%);border:1px solid color-mix(in srgb,var(--tone) 48%,#152537);box-shadow:inset 0 -4px 0 #030b1670,inset 0 1px 0 #ffffff14}
+#deckEditor .keyCap[draggable]{cursor:grab}
+#deckEditor .keyCap b{font:750 clamp(13px,1.12vw,17px)/1.05 system-ui,sans-serif;color:#f1f6ff}
+#deckEditor .keyCap span{display:block;width:100%;text-align:center;font-size:clamp(11px,.94vw,14px);font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#deckEditor .keyCap :is(svg,canvas){position:absolute;top:4px;right:4px;margin:0;width:clamp(14px,1.37vw,21px);height:clamp(14px,1.37vw,21px);pointer-events:none}
+#deckEditor .keyCap canvas{image-rendering:pixelated}
+#deckEditor .keyCap>*{pointer-events:none}
+#deckEditor .keyCap:disabled{cursor:default;border-color:#253346}
+#deckEditor .keyCap:disabled b{color:#8499ad;font-size:clamp(10px,.89vw,13px)}
+#deckEditor .keyCap[data-color=free]{border-style:dashed}
+#deckEditor .keyCap[data-color=free] b{color:#a7b9c9}
+#deckEditor .keyCap:is(:hover,:focus-visible):enabled{border-color:#fdf4d9;background:var(--tile);outline:1px solid #d5e9ff80}
+#deckEditor .keyCap:is([aria-pressed=true],.overKey,.testKey):enabled{outline:2px solid #ffdf94;background:#704925;box-shadow:inset 0 0 18px #ffca5577;color:#fff6dc}
+#deckEditor .keyCap.overKey:enabled{outline-color:#8effe4;background:#12534d}
+#deckEditor .keyCap.idleCap{--tile:#252e38;--tone:#8193a5}
+#deckEditor .keyCap.idleCap b{color:#b7c3cf}
+#deckEditor footer button{flex:0 1 auto}
+#deckEditor footer button:disabled{opacity:.45;cursor:default}
+#deckEditor .keyCap[data-code^=Numpad]:has(svg) b{font-size:13px}
+@media(max-width:1230px){
+ #deckEditor .keyCap{padding:4px 3px 7px;margin:1.5px}
+ #deckEditor .keyCap :is(svg,canvas){right:2px;width:14px;height:14px}
+ #deckEditor .keyCap span{font-size:11px}
+}
+@media(max-width:1080px){
+ .boardTools nav{display:flex;gap:4px}
+ #deckEditor[open]{padding:9px;gap:6px}
+ .boardLegend{gap:.75em}
+}
+@media(max-width:700px){
+ #deckEditor[open]{padding:7px;gap:7px}
+ #deckEditor .boardTools{flex-direction:column;align-items:stretch}
+ .boardTools nav button{flex:1}
+ #deckEditor .deckHeading{gap:4px}
+ #deckEditor .deckHeading b{font-size:15px}
+ #deckEditor .deckHeading nav{width:auto;flex:1}
+ #deckEditor .deckHeading nav button,#deckEditor footer button{font-size:13px;padding:5px}
+ #deckEditor footer [data-exit-deck]{min-width:59px}
+ #deckEditor .deckHeading [data-exit-deck]{padding:0;min-width:33px}
+ .boardLegend{justify-content:space-between;gap:3px;font-size:11px}
+ .keyBoard{min-width:1190px;--kh:60px}
+}
+@media(max-height:550px){
+ #deckEditor[open]{padding:5px 9px;gap:4px;max-height:99dvh}
+ #deckEditor[open][data-layout=keys]{max-height:99dvh}
+ #deckEditor .deckHeading nav{padding:1px;width:300px}
+ #deckEditor .deckHeading nav button,#deckEditor .deckHeading [data-exit-deck],#deckEditor footer button,#deckEditor .boardTools button{min-height:28px;padding:3px 9px;font-size:13px}
+ #deckEditor .deckHeading b{font-size:16px}
+ #deckEditor .boardTools{flex-direction:row;align-items:center}
+ #deckEditor .deckStatus output{font-size:12px}
+ #deckEditor .deckStatus{min-height:25px;padding:0 8px}
+ .boardLegend{font-size:11px}
+ .keyBoard{padding:4px;--kh:clamp(36px,calc((98dvh - 156px)/6),55px)}
+ #deckEditor .keyCap{padding:3px 2px 5px}
+ #deckEditor .keyCap b{font-size:12px}
+ #deckEditor .keyCap :is(svg,canvas){top:2px}
+}
+
+#deckEditor .keyCap.longCap span{font-size:clamp(10px,.8vw,12px);white-space:normal;line-height:1.08;overflow-wrap:anywhere}
+@media(max-height:550px){
+ #deckEditor .keyCap.longCap span{white-space:nowrap;font-size:10px;letter-spacing:-.06em}
 }

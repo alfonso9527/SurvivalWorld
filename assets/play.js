@@ -203,7 +203,7 @@ const deckGroups=[
 ];
 const deckDefault=['kits','food','water','ride','pickup','moveItem','inspect','door','gear','craft','provisions','map'];
 const codes=deckGroups.flatMap(([,items])=>Object.keys(items));
-const allowedCode=k=>typeof k==='string'&&/^(Key[A-Z]|Digit\d|Arrow(Left|Right|Down|Up)|Space|F[1-4]|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[1-46-9])$/.test(k);
+const allowedCode=k=>typeof k==='string'&&/^(Key[A-Z]|Digit\d|Arrow(Left|Right|Down|Up)|Space|F[1-4]|Minus|Equal|Backquote|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Numpad[1-46-9]|Insert|Delete|Home|End|PageUp|PageDown|Numpad(Divide|Multiply|Subtract|Add|Decimal))$/.test(k);
 function deviceProfile(data,validItem=()=>false){
   const entries=codes.map(k=>data?.keys?.[k]??k);
   const keys=entries.every(allowedCode)&&new Set(entries).size===entries.length?Object.fromEntries(codes.map((k,i)=>[k,entries[i]])):Object.fromEntries(codes.map(k=>[k,k]));
@@ -222,7 +222,7 @@ function exchangeKey(keys,id,next){
   keys[id]=next;
   return true;
 }
-const shortCode={ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',ArrowLeft:'←',Space:'空白',Minus:'-',Equal:'=',Backquote:'`',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
+const shortCode={PageUp:'PgUp',PageDown:'PgDn',Insert:'Ins',Delete:'Del',NumpadAdd:'N+',NumpadSubtract:'N−',NumpadMultiply:'N×',NumpadDivide:'N÷',NumpadDecimal:'N.',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',ArrowLeft:'←',Space:'空白',Minus:'-',Equal:'=',Backquote:'`',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'};
 const keyText=code=>shortCode[code]??code.replace(/^(Key|Digit)/,'').replace('Numpad','N');
 let actionKeyMap={},gameMap={};
 function useKeyMap(keys){
@@ -231,6 +231,173 @@ function useKeyMap(keys){
 }
 const mappedKey=code=>keyText(actionKeyMap[code]??code);
 const gameKey=e=>gameMap[e.code]??(Object.hasOwn(actionKeyMap,e.code)?'':e.code);
+
+// 職業圖示依專屬技能代號對應，沿用技能色。
+const jobIcons={
+  gdCloud:'M12 2L17 6L22 4L20 14L17 19L12 22L7 19L4 14L2 4L7 6ZM5 10L10 12L9 14L6 13ZM19 10L14 12L15 14L18 13ZM12 5V9M9 18L12 16L15 18',
+  nrCut:'M3 5L8 10L12 2L16 10L21 5L19 16H5ZM6 19H18L12 22ZM10 13L12 10L14 13L12 15Z',
+  bnGive:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 14l2 4h4l2-4-3 1-1-3-1 3Z',
+  veil:'M3 3L10 6L18 15L15 18L6 10ZM21 3L14 6L12 9M15 12L18 10L21 3M9 12L6 15L9 18L12 15M13 20L20 13M4 13L11 20M17 17L21 21M7 17L3 21',
+  trio:'M3 5Q20 2 19 21L3 5ZM4 20L21 3M14 4L21 3L20 10M3 16L4 20L8 21',
+  moonCut:'M12 2 9 7l1 9h4l1-9Z M12 6v8 M6 14l2 2h8l2-2 M12 16v5 M10 21h4 M5 5Q-1 12 6 18 M19 5Q25 12 18 18',
+  summon:'M12 10C9 10 3 16 5 19S10 20 12 20 17 22 19 19 15 10 12 10Z M3 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M9 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M15 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M21 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
+  wave:'M6 15 17 4l4-1-1 5L9 18 M4 13l7 7 M3 21l4-4 M3 9l6-6 M15 21l6-6',
+  heal:'M8 3h8 M10 3v6L5 16a3.4 3.4 0 0 0 3 5h8a3.4 3.4 0 0 0 3-5l-5-7V3 M7 13h10 M10 17h4 M12 15v4',
+  frost:'M12 2v20 M4 7l16 10 M4 17 20 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-2-1-4 M17 19l-1-4 4-2 M4 13l4 2-1 4 M17 5l-1 4 4 2',
+  ward:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2Z M12 6v11 M8 11h8',
+  pull:'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0Z M4 8h5 M15 8h5'
+};
+
+
+const cabinSymbols={
+  craft:'M3 6l4-4 10 10-4 4zM6 10 2 14l-1 5 5-1 4-4M15 5l4-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
+  build:'M2 6l10-4 10 4-10 5zM2 6v11l10 5 10-5V6M12 11v11M7 4l10 5v5',
+  inventory:'M3 10V7q0-4 4-4h10q4 0 4 4v3M3 10h18v10H3zM10 10v4h4v-4M7 4v5m10-5v5',
+  studio:'M4 14l11-11q3-2 5 0t0 5L9 18M4 14q-3 1-2 7 7 0 7-3zM12 6l5 5',
+  domestic:'M3 12V5q2-4 5 0l2 3m-4 0 5-3M2 12h20l-2 7H4zM6 19v2m12-2v2',
+  kitchen:'M3 11h18v3q0 6-7 6h-4q-7 0-7-6zM3 13H1m20 0h2M7 8q-3-2 0-5m5 5q-3-2 0-5m5 5q-3-2 0-5',
+  farm:'M12 21V12Q2 13 2 4q10 0 10 8m0 3q0-10 10-10 0 10-10 10M5 21h14',
+  outpost:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
+  stops:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
+  shelter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6z',
+  signal:'M12 14v7M7 21h10M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16',
+  zero:'M4 21V4h16v17M8 21V8h8v13M2 21h20M12 8v13'
+};
+
+// 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
+const uiPaths={
+  settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z',
+  partners:'M4 20q9-4 8-10L6 13l-3-3 6-6V2l4 2q9 1 8 16zM10 7h1M16 8q3 3 2 8',
+  help:'M16 16l6 6M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M10 7h.1M10 10v3',
+  bladeDraw:'M3 20Q5 7 21 3 8 10 3 20zM9 19l10-9M17 8l4 4',
+  tornado:'M2 7Q6 2 22 5l-9 3H5M3 12q7-4 17-2l-7 4H6M8 17l8-1-6 6',
+  flurry:'M3 14 14 3M3 20 20 3M10 21 21 10',
+  thermometer:'M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0M12 9v9M17 5h3m-3 4h2',
+  mail:'M2 5h20v14H2zM3 6l9 7 9-7',
+  ...cabinSymbols,...jobIcons,
+  home:'M4 21V5h16v16H4M12 6v15M9 2h6M2 21h20',
+  horizon:'M3 14a9 9 0 1 1 18 0M6 20l6-14 6 14-6-4zM1 15h4m14 0h4',
+  gear:'M7 3l5 3 5-3 5 5-3 4-2-2v11H7V10l-2 2-3-4zM8 4l4 8 4-8M7 16h10',
+  arts:'M14 2 4 14h7l-1 8 10-13h-7z',talents:'M3 8l5-5h8l5 5-9 13zM3 8h18M12 3 8 8l4 13 4-13z',
+  character:'M7 8a5 5 0 1 1 10 0 5 5 0 1 1-10 0M3 21a9 6 0 0 1 18 0z',
+  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
+  shop:'M2 10l3-7h14l3 7q-3 5-7 0-3 5-6 0-4 5-7 0M5 13v8h14v-8M10 21v-5h4v5',
+  move:'M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5',jump:'M3 19q1-16 16-13M14 2l6 4-4 6M12 19h10',
+  down:'M3 9h5m8 0h5M12 2v19m-6-6 6 6 6-6',door:'M5 20V3h13v17M3 21h18M5 3l9 3v15M11 12h1',
+  next:'M3 17l9-8 9 8M3 10l9-8 9 8M12 15v7',
+  food:'M5 4h14v16H5zM4 3h16M4 21h16M5 9h14M5 15h14',
+  water:'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2zM9 15q0 3 3 3',
+  heart:'M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8zM5 12h4l2-4 2 7 2-3h4',
+  mood:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M8 8v2m8-2v2M7 14q5 7 10 0',
+  target:'M12 1v6m0 10v6M1 12h6m10 0h6M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M11 12h2',
+  search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10q0-3 3-3',
+  handin:'M4 3h16v17H4zM8 3V1h8v2M7 12l4 4 7-8',
+  plant:'M12 20v-8Q4 13 3 4q8 0 9 8m0 3q1-10 9-10 0 10-9 10M4 21h16',
+  fire:'M13 2C5 6 11 10 5 12Q1 21 12 22q12-1 7-15l-3 5zM12 14q-6 7 0 8 6-1 0-8z',
+  pair:'M5 3l5 5-5 5-4-5zM18 11l5 5-5 5-5-5zM13 6h6v2M5 16v3h5',
+  clock:'M3 13a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 1h6m-3 6v6l4 2',
+  dash:'M10 4l8 8-8 8h5l7-8-7-8zM2 8h6m-7 4h11m-9 4h5',
+  cut:'M3 19Q14 14 20 2q-1 13-17 17zM7 22q11-2 14-11',
+  rain:'M3 12V3l3 4m-3-4L1 7M12 20V5m-4 11 4 5 4-5M21 3v9m-3-3 3 4 2-4',
+  bite:'M3 4q9 4 18 0l-4 13-3-9h-4L7 17zM4 15q8 11 16 0',
+  burst:'M11 2l3 7 7-3-4 7 5 5-8-1-4 5-1-7-7-2 6-4-3-6z',
+  eye:'M2 12q10-15 20 0-10 15-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  chain:'M7 11 4 14a4 4 0 1 0 6 6l3-3M17 13l3-3a4 4 0 1 0-6-6l-3 3M8 16l8-8',
+  wings:'M12 20 7 17 2 4l8 4 2 5 2-5 8-4-5 13zM4 9l5 3m11-3-5 3',
+  spear:'M3 21 16 8m-2-2 8-4-4 8-4-4M6 14l4 4',
+  echo:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  book:'M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14',
+  skull:'M5 15a9 8 0 1 1 14 0h-2v6H7v-6zM7 10l2 2m8-2-2 2M10 21v-3m4 3v-3',
+  add:'M4 12h16M12 4v16'
+};
+function uiGlyph(id,color='currentColor'){
+  return '<svg class="uiGlyph" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(uiPaths[id]??uiPaths.echo)+'"/></svg>';
+}
+const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','search','food','book','ward','clock','fire','horizon','wings','bnGive','wings','plant','spear','burst','build','gear','target','chain','jump','talents','skull'];
+function talentGlyph(id){return uiGlyph(talentSigns[id]);}
+const artSigns={
+  wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
+  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
+  knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
+  gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
+  gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
+  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
+  summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
+  veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
+  nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'
+};
+const artMotifs=[
+  [/旋風|氣旋/,'tornado'],[/千鋒|百影|連斬|連劍/,'flurry'],[/終焉|歸墟|天災|天地俱滅|射日|爆發|引爆|爆裂|滅世/,'burst'],[/降神|天眼|凝視|定身|印記|隱匿/,'eye'],
+  [/刃|斬|拔刀|連擊|撕裂|爪/,'cut'],[/收割|亡|死亡|審判|噬魂|死神/,'skull'],[/護|守|壁|鎧|體|甲|不屈/,'ward'],
+  [/箭雨|槍林|雨|落雷/,'rain'],[/突|步|疾|閃|速|瞬|影遁|衝|移形|奔|穿雲/,'dash'],[/弓|箭|射/,'trio'],
+  [/槍|突刺|穿刺|貫穿/,'spear'],[/禁|束|鏈|縛|連結|綾|牽引/,'chain'],[/風|翼|羽|飛|蝠/,'wings'],
+  [/焰|火|燎|燒/,'fire'],[/冰|霜|雪/,'frost'],[/復|生|回血|回流|治|療/,'heart'],[/咬|噬/,'bite'],[/血|祭|汲/,'bnGive'],
+  [/召|獸|犬|靈魂|契|夥伴/,'summon'],[/軍|王|君|令/,'nrCut'],[/域|界|國度|天宮/,'horizon'],[/劍|刀|棒|兵/,'wave']
+];
+function artGlyph(key,name,color){
+  const icon=artSigns[key]??artMotifs.find(([re])=>re.test(name))?.[1]??(key?'arts':'add');
+  return uiGlyph(icon,color);
+}
+
+
+
+// ANSI 104 鍵，四個欄位代表一個標準鍵寬。導航區和數字區可獨立捲入視野。
+const keyRun=str=>str.split(' ');
+const letters=s=>Array.from(s,k=>'Key'+k);
+const keyZones=[
+  [
+    ['Escape',4,...keyRun('F1 F2 F3 F4'),2,...keyRun('F5 F6 F7 F8'),2,...keyRun('F9 F10 F11 F12')],
+    ['Backquote',...Array.from('1234567890',k=>'Digit'+k),'Minus','Equal',['Backspace',8]],
+    [['Tab',6],...letters('QWERTYUIOP'),'BracketLeft','BracketRight',['Backslash',6]],
+    [['CapsLock',7],...letters('ASDFGHJKL'),'Semicolon','Quote',['Enter',9]],
+    [['ShiftLeft',9],...letters('ZXCVBNM'),'Comma','Period','Slash',['ShiftRight',11]],
+    [['ControlLeft',5],['MetaLeft',5],['AltLeft',5],['Space',25],['AltRight',5],['MetaRight',5],['ContextMenu',5],['ControlRight',5]]
+  ],
+  [
+    keyRun('PrintScreen ScrollLock Pause'),keyRun('Insert Home PageUp'),keyRun('Delete End PageDown'),[],
+    [4,'ArrowUp'],keyRun('ArrowLeft ArrowDown ArrowRight')
+  ],
+  [
+    [],keyRun('NumLock NumpadDivide NumpadMultiply NumpadSubtract'),
+    ['Numpad7','Numpad8','Numpad9',['NumpadAdd',4,2]],keyRun('Numpad4 Numpad5 Numpad6'),
+    ['Numpad1','Numpad2','Numpad3',['NumpadEnter',4,2]],[['Numpad0',8],'NumpadDecimal']
+  ]
+];
+const keyboardLayout=keyZones.map(rows=>rows.flatMap((row,y)=>{
+  let x=1;
+  return row.flatMap(entry=>{
+    if(typeof entry==='number'){x+=entry;return [];}
+    const [code,width=4,height=1]=Array.isArray(entry)?entry:[entry];
+    const key={code,x,y:y+1,width,height};x+=width;return [key];
+  });
+}));
+const capNames={Escape:'Esc',Backspace:'Backspace',CapsLock:'Caps',ControlLeft:'Ctrl',ControlRight:'Ctrl',ShiftLeft:'Shift',ShiftRight:'Shift',MetaLeft:'Win',MetaRight:'Win',AltLeft:'Alt',AltRight:'Alt',ContextMenu:'Menu',Space:'Space',PrintScreen:'PrtSc',ScrollLock:'ScrLk',Insert:'Ins',Delete:'Del',PageUp:'PgUp',PageDown:'PgDn',NumLock:'Num',NumpadDivide:'÷',NumpadMultiply:'×',NumpadSubtract:'−',NumpadAdd:'+',NumpadEnter:'Enter',NumpadDecimal:'.'};
+const boardNames=Object.assign({},...deckGroups.map(([,g])=>g));
+const keyIcons={KeyA:'move',KeyD:'move',ArrowLeft:'move',ArrowRight:'move',ArrowDown:'down',ArrowUp:'jump',Space:'jump',KeyW:'jump',KeyS:'down',
+  KeyE:'door',KeyF:'build',KeyZ:'gear',KeyX:'search',KeyQ:'heart',KeyR:'next',KeyT:'home',KeyB:'inventory',KeyV:'arts',KeyG:'map',KeyP:'talents',
+  KeyC:'character',KeyY:'signal',KeyN:'build',Digit0:'horizon',Minus:'gear',Equal:'craft',BracketRight:'settings',Backquote:'pair'};
+const boardLegend={walk:'移動',fight:'戰鬥',use:'探索',panel:'選單',belt:'道具',fixed:'保留'};
+const boardTag=id=>!id?'free':/^(F[1-4]|Backquote)$/.test(id)?'belt':Object.hasOwn(deckGroups[1][1],id)?'fight':
+  Object.hasOwn(deckGroups[2][1],id)?'panel':/^Key[EXFZQR]$/.test(id)?'use':'walk';
+function keyboardBoard(keys,custom){
+  const reverse=Object.fromEntries(Object.entries(keys).map(([id,k])=>[k,id]));
+  function cap({code,x,y,width,height}){
+    const action=reverse[code],title=capNames[code]??keyText(code).replace(/^N(\d)$/,'$1');
+    const fixed=!allowedCode(code),type=fixed?'fixed':boardTag(action);
+    const detail=custom[action],label=detail?.label??boardNames[action]?.replace(/ [②③]/,'')??'';
+    const caption=label || (code==='Escape'?'取消':code==='Numpad0'?'航站':code==='Numpad5'?'騎乘':'');
+    const info=keyText(code)+' · '+(detail?.idle?'目前職業未使用':label||caption||(fixed?'保留鍵':'空鍵'))+(detail?.label?'（'+boardNames[action]+'）':'');
+    const safe=text=>text.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const icon=detail?.icon??(keyIcons[action]?uiGlyph(keyIcons[action]):'');
+    return '<button type="button" class="keyCap'+(detail?.idle?' idleCap':'')+(caption.length>3?' longCap':'')+'" data-color="'+type+'" data-code="'+code+'" style="grid-area:'+y+' / '+x+' / span '+height+' / span '+width+'" '+
+      (fixed?'disabled':action?'data-remap="'+action+'" draggable="true" aria-pressed="false"':'')+
+      ' title="'+safe(info)+'" aria-label="'+safe(info)+'"><b>'+safe(title)+'</b>'+icon+'<span>'+safe(caption)+'</span></button>';
+  }
+  return '<div class="keyBoard">'+keyboardLayout.map(section=>'<div class="keyZone">'+section.map(cap).join('')+'</div>').join('')+'</div>';
+}
+function keyboardLegend(){
+  return Object.entries(boardLegend).map(([k,v])=>'<span data-color="'+k+'">'+v+'</span>').join('');
+}
 
 // 依此順序配置鍵盤、畫面、觸控與存檔欄位。保留原本兩個動作名稱。
 const artKeys=['K','L','U','I','O'];
@@ -351,113 +518,6 @@ const emptyPantry=()=>({...mealSlots(),...snackSlots(),water:0,roast:0,stew:0});
 const freshNeeds=()=>({mood:startingMood,full:needRules.max,drink:needRules.max,foodTime:0,waterTime:0,exposure:0});
 // 一鍵備糧的暫定試玩標準。每種需求各看一份，湯品可同時滿足兩項。
 const rationRules={full:24,drink:30};
-
-// 職業圖示依專屬技能代號對應，沿用技能色。
-const jobIcons={
-  gdCloud:'M12 2L17 6L22 4L20 14L17 19L12 22L7 19L4 14L2 4L7 6ZM5 10L10 12L9 14L6 13ZM19 10L14 12L15 14L18 13ZM12 5V9M9 18L12 16L15 18',
-  nrCut:'M3 5L8 10L12 2L16 10L21 5L19 16H5ZM6 19H18L12 22ZM10 13L12 10L14 13L12 15Z',
-  bnGive:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 14l2 4h4l2-4-3 1-1-3-1 3Z',
-  veil:'M3 3L10 6L18 15L15 18L6 10ZM21 3L14 6L12 9M15 12L18 10L21 3M9 12L6 15L9 18L12 15M13 20L20 13M4 13L11 20M17 17L21 21M7 17L3 21',
-  trio:'M3 5Q20 2 19 21L3 5ZM4 20L21 3M14 4L21 3L20 10M3 16L4 20L8 21',
-  moonCut:'M12 2 9 7l1 9h4l1-9Z M12 6v8 M6 14l2 2h8l2-2 M12 16v5 M10 21h4 M5 5Q-1 12 6 18 M19 5Q25 12 18 18',
-  summon:'M12 10C9 10 3 16 5 19S10 20 12 20 17 22 19 19 15 10 12 10Z M3 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M9 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M15 2a2 2 0 1 1 0 4 2 2 0 1 1 0-4 M21 7a2 2 0 1 1 0 4 2 2 0 1 1 0-4',
-  wave:'M6 15 17 4l4-1-1 5L9 18 M4 13l7 7 M3 21l4-4 M3 9l6-6 M15 21l6-6',
-  heal:'M8 3h8 M10 3v6L5 16a3.4 3.4 0 0 0 3 5h8a3.4 3.4 0 0 0 3-5l-5-7V3 M7 13h10 M10 17h4 M12 15v4',
-  frost:'M12 2v20 M4 7l16 10 M4 17 20 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-2-1-4 M17 19l-1-4 4-2 M4 13l4 2-1 4 M17 5l-1 4 4 2',
-  ward:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2Z M12 6v11 M8 11h8',
-  pull:'M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0Z M4 8h5 M15 8h5'
-};
-
-
-const cabinSymbols={
-  craft:'M3 6l4-4 10 10-4 4zM6 10 2 14l-1 5 5-1 4-4M15 5l4-2 2 2-2 5-2 1M14 16l5 5 2-2-5-5',
-  build:'M2 6l10-4 10 4-10 5zM2 6v11l10 5 10-5V6M12 11v11M7 4l10 5v5',
-  inventory:'M3 10V7q0-4 4-4h10q4 0 4 4v3M3 10h18v10H3zM10 10v4h4v-4M7 4v5m10-5v5',
-  studio:'M4 14l11-11q3-2 5 0t0 5L9 18M4 14q-3 1-2 7 7 0 7-3zM12 6l5 5',
-  domestic:'M3 12V5q2-4 5 0l2 3m-4 0 5-3M2 12h20l-2 7H4zM6 19v2m12-2v2',
-  kitchen:'M3 11h18v3q0 6-7 6h-4q-7 0-7-6zM3 13H1m20 0h2M7 8q-3-2 0-5m5 5q-3-2 0-5m5 5q-3-2 0-5',
-  farm:'M12 21V12Q2 13 2 4q10 0 10 8m0 3q0-10 10-10 0 10-10 10M5 21h14',
-  outpost:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',
-  stops:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2',
-  shelter:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6z',
-  signal:'M12 14v7M7 21h10M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 5a7 7 0 0 0 0 10M17 5a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16',
-  zero:'M4 21V4h16v17M8 21V8h8v13M2 21h20M12 8v13'
-};
-
-// 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
-const uiPaths={
-  settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z',
-  partners:'M4 20q9-4 8-10L6 13l-3-3 6-6V2l4 2q9 1 8 16zM10 7h1M16 8q3 3 2 8',
-  help:'M16 16l6 6M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M10 7h.1M10 10v3',
-  bladeDraw:'M3 20Q5 7 21 3 8 10 3 20zM9 19l10-9M17 8l4 4',
-  tornado:'M2 7Q6 2 22 5l-9 3H5M3 12q7-4 17-2l-7 4H6M8 17l8-1-6 6',
-  flurry:'M3 14 14 3M3 20 20 3M10 21 21 10',
-  thermometer:'M10 14V4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0M12 9v9M17 5h3m-3 4h2',
-  mail:'M2 5h20v14H2zM3 6l9 7 9-7',
-  ...cabinSymbols,...jobIcons,
-  home:'M4 21V5h16v16H4M12 6v15M9 2h6M2 21h20',
-  horizon:'M3 14a9 9 0 1 1 18 0M6 20l6-14 6 14-6-4zM1 15h4m14 0h4',
-  gear:'M7 3l5 3 5-3 5 5-3 4-2-2v11H7V10l-2 2-3-4zM8 4l4 8 4-8M7 16h10',
-  arts:'M14 2 4 14h7l-1 8 10-13h-7z',talents:'M3 8l5-5h8l5 5-9 13zM3 8h18M12 3 8 8l4 13 4-13z',
-  character:'M7 8a5 5 0 1 1 10 0 5 5 0 1 1-10 0M3 21a9 6 0 0 1 18 0z',
-  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',
-  shop:'M2 10l3-7h14l3 7q-3 5-7 0-3 5-6 0-4 5-7 0M5 13v8h14v-8M10 21v-5h4v5',
-  move:'M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5',jump:'M3 19q1-16 16-13M14 2l6 4-4 6M12 19h10',
-  down:'M3 9h5m8 0h5M12 2v19m-6-6 6 6 6-6',door:'M5 20V3h13v17M3 21h18M5 3l9 3v15M11 12h1',
-  next:'M3 17l9-8 9 8M3 10l9-8 9 8M12 15v7',
-  food:'M5 4h14v16H5zM4 3h16M4 21h16M5 9h14M5 15h14',
-  water:'M12 2Q4 12 5 16a7 7 0 0 0 14 0Q20 12 12 2zM9 15q0 3 3 3',
-  heart:'M12 21 3 12A6 6 0 0 1 12 4a6 6 0 0 1 9 8zM5 12h4l2-4 2 7 2-3h4',
-  mood:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M8 8v2m8-2v2M7 14q5 7 10 0',
-  target:'M12 1v6m0 10v6M1 12h6m10 0h6M4 12a8 8 0 1 1 16 0 8 8 0 1 1-16 0M11 12h2',
-  search:'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 10q0-3 3-3',
-  handin:'M4 3h16v17H4zM8 3V1h8v2M7 12l4 4 7-8',
-  plant:'M12 20v-8Q4 13 3 4q8 0 9 8m0 3q1-10 9-10 0 10-9 10M4 21h16',
-  fire:'M13 2C5 6 11 10 5 12Q1 21 12 22q12-1 7-15l-3 5zM12 14q-6 7 0 8 6-1 0-8z',
-  pair:'M5 3l5 5-5 5-4-5zM18 11l5 5-5 5-5-5zM13 6h6v2M5 16v3h5',
-  clock:'M3 13a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 1h6m-3 6v6l4 2',
-  dash:'M10 4l8 8-8 8h5l7-8-7-8zM2 8h6m-7 4h11m-9 4h5',
-  cut:'M3 19Q14 14 20 2q-1 13-17 17zM7 22q11-2 14-11',
-  rain:'M3 12V3l3 4m-3-4L1 7M12 20V5m-4 11 4 5 4-5M21 3v9m-3-3 3 4 2-4',
-  bite:'M3 4q9 4 18 0l-4 13-3-9h-4L7 17zM4 15q8 11 16 0',
-  burst:'M11 2l3 7 7-3-4 7 5 5-8-1-4 5-1-7-7-2 6-4-3-6z',
-  eye:'M2 12q10-15 20 0-10 15-20 0M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  chain:'M7 11 4 14a4 4 0 1 0 6 6l3-3M17 13l3-3a4 4 0 1 0-6-6l-3 3M8 16l8-8',
-  wings:'M12 20 7 17 2 4l8 4 2 5 2-5 8-4-5 13zM4 9l5 3m11-3-5 3',
-  spear:'M3 21 16 8m-2-2 8-4-4 8-4-4M6 14l4 4',
-  echo:'M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
-  book:'M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14',
-  skull:'M5 15a9 8 0 1 1 14 0h-2v6H7v-6zM7 10l2 2m8-2-2 2M10 21v-3m4 3v-3',
-  add:'M4 12h16M12 4v16'
-};
-function uiGlyph(id,color='currentColor'){
-  return '<svg class="uiGlyph" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(uiPaths[id]??uiPaths.echo)+'"/></svg>';
-}
-const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','search','food','book','ward','clock','fire','horizon','wings','bnGive','wings','plant','spear','burst','build','gear','target','chain','jump','talents','skull'];
-function talentGlyph(id){return uiGlyph(talentSigns[id]);}
-const artSigns={
-  wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
-  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
-  knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
-  gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
-  gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
-  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
-  summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
-  veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
-  nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'
-};
-const artMotifs=[
-  [/旋風|氣旋/,'tornado'],[/千鋒|百影|連斬|連劍/,'flurry'],[/終焉|歸墟|天災|天地俱滅|射日|爆發|引爆|爆裂|滅世/,'burst'],[/降神|天眼|凝視|定身|印記|隱匿/,'eye'],
-  [/刃|斬|拔刀|連擊|撕裂|爪/,'cut'],[/收割|亡|死亡|審判|噬魂|死神/,'skull'],[/護|守|壁|鎧|體|甲|不屈/,'ward'],
-  [/箭雨|槍林|雨|落雷/,'rain'],[/突|步|疾|閃|速|瞬|影遁|衝|移形|奔|穿雲/,'dash'],[/弓|箭|射/,'trio'],
-  [/槍|突刺|穿刺|貫穿/,'spear'],[/禁|束|鏈|縛|連結|綾|牽引/,'chain'],[/風|翼|羽|飛|蝠/,'wings'],
-  [/焰|火|燎|燒/,'fire'],[/冰|霜|雪/,'frost'],[/復|生|回血|回流|治|療/,'heart'],[/咬|噬/,'bite'],[/血|祭|汲/,'bnGive'],
-  [/召|獸|犬|靈魂|契|夥伴/,'summon'],[/軍|王|君|令/,'nrCut'],[/域|界|國度|天宮/,'horizon'],[/劍|刀|棒|兵/,'wave']
-];
-function artGlyph(key,name,color){
-  const icon=artSigns[key]??artMotifs.find(([re])=>re.test(name))?.[1]??(key?'arts':'add');
-  return uiGlyph(icon,color);
-}
 
 // 各安全層的梨安販售，使用同一筆電梯幣餘額。
 const raidCardPrice=100;
@@ -3226,7 +3286,7 @@ const errandStories=[
   {title:'聽見劍鳴的人',name:'岑鋒',role:'神秘刀客',x:292,look:5,coat:'#394484',hair:'#ccd8f4',color:'#a7d9ff',
     brief:'怪物扯斷了公會的通訊線。你掩護我，我來接線。',
     ask:'別踩那截電線！剛才有隻傢伙扯斷了公會的通訊線。你掩護我，我把它接回去。拿刀的話，先長按普攻蓄劍心，再用挑月斬接拔刀斬，看到「追斬」能再按一次，最後接千鋒斬！接招看按鍵亮光。普攻三連劍回魔。其他招式會花劍心，每一段只要打中就能補回來。精準閃避也能蓄心。蓄滿之後，每刀打中幾隻就額外回幾點 MP！'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+godHint+reaperPathHint+reaperHint+ridingHint+assassinHint+'弓箭手長按 J 鎖敵，K 三連矢後按 O 回收留矢。每箭基礎倍率是 '+arrowScale+'，勝在箭多。'+huntHint+'想讓每下更痛，刀客先加力量，弓箭手和刺客先加敏捷。點頭像看配點，確認前可以重設。以前分錯了？花 10 電梯幣能全部洗點，連創角投的自由點也能拿回來。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師都能在技能頁選 0～9 階，先看看下一階想學什麼。升級存下的 SP，轉階後就能拿來學新招。'+spiritAttackHint+'召喚師七階能用「靈魂爆發」，每點靈魂能打出夥伴主攻總和的 '+soulBurstPerSoul+' 倍傷害，但出戰夥伴都會陣亡，記得留魔力復甦。九階召喚師施放「萬靈附生」後，夥伴會留在場上，跟你共享附生後的攻擊力。九階刀客的「終焉」會停住時間，收刀時每個敵人再吃全場時停總傷害的 '+endMultipliers.finish+' 倍。七影同斬，施放前每點劍心另扣敵人生命上限 1%。'+scarHint+'想試招就翻開這層的技能筆記吧。',
-    goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。想換按鍵就點「配鍵」。夥伴的擊殺也算。',
+    goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。想換鍵？點「配鍵」，把招式拖到順手的位置。夥伴的擊殺也算。',
     end:'接上了！聽，是個孩子的聲音……「水還在箱子裡」。沿著線去找她吧。',coins:2,flags:['skill','kill']},
   {title:'忘在箱裡的水',name:'小禾',role:'飢餓的倖存者',x:284,look:1,coat:'#a26843',hair:'#663643',color:'#ffcf6a',
     brief:'哥哥還沒回來。能幫我找一罐食物和一瓶水嗎？',
@@ -5737,7 +5797,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.111.0';
+const VERSION = '0.112.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -9118,6 +9178,7 @@ function drawWarehouseItem(canvas,k){
 
 
 
+
 const beltNames={kits:'隨身藥包',antidotes:'解毒劑',ride:'騎乘／下騎',pickup:'撿裝',moveItem:'搬放',inspect:'查看',door:'互動',gear:'裝備',craft:'工坊',provisions:'飲食',map:'地圖',
  ...Object.fromEntries(Object.entries(provisions).map(([k,o])=>[k,o.name]))};
 const beltStock=id=>id==='kits'||id==='antidotes'||Object.hasOwn(provisions,id);
@@ -9137,15 +9198,18 @@ function readDevice(trial){
   }
   return {profile,write};
 }
-function actionDeck(device,{available,configurable,menu,showPause,act,page,close,clear,play,refreshPosition}){
+function actionDeck(device,{hero,available,configurable,menu,showPause,act,page,close,clear,play,refreshPosition}){
   const {profile,write}=device;
   const root=document.getElementById('pocketBar'),modal=document.getElementById('modal'),settings=document.getElementById('deckEditor');
-  let pick=0,listen='',panel='items',last='',stamp=0,drag=null;
+  let pick=0,listen='',panel='keys',last='',stamp=0,drag=null;
   const put=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   function legends(){
     for(const k of document.querySelectorAll('#bar kbd,#pickGear kbd,#quickMenu kbd,.keyMap kbd,.loadout kbd,.artCard summary kbd,.artBind button')){
       if(!k.dataset.defaultKey)k.dataset.defaultKey=k.textContent.trim();
       const tag=k.dataset.defaultKey;
+      if(/^[A-Z]( [A-Z])+$/.test(tag)){
+        put(k,tag.split(' ').map(v=>mappedKey(stem(v))).join(' '));continue;
+      }
       if(/^[0-9A-Z]$/.test(tag)||tag==='Space'||tag==='空白'){
         const key=mappedKey(tag==='空白'?'Space':stem(tag));
         put(k,key);
@@ -9154,6 +9218,17 @@ function actionDeck(device,{available,configurable,menu,showPause,act,page,close
           k.setAttribute('aria-label',k.dataset.originalLabel.slice(0,-1)+key);
         }
       }
+    }
+    for(const hint of document.querySelectorAll('#trialBar.swordBar > span,.bladeRoutes > div > b,.bladeRoutes > div > span')){
+      hint.dataset.originalKeys??=hint.textContent;
+      put(hint,hint.dataset.originalKeys.replace(/\b[A-Z]\b/g,k=>mappedKey(stem(k))));
+    }
+    for(const [key,word] of [['Digit1','獻血'],['Digit2','回流']]){
+      const b=document.querySelector('#bloodTransfer [data-key="'+(key==='Digit1'?'giveBlood':'takeBlood')+'"]');
+      if(b)put(b,mappedKey(key)+' '+word);
+    }
+    for(const btn of document.querySelectorAll('#pactRideBar [data-necro=royal],#necroBar [data-necro=royal]')){
+      btn.title='上下坐騎或御座 ('+mappedKey('Digit5')+')';
     }
     for(const btn of document.querySelectorAll('#dock [data-hot]')){
       btn.dataset.legend??=btn.dataset.hot;btn.dataset.hot=mappedKey(stem(btn.dataset.legend));
@@ -9176,49 +9251,136 @@ function actionDeck(device,{available,configurable,menu,showPause,act,page,close
     last=q.join('|');
     root.querySelectorAll('[data-belt]').forEach((b,i)=>{put(b.lastElementChild,String(q[i]));b.classList.toggle('depleted',q[i]===0);});
   }
+  const body=settings.querySelector('.deckBody'),status=settings.querySelector('output');
+  const undo=settings.querySelector('[data-undo-key]'),cancel=settings.querySelector('[data-cancel-key]');
+  const history=[];
+  let direct=false,dragKey='',hover=null;
+  const locate=code=>body.querySelector('[data-code="'+code+'"]');
+  settings.querySelector('.boardLegend').innerHTML=keyboardLegend();
+  function keyDetails(){
+    const details={},p=hero();
+    const job=p.legion?['呼喊','出戰','撤回','換武','御座']:p.pack?['','','','','騎乘']:p.blood?['獻血','回流']:p.divine?['','','','','','扮演','化神','成神','送神']:[];
+    for(let i=1;i<=9;i++)details['Digit'+i]={label:job[i-1]||'職業',idle:!job[i-1]};
+    if(p.legion)details.KeyH={label:'亡靈殿'};
+    else details.KeyH={label:'暫停'};
+    // 使用戰鬥列當前狀態，換招和套裝覆蓋後仍可直接認圖。
+    document.querySelectorAll('#bar .combatKeys button').forEach((btn,i)=>{
+      const title=btn.querySelector('span')?.textContent;
+      if(title && !btn.hidden)details[topKeys[i]]={label:title,icon:btn.querySelector('svg')?.outerHTML||''};
+    });
+    beltKeys().forEach((id,i)=>{details['F'+(i+1)]={label:id==='kits'?'藥包':beltNames[id].split('／')[0],icon:beltIcon(id)};});
+    return details;
+  }
+  const hintText='點功能鍵再選新鍵，或直接拖曳交換。';
+  function selectKey(id='',message=''){
+    listen=id;
+    cancel.hidden=!id;
+    body.querySelector('.keyCap[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    if(id){
+      const current=locate(profile.keys[id]);
+      current?.setAttribute('aria-pressed','true');
+      status.textContent=message || current.title+'　→　點新位置或按實體鍵';
+    }else status.textContent=message||hintText;
+  }
   function edit(msg=''){
-    const body=settings.querySelector('.deckBody'),scroll=body.scrollTop;
+    const scroll=body.scrollTop,left=body.scrollLeft;
     const list=beltKeys();
+    settings.dataset.layout=panel;
+    undo.hidden=panel!=='keys';undo.disabled=!history.length;
+    cancel.hidden=true;
     settings.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===panel)));
-    settings.querySelector('output').textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':'點按功能後按新鍵，重複鍵會互換。Esc 取消。');
+    status.textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':hintText);
     body.innerHTML=panel==='items'?'<nav class="deckTabs">'+[0,1,2].map(t=>'<button data-belt-page="'+t+'" aria-pressed="'+(t===profile.tab)+'">第 '+(t+1)+' 列</button>').join('')+'</nav>'+
       '<div class="beltPick">'+list.map((id,i)=>'<button data-pick-slot="'+i+'" aria-pressed="'+(pick===i)+'"><kbd>'+mappedKey('F'+(i+1))+'</kbd>'+beltIcon(id)+beltNames[id]+'</button>').join('')+'</div>'+
       '<div class="beltChoices">'+Object.entries(beltNames).map(([id,n])=>'<button data-pocket-id="'+id+'" aria-pressed="'+(list[pick]===id)+'">'+beltIcon(id)+n+'</button>').join('')+'</div>':
-      deckGroups.map(([name,group])=>'<h3>'+name+'</h3><div class="configureKeys">'+Object.entries(group).map(([k,n])=>'<button type="button" data-remap="'+k+'" aria-pressed="'+(listen===k)+'">'+n+'<kbd>'+(listen===k?'…':mappedKey(k))+'</kbd></button>').join('')+'</div>').join('');
-    drawBelt(body);body.scrollTop=scroll;
+      keyboardBoard(profile.keys,keyDetails());
+    drawBelt(body);body.scrollTop=scroll;body.scrollLeft=left;
   }
-  function commit(){
+  function commit(message='已套用'){
     useKeyMap(profile.keys);render();
-    edit(write()?'已套用':'無法寫入瀏覽器，僅本次有效');
+    edit(write()?message:'無法寫入瀏覽器，僅本次有效');
+  }
+  function rememberKeys(){
+    history.push({...profile.keys});
+    if(history.length>24)history.shift();
+  }
+  function assignKey(id,code){
+    if(!id)return;
+    const old=locate(profile.keys[id]),target=locate(code);
+    if(target===old)return selectKey();
+    if(!target||target.disabled)return selectKey(id,'這是保留鍵，請換一個位置。');
+    const message=old.title+(target.dataset.remap?'　⇄　':'　→　')+target.title;
+    rememberKeys();
+    if(!exchangeKey(profile.keys,id,code)){history.pop();return selectKey(id,'無法配置這個按鍵');}
+    listen='';clear();commit(message);play('chooseUI');
+    const btn=locate(code);
+    btn.focus({preventScroll:true});btn.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   function open(){
     if(settings.open||!configurable())return;
-    if(!page())showPause();
+    direct=!page();
+    if(direct)showPause();
     if(!modal.open)return;
-    clear();listen='';settings.showModal();edit();play('openUI');
+    clear();listen='';history.length=0;panel='keys';
+    settings.showModal();edit();body.scrollTop=body.scrollLeft=0;play('openUI');
   }
-  settings.addEventListener('close',()=>{listen='';clear();play('closeUI');});
+  function finish(){
+    const back=direct && page()==='pause';
+    direct=false;listen='';settings.close();
+    if(back)close();
+  }
+  settings.addEventListener('cancel',e=>{e.preventDefault();if(listen)selectKey();else finish();});
+  settings.addEventListener('close',()=>{listen='';dragKey='';clear();play('closeUI');});
   modal.addEventListener('close',()=>{if(settings.open&&!modal.open)settings.close();});
   settings.onclick=e=>{
     const b=e.target.closest('button');
-    if(!b)return;
+    if(!b||b.disabled)return;
     const d=b.dataset;
+    if(d.exitDeck!==undefined)return finish();
+    if(d.cancelKey!==undefined)return selectKey();
+    if(d.locate){
+      const target=locate(d.locate);
+      if(target)body.scrollLeft=body.scrollLeft+target.getBoundingClientRect().left-body.getBoundingClientRect().left-(body.clientWidth-target.offsetWidth)/2;
+      return;
+    }
+    if(d.code){
+      if(listen)return assignKey(listen,d.code);
+      return d.remap?selectKey(d.remap):selectKey('','空鍵 · 先選要移動的功能，再點這裡。');
+    }
     listen='';
-    if(d.exitDeck!==undefined)return settings.close();
-    if(d.section){panel=d.section;settings.querySelector('.deckBody').scrollTop=0;}
+    if(d.section){panel=d.section;body.scrollTop=body.scrollLeft=0;}
     if(d.beltPage!==undefined){profile.tab=Number(d.beltPage);pick=0;return commit();}
     if(d.pickSlot!==undefined)pick=Number(d.pickSlot);
     if(d.pocketId){profile.belt[profile.tab*4+pick]=d.pocketId;return commit();}
-    if(d.remap)listen=d.remap;
+    if(d.undoKey!==undefined && history.length){profile.keys=history.pop();return commit('已復原上一步');}
     if(d.resetDeck!==undefined){
       if(panel==='items'){profile.belt=deviceProfile().belt;profile.tab=0;}
-      else profile.keys=deviceProfile().keys;
-      return commit();
+      else{rememberKeys();profile.keys=deviceProfile().keys;}
+      return commit('已還原預設');
     }
     if(d.resetWindows!==undefined){profile.pos={};refreshPosition();return commit();}
-    edit(listen?'請按新鍵，按 Esc 取消。':'');
-    if(listen)settings.querySelector('[data-remap="'+listen+'"]').focus({preventScroll:true});
+    edit();
   };
+  body.addEventListener('dragstart',e=>{
+    const cap=e.target.closest('[data-remap]');
+    if(!cap)return;
+    dragKey=cap.dataset.remap;selectKey(dragKey);
+    e.dataTransfer.setData('text/plain',dragKey);e.dataTransfer.effectAllowed='move';
+  });
+  function resetDragKey(){dragKey='';hover?.classList.remove('overKey');hover=null;}
+  body.addEventListener('dragover',e=>{
+    if(!dragKey)return;
+    const cap=e.target.closest('.keyCap:enabled');
+    if(hover!==cap){hover?.classList.remove('overKey');hover=cap;hover?.classList.add('overKey');}
+    if(cap)e.preventDefault();
+  });
+  body.addEventListener('drop',e=>{
+    if(!dragKey)return;
+    e.preventDefault();
+    const code=e.target.closest('.keyCap:enabled')?.dataset.code,id=dragKey;
+    resetDragKey();if(code)assignKey(id,code);
+  });
+  body.addEventListener('dragend',()=>{if(dragKey){resetDragKey();selectKey();}});
   function next(){profile.tab=(profile.tab+1)%3;write();render();play('chooseUI');}
   function trigger(i){if(available())act(beltKeys()[i]);}
   root.onclick=e=>{
@@ -9263,11 +9425,24 @@ function actionDeck(device,{available,configurable,menu,showPause,act,page,close
   window.addEventListener('keydown',e=>{
     if(settings.open){
       e.stopImmediatePropagation();
-      if(e.code==='Escape'){e.preventDefault();if(listen){listen='';edit();}else settings.close();return;}
-      if(!listen || e.repeat || e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
-      e.preventDefault();
-      if(!exchangeKey(profile.keys,listen,e.code))return edit('請用英數、方向鍵、空白鍵、F1～F4 或標點鍵。');
-      listen='';clear();commit();return;
+      if(e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+      if(e.code==='Escape'){e.preventDefault();if(!e.repeat){if(listen)selectKey();else finish();}return;}
+      if(panel!=='keys'||e.code==='Tab')return;
+      if(listen){
+        e.preventDefault();
+        if(!e.repeat && e.code==='Enter' && e.target.matches('.keyCap:enabled'))assignKey(listen,e.target.dataset.code);
+        else if(!e.repeat)assignKey(listen,e.code);
+        return;
+      }
+      const cap=locate(e.code);
+      if(cap && !cap.disabled && !(e.code==='Space' && e.target.matches('button:focus-visible'))){
+        e.preventDefault();
+        if(!e.repeat){
+          cap.classList.add('testKey');status.textContent=cap.title;
+          setTimeout(()=>{cap.classList.remove('testKey');if(!listen&&status.textContent===cap.title)status.textContent=hintText;},430);
+        }
+      }
+      return;
     }
     if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||e.target.closest?.('dialog:not(#modal)'))return;
     if(page()==='inventory' && e.target.id==='bagFilter' && e.code==='Escape'){
@@ -23416,14 +23591,14 @@ function setupGodBar(bar,active,blocked,lab,command) {
     const p=active().hero,a=p.divine;
     bar.hidden=!a || blocked();
     if(bar.hidden) return;
-    const g=godOf(p),tag=a.owned.join()+':'+a.form+':'+g.id;
+    const g=godOf(p),tag=a.owned.join()+':'+a.form+':'+g.id+':'+mappedKey('Digit9');
     if(stamp!==tag) {
       stamp=tag;
       bar.style.setProperty('--gem',g.color);
       bar.innerHTML='<span class="godRead"></span><span class="godKeys"><select aria-label="切換神明"'+(!lab && a.form?' disabled':'')+'>'+
         masks.filter(o=>a.owned.includes(o.id)).map(d=>'<option value="'+d.id+'"'+(d===g?' selected':'')+'>'+d.name+'</option>').join('')+
         '</select>'+[1,2,3,0].map(n=>'<button type="button" value="'+n+'"'+
-          (!n?' title="送神 (9)"'+(a.form?'':' disabled'):' aria-pressed="'+(n===a.form)+'"')+'>'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
+          (!n?' title="送神 ('+mappedKey('Digit9')+')"'+(a.form?'':' disabled'):' aria-pressed="'+(n===a.form)+'"')+'>'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
     }
     const prayer=!lab && !a.form?prayerQuote(a):null;
     const extra=!a.form?'':g.id==='wukong'?'分身'+(a.wu?.count??0)+' 鬥戰'+sageFocus(a):traitRead(a,godScene(p));
@@ -26941,7 +27116,7 @@ const floorCourses=[
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
     visitLesson('role','認識自己的職業','character','選職時點圖示看演示，按「試用職業」自己出招。試打不存檔，正式確認後無法改選職業。左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
-    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。拖到快捷格，或展開技能後點格、按鍵。冷卻最後 0.15 秒可先按下一招。照提示施放第一招，其他按鍵可以點「更多」展開。點「配鍵」可改鍵。F1～F4 用道具，左側頁碼切換三列。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
+    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。拖到快捷格，或展開技能後點格、按鍵。冷卻最後 0.15 秒可先按下一招。照提示施放第一招，其他按鍵可以點「更多」展開。點「配鍵」或按 ] 看整張鍵盤。拖曳交換，或先點功能再點新鍵，按錯可復原。F1～F4 用道具，左側頁碼切換三列。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
     visitLesson('branch','選一條任務路線','routes','從分支圖示查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
     caseLesson('pact','召喚師的契約','召喚師從黑白雙犬起步。'+spiritAttackHint+'預設 K 管理召喚或收回，可讓多隻共存並自動出招。L 集火、I 治療、O 解放。V 可進技能樹分配 SP，轉階後解鎖新夥伴與技能。陣亡可耗魔復甦。土螻出戰後可餵食隨身材料或未穿戴裝備，餵下的物資會消耗。',1,'收回夥伴可減少負擔。魔力耗盡時夥伴會被自動收回。')
   ]},
@@ -27164,7 +27339,7 @@ function noteAction(s,t) {
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
-    case 'keys':return show('把技能拖到快捷格，或展開一招再選按鍵。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
+    case 'keys':return show('把技能拖到快捷格，或展開一招再選按鍵。改鍵可在「配鍵」鍵盤圖上拖曳。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
     case 'pack':return cabin('背包上方能搜尋物品名稱。點「雙窗」看穿搭，點「釘選」邊走邊看。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
@@ -32603,7 +32778,7 @@ function migratePack(p) {
 
 
 const lessons=[
-  {id:'arts',title:'技能配置',hint:'拖招式到快捷格，或展開後按鍵。冷卻剩 0.15 秒可先按。點配鍵或按 ] 設定，重複鍵會互換。F1～F4 用道具，按反引號切列。請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
+  {id:'arts',title:'技能配置',hint:'拖招式到快捷格，或展開後按鍵。冷卻剩 0.15 秒可先按。點配鍵或按 ] 看鍵盤圖。拖曳、點兩鍵或選功能後按新鍵，重複鍵會互換。灰鍵保留，按錯可復原。F1～F4 用道具，按反引號切列。請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
   {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
   {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
   {id:'inventory',title:'背包與電梯箱',hint:'按 B 用分類或整理找物品。雙窗看裝備，釘選後能移動。拖標題調位置。回艙後，滑鼠移到圖示看說明，點擊存取。手機點物品後可選穿戴、飲食或存取。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
@@ -44525,13 +44700,14 @@ function hud(avatar,cloud=null) {
     hint.classList.toggle('departure',action?.[1]==='next');
     hint.classList.toggle('guided',!!(guide?.action || primary?.action));
     const hot=action && (/^[A-Z]$/.test(action[0])?mappedKey('Key'+action[0]):action[0]);
-    const signature=action && hot+'|'+action.join('|');
+    const hintLabel=action && action[2].replace(/\b[A-Z]\b/g,k=>mappedKey('Key'+k));
+    const signature=action && hot+'|'+action[1]+'|'+hintLabel;
     if(signature!==last) {
       last=signature;
       hint.hidden=!action;
       if(action) {
         hint.innerHTML='<kbd></kbd>';hint.firstChild.textContent=hot;
-        hint.append(action[2]);
+        hint.append(hintLabel);
         hint.dataset.action=action[1];
       }
     }
@@ -47565,7 +47741,7 @@ const desk=gameWindows(device,{
   }
 });
 const deck=actionDeck(device,{
-  available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
+  hero:()=>state.hero,available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
   page:()=>page,close:dismissPage,clear:controls.clear,play:sound.play,refreshPosition:desk.fit
 });
 function usePocket(id){
@@ -49263,6 +49439,7 @@ const backgroundBusy=bindWorldFocus({
   }
 });
 requestAnimationFrame(frame);
+if(courseDemo && state.floor.n===6 && params.get('panel')==='keys')requestAnimationFrame(()=>deck.open());
 }
 
 document.currentScript.gameRuntime=gameRuntime;

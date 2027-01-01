@@ -1,4 +1,4 @@
-import { gameKey } from './action-keys.js';
+import { gameKey, mappedKey } from './action-keys.js';
 import { traitBook } from './divine-traits.js';
 import { traitRead } from './divine-chain.js';
 import { godScene, refreshGod, lightIncense } from './divine-combat.js';
@@ -109,14 +109,14 @@ export function setupGodBar(bar,active,blocked,lab,command) {
     const p=active().hero,a=p.divine;
     bar.hidden=!a || blocked();
     if(bar.hidden) return;
-    const g=godOf(p),tag=a.owned.join()+':'+a.form+':'+g.id;
+    const g=godOf(p),tag=a.owned.join()+':'+a.form+':'+g.id+':'+mappedKey('Digit9');
     if(stamp!==tag) {
       stamp=tag;
       bar.style.setProperty('--gem',g.color);
       bar.innerHTML='<span class="godRead"></span><span class="godKeys"><select aria-label="切換神明"'+(!lab && a.form?' disabled':'')+'>'+
         masks.filter(o=>a.owned.includes(o.id)).map(d=>'<option value="'+d.id+'"'+(d===g?' selected':'')+'>'+d.name+'</option>').join('')+
         '</select>'+[1,2,3,0].map(n=>'<button type="button" value="'+n+'"'+
-          (!n?' title="送神 (9)"'+(a.form?'':' disabled'):' aria-pressed="'+(n===a.form)+'"')+'>'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
+          (!n?' title="送神 ('+mappedKey('Digit9')+')"'+(a.form?'':' disabled'):' aria-pressed="'+(n===a.form)+'"')+'>'+(n?godForms[n]:'送神')+'</button>').join('')+'</span>';
     }
     const prayer=!lab && !a.form?prayerQuote(a):null;
     const extra=!a.form?'':g.id==='wukong'?'分身'+(a.wu?.count??0)+' 鬥戰'+sageFocus(a):traitRead(a,godScene(p));
