@@ -136,7 +136,7 @@ function fangEffect(c,white,phase,special) {
   }
 }
 
-export function drawHound(c,p,u,i,s,t,hit,demo,crowded,track) {
+export function drawHound(c,p,u,i,s,t,hit,demo,crowded,track,alpha=1) {
   const white=i===1,v=white?frostCoat:nightCoat;
   // 同階舊檔沒有瞬時事件時，由既有計時還原剩餘動作。
   const attacking=u.flash>0,special=attacking && (hit?.special??(u.cast!==undefined?!!u.cast:u.skill>=spiritTiming.cooldown-spiritTiming.skill));
@@ -183,8 +183,8 @@ export function drawHound(c,p,u,i,s,t,hit,demo,crowded,track) {
     houndBody(c,white,t+i,reach,attacking?Math.max(0,1-phase*1.8):0,running);
   }
   c.restore();
-  if(attacking) {
-    c.save();c.translate(targetX,targetY);c.scale(facing,1);
+  if(attacking && alpha) {
+    c.save();c.globalAlpha*=alpha;c.translate(targetX,targetY);c.scale(facing,1);
     if(paired) {
       c.translate((white?10:-8)*facing*side,white?4:-9);
       c.scale(.8,.8);

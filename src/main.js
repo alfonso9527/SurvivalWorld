@@ -2,7 +2,7 @@ import { reaperTier } from './reaper-data.js';
 import { readDevice, actionDeck } from './action-deck.js';
 import { gameKey } from './action-keys.js';
 import { gameWindows, softWindow } from './window-desk.js';
-import { releaseBuffer } from './handling.js';
+import { releaseBuffer, strikeLevel } from './handling.js';
 import { changePartner } from './partners.js';
 import { provisionReason } from './kitchen.js';
 import { provisions } from './provision-data.js';
@@ -169,6 +169,7 @@ import { hud, el, refreshCalendar } from './hud.js';
 import { launchBeta, paintBetaCity } from './beta-ui.js';
 import { openBetaPassword } from './beta-password.js';
 import { paintVisuals } from './visual-ui.js';
+import { fieldPanels } from './field-panels.js';
 
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 export const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
@@ -383,6 +384,7 @@ let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=nul
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 const device=readDevice(trial);
+view.configure(device.profile.effects);
 const canConfigure=()=>!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!state.dead&&!state.travel&&!save.retired&&
   state.hero.career.stage==='play'&&!playerGuide()&&!story.open&&!friends?.busy&&!cloud?.locked&&!plaza.busy()&&!cityUI.busy()&&!el('accountDialog').open&&
   (!page||page==='pause'||softWindow(page));
@@ -402,8 +404,17 @@ const desk=gameWindows(device,{
   }
 });
 const deck=actionDeck(device,{
-  hero:()=>state.hero,available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
+  hero:()=>state.hero,available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>display('pause'),act:usePocket,
   page:()=>page,close:dismissPage,clear:controls.clear,play:sound.play,refreshPosition:desk.fit
+});
+const fieldUI=fieldPanels(device,{
+  read:()=>here(),write:saveHere,play:sound.play,note:ui.note,
+  allow:()=>!page && !cabinVisit && canConfigure(),
+  ready:()=>{
+    if(checkDeadline()||timeStop(activeState().hero)||coop?.busy&&!coop.active)return false;
+    coop?.syncHero();return true;
+  },
+  detail:name=>display(name),quick:usePocket,bind:deck.bindItem
 });
 function usePocket(id){
   if(!beltReady()||checkDeadline())return;
@@ -427,10 +438,11 @@ function usePocket(id){
   if(msg)sound.play('bank');
   ui.note(msg||provisionReason(state,cmd)||'未使用');
 }
-function syncDeck(now){
+function syncDeck(now,point){
   const visible=!page&&!state.dead&&!state.travel&&!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!story.open&&!friends?.busy&&
     !cloud?.locked&&!cityUI.busy()&&!plaza.busy()&&state.hero.career.stage==='play'&&!cabinVisit;
   deck.tick(state.hero,visible,now);desk.tick(visible,now,state.hero);
+  fieldUI.tick(visible,now,point.x);
 }
 const quick=el('quickMenu'),scrollMemory=new Map();
 let resumeStation=false;
@@ -797,6 +809,7 @@ function display(name,message='',review=null,draft=null) {
   else if(!quick.hidden && page)scrollMemory.set(page,el('content').scrollTop);
   if(!name) {bagSize='one';bagView={};study.phase='';study.note=null;}
   if(page==='zero' && name!=='zero') zeroUI.reset();
+  if(name)fieldUI.reset();
   const soft=!match && !lab && !state.dead && !state.travel && softWindow(page) && softWindow(name) && !openingLock();
   if(page!==name){
     el('featureTip').classList.remove('wantHelp');
@@ -890,6 +903,7 @@ function toggleMenu(name) {
     return;
   }
   if(name==='pause' && page) return dismissPage();
+  if(!page && !guide && (name==='pause'||missionCue()?.page!==name) && fieldUI.intercept(name))return;
   if(!state.dead && !state.travel && page!=='arrival') {
     parents.length=0;
     display(page===name?'':name);
@@ -1045,8 +1059,9 @@ modal.addEventListener('click',event=>{
     const slot=event.target.closest('.bagSlot');
     if(slot && !event.defaultPrevented){
       const choice=slot.dataset.act,size=event.shiftKey?'all':bagSize;
-      if(choice?.startsWith('meal-')){if(event.detail>1)return;}
-      else return desk.useSlot(event,slot,()=>{if(choice)moveBag(choice,size);});
+      if(choice?.startsWith('meal-')){
+        if(event.detail)return desk.useSlot(event,slot,()=>slot.click());
+      }else return desk.useSlot(event,slot,()=>{if(choice)moveBag(choice,size);});
     }
   }
   const size=event.target.closest('.bagSizes [data-size]');
@@ -1653,7 +1668,9 @@ function emit(kind,message,x,y,cue,number) {
   sound.play(shrineSoundCue(actor,kind)??bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
   if(kind==='bloodBeat') return;
   if((kind==='hit'||kind==='critical') && performance.now()-lastImpact>105){
-    lastImpact=performance.now();sound.play(kind==='hit'?'impactUI':'critUI');
+    lastImpact=performance.now();
+    const level=strikeLevel(kind,number);
+    sound.play(level===3?'critUI':level===2?'heavyUI':'impactUI');
   }
   view.effect(kind==='bloodSnap'?'break':kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
@@ -1963,7 +1980,7 @@ function renderTogether(frameData,delta,now){
   const travelers=plaza.travelers?.size?new Map(plaza.travelers):null;
   if(travelers)for(const player of frameData.roster)travelers.delete(player.id);
   const point=view.draw(t,time,delta,1,null,null,travelers,false,cabinVisit,null,match?null:frameData.allies);
-  ui.update(t,point,null,null,null,true);syncDeck(now);
+  ui.update(t,point,null,null,null,true);syncDeck(now,point);
   if(!coop.raid){
     if(page==='zero')zeroUI.frame(delta);
     if(coop.guest && scene.hero.guild?.level===4 && !scene.hero.guild.to)state.elevator.guildChat=true;
@@ -2013,7 +2030,7 @@ function frame(now) {
   legionUI.sync();
   if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
   syncGod();cityUI.sync();plaza.sync(dt);
-  ui.update(activeState(),point,lock,mission,host,introView.skip());syncDeck(now);
+  ui.update(activeState(),point,lock,mission,host,introView.skip());syncDeck(now,point);
   introView.update(guide,!!(page || story.open || match || walkingTo));
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
@@ -2100,5 +2117,6 @@ const backgroundBusy=bindWorldFocus({
   }
 });
 requestAnimationFrame(frame);
+if(courseDemo && state.floor.n===6 && params.get('panel')==='field')requestAnimationFrame(()=>fieldUI.intercept('inventory'));
 if(courseDemo && state.floor.n===6 && params.get('panel')==='keys')requestAnimationFrame(()=>deck.open());
 }

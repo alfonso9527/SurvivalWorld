@@ -85,7 +85,7 @@ export function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,
     get('deskPair').setAttribute('aria-pressed',String(pair));
     get('deskPin').hidden=!['inventory','gear'].includes(id);
     get('deskSalvage').hidden=id!=='gear'||brokerSite(state)!=='bench';
-    get('deskCaption').textContent=({inventory:'雙擊穿戴、飲食或存取　·　拖曳整組',gear:'雙擊穿脫　·　移入比較',arts:'拖曳招式到快捷格，或展開後按鍵',craft:'點選配方　·　按 '+mappedKey('KeyB')+' 查看背包',home:'按 '+mappedKey('Equal')+' 開工坊'})[id]??'';
+    get('deskCaption').textContent=({inventory:'單擊選取 · 雙擊使用 · 拖曳整組',gear:'雙擊穿脫　·　移入比較',arts:'拖曳招式到快捷格，或展開後按鍵',craft:'點選配方　·　按 '+mappedKey('KeyB')+' 查看背包',home:'按 '+mappedKey('Equal')+' 開工坊'})[id]??'';
     if(!pair)side.querySelector('.outfit').replaceChildren();
     if(!id){get('featureTip').classList.remove('wantHelp');modal.style.removeProperty('inset');modal.style.removeProperty('margin');}
     fit();
@@ -130,7 +130,6 @@ export function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,
     if(page()!=='gear'||blocked()||e.target.closest('button'))return;
     e.target.closest('.gearItem')?.querySelector('[data-act^="gear-wear-"]')?.click();
   });
-  // 保留滑鼠單擊存取；同一格的第二擊僅執行一次穿戴或食用。拖曳及觸控按鈕走原處理。
   function quickUse(slot){
     if(page()!=='inventory'||blocked()||!slot.closest('[data-side=pack]'))return;
     const id=slot.dataset.item;
@@ -138,26 +137,26 @@ export function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,
     if(provisions[id]&&!slot.dataset.act?.startsWith('meal-'))
       return {label:provisions[id].beverage||id==='water'?'飲用':'食用',run:()=>meal(id)};
   }
-  let pending;
+  // 單擊只改選取。選取後立即顯示操作列，不計時，也不推測玩家是否想存入。
   function useSlot(e,slot,transfer){
-    const id=slot.dataset.item,gear=gearItems[id]||raidItems[id],food=provisions[id];
-    if(slot.closest('[data-side=pack]') && (gear||food) && e.detail && !e.shiftKey && !e.pointerType?.includes('touch')){
-      if(pending?.slot===slot && e.detail===2){
-        clearTimeout(pending.handle);pending=null;
-        if(!blocked())gear?wear(id):meal(id);
-        return;
-      }
-      if(e.detail===1){
-        if(!slot.hasAttribute('data-movable'))feedback('雙擊穿戴或使用');
-        const handle=setTimeout(()=>{
-          if(pending?.handle===handle)pending=null;
-          if(slot.hasAttribute('data-movable')&&slot.isConnected&&page()==='inventory'&&!blocked())transfer();
-        },270);
-        pending={slot,handle};
-      }
-      return;
-    }
-    if(e.detail<=1)transfer();
+    if(!e.detail||e.shiftKey){if(e.detail<=1)transfer();return;}
+    const use=quickUse(slot),rack=slot.closest('.bagPair');
+    if(!rack||blocked())return;
+    if(e.detail===2){if(use)use.run();else transfer();return;}
+    if(e.detail!==1)return;
+    rack.querySelector('.pickedItem')?.classList.remove('pickedItem');
+    slot.classList.add('pickedItem');
+    let bar=rack.parentElement.querySelector('.bagCommand');
+    if(!bar){bar=document.createElement('div');bar.className='bagCommand';rack.after(bar);}
+    bar.replaceChildren(slot.dataset.tip);
+    const add=(label,fn)=>{
+      const b=document.createElement('button');b.textContent=label;b.className='do';b.type='button';
+      b.onclick=()=>{if(slot.isConnected && page()==='inventory' && !blocked())fn();};
+      bar.append(b);
+    };
+    if(use)add(use.label,use.run);
+    if(slot.dataset.act)add(slot.dataset.op,transfer);
+    else if(!use)feedback(slot.dataset.op);
   }
   return {sync,fit,tick,useSlot,quickUse};
 }

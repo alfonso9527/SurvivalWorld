@@ -1,10 +1,18 @@
 # SurvivalWorld ｜ 電梯求生
 
-**v0.112.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
+**v0.113.0 單機試玩與邀請制內測**。帶著一座電梯穿過不同世界。走進廢棄超市，把物資甚至整台冰箱搬回來，關門前記得看看有沒有怪物跟進來。
 
 [派工總覽 #18](https://github.com/alfonso9527/SurvivalWorld/issues/18) · [工作單與相依關係](docs/ROADMAP.md#v0180-後續派工)
 
 ## 試玩
+
+### v0.113.0 隨行視窗與戰鬥操作
+
+[第六層隨行視窗試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=field&v=0.113.0) · [九階刀客道場](https://alfonso9527.github.io/SurvivalWorld/?training=blade&start=dojo&build=full&tier=9&v=0.113.0) · [v0.112.0 備份 959338d](https://github.com/alfonso9527/SurvivalWorld/tree/backup/v0.112.0-before-ui-959338d)
+
+一般探索時，B 開背包、- 開裝備、C 看角色、V 配技能。視窗開著仍能移動、攻擊及受傷。拖標題移位，Esc 逐窗關閉，⛶ 進完整頁。窄螢幕一次顯示一窗。
+
+單擊選物品，雙擊使用或取出，右鍵看操作。回艙拖到另一區存取整組，也能把裝備拖到部位、把補給拖上道具列。技能拖到戰鬥列，或點技能再點鍵位。按 ] 進「特效」，調自己與其他玩家的技能透明度、切換命中頓感。
 
 ### v0.112.0 圖像化鍵盤配置
 
@@ -994,7 +1002,7 @@ npm run build
 
 每次修改網頁程式或樣式後，請執行 `npm run build` 並一併提交有變動的 `index.html` 和 `assets/play.js`。建置時會從 `src/boot.js`、`tools/boot.html`、`tools/boot.css` 和主樣式產生首頁啟動區塊，從 `src/main.js` 合併遊戲程式，依內容更新快取網址和完整性驗證值。請修改來源檔，勿手改產生的區塊與合併檔。`node tools/build.js --check` 可檢查公開檔案是否同步。
 
-建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.112.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
+建置後直接用瀏覽器開啟 `dist/SurvivalWorld-v0.113.0.html` 即可離線試玩。專案根目錄的 `index.html` 請透過 HTTP 開啟。GitHub Pages 使用 main 根目錄，發布後從專案網址開啟。
 
 ## 程式結構
 

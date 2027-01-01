@@ -115,6 +115,14 @@ export function actionDeck(device,{hero,available,configurable,menu,showPause,ac
     undo.hidden=panel!=='keys';undo.disabled=!history.length;
     cancel.hidden=true;
     settings.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===panel)));
+    if(panel==='effects'){
+      const prefs=profile.effects;
+      status.textContent=msg||'調整技能特效強度，危險範圍與敵人預警保持清楚。';
+      body.innerHTML='<div class="fxOptions">'+[['self','自己的技能'],['others','其他玩家的技能']].map(([id,label])=>
+        '<label>'+uiGlyph(id==='self'?'arts':'pair')+label+'<input type="range" data-opacity="'+id+'" min="0" max="100" value="'+prefs[id]+'"><b>'+prefs[id]+'%</b></label>').join('')+
+        '<button data-impact aria-pressed="'+prefs.impact+'">命中頓感　'+(prefs.impact?'開':'關')+'</button></div>';
+      return;
+    }
     status.textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':hintText);
     body.innerHTML=panel==='items'?'<nav class="deckTabs">'+[0,1,2].map(t=>'<button data-belt-page="'+t+'" aria-pressed="'+(t===profile.tab)+'">第 '+(t+1)+' 列</button>').join('')+'</nav>'+
       '<div class="beltPick">'+list.map((id,i)=>'<button data-pick-slot="'+i+'" aria-pressed="'+(pick===i)+'"><kbd>'+mappedKey('F'+(i+1))+'</kbd>'+beltIcon(id)+beltNames[id]+'</button>').join('')+'</div>'+
@@ -158,6 +166,13 @@ export function actionDeck(device,{hero,available,configurable,menu,showPause,ac
   settings.addEventListener('cancel',e=>{e.preventDefault();if(listen)selectKey();else finish();});
   settings.addEventListener('close',()=>{listen='';dragKey='';clear();play('closeUI');});
   modal.addEventListener('close',()=>{if(settings.open&&!modal.open)settings.close();});
+  settings.addEventListener('input',e=>{
+    const id=e.target.dataset.opacity;
+    if(!['self','others'].includes(id))return;
+    const value=Number(e.target.value);
+    profile.effects[id]=value;e.target.nextElementSibling.textContent=value+'%';
+    if(!write())status.textContent='設定只在本次有效';
+  });
   settings.onclick=e=>{
     const b=e.target.closest('button');
     if(!b||b.disabled)return;
@@ -179,7 +194,9 @@ export function actionDeck(device,{hero,available,configurable,menu,showPause,ac
     if(d.pickSlot!==undefined)pick=Number(d.pickSlot);
     if(d.pocketId){profile.belt[profile.tab*4+pick]=d.pocketId;return commit();}
     if(d.undoKey!==undefined && history.length){profile.keys=history.pop();return commit('已復原上一步');}
+    if(d.impact!==undefined){profile.effects.impact=!profile.effects.impact;return commit();}
     if(d.resetDeck!==undefined){
+      if(panel==='effects'){Object.assign(profile.effects,deviceProfile().effects);return commit();}
       if(panel==='items'){profile.belt=deviceProfile().belt;profile.tab=0;}
       else{rememberKeys();profile.keys=deviceProfile().keys;}
       return commit('已還原預設');
@@ -295,5 +312,9 @@ export function actionDeck(device,{hero,available,configurable,menu,showPause,ac
     if(code==='Equal'||e.shiftKey&&code==='KeyT')return take(()=>menu('craft'));
   },true);
   render();
-  return {tick,legends,open};
+  function bindItem(index,id){
+    if(!available()||!Number.isInteger(index)||index<0||index>3||!beltStock(id))return false;
+    profile.belt[profile.tab*4+index]=id;write();render();play('chooseUI');return true;
+  }
+  return {tick,legends,open,bindItem};
 }

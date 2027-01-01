@@ -2,6 +2,10 @@
 
 [內測入口](https://alfonso9527.github.io/SurvivalWorld/?beta=1) · [單機試玩](https://alfonso9527.github.io/SurvivalWorld/)
 
+## v0.113.0 隨行視窗與戰鬥操作
+
+[第六層隨行視窗試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=field&v=0.113.0) 不會寫入雲端。正式版將視窗位置、自己及他人技能強度、命中頓感保存在同一瀏覽器的操作配置。訪客沿用共闖位置與角色存檔轉換。驗收時可讓主人與訪客互看攻擊，調到最低仍要看到隊友、召喚獸、血條與救援提示。無新增遷移及權限。
+
 ## v0.112.0 圖像化鍵盤配置
 
 [完整鍵盤試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=keys&v=0.112.0)獨立於單機與內測進度。正式配鍵沿用原瀏覽器設定，沒有新增資料表或權限。可用背包和地圖交換驗證，再確認私聊輸入與選單關閉行為。多人開選單仍會受傷。

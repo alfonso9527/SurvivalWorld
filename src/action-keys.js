@@ -12,11 +12,13 @@ export function deviceProfile(data,validItem=()=>false){
   const keys=entries.every(allowedCode)&&new Set(entries).size===entries.length?Object.fromEntries(codes.map((k,i)=>[k,entries[i]])):Object.fromEntries(codes.map(k=>[k,k]));
   const belt=deckDefault.map((k,i)=>validItem(data?.belt?.[i])?data.belt[i]:k);
   const pos={};
-  for(const k of ['inventory','gear','arts','home','craft','mini','broker','character','talents','map','pause','provisions','deck']){
+  for(const k of ['inventory','gear','arts','home','craft','mini','broker','character','talents','map','pause','provisions','deck','fieldinventory','fieldgear','fieldarts','fieldcharacter']){
     const pair=data?.pos?.[k];
     if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite))pos[k]=pair.map(n=>Math.min(1,Math.max(0,n)));
   }
-  return {keys,belt,pos,tab:[0,1,2].includes(data?.tab)?data.tab:0};
+  const opacity=(v,fallback)=>Number.isInteger(v)&&v>=0&&v<=100?v:fallback;
+  const effects={self:opacity(data?.effects?.self,100),others:opacity(data?.effects?.others,70),impact:data?.effects?.impact!==false};
+  return {keys,belt,pos,effects,tab:[0,1,2].includes(data?.tab)?data.tab:0};
 }
 export function exchangeKey(keys,id,next){
   if(!codes.includes(id)||!allowedCode(next))return false;

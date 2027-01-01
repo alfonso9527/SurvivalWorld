@@ -173,13 +173,16 @@ export function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
   let lastJoy=-Infinity,lastBalance=null;
+  let fightingUntil=0,keepOpen=false;
   let mapMode=null,folded=null,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
     const order=['small','large','off'];
     mapMode=order[(order.indexOf(radar.dataset.mode)+1)%order.length];
   };
-  el('fold').onclick=()=>{folded=el('fold').getAttribute('aria-expanded')==='true';};
+  el('fold').onclick=()=>{
+    if(el('game').classList.contains('fighting')){keepOpen=!keepOpen;return;}
+    folded=el('fold').getAttribute('aria-expanded')==='true';};
   function setDock(open) {
     dock.classList.toggle('expanded',open);
     menu.setAttribute('aria-expanded',String(open));
@@ -330,8 +333,12 @@ export function hud(avatar,cloud=null) {
       coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
     const count=quest?quest.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
-    const required=!!(guide || urgent || claim || danger || primary);
-    const compact=(folded??(f.n>3 && !coach)) && !required;
+    if(p.swing || p.hurt || p.career.flash)fightingUntil=now+1350;
+    const fighting=!s.dead && !s.travel && !guide && !urgent && now<fightingUntil;
+    const required=!!(guide || urgent || !fighting && (claim || danger || primary));
+    if(!fighting)keepOpen=false;
+    el('game').classList.toggle('fighting',fighting);
+    const compact=(fighting?!keepOpen:folded??(f.n>3 && !coach)) && !required;
     tracker.hidden=s.dead || !!s.travel;
     tracker.classList.toggle('urgent',urgent);
     tracker.classList.toggle('opening',!!guide);
@@ -378,7 +385,7 @@ export function hud(avatar,cloud=null) {
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
     const hint=el('hint'),bloodStage=readBlood(p.blood);
     const prompt=primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
-    const action=s.home?.lodging?.uprising || readReaper(p)?.end || readMotion(p.swordplay)?.stop || bloodStage?.moon?null:prompt;
+    const action=s.home?.lodging?.uprising || readReaper(p)?.end || readMotion(p.swordplay)?.stop || bloodStage?.moon || fighting && !primary && ['attack','inspect'].includes(prompt?.[1])?null:prompt;
     el('notice').classList.toggle('royalNote',!!(bloodStage?.moon || bloodStage?.buff.bnRealm));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;

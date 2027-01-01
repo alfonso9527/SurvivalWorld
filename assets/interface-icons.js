@@ -17,6 +17,14 @@ export const cabinSymbols={
 
 // 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
 const uiPaths={
+  lastBlade:'M4 15C0 6 10 -1 18 4M19 7A9 9 0 0 1 9 21M2 22 20 4 15 13 5 20zM6 11l7 7',
+  eclipse:'M12 3a9 9 0 1 0 9 9Q10 16 12 3zM16 3l-1 4 3 2 4-1M4 22 17 6m-5 1 5-1-1 5',
+  royalFall:'M3 4l5 4 4-6 4 6 5-4-2 8H5zM6 15l6 7 6-7M9 15l3 3 3-3',
+  redMoon:'M14 2a10 10 0 1 0 8 12A10 10 0 0 1 14 2zM13 11q-6 7 0 7 5 0 0-7z',
+  blackBook:'M5 3h14v18H5zM3 7h4m-4 5h4m-4 5h4M10 7l6 9m0-9-6 9',
+  spiritStar:'M12 2l3 7 7-1-5 6 2 8-7-5-7 5 2-8-5-6 7 1zM12 10l2 3-2 2-2-2z',
+  skySplit:'M2 6l6-3 4 2 5-2 5 3M2 18l6 3 4-2 5 2 5-3M14 2 8 12h7L9 22M3 10l2 2-2 2m18-4-2 2 2 2',
+
   settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z',
   partners:'M4 20q9-4 8-10L6 13l-3-3 6-6V2l4 2q9 1 8 16zM10 7h1M16 8q3 3 2 8',
   help:'M16 16l6 6M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M10 7h.1M10 10v3',
@@ -68,11 +76,11 @@ const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','sear
 export function talentGlyph(id){return uiGlyph(talentSigns[id]);}
 const artSigns={
   wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
-  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
+  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'lastBlade',gdEnd:'skySplit',deathList:'blackBook',possession:'spiritStar',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
   knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
   gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
   gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
-  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
+  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'royalFall',bnMoon:'redMoon',sunShot:'eclipse',
   summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
   veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
   nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'

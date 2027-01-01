@@ -124,12 +124,14 @@ export function legionPose(u,time) {
   return {x:u.fromX+(u.x-u.fromX)*blend+u.dir*lunge*10,
     y:u.fromY+(u.y-u.fromY)*blend-lunge*4,hit};
 }
-export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
+export function graveBack(c,s,cam,w,t,drawHero,aura=null,alpha=1) {
   const p=s.hero,m=readReaper(p);
   if(!m || p.guild) return;
   const e=m.end,age=e?m.t-e.start:0;
+  c.save();c.globalAlpha*=alpha;
   if(e || m.b.nrWorld) rect(c,cam,-300,w,900,e?'#020316c7':'#01144660');
-  if(e) abyssPalace(c,cam+w*.5,p.y,age);
+  if(e && alpha) abyssPalace(c,cam+w*.5,p.y,age);
+  c.restore();
   if(!s.duel) for(const v of localSouls(s).slice(-18)) {
     const x=v.x,y=p.y-36-Math.sin(t*4+v.id)*5;
     glow(c,x,y,13,'#6094ffc1');
@@ -137,7 +139,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     rect(c,x-1,y-3,3,6,'#bfffff');
   }
   if(m.b.nrClone && !p.carry && !courtSeat(p)) for(let j=1;j<=3;j++) {
-    c.save();c.globalAlpha=.48-j*.08;
+    c.save();c.globalAlpha=(.48-j*.08)*alpha;
     c.translate(-j*23*p.dir,-j*4+Math.sin(t*4+j)*4);
     drawHero(c,p,t,false,Math.sin(t*10+j),.5);
     c.restore();
@@ -146,7 +148,7 @@ export function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     for(let i=0;i<7;i++) {
       const a=t*.75+i*6.283/7;
       c.save();c.translate(p.x+Math.cos(a)*46,p.y-35+Math.sin(a)*18);
-      c.rotate(-Math.PI*.5+Math.cos(a)*.8);c.scale(.5,.5);c.globalAlpha=.64;
+      c.rotate(-Math.PI*.5+Math.cos(a)*.8);c.scale(.5,.5);c.globalAlpha=.64*alpha;
       iceBlade(c,i);c.restore();
     }
   }

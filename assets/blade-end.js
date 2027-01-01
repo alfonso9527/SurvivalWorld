@@ -31,20 +31,22 @@ export function endCamera(q,cam,w,solo=false) {
   const shift=Math.abs(dx)>w*.34?dx:0;
   return cam+shift*clamp((endTiming.sheathe-q.age)*2.6);
 }
-export function endScene(c,p,q,cam,w,t,hero) {
+export function endScene(c,p,q,cam,w,t,hero,alpha=1) {
   const age=q.age,storm=age-endTiming.storm,returning=age-endTiming.sheathe,impact=age-endTiming.impact;
   const color=tint[q.book]??'#c3f7ff';
   c.save();
-  c.globalAlpha=.58*clamp(age*6)*clamp((endTiming.done-age)*3);
+  c.globalAlpha=alpha*.58*clamp(age*6)*clamp((endTiming.done-age)*3);
   rect(c,cam-w,-550,w*3,1500,'#030926');
-  c.globalAlpha=1;
+  c.globalAlpha=alpha;
   frozenHours(c,p,q,cam,w,color);
   timeEchoes(c,p,q,cam,w,t,hero);
   if(q.book<0 || returning>=0) {
     // 原創收刀動作沿用玩家的紙娃娃，先壓低重心再合鞘。
     const settle=clamp(returning/.6);
     glow(c,p.x,p.y-17,44+settle*16,'#55dfff65');
+    c.globalAlpha=1;
     hero(c,{...p,sheatheEnd:clamp(1-settle**3),hurt:0,swing:0},t+age,false,0,0);
+    c.globalAlpha=alpha;
     if(impact>=0) {
       const f=clamp(impact/.34);
       glow(c,p.x+7*p.dir,p.y-13,62*(1-f),'#ffdc87df');
@@ -64,7 +66,7 @@ export function endScene(c,p,q,cam,w,t,hero) {
         const dir=(step+index)%2?1:-1,dy=storm>=0?Math.sin(step*2.4)*35:0;
         const span=storm>=0?139:90;
         const draw=(v,opacity)=>{
-          c.save();c.globalAlpha=opacity;
+          c.save();c.globalAlpha=opacity*(index===step%visible.length && v===u?1:alpha);
           hero(c,{...p,x:x+dir*(v-.5)*span,y:y+19+dy-Math.sin(v*Math.PI)*10,dir,hurt:0,
             swing:.32*(1-v),attackPhase:v,combo:step%2},t+age,false,1,.8);c.restore();
         };
@@ -79,7 +81,7 @@ export function endScene(c,p,q,cam,w,t,hero) {
     }
     if(storm>=0) {
       // 收刀前讓人物周圍的刀痕先散去，露出手腕與入鞘的金光。
-      c.globalAlpha=1-.98*clamp(returning*5);
+      c.globalAlpha=alpha*(1-.98*clamp(returning*5));
       const count=Math.min(46,Math.floor(storm*74));
       for(let i=0;i<count;i++) {
         const v=storm-i/74;

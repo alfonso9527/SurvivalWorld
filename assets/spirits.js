@@ -29,7 +29,7 @@ function spiritStance(p,u,hit,ranged,offset) {
 }
 
 // 各階共用實際命中座標。讀檔時沒有暫存事件，沿用既有瞄準方向與剩餘時間。
-function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
+function drawBeast(c,p,u,s,t,hit,demo,crowded,track,alpha) {
   const attacking=u.flash>0;
   const special=attacking && (hit?.special??(u.cast!==undefined?!!u.cast:u.skill>=spiritTiming.cooldown-spiritTiming.skill));
   const phase=attacking?Math.max(0,1-u.flash/(special?spiritTiming.skill:spiritTiming.basic)):1;
@@ -55,7 +55,11 @@ function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
   glow(c,0,-15,30,p.pack.rally?'#ff84d5b0':s.color+'55');
   if(!drawSpiritFrame(c,shape,t,phase,cycle,s.color)) spiritBody(c,s,t,pulse,gait);
   c.restore();
-  if(attacking) spiritAttackEffect(c,s,targetX,targetY,x+dir*18,y-19,dir,phase,special);
+  if(attacking && alpha){
+    c.save();c.globalAlpha*=alpha;
+    spiritAttackEffect(c,s,targetX,targetY,x+dir*18,y-19,dir,phase,special);
+    c.restore();
+  }
   if(demo || crowded) return;
   const bar=y-Math.ceil(height*scale);
   if(u.awake) textAt(c,spiritList[u.id].awake,x,bar-25,10,'#ffe076');
@@ -67,7 +71,7 @@ function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
     textAt(c,s.skill,x,bar-8,10,s.color);
   }
 }
-export function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
+export function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null,alpha=1) {
   const a=p.pack;
   if(!a?.active&&!a?.avatar) return;
   const group=a.avatar?[...a.units,a.avatar]:a.units;
@@ -90,13 +94,13 @@ export function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
       if(u.awake || u.fed || u.lives || u.shield) {
         const tone=u.awake?'#ffe076':u.lives?phoenixAuras[u.lives]:'#67ffe8';
         const center=p.x+u.dx+(track?.offset??0);
-        glow(c,center,pose.y-20,42,tone+'80');
+        c.save();c.globalAlpha*=alpha;glow(c,center,pose.y-20,42,tone+'80');c.restore();
         c.shadowColor=tone;c.shadowBlur=8;
         if(u.awake && !crowded && id<2) textAt(c,d.awake,center,pose.y-100,10,tone);
       }
     }
-    if(s.shape==='hound') drawHound(c,pose,u,id,s,t,hit,demo,crowded,track);
-    else drawBeast(c,pose,u,s,t,hit,demo,crowded,track);
+    if(s.shape==='hound') drawHound(c,pose,u,id,s,t,hit,demo,crowded,track,alpha);
+    else drawBeast(c,pose,u,s,t,hit,demo,crowded,track,alpha);
     c.restore();
   });
   // 大隊伍將血條併成一列，每次只顯示最近的招名。

@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2027-01-01 | v0.113.0 | 四種隨行小窗、背包即時選取與拖放、收招轉向及預輸入、命中音效及頓感、特效調節、飄字避讓、戰鬥簡化與七職新圖示。更新二、三、九層教學。 |
 | 2027-01-01 | v0.112.0 | 完整鍵盤圖、拖放改鍵、兩鍵交換、實體鍵預覽、復原與手機分區導覽。修正直接開啟配鍵後多停一層選單的問題。沿用現有存檔並更新第二層教學。 | [完整鍵盤試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&panel=keys&v=0.112.0) · 回歸與部署見 Actions |
 | 2027-01-01 | v0.111.0 | 已建立[v0.110.0 備份分支](https://github.com/alfonso9527/SurvivalWorld/tree/backup/v0.110.0-before-ui-60d598d)。新增可拖曳雙窗、釘選、改鍵、三列快捷道具、技能拖放、裝備比較和分類，調整攻擊移動、預輸入、共闖按鍵傳送、怪物血條及介面回饋。同步前十層筆記，保留既有存檔。 | [換裝試演](https://alfonso9527.github.io/SurvivalWorld/?training=course&floor=6&desk=1&panel=inventory&v=0.111.0) · 回歸與部署見 Actions |
 | 2027-01-01 | v0.110.0 | 接續 [be82f1e](https://github.com/alfonso9527/SurvivalWorld/commit/be82f1e52b06e39a30a8ef9685349520b7c72d8f)。工作台新增批量拆解收納家具、每種保留一件、整單預覽及第四層操作說明。 | [家具拆解試玩](https://alfonso9527.github.io/SurvivalWorld/?training=living&start=recycle&v=0.110.0) |

@@ -14,7 +14,7 @@ import { raidItems } from './raid-gear.js';
 import { ingredients } from './pantry.js';
 import { brokerSite } from './recycling.js';
 import { lockedItem } from './partner-data.js';
-const stockTypes=['全部','食藥','裝備','材料','家具','其他'];
+export const stockTypes=['全部','食藥','裝備','材料','家具','其他'];
 export function stockKind(id){
   if(gearItems[id] || raidItems[id] || id.startsWith('seal'))return 2;
   if(provisions[id] || ['kits','antidotes'].includes(id))return 1;

@@ -86,6 +86,7 @@ export function numberLayout(numbers,cam,width,lift,stage=null) {
       if(stage && Math.abs(x-stage.heroX)<half+34 && y>stage.heroTop-9) continue;
       if(moon && !stage.compact && Math.abs(x-stage.mx)<half+55/stage.zoom &&
         Math.abs(y-stage.my)<59/stage.zoom) continue;
+      if(stage?.avoid?.some(r=>x+half>r.left && x-half<r.right && y+10>r.top && y+10-height<r.bottom))continue;
       box={x,y,half,height,n,label,span,scale};
       break;
     }

@@ -754,12 +754,12 @@ export function fighterStep(s,i,dt,emit,random,receive) {
     emit('jump');
   }
   const axis=i.axis || 0;
-  if(axis && p.swing<.18) p.dir=axis;
+  if(axis && p.swing<.21) p.dir=axis;
   const speed=speedOf(p)*partnerSteps(p)*walkFactor(s)*(1+(saddle===4?.55:riding?.3:seat===2?.65:seat?.4:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const free=wearingGod(p,'wukong');
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
-  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.69:1);
+  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:1-.31*Math.min(1,p.swing/.21));
   steerHero(p,desired,axis,dt);
   if((free || wearingGod(p,'nezha')) && !p.carry && !p.guild && (s.duel || !inside(p))) {
     if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;

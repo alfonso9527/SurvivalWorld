@@ -102,7 +102,7 @@ export function input(menu,active,sound,instant) {
 
 export function audio(button,waves) {
   const notes={lowKey:[294,294,.27],midKey:[370,370,.27],highKey:[440,440,.27],jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
-    openUI:[335,552,.076],closeUI:[490,310,.069],chooseUI:[540,650,.046],impactUI:[120,53,.05],critUI:[392,820,.079],gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
+    openUI:[335,552,.076],closeUI:[490,310,.069],chooseUI:[540,650,.046],impactUI:[156,72,.05],heavyUI:[96,29,.135],critUI:[392,820,.079],gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
     leave:[200,470,.41],arrive:[988,659,.48]};
   let ctx,output,muted=false;
   function unlock() {
@@ -116,7 +116,7 @@ export function audio(button,waves) {
     if(!ctx || muted || !type || playShrineSound(ctx,output,type) || playBloodSound(ctx,output,type) || !notes[type]) return;
     const [a,b,d]=notes[type],t=ctx.currentTime;
     const osc=ctx.createOscillator(),volume=ctx.createGain();
-    osc.type='triangle';
+    osc.type=type==='heavyUI'?'sawtooth':'triangle';
     osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+d);
     volume.gain.setValueAtTime(.105,t);volume.gain.exponentialRampToValueAtTime(.0001,t+d);
     osc.connect(volume);volume.connect(output);

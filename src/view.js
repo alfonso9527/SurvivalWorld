@@ -1,3 +1,4 @@
+import { strikeLevel } from './handling.js';
 import { skillGesture, skillAccent } from '../assets/skill-motion.js';
 import { warmLegend } from '../assets/legend-brush.js';
 import { swingProgress } from '../assets/attack-motion.js';
@@ -92,6 +93,38 @@ import { rect, glow, fade, line, seed, textAt } from '../assets/paint.js';
 
 export function makeView(canvas,fixed=false) {
   const c=canvas.getContext('2d',{alpha:false});
+  let prefs={self:100,others:100,impact:true},surfaceFX,holdUntil=0,nextImpact=0;
+  const configure=options=>{prefs=options;};
+  // 部分技能自行改寫 globalAlpha。先合成再調透明，敵方預警與角色本體另繪。
+  function layer(opacity,paint){
+    if(opacity>=100){paint(c);return;}
+    if(!opacity)return;
+    if(!surfaceFX)surfaceFX=document.createElement('canvas').getContext('2d');
+    const target=surfaceFX.canvas;
+    if(target.width!==canvas.width || target.height!==canvas.height){
+      target.width=canvas.width;target.height=canvas.height;
+    }
+    surfaceFX.resetTransform();surfaceFX.clearRect(0,0,target.width,target.height);
+    surfaceFX.save();surfaceFX.setTransform(c.getTransform());surfaceFX.imageSmoothingEnabled=c.imageSmoothingEnabled;
+    paint(surfaceFX);surfaceFX.restore();
+    c.save();c.resetTransform();c.globalAlpha=opacity/100;c.drawImage(target,0,0);c.restore();
+  }
+  let nextBounds=0,overlays=[];
+  function hudBounds(){
+    if(fixed || !feedback.numbers.length)return [];
+    const now=performance.now();
+    if(now>=nextBounds){
+      nextBounds=now+100;
+      const r=canvas.getBoundingClientRect();
+      if(!r.width||!r.height)return [];
+      const sx=canvas.width/r.width,sy=canvas.height/r.height;
+      overlays=[...document.querySelectorAll('.status.panel,#radar,#vitals,#bar .combatKeys,#pocketBar,.fieldWindow,#hint')]
+        .map(n=>n.getBoundingClientRect()).filter(b=>b.width&&b.height)
+        .map(b=>[(b.left-r.left-3)*sx,(b.top-r.top-3)*sy,(b.right-r.left+3)*sx,(b.bottom-r.top+3)*sy]);
+    }
+    const m=c.getTransform().inverse();
+    return overlays.map(([l,t,r,b])=>({left:l*m.a+m.e,top:t*m.d+m.f,right:r*m.a+m.e,bottom:b*m.d+m.f}));
+  }
   let aimMap;
   canvas.addEventListener?.('pointerdown',e=>{
     if(!aimMap || e.button!==0) return;
@@ -137,12 +170,17 @@ export function makeView(canvas,fixed=false) {
   }
   function effect(kind,x,y,cue,number) {
     if(number) feedback.hit(x,y,number);
+    const level=strikeLevel(kind,number);
+    if(level && prefs.impact){
+      const now=performance.now();
+      if(now>=nextImpact){holdUntil=now+[0,28,44,58][level];nextImpact=now+120;}
+    }
     if(kind==='hit' || kind==='critical' || kind==='hurt') contact.add(kind,x,y);
     if(kind==='place' && cue?.key) {feedback.cast(cue);return;}
     if(kind==='swing') {shot=cue && {...cue,startX:x,startY:y};return;}
     if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special,left:cue.left,right:cue.right});
     if(kind==='critical') kind='hit';
-    if(['hit','hurt','break'].includes(kind)) shake=Math.max(shake,kind==='hit'?1.25:3);
+    if((prefs.impact || kind!=='hit') && ['hit','hurt','break'].includes(kind)) shake=Math.max(shake,kind==='hit'?1.25:3);
     if(x===undefined || cue) return;
     const color=kind==='hurt'?'#ff6443':kind==='pickup'?'#55ffee':'#ffcd67';
     if(particles.length>300) particles.splice(0,15);
@@ -198,6 +236,7 @@ export function makeView(canvas,fixed=false) {
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y,attackPhase:swingProgress(s.hero)};
+    if(prefs.impact && p.swing && performance.now()<holdUntil && p.attackPhase<.4)p.attackPhase=.30;
     if(p.bow || p.assassin || p.pack || p.legion)warmLegend();
     p.gesture=s.dead || s.travel || stop || s.duel?.result?null:skillGesture(p);
     const axisX=aerial<1 && !s.duel && !streetZone && a===f?Math.min(w/2,Math.max(0,cam)*factor/(1-factor)):w/2;
@@ -227,7 +266,7 @@ export function makeView(canvas,fixed=false) {
     c.translate(-cam,lift);
     if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
-    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);drawTravelers(c,p,t,cam,w,travelers);}
+    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);drawTravelers(c,p,t,cam,w,travelers,prefs.others/100);}
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);
@@ -325,18 +364,20 @@ export function makeView(canvas,fixed=false) {
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
     const aura=courtSeat(p)?null:sovereignPose(p,t,s.dead,s.travel,stride);
-    if(p.divine && !s.dead && !s.travel) godBack(c,s,p,a,t);
-    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura);
-    if(aura) graveAura(c,p,aura);
-    if(blood) bloodBack(c,p,t,hero,frameBlood);
     const assassin=p.assassin && !s.dead && !s.travel && !p.guild;
     const list=assassin && readShadows(p.assassin)?.list;
-    if(assassin) shadowBack(c,p,cam,w,t,visible);
     const archer=p.bow && !s.dead && !s.travel && !p.guild;
     aimMap=archer?{targets:a.enemies,bow:p.bow,inverse:c.getTransform().inverse()}:null;
-    if(archer) archeryBack(c,p,t,hero,visible,cam-axisX*(1/factor-1),w/factor);
-    if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
-    for(const fx of feedback.casts) drawPactCast(c,fx,false);
+    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura,prefs.self/100);
+    if(p.divine || aura || blood || assassin || archer || p.pack || feedback.casts.length)layer(prefs.self,c=>{
+      if(p.divine && !s.dead && !s.travel) godBack(c,s,p,a,t);
+      if(aura) graveAura(c,p,aura);
+      if(blood) bloodBack(c,p,t,hero,frameBlood);
+      if(assassin) shadowBack(c,p,cam,w,t,visible);
+      if(archer) archeryBack(c,p,t,hero,visible,cam-axisX*(1/factor-1),w/factor);
+      if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
+      for(const fx of feedback.casts) drawPactCast(c,fx,false);
+    });
     if(s.duel?.raid) {
       const boss=a.enemies[0];
       drawRaidActor(c,boss,s.duel,t,a.loot[0]?.toss);
@@ -380,15 +421,16 @@ export function makeView(canvas,fixed=false) {
       if(!visible(q))continue;
       c.save();
       const stride=Math.min(1,Math.abs(q.vx)/110),gait=t*14;
-      drawSpirits(c,q,t,strikes,false);
+      drawSpirits(c,q,t,strikes,false,null,null,prefs.others/100);
       const ride=q.pack?contractRide(c,q,t,stride,gait,strikes):q.legion?regalRide(c,q,t,stride,gait):null;
       const lift=drawPartners(c,{...s,hero:q},q,t,stride,gait,cam,w)||ride?.lift||0;
       q.y-=lift;q.seated=!!lift && !ride?.stand;
       if(q.carry)prop(c,q.carry.type,q.x,q.y-65);
       hero(c,q,t,!!ally.down,Math.sin(gait)*stride,stride,null);
       if(!ally.down && (q.swing || q.career.flash)){
+        c.save();c.globalAlpha*=prefs.others/100;
         c.strokeStyle=q.career.flash?'#ffdb83':'#8fffea';c.lineWidth=2.5;
-        c.beginPath();c.ellipse(q.x+q.dir*27,q.y-22,24,16,0,q.dir===1?-1.4:1.7,q.dir===1?1.4:4.5);c.stroke();
+        c.beginPath();c.ellipse(q.x+q.dir*27,q.y-22,24,16,0,q.dir===1?-1.4:1.7,q.dir===1?1.4:4.5);c.stroke();c.restore();
       }
       c.fillStyle='#091b29';c.fillRect(q.x-22,q.y-69,44,4);
       c.fillStyle=ally.down?'#ff9476':'#68ebcb';c.fillRect(q.x-22,q.y-69,44*q.hp/q.max,4);
@@ -396,8 +438,8 @@ export function makeView(canvas,fixed=false) {
       const tag=ally.down?'E 救援':ally.name;
       c.strokeText(tag,q.x,q.y-72);c.fillText(tag,q.x,q.y-72);c.restore();
     }
-    if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers);
-    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);
+    if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers,prefs.others/100);
+    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null,prefs.self/100);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
       const origin=royal?courtRig(p,readReaper(p)).lift:0;
@@ -412,8 +454,10 @@ export function makeView(canvas,fixed=false) {
     }
     const vanished=!s.dead && !s.travel && dimensionHidden(p);
     if(!stop && p.swordplay && !s.dead && !s.travel) {
-      bladeDimensionArt(c,p,cam-(w/factor-w)/2,w/factor,t,hero,exchangeTarget(s,echoField));
-      if(!vanished) bladeAfterimages(c,p,t,hero);
+      layer(prefs.self,c=>{
+        bladeDimensionArt(c,p,cam-(w/factor-w)/2,w/factor,t,hero,exchangeTarget(s,echoField));
+        if(!vanished) bladeAfterimages(c,p,t,hero);
+      });
     }
     if(!stop && !list && !vanished) shadow(p.x,19);
     const layout=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
@@ -435,7 +479,7 @@ export function makeView(canvas,fixed=false) {
     const ridePose=s.dead || s.travel?null:p.pack?contractRide(c,p,t,stride,gait,strikes):p.legion?regalRide(c,p,t,stride,gait):null;
     const saddle=drawPartners(c,s,p,t,stride,gait,cam,w)||ridePose?.lift||0;
     p.rideLift=saddle;
-    if(!list && !vanished)skillAccent(c,p,p.gesture,saddle+(frameBlood?.pose?.rise||0));
+    if(!list && !vanished)layer(prefs.self,c=>skillAccent(c,p,p.gesture,saddle+(frameBlood?.pose?.rise||0)));
     if(entering){
       const depth=visit.progress;
       c.save();c.translate(p.x,p.y-depth*16);c.scale(1-depth*.22,1-depth*.22);c.translate(-p.x,-p.y);
@@ -456,29 +500,29 @@ export function makeView(canvas,fixed=false) {
         hero(c,p,t,false,walk,stride,shot);
         c.restore();
       }
-      shadowFront(c,p,t,visible);
+      layer(prefs.self,c=>shadowFront(c,p,t,visible));
       if(s.duel && !s.duel.raid) shadowFront(c,a.enemies[0],t,visible);
     }
     else if(p.divine && !s.dead && !s.travel) {
       godDoll(c,s,p,t,walk,()=>hero(c,p,t,false,walk,stride,shot),drawAbyss,drawRaidActor);
-      if(!s.duel?.result) godFront(c,p,a,t);
+      if(!s.duel?.result) layer(prefs.self,c=>godFront(c,p,a,t));
     }
     else if(!stop && !vanished) hero(c,p,t,s.dead,ridePose?0:walk,ridePose?0:stride,shot);
     if(entering)c.restore();
-    if(guests?.size && !s.duel && !p.guild && f.room===-1 && !s.travel)drawTravelers(c,p,t,cam,w,guests);
+    if(guests?.size && !s.duel && !p.guild && f.room===-1 && !s.travel)drawTravelers(c,p,t,cam,w,guests,prefs.others/100);
     const revolt=s.home?.lodging?.uprising;
     if(revolt && !s.duel && !p.guild && f.room===-1 && !s.travel)drawRebel(c,revolt,frontierPerson(s.home,revolt.id),t);
-    if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
-    if(royal && !stop && !vanished)artEffect(c,p,t);
+    if(p.legion && !s.dead && !s.travel) layer(prefs.self,c=>graveFront(c,p,cam,w));
+    if(royal && !stop && !vanished)layer(prefs.self,c=>artEffect(c,p,t));
     p.y+=saddle;
     if(p.legion && !s.dead) metroOath(c,p,t);
-    if(!royal && !stop && !vanished) artEffect(c,p,t);
+    if(!royal && !stop && !vanished) layer(prefs.self,c=>artEffect(c,p,t));
     if(archer) {
-      archeryFront(c,p,t,visible);
+      layer(prefs.self,c=>archeryFront(c,p,t,visible));
       if(s.duel && !s.duel.raid) archeryFront(c,a.enemies[0],t,visible);
     }
     if(s.duel && !s.duel.raid) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
-    for(const fx of feedback.casts) drawPactCast(c,fx,true);
+    for(const fx of feedback.casts) layer(prefs.self,c=>drawPactCast(c,fx,true));
     contact.draw(c,p,cam,w,lift,dt);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
@@ -529,10 +573,10 @@ export function makeView(canvas,fixed=false) {
     if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
-    if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero);
+    if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero,prefs.self/100);
     if(feedback.numbers.length) {
       const stage=frameBlood?.pose?.moon || frameBlood?.pose?.realm?frameBlood:null;
-      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage||{heroX:x,heroTop:y-45});
+      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,{...(stage||{heroX:x,heroTop:y-45}),avoid:hudBounds()});
     }
     feedback.advance(dt);
     c.restore();
@@ -553,5 +597,5 @@ export function makeView(canvas,fixed=false) {
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
       x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
-  return { sync,advance,draw,effect,farmLayout };
+  return { sync,advance,draw,effect,farmLayout,configure };
 }

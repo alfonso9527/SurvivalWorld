@@ -8,7 +8,7 @@ export function handleKeys(p,area,i,dt,ordinary,allowCut) {
   }
   h.attack=Math.max(0,h.attack-dt);
   if(!ordinary || p.carry || (i.heldArts&31) || i.door || i.moveItem || i.next) h.attack=0;
-  else if(i.attackStart && p.swing>dt && p.swing<=.15) h.attack=.16;
+  else if(i.attackStart && p.swing>dt && p.swing<=.18) h.attack=.21;
   if(h.attack && p.swing<=dt) {
     h.attack=0;
     if(!i.attack) i={...i,attack:true};
@@ -47,3 +47,8 @@ export function bufferedSlot(memory,slot,dt,lookup,remaining,blocked){
   return b.slot;
 }
 export function releaseBuffer(p){handlingMemory.delete(p);}
+
+export function strikeLevel(kind,number){
+  if(!number || number.source!=='hero' || (kind!=='hit' && kind!=='critical'))return 0;
+  return number.critical || kind==='critical'?3:number.amount>=50 || number.big?2:1;
+}

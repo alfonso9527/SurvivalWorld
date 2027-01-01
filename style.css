@@ -3741,3 +3741,104 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 @media(max-height:550px){
  #deckEditor .keyCap.longCap span{white-space:nowrap;font-size:10px;letter-spacing:-.06em}
 }
+
+/* 隨行視窗。透明區保留給場景和戰鬥列接收輸入。 */
+#fieldPanels{position:fixed;inset:0;z-index:12;pointer-events:none;font-size:clamp(13px,1vw,17px);--steel:#405771}
+.fieldWindow,.fieldPopup{position:absolute;pointer-events:auto;width:min(25em,calc(100vw - 12px));max-height:min(39em,calc(100dvh - 175px));display:flex;flex-direction:column;background:linear-gradient(135deg,#1e3648fa,#0a1727fa 64%);color:#f3f8ff;border:1px solid #7896ae;border-radius:10px;box-shadow:inset 0 0 0 3px #0a111d,0 8px 22px #030e1e88;overflow:hidden}
+.fieldHead{display:flex;align-items:center;gap:.5em;cursor:grab;min-height:3em;padding:.3em .5em .3em .9em;background:linear-gradient(110deg,#385568,#162e41 65%,#233c4c);box-shadow:inset 0 2px #94b7cc4d;border-bottom:1px solid #b99051}
+.fieldHead:active{cursor:grabbing}
+.fieldHead b{font-size:1.13em;letter-spacing:.14em}
+.fieldHead small{margin-left:auto;font-size:.83em;color:var(--mint)}
+.fieldHead small:before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 .4em 2px 0;box-shadow:0 0 6px currentColor}
+.fieldHead button,.fieldPopup>button{min-width:2em;min-height:2em;border:1px solid #486278;background:#102333;border-radius:6px}
+.fieldHead kbd{font-size:.92em;color:#ffe1a4}
+#fieldPanels svg,.fxOptions svg{width:1.35em;height:1.35em;margin:0}
+.fieldHead svg{color:var(--gold)}
+.fieldSwitch,.fieldFilters,.fieldOps,.slotStrip,.bagCommand{display:flex;align-items:center;gap:.28em}
+.fieldSwitch{padding:.45em .66em;background:#0a1726}
+.fieldSwitch button,.fieldFilters button,.fieldOps button,.fieldWide,.fxOptions button{display:flex;align-items:center;justify-content:center;gap:.35em;flex:1;padding:.38em 0;border:1px solid var(--steel);border-radius:5px;background:#223a51;color:#d2e4f4}
+.fieldFilters button{font-size:.9em;padding:.35em 0}
+.fieldFilters button:last-child{color:#ffda92}
+.fieldBody,.fieldBody *, .fieldPopup,.fieldPopup *{touch-action:pan-y}
+.fieldBody{min-height:0;overflow:auto;padding:.62em .78em .9em;scrollbar-width:thin;overscroll-behavior:contain}
+.rackTitle{display:flex;align-items:center;gap:.35em;color:#ffe3ac;min-height:2.25em}
+.rackTitle small{margin-right:auto}
+.rackTitle button{font-size:1.2em;width:1.68em;line-height:1.5;background:#253c50;border-radius:5px}
+.rackTitle button:disabled{opacity:.38}
+.rackGrid,.slotStrip{display:grid;grid-template-columns:repeat(6,1fr);gap:.31em}
+.rackGrid>*,.fieldSuit button,.fieldChoice,.fieldHero,.slotStrip button,.spellTiles button{position:relative;display:grid;place-items:center;border:1px solid var(--grade,#3a526a);border-radius:6px;box-shadow:inset 0 0 0 2px #06132388,inset 0 -4px #0002;background:radial-gradient(ellipse at 50% 115%,var(--grade,#2e5268) -55%,#112032 84%)}
+.rackGrid>*{aspect-ratio:1}
+.rackGrid>i{background:#091829ab;border-color:#233c50}
+#fieldPanels canvas{pointer-events:none;image-rendering:pixelated}
+.rackGrid b,.slotStrip b,.spellTiles b{position:absolute;bottom:0;right:1px;padding:1px 3px;border-radius:4px;background:#07101ded;font:bold .88em/1.1 monospace}
+.rackGrid i{position:absolute;top:0;left:.26em;font-size:.8em;color:var(--gold)}
+#fieldPanels [data-tier]{--grade:#82b2cf}
+#fieldPanels :is([data-tier="2"],[data-tier="3"]){--grade:#50ddba}
+#fieldPanels :is([data-tier="4"],[data-tier="5"]){--grade:#579fff}
+#fieldPanels :is([data-tier="6"],[data-tier="7"]){--grade:#c489ff}
+#fieldPanels :is([data-tier="8"],[data-tier="9"]){--grade:#ffb843}
+#fieldPanels [aria-pressed=true],.fxOptions [aria-pressed=true]{color:#befff3;border-color:var(--mint);background-color:#174549;box-shadow:inset 0 0 10px #3ce6c448}
+#fieldPanels button:hover,.bagSlot.pickedItem,.dragging [data-shelf]:hover{outline:1px solid #ffcf7c;outline-offset:-1px}
+.fieldSelect,.spellTip{padding:.52em .7em;margin:.64em 0 0;background:#081520c9;border-radius:5px;border-left:2px solid #d3a45b}
+.fieldSelect{min-height:6.85em;display:grid;align-content:center;gap:.25em}
+.fieldBody small,.fieldPopup small{display:block;color:#b8d2e4;font-size:.9em;font-weight:500}
+.fieldSelect b,.fieldPopup b,.spellTip b{color:var(--gold)}
+.fieldOps button:first-child,.fieldWide{color:var(--mint)}
+.fieldPopup{z-index:99999;width:16em;padding:.9em;gap:.52em;overflow:auto;max-height:94dvh;background:#0c1a2a}
+.fieldWindow output:not(:empty){position:absolute;bottom:6px;left:50%;transform:translateX(-50%);border-radius:6px;pointer-events:none;background:#061522f5;color:var(--mint);border:1px solid #4d968e;padding:.5em .8em;width:max-content;max-width:95%}
+.fieldSuit{display:grid;grid-template-columns:1fr 40% 1fr;gap:.42em;background:radial-gradient(ellipse at center,#427174,#172a3d 56%,transparent 72%)}
+.fieldSuit [data-doll]{grid-row:1/4;grid-column:2;place-self:center}
+.fieldSuit button{min-height:3em;display:flex;align-items:center;justify-content:center;gap:.2em}
+.fieldSet{padding:.8em 0;color:#e8cb95;font-size:.91em}
+.fieldChoice{width:100%;grid-template-columns:3.3em 1fr 3em;padding:.55em .38em;text-align:left;margin-bottom:.36em}
+.fieldChoice span{justify-self:start}
+.fieldChoice b{color:var(--grade)}
+.fieldChoice em{font-style:normal;color:#84e9dc}
+.fieldHero{display:flex;justify-content:space-evenly;padding:.45em}
+.fieldHero b{font-size:1.25em;color:var(--gold)}
+.fieldHero p{margin:.28em 0;color:var(--mint)}
+.fieldValues,.spellTiles{display:grid;grid-template-columns:1fr 1fr;gap:.42em;margin:.6em 0}
+.fieldValues span{background:#091727ab;padding:.54em .7em;border-left:2px solid var(--ink);color:var(--ink)}
+.fieldValues b{float:right;color:#fff}
+.fieldWide{width:100%;padding:.62em}
+.slotStrip button{aspect-ratio:.9}
+.slotStrip b,.spellTiles b{color:var(--gold)}
+.spellTiles button{grid-template-columns:2.6em 1fr;padding:.45em .15em .45em 0;font-size:.95em;text-align:left;min-height:4.4em}
+.spellTiles span{justify-self:start;overflow-wrap:anywhere}
+.spellTiles small{font-size:.82em;margin-top:2px}
+#fieldPanels :is(.slotStrip,.spellTiles) svg{width:2em;height:2em;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ink,#73edff) 52%,transparent))}
+.spellTip button{color:#ffb983}
+.bagCommand{padding:.5em;background:#122436;border-radius:.35em;justify-content:center;font-size:.9em;flex-wrap:wrap}
+#deckEditor[data-layout=effects] .boardTools{display:none}
+.fxOptions{width:min(98%,42em);margin:auto;padding:1em;display:grid;gap:1em}
+.fxOptions label{display:grid;grid-template-columns:1.6em 8em 1fr 3em;align-items:center;gap:.5em}
+.fxOptions input{min-width:0;width:100%;accent-color:var(--mint);touch-action:pan-x}
+.fxOptions button{padding:.68em;border-color:#587189}
+#game .status.panel,#radar nav,#game #route,#game #pocketBar{background:linear-gradient(158deg,#243c50f5,#0d1928f5 66%);box-shadow:inset 0 1px #b8d8f04d,inset 0 -2px #051221a3,0 2px 7px #0004}
+#game #hint:not(.guided){background:linear-gradient(135deg,#2f4454,#101a29);box-shadow:0 2px 7px #0007,inset 0 0 0 2px #061422}
+#game.fighting #radar:not([data-mode=large]) #survey{display:none}
+#game.fighting #radar:not([data-mode=large]) #route{width:74%}
+#game.fighting #radar:not(:hover) #tracker:not(.urgent){opacity:.82}
+#game #xpFill{background:linear-gradient(#fff3b3,#efb55d 40%,#be7538);box-shadow:1px 0 5px #ffe08c}
+@media (min-width:761px) and (min-height:515px){
+ #bar .combatKeys button:not(:active,.pressed,.guided){background:linear-gradient(150deg,#29465c,#0c1d2f 76%);box-shadow:inset 0 1px #95c2d74d,inset 0 -3px #061322,0 2px 5px #0004}
+ #bar .combatKeys button .uiGlyph{filter:drop-shadow(0 1px 2px #060e19) drop-shadow(0 0 4px #70dbe733)}
+}
+@media (max-width:759px),(max-height:514px){
+ .fieldWindow{width:min(360px,calc(100vw - 12px));max-height:min(52dvh,calc(100dvh - 75px))}
+ @media(orientation:landscape){.fieldWindow{max-height:calc(100dvh - 75px)}}
+ .fieldSwitch button,.fieldOps button,.fieldFilters button,.fieldHead button{min-height:32px}
+ .fxOptions{padding:.34em}
+ #deckEditor .deckTabs{flex-wrap:wrap;gap:3px}
+ #deckEditor .deckTabs button{white-space:nowrap;padding:.32em}
+}
+/* 長技能清單捲到末端仍能指定六個鍵位。 */
+.fieldWindow[data-window=arts] .fieldBody{scroll-padding-top:5em}
+.fieldWindow .slotStrip{position:sticky;top:0;z-index:2;background:#13263a;box-shadow:0 -.65em #13263a,0 .3em .45em #0815279c}
+@media(max-height:440px){
+ .fieldWindow .fieldHead{min-height:34px;padding-block:0}
+ .fieldWindow .fieldSwitch{padding-block:3px}
+ .slotStrip button{aspect-ratio:auto;min-height:37px}
+ .fieldSelect{min-height:5.5em}
+ .fieldOps button{min-height:32px}
+}

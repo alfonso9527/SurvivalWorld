@@ -209,11 +209,13 @@ function deviceProfile(data,validItem=()=>false){
   const keys=entries.every(allowedCode)&&new Set(entries).size===entries.length?Object.fromEntries(codes.map((k,i)=>[k,entries[i]])):Object.fromEntries(codes.map(k=>[k,k]));
   const belt=deckDefault.map((k,i)=>validItem(data?.belt?.[i])?data.belt[i]:k);
   const pos={};
-  for(const k of ['inventory','gear','arts','home','craft','mini','broker','character','talents','map','pause','provisions','deck']){
+  for(const k of ['inventory','gear','arts','home','craft','mini','broker','character','talents','map','pause','provisions','deck','fieldinventory','fieldgear','fieldarts','fieldcharacter']){
     const pair=data?.pos?.[k];
     if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite))pos[k]=pair.map(n=>Math.min(1,Math.max(0,n)));
   }
-  return {keys,belt,pos,tab:[0,1,2].includes(data?.tab)?data.tab:0};
+  const opacity=(v,fallback)=>Number.isInteger(v)&&v>=0&&v<=100?v:fallback;
+  const effects={self:opacity(data?.effects?.self,100),others:opacity(data?.effects?.others,70),impact:data?.effects?.impact!==false};
+  return {keys,belt,pos,effects,tab:[0,1,2].includes(data?.tab)?data.tab:0};
 }
 function exchangeKey(keys,id,next){
   if(!codes.includes(id)||!allowedCode(next))return false;
@@ -266,6 +268,14 @@ const cabinSymbols={
 
 // 圖示只負責辨識。名稱、按鍵、消耗、效果與操作條件仍取自原本的遊戲資料。
 const uiPaths={
+  lastBlade:'M4 15C0 6 10 -1 18 4M19 7A9 9 0 0 1 9 21M2 22 20 4 15 13 5 20zM6 11l7 7',
+  eclipse:'M12 3a9 9 0 1 0 9 9Q10 16 12 3zM16 3l-1 4 3 2 4-1M4 22 17 6m-5 1 5-1-1 5',
+  royalFall:'M3 4l5 4 4-6 4 6 5-4-2 8H5zM6 15l6 7 6-7M9 15l3 3 3-3',
+  redMoon:'M14 2a10 10 0 1 0 8 12A10 10 0 0 1 14 2zM13 11q-6 7 0 7 5 0 0-7z',
+  blackBook:'M5 3h14v18H5zM3 7h4m-4 5h4m-4 5h4M10 7l6 9m0-9-6 9',
+  spiritStar:'M12 2l3 7 7-1-5 6 2 8-7-5-7 5 2-8-5-6 7 1zM12 10l2 3-2 2-2-2z',
+  skySplit:'M2 6l6-3 4 2 5-2 5 3M2 18l6 3 4-2 5 2 5-3M14 2 8 12h7L9 22M3 10l2 2-2 2m18-4-2 2 2 2',
+
   settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M7 4h4v4H7zM14 10h4v4h-4zM9 16h4v4H9z',
   partners:'M4 20q9-4 8-10L6 13l-3-3 6-6V2l4 2q9 1 8 16zM10 7h1M16 8q3 3 2 8',
   help:'M16 16l6 6M18 10a8 8 0 1 0-16 0 8 8 0 0 0 16 0M10 7h.1M10 10v3',
@@ -317,11 +327,11 @@ const talentSigns=['dash','craft','heart','inventory','wave','heal','echo','sear
 function talentGlyph(id){return uiGlyph(talentSigns[id]);}
 const artSigns={
   wave:'wave',heal:'heal',frost:'frost',ward:'ward',pull:'pull',mendPack:'heal',rallyPack:'nrCut',pullBack:'pull',
-  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'burst',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
+  windCut:'tornado',swiftPierce:'spear',cloudRift:'dash',bladeEnd:'lastBlade',gdEnd:'skySplit',deathList:'blackBook',possession:'spiritStar',soulBurst:'burst',explode:'burst',bind:'chain',imbue:'fire',
   knifeDance:'cut',mistStep:'dash',throat:'spear',vaultShot:'jump',shaftRain:'rain',recallArrows:'pull',
   gdCloud:'wings',gdArmy:'character',gdStop:'chain',gdChange:'spear',gdGiant:'burst',gdFlash:'dash',gdEye:'eye',gdBody:'ward',
   gdRing:'target',gdSilk:'chain',gdWheel:'fire',gdArms:'wave',gdHorse:'dash',gdReturn:'cut',gdFear:'nrCut',gdDragon:'wave',
-  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'burst',bnMoon:'echo',sunShot:'fire',
+  gdRift:'cut',gdRam:'dash',gdCry:'ward',gdSpin:'rain',nrEnd:'royalFall',bnMoon:'redMoon',sunShot:'eclipse',
   summon:'summon',focusPack:'target',barrier:'ward',infuse:'wings',moonCut:'moonCut',drawCut:'bladeDraw',trio:'trio',drawBow:'target',
   veil:'eye',ambush:'veil',bnGive:'bnGive',bnBite:'bite',bnEdge:'cut',bnStep:'dash',bnTake:'heart',
   nrCut:'cut',nrBlink:'dash',nrMark:'skull',nrDrain:'bnGive',nrDive:'spear',prayer:'fire',sprint:'dash',echo:'echo',foxfire:'fire'
@@ -3286,12 +3296,12 @@ const errandStories=[
   {title:'聽見劍鳴的人',name:'岑鋒',role:'神秘刀客',x:292,look:5,coat:'#394484',hair:'#ccd8f4',color:'#a7d9ff',
     brief:'怪物扯斷了公會的通訊線。你掩護我，我來接線。',
     ask:'別踩那截電線！剛才有隻傢伙扯斷了公會的通訊線。你掩護我，我把它接回去。拿刀的話，先長按普攻蓄劍心，再用挑月斬接拔刀斬，看到「追斬」能再按一次，最後接千鋒斬！接招看按鍵亮光。普攻三連劍回魔。其他招式會花劍心，每一段只要打中就能補回來。精準閃避也能蓄心。蓄滿之後，每刀打中幾隻就額外回幾點 MP！'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+godHint+reaperPathHint+reaperHint+ridingHint+assassinHint+'弓箭手長按 J 鎖敵，K 三連矢後按 O 回收留矢。每箭基礎倍率是 '+arrowScale+'，勝在箭多。'+huntHint+'想讓每下更痛，刀客先加力量，弓箭手和刺客先加敏捷。點頭像看配點，確認前可以重設。以前分錯了？花 10 電梯幣能全部洗點，連創角投的自由點也能拿回來。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師都能在技能頁選 0～9 階，先看看下一階想學什麼。升級存下的 SP，轉階後就能拿來學新招。'+spiritAttackHint+'召喚師七階能用「靈魂爆發」，每點靈魂能打出夥伴主攻總和的 '+soulBurstPerSoul+' 倍傷害，但出戰夥伴都會陣亡，記得留魔力復甦。九階召喚師施放「萬靈附生」後，夥伴會留在場上，跟你共享附生後的攻擊力。九階刀客的「終焉」會停住時間，收刀時每個敵人再吃全場時停總傷害的 '+endMultipliers.finish+' 倍。七影同斬，施放前每點劍心另扣敵人生命上限 1%。'+scarHint+'想試招就翻開這層的技能筆記吧。',
-    goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。想換鍵？點「配鍵」，把招式拖到順手的位置。夥伴的擊殺也算。',
+    goal:'在街上成功施放一次技能，並擊倒有紅色標記的怪物。點「配鍵」改鍵或調特效。夥伴的擊殺也算。',
     end:'接上了！聽，是個孩子的聲音……「水還在箱子裡」。沿著線去找她吧。',coins:2,flags:['skill','kill']},
   {title:'忘在箱裡的水',name:'小禾',role:'飢餓的倖存者',x:284,look:1,coat:'#a26843',hair:'#663643',color:'#ffcf6a',
     brief:'哥哥還沒回來。能幫我找一罐食物和一瓶水嗎？',
     ask:'背包搜尋過了，我把水落在街上了。還有一個人躲在暗處，我一直不敢喊他。你能替我們找點吃的嗎？',
-    goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。找水可以按「食藥」。',
+    goal:'到街上打開兩處標記，帶回任務罐頭和水。在背包打包物資，交給小禾。按「食藥」找水。小窗先選再存取。',
     end:'你看，燈又閃了一下！那是哥哥跟我約好的暗號。',coins:2,flags:['food','water','parcel']},
   {title:'一張放得下地圖的桌子',name:'阿鉚',role:'工程師',x:305,look:3,coat:'#426775',hair:'#463642',color:'#ffbb59',
     brief:'塔裡的路線圖還沒修好，幫我搭個工作台吧。',
@@ -3317,7 +3327,7 @@ const errandStories=[
     end:'收到了！「星燈商街，等待最後一班電梯。」一個擴建艙住一人。黑色的艙房要先敲門，對方說請進就會自動進門。造反時按住普攻反擊，雙方都可能死亡。記得把食物和水送進生活艙，別讓居民餓死或造反搶物資。世界階級只會上下差一階，高階物資更多。想回舊樓層，回艙關門後到電梯管理選「回訪樓層」。倒數不會停，世界崩塌前記得回去。你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','pin','map']},
   {title:'劍鞘上的星星',name:'鐵叔',role:'流浪鐵匠',x:286,look:3,coat:'#995537',hair:'#453749',color:'#ffcc63',
     ask:'搜救隊的劍鞘上都刻了一顆星。一隻怪物叼走了隊員的短劍，我得知道他還活著。',
-    goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可用「雙窗」核對。'+bladeHint,
+    goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上，也能拖到武器欄。自動穿戴也算，已佩戴可用「雙窗」核對。'+bladeHint,
     end:'劍還熱著。他就在前面！帶著它去吧，別讓他等太久。公會三樓的星門能選 0～9 階。進去前先看首領的模樣，正式挑戰打贏了，就能收集那一階的套裝。'+purchaseHint,coins:3,flags:['kill','blade','wear']},
   {title:'最後一班電梯',name:'青岫',role:'公會調查員',x:302,look:5,coat:'#644c98',hair:'#37314e',color:'#e4bcff',
     ask:'我在這裡守門。最後一位隊員困在街尾，他一個人走不回來。請替他清路，把人送進電梯。',
@@ -5797,7 +5807,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.112.0';
+const VERSION = '0.113.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -9289,6 +9299,14 @@ function actionDeck(device,{hero,available,configurable,menu,showPause,act,page,
     undo.hidden=panel!=='keys';undo.disabled=!history.length;
     cancel.hidden=true;
     settings.querySelectorAll('[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===panel)));
+    if(panel==='effects'){
+      const prefs=profile.effects;
+      status.textContent=msg||'調整技能特效強度，危險範圍與敵人預警保持清楚。';
+      body.innerHTML='<div class="fxOptions">'+[['self','自己的技能'],['others','其他玩家的技能']].map(([id,label])=>
+        '<label>'+uiGlyph(id==='self'?'arts':'pair')+label+'<input type="range" data-opacity="'+id+'" min="0" max="100" value="'+prefs[id]+'"><b>'+prefs[id]+'%</b></label>').join('')+
+        '<button data-impact aria-pressed="'+prefs.impact+'">命中頓感　'+(prefs.impact?'開':'關')+'</button></div>';
+      return;
+    }
     status.textContent=msg || (panel==='items'?'先選快捷格，再選道具或功能。':hintText);
     body.innerHTML=panel==='items'?'<nav class="deckTabs">'+[0,1,2].map(t=>'<button data-belt-page="'+t+'" aria-pressed="'+(t===profile.tab)+'">第 '+(t+1)+' 列</button>').join('')+'</nav>'+
       '<div class="beltPick">'+list.map((id,i)=>'<button data-pick-slot="'+i+'" aria-pressed="'+(pick===i)+'"><kbd>'+mappedKey('F'+(i+1))+'</kbd>'+beltIcon(id)+beltNames[id]+'</button>').join('')+'</div>'+
@@ -9332,6 +9350,13 @@ function actionDeck(device,{hero,available,configurable,menu,showPause,act,page,
   settings.addEventListener('cancel',e=>{e.preventDefault();if(listen)selectKey();else finish();});
   settings.addEventListener('close',()=>{listen='';dragKey='';clear();play('closeUI');});
   modal.addEventListener('close',()=>{if(settings.open&&!modal.open)settings.close();});
+  settings.addEventListener('input',e=>{
+    const id=e.target.dataset.opacity;
+    if(!['self','others'].includes(id))return;
+    const value=Number(e.target.value);
+    profile.effects[id]=value;e.target.nextElementSibling.textContent=value+'%';
+    if(!write())status.textContent='設定只在本次有效';
+  });
   settings.onclick=e=>{
     const b=e.target.closest('button');
     if(!b||b.disabled)return;
@@ -9353,7 +9378,9 @@ function actionDeck(device,{hero,available,configurable,menu,showPause,act,page,
     if(d.pickSlot!==undefined)pick=Number(d.pickSlot);
     if(d.pocketId){profile.belt[profile.tab*4+pick]=d.pocketId;return commit();}
     if(d.undoKey!==undefined && history.length){profile.keys=history.pop();return commit('已復原上一步');}
+    if(d.impact!==undefined){profile.effects.impact=!profile.effects.impact;return commit();}
     if(d.resetDeck!==undefined){
+      if(panel==='effects'){Object.assign(profile.effects,deviceProfile().effects);return commit();}
       if(panel==='items'){profile.belt=deviceProfile().belt;profile.tab=0;}
       else{rememberKeys();profile.keys=deviceProfile().keys;}
       return commit('已還原預設');
@@ -9469,7 +9496,11 @@ function actionDeck(device,{hero,available,configurable,menu,showPause,act,page,
     if(code==='Equal'||e.shiftKey&&code==='KeyT')return take(()=>menu('craft'));
   },true);
   render();
-  return {tick,legends,open};
+  function bindItem(index,id){
+    if(!available()||!Number.isInteger(index)||index<0||index>3||!beltStock(id))return false;
+    profile.belt[profile.tab*4+index]=id;write();render();play('chooseUI');return true;
+  }
+  return {tick,legends,open,bindItem};
 }
 
 
@@ -13503,12 +13534,14 @@ function legionPose(u,time) {
   return {x:u.fromX+(u.x-u.fromX)*blend+u.dir*lunge*10,
     y:u.fromY+(u.y-u.fromY)*blend-lunge*4,hit};
 }
-function graveBack(c,s,cam,w,t,drawHero,aura=null) {
+function graveBack(c,s,cam,w,t,drawHero,aura=null,alpha=1) {
   const p=s.hero,m=readReaper(p);
   if(!m || p.guild) return;
   const e=m.end,age=e?m.t-e.start:0;
+  c.save();c.globalAlpha*=alpha;
   if(e || m.b.nrWorld) rect(c,cam,-300,w,900,e?'#020316c7':'#01144660');
-  if(e) abyssPalace(c,cam+w*.5,p.y,age);
+  if(e && alpha) abyssPalace(c,cam+w*.5,p.y,age);
+  c.restore();
   if(!s.duel) for(const v of localSouls(s).slice(-18)) {
     const x=v.x,y=p.y-36-Math.sin(t*4+v.id)*5;
     glow(c,x,y,13,'#6094ffc1');
@@ -13516,7 +13549,7 @@ function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     rect(c,x-1,y-3,3,6,'#bfffff');
   }
   if(m.b.nrClone && !p.carry && !courtSeat(p)) for(let j=1;j<=3;j++) {
-    c.save();c.globalAlpha=.48-j*.08;
+    c.save();c.globalAlpha=(.48-j*.08)*alpha;
     c.translate(-j*23*p.dir,-j*4+Math.sin(t*4+j)*4);
     drawHero(c,p,t,false,Math.sin(t*10+j),.5);
     c.restore();
@@ -13525,7 +13558,7 @@ function graveBack(c,s,cam,w,t,drawHero,aura=null) {
     for(let i=0;i<7;i++) {
       const a=t*.75+i*6.283/7;
       c.save();c.translate(p.x+Math.cos(a)*46,p.y-35+Math.sin(a)*18);
-      c.rotate(-Math.PI*.5+Math.cos(a)*.8);c.scale(.5,.5);c.globalAlpha=.64;
+      c.rotate(-Math.PI*.5+Math.cos(a)*.8);c.scale(.5,.5);c.globalAlpha=.64*alpha;
       iceBlade(c,i);c.restore();
     }
   }
@@ -16420,7 +16453,7 @@ function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,feedbac
     get('deskPair').setAttribute('aria-pressed',String(pair));
     get('deskPin').hidden=!['inventory','gear'].includes(id);
     get('deskSalvage').hidden=id!=='gear'||brokerSite(state)!=='bench';
-    get('deskCaption').textContent=({inventory:'雙擊穿戴、飲食或存取　·　拖曳整組',gear:'雙擊穿脫　·　移入比較',arts:'拖曳招式到快捷格，或展開後按鍵',craft:'點選配方　·　按 '+mappedKey('KeyB')+' 查看背包',home:'按 '+mappedKey('Equal')+' 開工坊'})[id]??'';
+    get('deskCaption').textContent=({inventory:'單擊選取 · 雙擊使用 · 拖曳整組',gear:'雙擊穿脫　·　移入比較',arts:'拖曳招式到快捷格，或展開後按鍵',craft:'點選配方　·　按 '+mappedKey('KeyB')+' 查看背包',home:'按 '+mappedKey('Equal')+' 開工坊'})[id]??'';
     if(!pair)side.querySelector('.outfit').replaceChildren();
     if(!id){get('featureTip').classList.remove('wantHelp');modal.style.removeProperty('inset');modal.style.removeProperty('margin');}
     fit();
@@ -16465,7 +16498,6 @@ function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,feedbac
     if(page()!=='gear'||blocked()||e.target.closest('button'))return;
     e.target.closest('.gearItem')?.querySelector('[data-act^="gear-wear-"]')?.click();
   });
-  // 保留滑鼠單擊存取；同一格的第二擊僅執行一次穿戴或食用。拖曳及觸控按鈕走原處理。
   function quickUse(slot){
     if(page()!=='inventory'||blocked()||!slot.closest('[data-side=pack]'))return;
     const id=slot.dataset.item;
@@ -16473,26 +16505,26 @@ function gameWindows(device,{state,page,blocked,close,pin,menu,wear,meal,feedbac
     if(provisions[id]&&!slot.dataset.act?.startsWith('meal-'))
       return {label:provisions[id].beverage||id==='water'?'飲用':'食用',run:()=>meal(id)};
   }
-  let pending;
+  // 單擊只改選取。選取後立即顯示操作列，不計時，也不推測玩家是否想存入。
   function useSlot(e,slot,transfer){
-    const id=slot.dataset.item,gear=gearItems[id]||raidItems[id],food=provisions[id];
-    if(slot.closest('[data-side=pack]') && (gear||food) && e.detail && !e.shiftKey && !e.pointerType?.includes('touch')){
-      if(pending?.slot===slot && e.detail===2){
-        clearTimeout(pending.handle);pending=null;
-        if(!blocked())gear?wear(id):meal(id);
-        return;
-      }
-      if(e.detail===1){
-        if(!slot.hasAttribute('data-movable'))feedback('雙擊穿戴或使用');
-        const handle=setTimeout(()=>{
-          if(pending?.handle===handle)pending=null;
-          if(slot.hasAttribute('data-movable')&&slot.isConnected&&page()==='inventory'&&!blocked())transfer();
-        },270);
-        pending={slot,handle};
-      }
-      return;
-    }
-    if(e.detail<=1)transfer();
+    if(!e.detail||e.shiftKey){if(e.detail<=1)transfer();return;}
+    const use=quickUse(slot),rack=slot.closest('.bagPair');
+    if(!rack||blocked())return;
+    if(e.detail===2){if(use)use.run();else transfer();return;}
+    if(e.detail!==1)return;
+    rack.querySelector('.pickedItem')?.classList.remove('pickedItem');
+    slot.classList.add('pickedItem');
+    let bar=rack.parentElement.querySelector('.bagCommand');
+    if(!bar){bar=document.createElement('div');bar.className='bagCommand';rack.after(bar);}
+    bar.replaceChildren(slot.dataset.tip);
+    const add=(label,fn)=>{
+      const b=document.createElement('button');b.textContent=label;b.className='do';b.type='button';
+      b.onclick=()=>{if(slot.isConnected && page()==='inventory' && !blocked())fn();};
+      bar.append(b);
+    };
+    if(use)add(use.label,use.run);
+    if(slot.dataset.act)add(slot.dataset.op,transfer);
+    else if(!use)feedback(slot.dataset.op);
   }
   return {sync,fit,tick,useSlot,quickUse};
 }
@@ -16507,7 +16539,7 @@ function handleKeys(p,area,i,dt,ordinary,allowCut) {
   }
   h.attack=Math.max(0,h.attack-dt);
   if(!ordinary || p.carry || (i.heldArts&31) || i.door || i.moveItem || i.next) h.attack=0;
-  else if(i.attackStart && p.swing>dt && p.swing<=.15) h.attack=.16;
+  else if(i.attackStart && p.swing>dt && p.swing<=.18) h.attack=.21;
   if(h.attack && p.swing<=dt) {
     h.attack=0;
     if(!i.attack) i={...i,attack:true};
@@ -16546,6 +16578,11 @@ function bufferedSlot(memory,slot,dt,lookup,remaining,blocked){
   return b.slot;
 }
 function releaseBuffer(p){handlingMemory.delete(p);}
+
+function strikeLevel(kind,number){
+  if(!number || number.source!=='hero' || (kind!=='hit' && kind!=='critical'))return 0;
+  return number.critical || kind==='critical'?3:number.amount>=50 || number.big?2:1;
+}
 
 
 
@@ -20693,12 +20730,12 @@ function fighterStep(s,i,dt,emit,random,receive) {
     emit('jump');
   }
   const axis=i.axis || 0;
-  if(axis && p.swing<.18) p.dir=axis;
+  if(axis && p.swing<.21) p.dir=axis;
   const speed=speedOf(p)*partnerSteps(p)*walkFactor(s)*(1+(saddle===4?.55:riding?.3:seat===2?.65:seat?.4:0)+.04*bonusOf(p,4)+(p.pack?.buff.wind?.25:0)+(p.pack?.buff.haste?.15:0))*(burden && p.career.branch!==2?.65:1);
   const free=wearingGod(p,'wukong');
   const wind=!free && axis>0 && !inside(p) && f.room<0?fieldRule(f)?.wind??1:1;
   const terrain=free?1:swim?.58:outside?voyageSpeed(f,axis):1;
-  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:p.swing>.15?.69:1);
+  const desired=axis*(blood?.speed??1)*speed*wind*terrain*(p.bow?p.swing && !p.bow.sp.bowFeet?.72:1:1-.31*Math.min(1,p.swing/.21));
   steerHero(p,desired,axis,dt);
   if((free || wearingGod(p,'nezha')) && !p.carry && !p.guild && (s.duel || !inside(p))) {
     if(i.jumpHeld || i.jump) p.vy=p.y>BASE-135?-170:0;
@@ -27116,12 +27153,12 @@ const floorCourses=[
   ]},
   {n:2,title:'找到戰鬥節奏',intro:guideMeet.role[0],steps:[
     visitLesson('role','認識自己的職業','character','選職時點圖示看演示，按「試用職業」自己出招。試打不存檔，正式確認後無法改選職業。左上角頭像右側顯示等級與職業，名字右側是電梯幣。按 C 或點頭像，查看升級所需經驗。選好職業後仍可更換分支。'+godHint+reaperPathHint+'噬血者用體質提高血池上限，力量提升攻擊，敏捷提升攻速，沒有 MP。刀客靠力量加攻擊，弓箭手和刺客靠敏捷和力量加攻擊。三者的敏捷都加快普攻，體質、智力、精神分別提高生命上限、魔力上限與自然回魔。這五項只計投入的自由點。剩餘點數可免費分配。選「全部洗點」退回已投入的自由點，確認才扣 10 電梯幣。七職業試打可按 C 配點，僅扣試演幣。未帶復活卡時，角色陣亡會失去個人成長，電梯、家園和箱內物資留給下一位。','[data-act="tab-attributes"]'),
-    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。拖到快捷格，或展開技能後點格、按鍵。冷卻最後 0.15 秒可先按下一招。照提示施放第一招，其他按鍵可以點「更多」展開。點「配鍵」或按 ] 看整張鍵盤。拖曳交換，或先點功能再點新鍵，按錯可復原。F1～F4 用道具，左側頁碼切換三列。按 V 開啟技能配置。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
+    {...visitLesson('keys','配置六個戰鬥鍵','arts','戰鬥鍵與技能配置使用相同圖示。拖到快捷格，或展開技能後點格、按鍵。冷卻最後 0.15 秒可先按下一招。照提示施放第一招，其他按鍵可以點「更多」展開。點「配鍵」或按 ] 看整張鍵盤。拖曳交換，或先點功能再點新鍵，按錯可復原。F1～F4 用道具，左側頁碼切換三列。按 V 開啟技能配置。隨行小窗點招式再點鍵位，⛶ 開完整頁。一般戰鬥自動收起目標，點標題展開。普攻收招最後 0.18 秒可接下一擊。「配鍵」的特效頁可分開調自己和其他玩家的技能，亦可關命中頓感。死靈君王、噬血者、刺客、弓箭手、刀客和召喚師可切換 0～9 階，與轉職技能樹共用選頁，尚未解鎖的階級可先預覽。J 預設長按本職普攻，換招後單按施放，卸下可還原。K、L、U、I、O 可換職業、天賦和套裝招，換鍵不清冷卻。刀客普攻免費，其他技能都耗劍心。每段打中至少一敵就回一次劍心。長按 J 三連劍蓄心回魔，J 換招後缺劍心也可長按普攻。K 挑月斬接 L 拔刀斬，「追斬」亮起再按 L。U 踏風斬可精準閃避，I 架劍反擊，O 千鋒斬清場。精準閃避和格擋也能蓄劍心，受擊會降低。25% 加攻速、50% 減冷卻、75% 殘影、100% 極意。'+focusManaHint+'多段和殘影分開計算，打空、拆障或免傷不算。高階居合可按住蓄力，金光時放開。0～8 階按亮起的技能接招，1.6 秒內命中下一刀。選階後按「套用連招」。九階 J、K、L、U、I 分別整合 0～2、3～5、6、7、8 階。O 終焉消耗全部劍心與 MP，追擊全圖，冷卻固定 30 秒。'+endDamageHint+scarHint+'終式穿身後收刀結算。刀客每級得 1 SP，按 V 進轉職技能樹。新招學完回配置頁換鍵，進化保留原鍵與冷卻。召喚師七階「靈魂爆發」耗盡靈魂，每個目標的基礎傷害為「'+soulBurstFormula+'」。參與者會陣亡，可在契約頁復甦。九階可學「萬靈附生」，先召喚夥伴再施放，加上出戰夥伴的主攻擊力與生命。夥伴留場作戰，主攻擊力同步為附生後的召喚師攻擊力，持續 30 秒。冷卻固定 30 秒。'+bloodHint+'每段命中回復出手前攻擊力的 1%，免疫感冒與骨折。'+bloodShowHint+reaperHint+ridingHint+assassinHint+'一階學印記，九階可用死亡名單。先開死神契約與暗影天災，蓄殺意後再引爆。弓箭手長按 J 走射，點選敵人鎖定。K 三連矢，按住 L 亮弓時放開，U 後躍，I 箭雨，O 收箭。每射一箭得 1 箭意，空射和幻影也算。'+arrowRule+'九階上限一萬，十二神影搭配無限箭域，射日每敵九日，爆炸完全疊加，附加燃燒，冷卻固定 30 秒。'+huntHint+'可開七職業試打，挑戰同一首領，比較平均每秒傷害。試打不影響正式角色。','.loadout'),demo:['compare','七職業試打 · 刀客、召喚師、弓箭手、刺客、噬血者、死靈君王與請神使']},
     visitLesson('branch','選一條任務路線','routes','從分支圖示查看當層任務與領獎條件。狩獵打怪、探勘查訪、營造拆路障。回艙可換分支或領獎，每層只領一次。嚮導能釘選功能，追蹤委託、世界或家園。Esc 暫停看操作，M 切換音效。','[data-act="reward"]'),
     caseLesson('pact','召喚師的契約','召喚師從黑白雙犬起步。'+spiritAttackHint+'預設 K 管理召喚或收回，可讓多隻共存並自動出招。L 集火、I 治療、O 解放。V 可進技能樹分配 SP，轉階後解鎖新夥伴與技能。陣亡可耗魔復甦。土螻出戰後可餵食隨身材料或未穿戴裝備，餵下的物資會消耗。',1,'收回夥伴可減少負擔。魔力耗盡時夥伴會被自動收回。')
   ]},
   {n:3,title:'出門帶什麼',intro:guideMeet.pack[0],steps:[
-    visitLesson('pack','把物資帶在身上','inventory','小禾的罐頭和水是任務物資，兩格都打勾後開背包打包，保留自己的口糧。按 B，用名稱搜尋背包與電梯倉庫。用分類或「整理」找物品。雙窗看穿搭，釘選後能邊走邊看。桌機拖標題移動視窗。滑鼠移到圖示看說明，點背包存入、點倉庫取出。手機點物品可選穿戴、飲食或存取。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
+    visitLesson('pack','把物資帶在身上','inventory','小禾的罐頭和水是任務物資，兩格都打勾後開背包打包，保留自己的口糧。按 B，點 ⛶ 到完整頁搜尋背包與電梯倉庫。用分類或「整理」找物品。雙窗看穿搭，釘選後能邊走邊看。桌機拖標題移動視窗。單擊選取，雙擊使用或取出，右鍵開選單。小窗拖補給到 F1～F4。手機點物品可選穿戴、飲食或存取。可選單件、半組或整組，拖曳或 Shift 點擊可移整組。每格同類最多 99 件，從第 100 件起另開一格。滿倉可擴倉，每次加 12 格，次數不限。存物資和自動存入只收散裝補給與材料。上方可進製作、飲食、急救及裝備。','.bagTools'),
     visitLesson('rations','準備餐食與飲水','provisions','餐點卡的罐頭、水滴和心形代表飽足、水分和生命。第三層可到餐飲試吃，看飽足和水分如何恢復。練習不消耗口糧。艙內可一鍵備糧，出門只能用隨身物資。點頭像下的飲食列選餐，或按 B 點餐飲。美食提高心情，影響暴擊與珍稀開箱機率。Q 可補血。','.needPair'),
     visitLesson('scavenge','找出補給和退路','map','按 G 看地圖，黃點是自己、綠門是電梯、橙色箭頭指向目標。右上可調小地圖大小。靠近散裝物資自動拾取，金色放大鏡處按 X 搜索，整箱按 F 搬回艙自動拆封。用 E 進入支線，記住中央出口和回程方向。'),
     caseLesson('escape','出口封閉了','小禾的補給要在背包打包，家書可回小禾身邊再接或取消，是選接的支線。開門後最低停留與崩塌分開計時，關門不重置。完全崩塌會自動撤離，未帶復活卡且留在外面會永久死亡。背包可使用已安置且有供電的回程信標。',0,'信標每層只有一次機會。最低停留限制主動換樓，不妨礙提早回艙。')
@@ -27158,7 +27195,7 @@ const floorCourses=[
     caseLesson('boss','晶冠王的前搖','先看退路再挑戰。遇到俯衝或鑽地先離開落點。晶冠王的橘色震波要跳過，紫色劍影要繞背。半血後當心晶牢。',1,'用跳躍避開地面攻擊，落地後再找機會反擊。')
   ]},
   {n:9,title:'把戰利品用在刀口',intro:guideMeet.gear[0],steps:[
-    {...visitLesson('gear','整理六個裝備欄','gear','按 - 看武器、防具、鞋靴、手套、護符與戒指。移入比較，雙擊穿脫。先鎖定要留的裝備，再到工作台批量拆解裝備。'+bladeHint+'怪物掉的裝備會彈到地上，走近按 Z 或點「撿取」，按住可連撿。未擁有的工坊裝備可點「查看配方」，安置工作台後確認製作會直接穿戴。安全層可向鐵叔購買。拾獲或購買只自動穿上空欄，手動撿取重複裝備會回收零件。裝備寵物可分階設定重複品的處理方式，先鎖定想保留的款式。裝備只分 0～9 階。公會三樓的星門會依你的階級通往不同房間。入場前先看首領外觀、招式與破解提示。可打到冷卻套、攻擊套、攻速套、血牛套。跨階同套穿 2、4、6 件取最高效果。'),demo:['raid&tier=0','試穿套裝與挑戰 0～9 階首領']},
+    {...visitLesson('gear','整理六個裝備欄','gear','按 - 看武器、防具、鞋靴、手套、護符與戒指。B 背包拖到對應部位，C 看能力。小窗可並排、拖動，Esc 逐一關閉。窄螢幕一次一窗。點 ⛶ 進完整頁。移入比較，雙擊穿脫。先鎖定要留的裝備，再到工作台批量拆解裝備。'+bladeHint+'怪物掉的裝備會彈到地上，走近按 Z 或點「撿取」，按住可連撿。未擁有的工坊裝備可點「查看配方」，安置工作台後確認製作會直接穿戴。安全層可向鐵叔購買。拾獲或購買只自動穿上空欄，手動撿取重複裝備會回收零件。裝備寵物可分階設定重複品的處理方式，先鎖定想保留的款式。裝備只分 0～9 階。公會三樓的星門會依你的階級通往不同房間。入場前先看首領外觀、招式與破解提示。可打到冷卻套、攻擊套、攻速套、血牛套。跨階同套穿 2、4、6 件取最高效果。'),demo:['raid&tier=0','試穿套裝與挑戰 0～9 階首領']},
     visitLesson('store','區分電梯幣與零件','shop','擊倒敵人可得電梯幣。在商店切換道具、素材、時裝、電梯布置和夥伴，先看價格和送達位置。'+purchaseHint+'同類每格最多 99 件，倉庫可擴充。'),
     visitLesson('style','試穿與套裝技能','fashion','在時裝頁先試穿，查看衣櫃、套裝效果和技能欄，再決定購買或套用。時裝可使用試玩券。頭像進角色資訊可換原裝顏色。'),
     visitLesson('studio','預覽電梯布置','studio','查看背景、掛飾和家具樣板，先看家具收納數及幸福度變化。套用樣板前需空手回艙，農牧場保留原位。'),
@@ -27339,9 +27376,9 @@ function noteAction(s,t) {
     case 'haul':return show(p.carry?'回艙後收納手上的家具。':'沿箭頭走到亮框旁按 F 搬起家具，回艙看輪廓再按 F 放下，或用背包收納。',act('pack'),'inventory');
     case 'departure':return show('比對最低停留與崩塌倒數，切換分頁不會暫停。離開前帶好物資。'+godHint+reaperPathHint,'.station','map');
     case 'role':return show('你是'+JOBS[p.career.job].name+'。頭像右側看等級，名字右側看電梯幣。打開屬性配點，查看剩下的自由點數。確認全部洗點要 10 電梯幣，預覽免費。'+(p.blood?'試加體質提升生命與血池上限。':p.assassin || p.bow?'試加敏捷，預覽攻擊力和普攻速度。':p.swordplay?'試加力量，預覽攻擊力。':''),act('tab-attributes'));
-    case 'keys':return show('把技能拖到快捷格，或展開一招再選按鍵。改鍵可在「配鍵」鍵盤圖上拖曳。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
+    case 'keys':return show('把技能拖到快捷格，或展開一招再選按鍵。改鍵可在「配鍵」鍵盤圖上拖曳，特效頁能調強度。'+(p.career?combatLesson(p).text+'。':'')+(p.divine?godHint+'按 V 開萬神錄，6、7、8 切三境，9 送神。':p.legion?reaperHint+ridingHint:p.blood?bloodHint+'按 1 或 K 獻血，L 噬咬，U 血刃，I 血影步，2 或 O 回流。按 V 配招。'+bloodShowHint:p.assassin?assassinHint+'U 亂舞、I 暗影步，按 V 看各階技能。九階死亡名單會消耗全部殺意，引爆敵人身上的印記。':p.bow?'長按 J 鎖敵，點怪物換目標，按住 L 亮弓時放開。幻影也能蓄箭意。'+arrowRule+'九階試招可直接 K 接 O。'+huntHint:p.swordplay?'先長按 J 普攻蓄劍心，技能出手扣劍心，每段命中都能恢復。挑月斬接拔刀斬，亮起追斬可再按一次，再接千鋒斬。按 V 選 0～9 階，按「套用連招」換鍵。九階可一鍵連斬或耗盡劍心與 MP 施放終焉。'+endDamageHint+scarHint+'三連劍回 MP，精準閃避和架劍也能蓄心。滿劍心後每次打中敵人額外回魔，多段分開算。每級取得 1 SP。按 V 開轉職技能樹，轉階學招後再配置按鍵。技能筆記另有七職業試打。':p.pack?ridingHint+spiritAttackHint+'按 V 選 0～9 階，切到轉職技能樹可查看同階契約。七階「靈魂爆發」的基礎傷害為「'+soulBurstFormula+'」。施放後夥伴陣亡，記得復甦。九階「萬靈附生」可疊加出戰夥伴的攻擊與生命，夥伴留場同步你的主攻擊力 30 秒。回到技能配置，挑一招換鍵，再回街上施放。技能筆記另有七職業試打。':'挑一個技能，選要裝備的按鍵。回街上成功施放一次。'),'.loadout');
     case 'branch':return show(f.mission.claimed?'本層已領獎。回艙可以更換下次的路線。':'這次走「'+BRANCHES[p.career.branch].name+'」。'+BRANCHES[p.career.branch].hint,'.missionCard');
-    case 'pack':return cabin('背包上方能搜尋物品名稱。點「雙窗」看穿搭，點「釘選」邊走邊看。'+(p.water?'點隨身飲用水，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
+    case 'pack':return cabin('小窗單擊選取、雙擊使用，⛶ 開完整頁搜尋。點「雙窗」看穿搭，點「釘選」邊走邊看。'+(p.water?'選隨身飲用水再按存入，存回電梯箱。':h.water?'點電梯箱的飲用水，取一瓶隨身攜帶。':'滑鼠移到圖示或用手機點一下看說明。滿倉可在下方擴倉。'),p.water?act('in-water'):h.water?act('out-water'):'.bagPair');
     case 'rations':return show('點頭像下的飲食列。任務袋交給小禾，吃喝用自己的口糧。水分 '+p.needs.drink+'，飽足 '+p.needs.full+'。'+(p.needs.drink<100?'找飲用水喝一口。':'出門前帶一份口糧。'),p.needs.drink<100?act('meal-use-water'):act('meal-take-food'));
     case 'scavenge':return show('先看圖例，找到綠門和黃點。讀取最近入口的里程，出門後沿主街到入口按 E，記住原路返回的位置。','.station');
     case 'cabin':return cabin('先安置工作台，再選向左或向上擴建。委託供料會標在配方旁。',act('make-tier'));
@@ -27373,7 +27410,7 @@ function noteAction(s,t) {
     case 'gear':
       if(p.commission!==9 && !p.owned.blade && !p.wear.blade)return show('點鋼鋒短劍旁的「查看配方」，回艙安置工作台後可製作並穿戴。',act('gear-make-blade'));
       if(!p.owned.blade) return show('打倒鐵叔標記的獵物，等短劍落地，走近按 Z 或點「撿取」。','.raidSets');
-      return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'點武器欄比較屬性，雙擊鋼鋒短劍或按「穿戴」。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
+      return show(p.wear.blade?'武器已穿戴。'+bladeHint+'往下看四套裝備的件數加成。':'小窗可拖到武器欄。完整頁雙擊鋼鋒短劍或按「穿戴」。',p.wear.blade?'.raidSets':act('gear-wear-blade'));
     case 'store':return show('電梯幣有 '+coinBalance(h)+' 枚。選飲用水看送達位置，再取消或確認購買。'+purchaseHint,act('shop-buy-water'));
     case 'style':return show('選一件時裝試穿，對照套裝技能後再決定。','[data-act^="style-pick-"]');
     case 'studio':return show('切換不同背景或樣板，比對預覽。確認前不會改變電梯。','[data-act^="shop-room-pick-"]');
@@ -28617,6 +28654,10 @@ function bindItemTips(modal,extraAction){
     tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';
     tip.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+'px';
   }
+  modal.addEventListener('contextmenu',e=>{
+    const slot=e.target.closest('.bagSlot');
+    if(slot){e.preventDefault();show(slot,true);}
+  });
   modal.addEventListener('pointerdown',e=>{
     if(tip.contains(e.target))return;
     touch=e.pointerType==='touch'?e.target.closest('.bagSlot'):null;
@@ -32778,15 +32819,15 @@ function migratePack(p) {
 
 
 const lessons=[
-  {id:'arts',title:'技能配置',hint:'拖招式到快捷格，或展開後按鍵。冷卻剩 0.15 秒可先按。點配鍵或按 ] 看鍵盤圖。拖曳、點兩鍵或選功能後按新鍵，重複鍵會互換。灰鍵保留，按錯可復原。F1～F4 用道具，按反引號切列。請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
+  {id:'arts',title:'技能配置',hint:'拖招式到快捷格，或點招式再點鍵位。⛶ 看技能樹。戰鬥中點目標列可展開。冷卻剩 0.15 秒可先按。點配鍵或按 ] 看鍵盤圖。特效頁分開調自己與其他玩家，也能關命中頓感。拖曳、點兩鍵或選功能後按新鍵，重複鍵會互換。灰鍵保留，按錯可復原。F1～F4 用道具，按反引號切列。請神使按 V 管理萬神錄，按 6～8 切境界，9 送神，凡人按 O 燒香拜佛。每 '+incenseRate+' 香火可抵 1 秒請神冷卻。召喚師、刀客、弓箭手、刺客、噬血者與死靈君王可選 0～9 階。點招式旁的按鍵配置，點上方欄位卸下。J 卸下後恢復普攻。'},
   {id:'routes',title:'分支任務',hint:'右上任務鍵可查看當層目標及進度。達標後回電梯領獎，每層一次；在電梯內也可以改選玩法分支。'},
   {id:'map',title:'探索與撤離',hint:'開門前先看地圖。切換分頁不會暫停，怪物仍會攻擊。末日世界的補給站可解析隱藏規則，樣本帶回電梯才安全。崩塌與最低停留分開倒數。'},
-  {id:'inventory',title:'背包與電梯箱',hint:'按 B 用分類或整理找物品。雙窗看裝備，釘選後能移動。拖標題調位置。回艙後，滑鼠移到圖示看說明，點擊存取。手機點物品後可選穿戴、飲食或存取。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
+  {id:'inventory',title:'背包與電梯箱',hint:'B 開小窗，點「裝備」並排。拖標題移動，Esc 逐窗關閉。單擊選取，雙擊使用，右鍵選操作。拖補給到 F1～F4。⛶ 開完整頁，可搜尋、雙窗和釘選。手機點物品後可選穿戴、飲食或存取。每格同類 99 件，可反覆擴倉。存進倉庫才可繼承。按 X 搜索、F 搬箱。'},
   {id:'home',title:'電梯管理',hint:'按 T 在探索選「回訪樓層」回到舊場景，已崩塌的世界不能返回。在日常選「生活設備」，查看疲勞、壓力與清潔度。先安置發電機，以木材供電，飲水機可注入電梯箱的飲用水。也可以靠近設備按 X 使用。安置不同家具，達到幸福度門檻才能擴建，放鬆也能回復更多心情。靠近床、集雨儲水桶、壁爐、冰箱或工作台按 X 使用。農牧成熟後可鮮收，在壁爐添柴烹調，也可向左或向上擴建，不限次數，也能強化門板及取出家具。擴建後進入「種植與養殖」，在新增艙房建土地才能播種，建養殖場才能投餵。主動換樓抵達後成長，成熟即可收成。「家園與導航」可建設施、升級偵測器。點「製作工坊」查看配方。建設、日常與探索功能各自成組。'},
   {id:'build',title:'自由建造',hint:'在電梯內開啟建造，選擇樓層及家具後拖曳調整位置。留意空位與碰撞，確認配置後再回遊戲。',cabin:true},
   {id:'craft',title:'製作工坊',hint:'點「製作」或從背包進入。選電梯箱材料，再點 3×3 格子放入，也可拖放。點配方簿會自動排料。確認取出才扣料，找空位點「放下」或按 F 安置工作台後可做裝備與電器。點「批量拆解家具」可選倉庫家具，預覽木材和零件再確認。'},
-  {id:'gear',title:'裝備管理',hint:'按 - 看穿搭，移入比較，雙擊穿脫。按 = 進工坊，先鎖定要留的裝備再拆解。商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
-  {id:'character',title:'角色資訊',hint:'頭像或 C 可以查看等級、職業、天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
+  {id:'gear',title:'裝備管理',hint:'按 - 看穿搭，點選或從背包拖到部位。⛶ 開完整頁，移入比較，雙擊穿脫。按 = 進工坊，先鎖定要留的裝備再拆解。商城裝備先入背包。按 Z 撿取或向鐵叔購買時，空欄會自動穿上。點「查看配方」可到工作台製作並穿戴。卸下後存入倉庫可繼承。到商店「夥伴」選購，裝備頁可設定三類寵物和一隻坐騎。先鎖定裝備，再到鐵匠鋪或交易市場批量出售。'},
+  {id:'character',title:'角色資訊',hint:'頭像或 C 開角色小窗，⛶ 查看天賦及裝備摘要。重新創角會永久放棄目前角色，請先閱讀保留清單。'},
   {id:'attributes',title:'屬性配點',hint:'刀客主力量，弓箭手主敏捷。加點免費，全部洗點確認才扣 10 電梯幣。'},
   {id:'talents',title:'天賦成長',hint:'查看目前天賦、可用進化卡、抽取來源與效果。確認消耗前先閱讀預覽，不需要立即使用道具。'},
   {id:'fusion',title:'天賦融合',hint:'符合配方才可融合。查看預覽的材料、結果與階級，再決定是否接受；沒有材料時可先認識功能。'},
@@ -34819,7 +34860,7 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,blocked=(
 
 
 // 同一入口多人重疊時只錯開畫面站位，不移動玩家本人或變更交易距離。
-function drawTravelers(c,p,t,cam,w,tracks){
+function drawTravelers(c,p,t,cam,w,tracks,alpha=1){
   if(!tracks?.size)return;
   const now=performance.now(),occupied=[p],badges=[];
   for(const track of tracks.values()){
@@ -34839,6 +34880,11 @@ function drawTravelers(c,p,t,cam,w,tracks){
       rect(c,x-12,y-1,24,2,'#57f3d9');
     }
     hero(c,actor,t,false,walk,moving?1:0);
+    if(actor.swing && alpha){
+      c.save();c.translate(x,y-22);c.scale(actor.dir||1,1);
+      c.globalAlpha*=alpha;c.strokeStyle='#96efff';c.lineWidth=2;
+      c.beginPath();c.ellipse(25,0,23,16,-.28,-1.5,1.15);c.stroke();c.restore();
+    }
     const center=Math.min(cam+w-56,Math.max(cam+56,x));
     let top=Math.max(15,y-83);
     while(top>45 && badges.some(b=>Math.abs(b.x-center)<110 && Math.abs(b.top-top)<30))top-=31;
@@ -38050,7 +38096,7 @@ function fangEffect(c,white,phase,special) {
   }
 }
 
-function drawHound(c,p,u,i,s,t,hit,demo,crowded,track) {
+function drawHound(c,p,u,i,s,t,hit,demo,crowded,track,alpha=1) {
   const white=i===1,v=white?frostCoat:nightCoat;
   // 同階舊檔沒有瞬時事件時，由既有計時還原剩餘動作。
   const attacking=u.flash>0,special=attacking && (hit?.special??(u.cast!==undefined?!!u.cast:u.skill>=spiritTiming.cooldown-spiritTiming.skill));
@@ -38097,8 +38143,8 @@ function drawHound(c,p,u,i,s,t,hit,demo,crowded,track) {
     houndBody(c,white,t+i,reach,attacking?Math.max(0,1-phase*1.8):0,running);
   }
   c.restore();
-  if(attacking) {
-    c.save();c.translate(targetX,targetY);c.scale(facing,1);
+  if(attacking && alpha) {
+    c.save();c.globalAlpha*=alpha;c.translate(targetX,targetY);c.scale(facing,1);
     if(paired) {
       c.translate((white?10:-8)*facing*side,white?4:-9);
       c.scale(.8,.8);
@@ -38508,7 +38554,7 @@ function spiritStance(p,u,hit,ranged,offset) {
 }
 
 // 各階共用實際命中座標。讀檔時沒有暫存事件，沿用既有瞄準方向與剩餘時間。
-function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
+function drawBeast(c,p,u,s,t,hit,demo,crowded,track,alpha) {
   const attacking=u.flash>0;
   const special=attacking && (hit?.special??(u.cast!==undefined?!!u.cast:u.skill>=spiritTiming.cooldown-spiritTiming.skill));
   const phase=attacking?Math.max(0,1-u.flash/(special?spiritTiming.skill:spiritTiming.basic)):1;
@@ -38534,7 +38580,11 @@ function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
   glow(c,0,-15,30,p.pack.rally?'#ff84d5b0':s.color+'55');
   if(!drawSpiritFrame(c,shape,t,phase,cycle,s.color)) spiritBody(c,s,t,pulse,gait);
   c.restore();
-  if(attacking) spiritAttackEffect(c,s,targetX,targetY,x+dir*18,y-19,dir,phase,special);
+  if(attacking && alpha){
+    c.save();c.globalAlpha*=alpha;
+    spiritAttackEffect(c,s,targetX,targetY,x+dir*18,y-19,dir,phase,special);
+    c.restore();
+  }
   if(demo || crowded) return;
   const bar=y-Math.ceil(height*scale);
   if(u.awake) textAt(c,spiritList[u.id].awake,x,bar-25,10,'#ffe076');
@@ -38546,7 +38596,7 @@ function drawBeast(c,p,u,s,t,hit,demo,crowded,track) {
     textAt(c,s.skill,x,bar-8,10,s.color);
   }
 }
-function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
+function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null,alpha=1) {
   const a=p.pack;
   if(!a?.active&&!a?.avatar) return;
   const group=a.avatar?[...a.units,a.avatar]:a.units;
@@ -38569,13 +38619,13 @@ function drawSpirits(c,p,t,strikes,demo=false,motion,bossX=null) {
       if(u.awake || u.fed || u.lives || u.shield) {
         const tone=u.awake?'#ffe076':u.lives?phoenixAuras[u.lives]:'#67ffe8';
         const center=p.x+u.dx+(track?.offset??0);
-        glow(c,center,pose.y-20,42,tone+'80');
+        c.save();c.globalAlpha*=alpha;glow(c,center,pose.y-20,42,tone+'80');c.restore();
         c.shadowColor=tone;c.shadowBlur=8;
         if(u.awake && !crowded && id<2) textAt(c,d.awake,center,pose.y-100,10,tone);
       }
     }
-    if(s.shape==='hound') drawHound(c,pose,u,id,s,t,hit,demo,crowded,track);
-    else drawBeast(c,pose,u,s,t,hit,demo,crowded,track);
+    if(s.shape==='hound') drawHound(c,pose,u,id,s,t,hit,demo,crowded,track,alpha);
+    else drawBeast(c,pose,u,s,t,hit,demo,crowded,track,alpha);
     c.restore();
   });
   // 大隊伍將血條併成一列，每次只顯示最近的招名。
@@ -41763,20 +41813,22 @@ function endCamera(q,cam,w,solo=false) {
   const shift=Math.abs(dx)>w*.34?dx:0;
   return cam+shift*clamp((endTiming.sheathe-q.age)*2.6);
 }
-function endScene(c,p,q,cam,w,t,hero) {
+function endScene(c,p,q,cam,w,t,hero,alpha=1) {
   const age=q.age,storm=age-endTiming.storm,returning=age-endTiming.sheathe,impact=age-endTiming.impact;
   const color=tint[q.book]??'#c3f7ff';
   c.save();
-  c.globalAlpha=.58*clamp(age*6)*clamp((endTiming.done-age)*3);
+  c.globalAlpha=alpha*.58*clamp(age*6)*clamp((endTiming.done-age)*3);
   rect(c,cam-w,-550,w*3,1500,'#030926');
-  c.globalAlpha=1;
+  c.globalAlpha=alpha;
   frozenHours(c,p,q,cam,w,color);
   timeEchoes(c,p,q,cam,w,t,hero);
   if(q.book<0 || returning>=0) {
     // 原創收刀動作沿用玩家的紙娃娃，先壓低重心再合鞘。
     const settle=clamp(returning/.6);
     glow(c,p.x,p.y-17,44+settle*16,'#55dfff65');
+    c.globalAlpha=1;
     hero(c,{...p,sheatheEnd:clamp(1-settle**3),hurt:0,swing:0},t+age,false,0,0);
+    c.globalAlpha=alpha;
     if(impact>=0) {
       const f=clamp(impact/.34);
       glow(c,p.x+7*p.dir,p.y-13,62*(1-f),'#ffdc87df');
@@ -41796,7 +41848,7 @@ function endScene(c,p,q,cam,w,t,hero) {
         const dir=(step+index)%2?1:-1,dy=storm>=0?Math.sin(step*2.4)*35:0;
         const span=storm>=0?139:90;
         const draw=(v,opacity)=>{
-          c.save();c.globalAlpha=opacity;
+          c.save();c.globalAlpha=opacity*(index===step%visible.length && v===u?1:alpha);
           hero(c,{...p,x:x+dir*(v-.5)*span,y:y+19+dy-Math.sin(v*Math.PI)*10,dir,hurt:0,
             swing:.32*(1-v),attackPhase:v,combo:step%2},t+age,false,1,.8);c.restore();
         };
@@ -41811,7 +41863,7 @@ function endScene(c,p,q,cam,w,t,hero) {
     }
     if(storm>=0) {
       // 收刀前讓人物周圍的刀痕先散去，露出手腕與入鞘的金光。
-      c.globalAlpha=1-.98*clamp(returning*5);
+      c.globalAlpha=alpha*(1-.98*clamp(returning*5));
       const count=Math.min(46,Math.floor(storm*74));
       for(let i=0;i<count;i++) {
         const v=storm-i/74;
@@ -42699,6 +42751,7 @@ function numberLayout(numbers,cam,width,lift,stage=null) {
       if(stage && Math.abs(x-stage.heroX)<half+34 && y>stage.heroTop-9) continue;
       if(moon && !stage.compact && Math.abs(x-stage.mx)<half+55/stage.zoom &&
         Math.abs(y-stage.my)<59/stage.zoom) continue;
+      if(stage?.avoid?.some(r=>x+half>r.left && x-half<r.right && y+10>r.top && y+10-height<r.bottom))continue;
       box={x,y,half,height,n,label,span,scale};
       break;
     }
@@ -43784,8 +43837,41 @@ function makeMotion() {
 
 
 
+
 function makeView(canvas,fixed=false) {
   const c=canvas.getContext('2d',{alpha:false});
+  let prefs={self:100,others:100,impact:true},surfaceFX,holdUntil=0,nextImpact=0;
+  const configure=options=>{prefs=options;};
+  // 部分技能自行改寫 globalAlpha。先合成再調透明，敵方預警與角色本體另繪。
+  function layer(opacity,paint){
+    if(opacity>=100){paint(c);return;}
+    if(!opacity)return;
+    if(!surfaceFX)surfaceFX=document.createElement('canvas').getContext('2d');
+    const target=surfaceFX.canvas;
+    if(target.width!==canvas.width || target.height!==canvas.height){
+      target.width=canvas.width;target.height=canvas.height;
+    }
+    surfaceFX.resetTransform();surfaceFX.clearRect(0,0,target.width,target.height);
+    surfaceFX.save();surfaceFX.setTransform(c.getTransform());surfaceFX.imageSmoothingEnabled=c.imageSmoothingEnabled;
+    paint(surfaceFX);surfaceFX.restore();
+    c.save();c.resetTransform();c.globalAlpha=opacity/100;c.drawImage(target,0,0);c.restore();
+  }
+  let nextBounds=0,overlays=[];
+  function hudBounds(){
+    if(fixed || !feedback.numbers.length)return [];
+    const now=performance.now();
+    if(now>=nextBounds){
+      nextBounds=now+100;
+      const r=canvas.getBoundingClientRect();
+      if(!r.width||!r.height)return [];
+      const sx=canvas.width/r.width,sy=canvas.height/r.height;
+      overlays=[...document.querySelectorAll('.status.panel,#radar,#vitals,#bar .combatKeys,#pocketBar,.fieldWindow,#hint')]
+        .map(n=>n.getBoundingClientRect()).filter(b=>b.width&&b.height)
+        .map(b=>[(b.left-r.left-3)*sx,(b.top-r.top-3)*sy,(b.right-r.left+3)*sx,(b.bottom-r.top+3)*sy]);
+    }
+    const m=c.getTransform().inverse();
+    return overlays.map(([l,t,r,b])=>({left:l*m.a+m.e,top:t*m.d+m.f,right:r*m.a+m.e,bottom:b*m.d+m.f}));
+  }
   let aimMap;
   canvas.addEventListener?.('pointerdown',e=>{
     if(!aimMap || e.button!==0) return;
@@ -43831,12 +43917,17 @@ function makeView(canvas,fixed=false) {
   }
   function effect(kind,x,y,cue,number) {
     if(number) feedback.hit(x,y,number);
+    const level=strikeLevel(kind,number);
+    if(level && prefs.impact){
+      const now=performance.now();
+      if(now>=nextImpact){holdUntil=now+[0,28,44,58][level];nextImpact=now+120;}
+    }
     if(kind==='hit' || kind==='critical' || kind==='hurt') contact.add(kind,x,y);
     if(kind==='place' && cue?.key) {feedback.cast(cue);return;}
     if(kind==='swing') {shot=cue && {...cue,startX:x,startY:y};return;}
     if(cue?.unit) strikes.set(cue.unit,{x,y,dir:cue.dir,special:cue.special,left:cue.left,right:cue.right});
     if(kind==='critical') kind='hit';
-    if(['hit','hurt','break'].includes(kind)) shake=Math.max(shake,kind==='hit'?1.25:3);
+    if((prefs.impact || kind!=='hit') && ['hit','hurt','break'].includes(kind)) shake=Math.max(shake,kind==='hit'?1.25:3);
     if(x===undefined || cue) return;
     const color=kind==='hurt'?'#ff6443':kind==='pickup'?'#55ffee':'#ffcd67';
     if(particles.length>300) particles.splice(0,15);
@@ -43892,6 +43983,7 @@ function makeView(canvas,fixed=false) {
       Math.round((x+(arenaBoss?.x??x))/2-w/2):baseCam;
     // 角色、搬運物、技能、影子及頭頂提示共用同一個畫面位置。
     const p={...s.hero,x,y,attackPhase:swingProgress(s.hero)};
+    if(prefs.impact && p.swing && performance.now()<holdUntil && p.attackPhase<.4)p.attackPhase=.30;
     if(p.bow || p.assassin || p.pack || p.legion)warmLegend();
     p.gesture=s.dead || s.travel || stop || s.duel?.result?null:skillGesture(p);
     const axisX=aerial<1 && !s.duel && !streetZone && a===f?Math.min(w/2,Math.max(0,cam)*factor/(1-factor)):w/2;
@@ -43921,7 +44013,7 @@ function makeView(canvas,fixed=false) {
     c.translate(-cam,lift);
     if(s.duel?.raid) drawStage(c,s.duel,t,zoom);
     else if(s.duel) drawRealm(c,realm??=realmBackdrop(),t);
-    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);drawTravelers(c,p,t,cam,w,travelers);}
+    else if(atPort(p)) {drawPort(c,f,p,t,cam,w);metroArch(c,metroGate,t);drawTravelers(c,p,t,cam,w,travelers,prefs.others/100);}
     else if(p.guild) drawGuild(c,tower??=guildBackdrop(),p,t);
     else if(a===f && cam<LENGTH) {
       const skyX=Math.round(cam*.62);
@@ -44019,18 +44111,20 @@ function makeView(canvas,fixed=false) {
     const bloodMid=s.duel?.raid && s.duel.tier && !s.duel.result?clockCenter:cam+w/2;
     const frameBlood=blood && bloodFrame(p,bloodMid,w,zoom,lift);
     const aura=courtSeat(p)?null:sovereignPose(p,t,s.dead,s.travel,stride);
-    if(p.divine && !s.dead && !s.travel) godBack(c,s,p,a,t);
-    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura);
-    if(aura) graveAura(c,p,aura);
-    if(blood) bloodBack(c,p,t,hero,frameBlood);
     const assassin=p.assassin && !s.dead && !s.travel && !p.guild;
     const list=assassin && readShadows(p.assassin)?.list;
-    if(assassin) shadowBack(c,p,cam,w,t,visible);
     const archer=p.bow && !s.dead && !s.travel && !p.guild;
     aimMap=archer?{targets:a.enemies,bow:p.bow,inverse:c.getTransform().inverse()}:null;
-    if(archer) archeryBack(c,p,t,hero,visible,cam-axisX*(1/factor-1),w/factor);
-    if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
-    for(const fx of feedback.casts) drawPactCast(c,fx,false);
+    if(p.legion && !s.dead && !s.travel) graveBack(c,s,cam,w,t,hero,aura,prefs.self/100);
+    if(p.divine || aura || blood || assassin || archer || p.pack || feedback.casts.length)layer(prefs.self,c=>{
+      if(p.divine && !s.dead && !s.travel) godBack(c,s,p,a,t);
+      if(aura) graveAura(c,p,aura);
+      if(blood) bloodBack(c,p,t,hero,frameBlood);
+      if(assassin) shadowBack(c,p,cam,w,t,visible);
+      if(archer) archeryBack(c,p,t,hero,visible,cam-axisX*(1/factor-1),w/factor);
+      if(!s.dead && !s.travel) drawContractField(c,p,t,a.enemies);
+      for(const fx of feedback.casts) drawPactCast(c,fx,false);
+    });
     if(s.duel?.raid) {
       const boss=a.enemies[0];
       drawRaidActor(c,boss,s.duel,t,a.loot[0]?.toss);
@@ -44074,15 +44168,16 @@ function makeView(canvas,fixed=false) {
       if(!visible(q))continue;
       c.save();
       const stride=Math.min(1,Math.abs(q.vx)/110),gait=t*14;
-      drawSpirits(c,q,t,strikes,false);
+      drawSpirits(c,q,t,strikes,false,null,null,prefs.others/100);
       const ride=q.pack?contractRide(c,q,t,stride,gait,strikes):q.legion?regalRide(c,q,t,stride,gait):null;
       const lift=drawPartners(c,{...s,hero:q},q,t,stride,gait,cam,w)||ride?.lift||0;
       q.y-=lift;q.seated=!!lift && !ride?.stand;
       if(q.carry)prop(c,q.carry.type,q.x,q.y-65);
       hero(c,q,t,!!ally.down,Math.sin(gait)*stride,stride,null);
       if(!ally.down && (q.swing || q.career.flash)){
+        c.save();c.globalAlpha*=prefs.others/100;
         c.strokeStyle=q.career.flash?'#ffdb83':'#8fffea';c.lineWidth=2.5;
-        c.beginPath();c.ellipse(q.x+q.dir*27,q.y-22,24,16,0,q.dir===1?-1.4:1.7,q.dir===1?1.4:4.5);c.stroke();
+        c.beginPath();c.ellipse(q.x+q.dir*27,q.y-22,24,16,0,q.dir===1?-1.4:1.7,q.dir===1?1.4:4.5);c.stroke();c.restore();
       }
       c.fillStyle='#091b29';c.fillRect(q.x-22,q.y-69,44,4);
       c.fillStyle=ally.down?'#ff9476':'#68ebcb';c.fillRect(q.x-22,q.y-69,44*q.hp/q.max,4);
@@ -44090,8 +44185,8 @@ function makeView(canvas,fixed=false) {
       const tag=ally.down?'E 救援':ally.name;
       c.strokeText(tag,q.x,q.y-72);c.fillText(tag,q.x,q.y-72);c.restore();
     }
-    if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers);
-    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null);
+    if(core) drawTravelers(c,p,t,cam-(w/factor-w)/2,w/factor,travelers,prefs.others/100);
+    if(!s.dead && !s.travel) drawSpirits(c,p,t,strikes,false,spirits,s.duel?.raid && s.duel.tier && !s.duel.result?a.enemies[0].x:null,prefs.self/100);
     if(p.pulse) {
       const radius=pulseRange(p)*(1-p.pulse/.44);
       const origin=royal?courtRig(p,readReaper(p)).lift:0;
@@ -44106,8 +44201,10 @@ function makeView(canvas,fixed=false) {
     }
     const vanished=!s.dead && !s.travel && dimensionHidden(p);
     if(!stop && p.swordplay && !s.dead && !s.travel) {
-      bladeDimensionArt(c,p,cam-(w/factor-w)/2,w/factor,t,hero,exchangeTarget(s,echoField));
-      if(!vanished) bladeAfterimages(c,p,t,hero);
+      layer(prefs.self,c=>{
+        bladeDimensionArt(c,p,cam-(w/factor-w)/2,w/factor,t,hero,exchangeTarget(s,echoField));
+        if(!vanished) bladeAfterimages(c,p,t,hero);
+      });
     }
     if(!stop && !list && !vanished) shadow(p.x,19);
     const layout=dollLayout(p.look?.hat,p.carry?GOODS[p.carry.type].h:0);
@@ -44129,7 +44226,7 @@ function makeView(canvas,fixed=false) {
     const ridePose=s.dead || s.travel?null:p.pack?contractRide(c,p,t,stride,gait,strikes):p.legion?regalRide(c,p,t,stride,gait):null;
     const saddle=drawPartners(c,s,p,t,stride,gait,cam,w)||ridePose?.lift||0;
     p.rideLift=saddle;
-    if(!list && !vanished)skillAccent(c,p,p.gesture,saddle+(frameBlood?.pose?.rise||0));
+    if(!list && !vanished)layer(prefs.self,c=>skillAccent(c,p,p.gesture,saddle+(frameBlood?.pose?.rise||0)));
     if(entering){
       const depth=visit.progress;
       c.save();c.translate(p.x,p.y-depth*16);c.scale(1-depth*.22,1-depth*.22);c.translate(-p.x,-p.y);
@@ -44150,29 +44247,29 @@ function makeView(canvas,fixed=false) {
         hero(c,p,t,false,walk,stride,shot);
         c.restore();
       }
-      shadowFront(c,p,t,visible);
+      layer(prefs.self,c=>shadowFront(c,p,t,visible));
       if(s.duel && !s.duel.raid) shadowFront(c,a.enemies[0],t,visible);
     }
     else if(p.divine && !s.dead && !s.travel) {
       godDoll(c,s,p,t,walk,()=>hero(c,p,t,false,walk,stride,shot),drawAbyss,drawRaidActor);
-      if(!s.duel?.result) godFront(c,p,a,t);
+      if(!s.duel?.result) layer(prefs.self,c=>godFront(c,p,a,t));
     }
     else if(!stop && !vanished) hero(c,p,t,s.dead,ridePose?0:walk,ridePose?0:stride,shot);
     if(entering)c.restore();
-    if(guests?.size && !s.duel && !p.guild && f.room===-1 && !s.travel)drawTravelers(c,p,t,cam,w,guests);
+    if(guests?.size && !s.duel && !p.guild && f.room===-1 && !s.travel)drawTravelers(c,p,t,cam,w,guests,prefs.others/100);
     const revolt=s.home?.lodging?.uprising;
     if(revolt && !s.duel && !p.guild && f.room===-1 && !s.travel)drawRebel(c,revolt,frontierPerson(s.home,revolt.id),t);
-    if(p.legion && !s.dead && !s.travel) graveFront(c,p,cam,w);
-    if(royal && !stop && !vanished)artEffect(c,p,t);
+    if(p.legion && !s.dead && !s.travel) layer(prefs.self,c=>graveFront(c,p,cam,w));
+    if(royal && !stop && !vanished)layer(prefs.self,c=>artEffect(c,p,t));
     p.y+=saddle;
     if(p.legion && !s.dead) metroOath(c,p,t);
-    if(!royal && !stop && !vanished) artEffect(c,p,t);
+    if(!royal && !stop && !vanished) layer(prefs.self,c=>artEffect(c,p,t));
     if(archer) {
-      archeryFront(c,p,t,visible);
+      layer(prefs.self,c=>archeryFront(c,p,t,visible));
       if(s.duel && !s.duel.raid) archeryFront(c,a.enemies[0],t,visible);
     }
     if(s.duel && !s.duel.raid) {realmLabel(c,a.enemies[0],true);realmLabel(c,p,false);}
-    for(const fx of feedback.casts) drawPactCast(c,fx,true);
+    for(const fx of feedback.casts) layer(prefs.self,c=>drawPactCast(c,fx,true));
     contact.draw(c,p,cam,w,lift,dt);
     for(const v of particles) {
       v.x+=v.vx*dt;v.y+=v.vy*dt;v.life-=dt;
@@ -44223,10 +44320,10 @@ function makeView(canvas,fixed=false) {
     if(host && host.n!==guide?.n) paintErrand(c,host,cam,w,t,s,host);
     if(guide?.phase) paintErrand(c,guide,cam,w,t,s,host);
     if(drone) guideDrone(c,x,drone.x,drone.y,cam,w,t,false,drone.heading);
-    if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero);
+    if(stop) endScene(c,p,stop,cam-(w/factor-w)/2,w/factor,t,hero,prefs.self/100);
     if(feedback.numbers.length) {
       const stage=frameBlood?.pose?.moon || frameBlood?.pose?.realm?frameBlood:null;
-      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,stage||{heroX:x,heroTop:y-45});
+      drawDamage(c,feedback.numbers,stage?stage.left:cam,stage?stage.width:w,lift,{...(stage||{heroX:x,heroTop:y-45}),avoid:hudBounds()});
     }
     feedback.advance(dt);
     c.restore();
@@ -44247,7 +44344,7 @@ function makeView(canvas,fixed=false) {
       post:guide?.interactive && guide.x>=cam && guide.x<=cam+w?{x:hudX(guide.x),y:hudY(BASE-70)}:null,
       x:hudX(p.x-(royal && w>460 && !guide?.interactive && !host?.close?97*p.dir:0)),y:hudY(p.y-(guide?.interactive || host?.close?130:hint+saddle))};
   }
-  return { sync,advance,draw,effect,farmLayout };
+  return { sync,advance,draw,effect,farmLayout,configure };
 }
 
 
@@ -44486,13 +44583,16 @@ function hud(avatar,cloud=null) {
   const radar=el('radar'),tracker=el('tracker'),dock=el('dock'),menu=el('dockToggle');
   const small=window.matchMedia('(max-height:540px),(max-width:600px)');
   let lastJoy=-Infinity,lastBalance=null;
+  let fightingUntil=0,keepOpen=false;
   let mapMode=null,folded=null,lastRadar=-Infinity,lastRank=null;
   const map=el('mini').getContext('2d');
   el('mapMode').onclick=()=>{
     const order=['small','large','off'];
     mapMode=order[(order.indexOf(radar.dataset.mode)+1)%order.length];
   };
-  el('fold').onclick=()=>{folded=el('fold').getAttribute('aria-expanded')==='true';};
+  el('fold').onclick=()=>{
+    if(el('game').classList.contains('fighting')){keepOpen=!keepOpen;return;}
+    folded=el('fold').getAttribute('aria-expanded')==='true';};
   function setDock(open) {
     dock.classList.toggle('expanded',open);
     menu.setAttribute('aria-expanded',String(open));
@@ -44643,8 +44743,12 @@ function hud(avatar,cloud=null) {
       coach?(coach.title??'實地 · '+fieldSteps[index].name):claim?'完成任務':'探索目標';
     const count=quest?quest.count:guide?.step?guide.step+' / 6':index>=0?(index+1)+' / '+fieldSteps.length:'';
     if((urgent && !tracker.classList.contains('urgent')) || guide && el('taskName').textContent!==name) tracker.scrollTop=0;
-    const required=!!(guide || urgent || claim || danger || primary);
-    const compact=(folded??(f.n>3 && !coach)) && !required;
+    if(p.swing || p.hurt || p.career.flash)fightingUntil=now+1350;
+    const fighting=!s.dead && !s.travel && !guide && !urgent && now<fightingUntil;
+    const required=!!(guide || urgent || !fighting && (claim || danger || primary));
+    if(!fighting)keepOpen=false;
+    el('game').classList.toggle('fighting',fighting);
+    const compact=(fighting?!keepOpen:folded??(f.n>3 && !coach)) && !required;
     tracker.hidden=s.dead || !!s.travel;
     tracker.classList.toggle('urgent',urgent);
     tracker.classList.toggle('opening',!!guide);
@@ -44691,7 +44795,7 @@ function hud(avatar,cloud=null) {
     for(const button of interactions) if(button.disabled===enabled) button.disabled=!enabled;
     const hint=el('hint'),bloodStage=readBlood(p.blood);
     const prompt=primary?.action??(guide?(guide.action??guide.preview):promptFor(s,site));
-    const action=s.home?.lodging?.uprising || readReaper(p)?.end || readMotion(p.swordplay)?.stop || bloodStage?.moon?null:prompt;
+    const action=s.home?.lodging?.uprising || readReaper(p)?.end || readMotion(p.swordplay)?.stop || bloodStage?.moon || fighting && !primary && ['attack','inspect'].includes(prompt?.[1])?null:prompt;
     el('notice').classList.toggle('royalNote',!!(bloodStage?.moon || bloodStage?.buff.bnRealm));
     // 進度條只反映本層最低停留，世界崩塌由上方另一個計時器顯示。
     const waiting=!!guide?.preview;
@@ -44935,7 +45039,7 @@ function input(menu,active,sound,instant) {
 
 function audio(button,waves) {
   const notes={lowKey:[294,294,.27],midKey:[370,370,.27],highKey:[440,440,.27],jump:[325,565,.12],swing:[330,65,.09],hit:[127,35,.1],hurt:[110,48,.23],dead:[240,42,.55],
-    openUI:[335,552,.076],closeUI:[490,310,.069],chooseUI:[540,650,.046],impactUI:[120,53,.05],critUI:[392,820,.079],gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
+    openUI:[335,552,.076],closeUI:[490,310,.069],chooseUI:[540,650,.046],impactUI:[156,72,.05],heavyUI:[96,29,.135],critUI:[392,820,.079],gate:[83,162,.26],break:[123,34,.18],pickup:[659,987,.12],bank:[650,1280,.17],place:[130,95,.17],
     leave:[200,470,.41],arrive:[988,659,.48]};
   let ctx,output,muted=false;
   function unlock() {
@@ -44949,7 +45053,7 @@ function audio(button,waves) {
     if(!ctx || muted || !type || playShrineSound(ctx,output,type) || playBloodSound(ctx,output,type) || !notes[type]) return;
     const [a,b,d]=notes[type],t=ctx.currentTime;
     const osc=ctx.createOscillator(),volume=ctx.createGain();
-    osc.type='triangle';
+    osc.type=type==='heavyUI'?'sawtooth':'triangle';
     osc.frequency.setValueAtTime(a,t);osc.frequency.exponentialRampToValueAtTime(b,t+d);
     volume.gain.setValueAtTime(.105,t);volume.gain.exponentialRampToValueAtTime(.0001,t+d);
     osc.connect(volume);volume.connect(output);
@@ -47349,6 +47453,376 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+const fieldGear=id=>Object.hasOwn(gearItems,id)?gearItems[id]:Object.hasOwn(raidItems,id)?raidItems[id]:null;
+function kitPosition(width,height,w,h,xy){
+  const clamp=q=>Math.min(1,Math.max(0,q));
+  return [Math.round(clamp(xy[0])*Math.max(0,width-w)),Math.round(clamp(xy[1])*Math.max(0,height-h))];
+}
+// 先在副本驗證並寫入，成功才對運行中的角色套用同一個確定性操作。
+// 保留戰鬥中的英雄、鎖敵與各職業 WeakMap 的身分。
+function fieldChange(s,command,write){
+  if(!s||s.dead||s.travel||s.duel||!inProfession(s.hero))return '';
+  const p=s.hero,{op,id,slot,out=false,index=0,all=false}=command;
+  if(op==='transfer'){
+    if(!canOpenChest(s)||!Number.isSafeInteger(index)||index<0)return '';
+    const counts=out?warehouseCounts(s.home):carriedCounts(p);
+    if(!counts.has(id))return '';
+    return commitChest(s,(out?'out-':'in-')+id+(index?':'+index:'')+(all?'-all':''),write);
+  }
+  if(op==='meal'){
+    if(!Object.hasOwn(provisions,id)||!p[id])return '';
+    const cmd='use-'+id;
+    return provisionReason(s,cmd)?'':provisionAction(s,cmd,write);
+  }
+  let apply;
+  if(op==='wear'||op==='off'){
+    const item=fieldGear(id);
+    if(!item||((equippedItem(p,item.slot)===id)!==(op==='off')))return '';
+    apply=t=>toggleGear(t.hero,id)?(op==='off'?'已卸下':'已穿戴')+item.name:'';
+  }else if((op==='assign'||op==='clear') && Number.isInteger(slot) && slot>=0 && slot<6){
+    if(op==='assign'&&!Object.hasOwn(ART,id))return '';
+    const cmd=op==='assign'?'equip-'+slot+'-'+id:'clearArt-'+slot;
+    apply=t=>routeAction(t,cmd);
+  }else return '';
+  const preview={...s,hero:structuredClone(p)};
+  const result=apply(preview);
+  if(!result||!write(preview))return '';
+  releaseBuffer(p);
+  return apply(s);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const panelTypes={inventory:['背包','KeyB'],gear:['裝備','Minus'],character:['角色','KeyC'],arts:['技能','KeyV']};
+const fieldSlots=[5,0,1,2,3,4];
+const drawerTab=(type,label,on)=>'<button data-show="'+type+'" aria-pressed="'+on+'">'+uiGlyph(type)+label+'</button>';
+const tileInk=['#65e8c2','#ffc36d','#85c9ff','#d5b4ff','#ff989b','#a2d8ff'];
+function fieldPanels(device,{read,allow,ready,detail,write,play,note,bind,quick}){
+  const root=document.getElementById('fieldPanels'),windows=new Map(),profile=device.profile;
+  const small=()=>innerWidth<760||innerHeight<515;
+  let front=0,motion=null,drag=null,chosen=null,part='weapon',spell='',category=0,sorted=false;
+  let heroX=null,anchor=null,lastCheck=0,stamp='',serial=0;
+  const pages=[0,0];
+  const zone=name=>windows.get(name)?.querySelector('.fieldBody');
+  const row=(word,act)=>'<button data-op="'+act+'">'+word+'</button>';
+  const useable=id=>Object.hasOwn(provisions,id)||id==='kits'||id==='antidotes';
+  const itemAction=id=>fieldGear(id)?'wear':Object.hasOwn(provisions,id)?'meal':useable(id)?'quick':'';
+  function shelf(s,out){
+    const all=out?warehouseCounts(s.home):carriedCounts(s.hero),which=Number(out);
+    const stock=stockPage(visibleStock(all,{category,sorted}),pages[which]);
+    pages[which]=stock.page;
+    const page=stock.pages>1?'<button data-turn="-1" '+(!stock.page?'disabled':'')+'>‹</button>'+(stock.page+1)+'/'+stock.pages+'<button data-turn="1" '+(stock.page+1===stock.pages?'disabled':'')+'>›</button>':'';
+    return '<section data-shelf="'+which+'"><div class="rackTitle">'+uiGlyph(out?'home':'inventory')+(out?'電梯倉庫':'隨身物資')+'<small>'+stock.used+' 格</small>'+page+'</div><div class="rackGrid">'+stock.cells.map(({id,index,qty})=>{
+      const name=lockerItem(id)[0],tier=fieldGear(id)?.tier;
+      return '<button draggable="true" data-stock="'+id+'" data-index="'+index+'" aria-pressed="false" title="'+name+' × '+qty+'" aria-label="'+name+' × '+qty+'"'+(tier!=null?' data-tier="'+tier+'"':'')+'><canvas width="32" height="32"></canvas><b>'+qty+'</b>'+(lockedItem(s.hero,id)?'<i>◆</i>':'')+'</button>';
+    }).join('')+'<i></i>'.repeat(12-stock.cells.length)+'</div></section>';
+  }
+  function pack(s){
+    const home=canOpenChest(s);
+    return '<div class="fieldFilters">'+stockTypes.map((n,i)=>'<button data-group="'+i+'" aria-pressed="'+(i===category)+'">'+n+'</button>').join('')+
+      '<button data-sort aria-pressed="'+sorted+'" title="依類別與數量整理">整理</button></div>'+shelf(s,false)+(home?shelf(s,true):'')+
+      '<div class="fieldSelect" role="status"></div>';
+  }
+  function describe(s){
+    const body=zone('inventory');
+    if(!body)return;
+    const dest=body.querySelector('.fieldSelect');
+    const cells=[...body.querySelectorAll('[data-stock]')];
+    const cell=cells.find(b=>chosen && b.dataset.stock===chosen.id&&Number(b.dataset.index)===chosen.index&&!!Number(b.closest('[data-shelf]').dataset.shelf)===chosen.out);
+    for(const b of cells)b.setAttribute('aria-pressed',String(b===cell));
+    if(!cell){
+      chosen=null;
+      dest.innerHTML='<small>點物品看用途 · 雙擊使用 · 拖曳存取</small>';
+      return;
+    }
+    const {id,out}=chosen,home=canOpenChest(s),op=itemAction(id);
+    const info=fieldGear(id)?gearContrast(s.hero,id):[itemDetails(id),expiryTip(out?s.home:s.hero,id)].filter(Boolean).join(' · ');
+    dest.innerHTML='<b>'+lockerItem(id)[0]+'</b><small>'+info+'</small><div class="fieldOps">'+
+      (!out&&op?row(op==='wear'?'穿戴':op==='meal'?(id==='water'||provisions[id].beverage?'飲用':'食用'):'使用',op):'')+
+      (home?row(out?'取出':'存入','transfer')+row('整組','all'):'')+'</div>';
+  }
+  function outfit(p){
+    const owned=[...Object.keys(p.owned).filter(k=>p.owned[k]),...(p.raidGear?.owned||[])].filter(id=>fieldGear(id)?.slot===part);
+    const info=raidStats(p);
+    return '<div class="fieldSuit"><canvas width="112" height="108" data-doll></canvas>'+
+      Object.entries(gearSlots).map(([slot,n])=>{
+        const id=equippedItem(p,slot);
+        return '<button data-wear-slot="'+slot+'" aria-pressed="'+(slot===part)+'" title="'+(id?gearName(id):'空欄')+'"><canvas width="24" height="24"></canvas>'+n+'</button>';
+      }).join('')+'</div><div class="fieldSet">套裝與副本加成　傷害 +'+info.power+'%　生命 +'+info.life+'</div>'+
+      (owned.map(id=>{
+        const on=equippedItem(p,part)===id;
+        return '<button class="fieldChoice" data-piece-id="'+id+'" data-tier="'+fieldGear(id).tier+'" aria-pressed="'+on+'"><canvas width="32" height="32"></canvas><span><b>'+gearName(id)+'</b><small>'+gearContrast(p,id)+'</small></span><em>'+(on?'卸下':'穿戴')+'</em></button>';
+      }).join('')||'<small>此部位還沒有裝備</small>');
+  }
+  function person(p){
+    return '<div class="fieldHero"><canvas width="96" height="92" data-doll></canvas><div><b>'+JOBS[p.career.job].name+'</b><p>Lv. '+p.rank+'</p><strong data-hp></strong></div></div>'+
+      '<div class="fieldValues">'+Object.entries(abilityNames).map(([k,n],i)=>'<span style="--ink:'+tileInk[i]+'">'+n+'<b>'+attributeValue(p,k)+'</b></span>').join('')+'</div>'+
+      '<button class="fieldWide" data-expand>分配屬性　'+pointsLeft(p)+' 點　›</button>';
+  }
+  function skills(p){
+    const ids=Object.keys(ART).filter(k=>known(p,k));
+    if(!ids.includes(spell))spell='';
+    return '<div class="slotStrip">'+fieldSlots.map(slot=>{
+      const id=equippedArt(p,slot),n=prayerSlot(p,slot)?'燒香拜佛':id?artTitle(p,id):slot===5?basicAttack(p).name:'空位';
+      return '<button title="'+n+'" aria-label="'+n+'" data-bind="'+slot+'" '+(id?'draggable="true" data-current="'+id+'"':'')+'>'+artGlyph(id||'basic',n,ART[id]?.color||'#8be6db')+'<b>'+mappedKey('Key'+bindingKeys[slot])+'</b></button>';
+    }).join('')+'</div><div class="spellTip">'+(spell?'<b>'+artTitle(p,spell)+'</b>　點上方鍵位配置 '+(fieldSlots.some(i=>equippedArt(p,i)===spell)?row('卸下','clear'):''):'點招式再點鍵位 · 可拖曳至下方戰鬥列')+'</div><div class="spellTiles">'+ids.map(id=>{
+      const name=artTitle(p,id),ink=ART[id].color||'#8af0df',slot=fieldSlots.find(i=>equippedArt(p,i)===id);
+      return '<button draggable="true" data-spell="'+id+'" aria-pressed="'+(spell===id)+'" style="--ink:'+ink+'">'+artGlyph(id,name,ink)+'<span>'+name+'<small>冷卻 '+Number(recharge(p,id).toFixed(2))+' 秒</small></span>'+(slot!==undefined?'<b>'+mappedKey('Key'+bindingKeys[slot])+'</b>':'')+'</button>';
+    }).join('')+'</div><button class="fieldWide" data-expand>技能樹與完整說明　›</button>';
+  }
+  function paint(name,s){
+    const body=zone(name),p=s.hero,y=body.scrollTop;
+    body.innerHTML=({inventory:()=>pack(s),gear:()=>outfit(p),character:()=>person(p),arts:()=>skills(p)})[name]();
+    for(const c of body.querySelectorAll('canvas')){
+      const b=c.parentNode.dataset;
+      if(c.hasAttribute('data-doll'))mannequin(c,p,p.look);
+      else if(b.wearSlot)gearIcon(c,b.wearSlot,equippedItem(p,b.wearSlot));
+      else drawWarehouseItem(c,b.stock||b.pieceId);
+    }
+    if(name==='inventory')describe(s);
+    if(name==='character')body.querySelector('[data-hp]').textContent='HP '+p.hp+' / '+p.max;
+    body.scrollTop=y;
+  }
+  function signature(s){
+    const p=s.hero,items=windows.has('inventory');
+    return JSON.stringify([p.id,p.rank,p.hp>0,p.wear,p.owned,p.raidGear,p.look,p.attributes,p.career.slots,p.career.primary,p.career.styleSlots,p.divine?.form,
+      items&&[...carriedCounts(p)],items&&canOpenChest(s)&&[...warehouseCounts(s.home)]]);
+  }
+  function refresh(){
+    if(!windows.size)return;
+    const s=read();stamp=signature(s);
+    for(const [k,node] of windows){
+      paint(k,s);
+      for(const b of node.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',String(windows.has(b.dataset.show)));
+    }
+  }
+  function fit(){
+    const w=innerWidth,h=innerHeight;
+    if(anchor==null)anchor=heroX;
+    for(const [k,node] of windows){
+      const pos=profile.pos['field'+k];
+      const leftSide=k==='inventory'||k==='character',size=node.offsetWidth;
+      // 靠近電梯時兩窗並排在遠端，玩家移動時不讓視窗追著滑鼠跑。
+      const far=w-size-14,edge=(size+52)/w*100;
+      let x=leftSide?14:far;
+      if(anchor!=null && anchor<edge && leftSide)x=far-size-9;
+      if(anchor!=null && anchor>100-edge && !leftSide)x=23+size;
+      const offset=k==='character'||k==='arts'?42:0;
+      const y=Math.max(7,Math.min(h-node.offsetHeight-144,Math.round(h*.17)+offset));
+      const [left,top]=small()?[(w-node.offsetWidth)/2,6]:kitPosition(w,h,node.offsetWidth,node.offsetHeight,pos||[(x+(x>20?-offset:offset))/(w-node.offsetWidth||1),y/(h-node.offsetHeight||1)]);
+      node.style.left=left+'px';node.style.top=top+'px';
+    }
+  }
+  const arrange=()=>{if(!motion)fit();};
+  const watcher=new ResizeObserver(arrange);
+  function remove(name){
+    const node=windows.get(name);if(!node)return;
+    watcher.unobserve(node);node.remove();windows.delete(name);
+    if(name==='inventory')chosen=null;
+    if(name==='arts')spell='';
+    if(!windows.size){front=0;anchor=null;}
+    else refresh();
+  }
+  function reset(){
+    for(const node of windows.values()){watcher.unobserve(node);node.remove();}
+    windows.clear();chosen=drag=motion=anchor=null;root.classList.remove('dragging');front=0;spell='';hidePopup();
+  }
+  function toggle(name){
+    hidePopup();
+    if(windows.has(name)){remove(name);play('closeUI');return;}
+    if(small())reset();
+    const [label,key]=panelTypes[name];
+    const node=document.createElement('section');
+    node.className='fieldWindow';node.dataset.window=name;
+    node.setAttribute('role','region');node.setAttribute('aria-label',label+'小窗');
+    node.innerHTML='<div class="fieldHead">'+uiGlyph(name)+'<b>'+label+'</b><kbd>'+mappedKey(key)+'</kbd><small>遊戲中</small>'+
+      '<button data-expand title="完整頁面" aria-label="完整頁面">⛶</button><button data-dismiss aria-label="關閉">✕</button></div>'+
+      '<div class="fieldSwitch">'+Object.entries(panelTypes).map(([k,[word]])=>drawerTab(k,word,k===name)).join('')+'</div><div class="fieldBody"></div><output></output>';
+    root.append(node);windows.set(name,node);node.style.zIndex=++front;
+    refresh();fit();watcher.observe(node);play('openUI');
+  }
+  function intercept(name){
+    if(!allow())return false;
+    if(name==='pause'&&windows.size){
+      if(!popup.hidden){hidePopup();return true;}
+      remove([...windows].sort((a,b)=>Number(b[1].style.zIndex)-Number(a[1].style.zIndex))[0][0]);play('closeUI');return true;
+    }
+    if(!Object.hasOwn(panelTypes,name))return false;
+    toggle(name);return true;
+  }
+  function tick(visible,now,x){
+    heroX=x;
+    if(!windows.size)return;
+    if(!visible){reset();return;}
+    if(anchor==null)fit();
+    if(motion||drag||now<lastCheck)return;
+    lastCheck=now+170;
+    const s=read(),hp=zone('character')?.querySelector('[data-hp]');
+    if(hp)hp.textContent='HP '+s.hero.hp+' / '+s.hero.max;
+    if(signature(s)!==stamp){hidePopup();refresh();}
+  }
+  function tell(word){
+    const node=[...windows.values()].sort((a,b)=>+b.style.zIndex-+a.style.zIndex)[0];
+    if(!node){note(word);return;}
+    const out=node.querySelector('output'),id=++serial;
+    out.textContent=word;out.dataset.flash=id;
+    setTimeout(()=>{if(+out.dataset.flash===id)out.textContent='';},1750);
+  }
+  function act(command){
+    hidePopup();
+    if(!allow()||!ready())return;
+    if(command.op==='quick')return quick(command.id);
+    const s=read();
+    if(command.op==='meal'){
+      const reason=provisionReason(s,'use-'+command.id);
+      if(reason)return tell(reason);
+    }
+    const result=fieldChange(s,command,write);
+    if(result){play('bank');if(command.op==='assign'||command.op==='clear')spell='';}
+    refresh();tell(result||'無法操作，請確認狀態與容量');
+  }
+  const popup=document.createElement('div');
+  popup.className='fieldPopup';popup.hidden=true;root.append(popup);
+  function hidePopup(){popup.hidden=true;}
+  function item(b){
+    return {id:b.dataset.stock,index:Number(b.dataset.index),out:!!Number(b.closest('[data-shelf]').dataset.shelf)};
+  }
+  function select(b){
+    chosen=item(b);describe(read());
+  }
+  root.oncontextmenu=e=>{
+    const b=e.target.closest('[data-stock]');
+    if(!b)return;
+    e.preventDefault();select(b);
+    popup.innerHTML=zone('inventory').querySelector('.fieldSelect').innerHTML+row('關閉','close');
+    popup.hidden=false;
+    popup.style.left=Math.min(e.clientX,innerWidth-popup.offsetWidth-6)+'px';
+    popup.style.top=Math.min(e.clientY,innerHeight-popup.offsetHeight-6)+'px';
+  };
+  document.addEventListener('pointerdown',e=>{if(!popup.contains(e.target))hidePopup();},true);
+  root.onclick=e=>{
+    const b=e.target.closest('button');if(!b||!allow())return;
+    const d=b.dataset,name=b.closest('[data-window]')?.dataset.window;
+    if(d.dismiss!==undefined){play('closeUI');return remove(name);}
+    if(d.expand!==undefined){reset();return detail(name);}
+    if(d.show){
+      const existing=windows.get(d.show);
+      if(existing && d.show!==name){
+        existing.style.zIndex=++front;
+        play('chooseUI');return;
+      }
+      return toggle(d.show);
+    }
+    if(d.group!==undefined||d.sort!==undefined){
+      if(d.sort!==undefined)sorted=!sorted;else category=+d.group;
+      pages.fill(0);chosen=null;return refresh();
+    }
+    if(d.turn){pages[+b.closest('[data-shelf]').dataset.shelf]+=+d.turn;return refresh();}
+    if(d.stock){
+      select(b);
+      if(e.pointerType==='touch'){
+        const body=zone('inventory');
+        body.scrollTop=body.scrollHeight;
+      }
+      if(e.shiftKey)return act({...chosen,op:'transfer',all:true});
+      if(e.detail===2)return act({...chosen,op:!chosen.out&&itemAction(chosen.id)||'transfer'});
+      return;
+    }
+    if(d.op==='close')return hidePopup();
+    if(d.op==='clear')return act({op:'clear',slot:fieldSlots.find(i=>equippedArt(read().hero,i)===spell)});
+    if(d.op&&chosen)return act({...chosen,op:d.op==='all'?'transfer':d.op,all:d.op==='all'});
+    if(d.wearSlot){
+      part=d.wearSlot;refresh();
+      if(e.pointerType==='touch')zone('gear').querySelector('.fieldChoice')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if(d.pieceId)return act({op:b.getAttribute('aria-pressed')==='true'?'off':'wear',id:d.pieceId});
+    if(d.spell){spell=spell===d.spell?'':d.spell;return refresh();}
+    if(d.bind!==undefined){
+      if(!spell){spell=d.current||'';return refresh();}
+      return act({op:'assign',slot:+d.bind,id:spell});
+    }
+  };
+  root.onpointerdown=e=>{
+    const win=e.target.closest('.fieldWindow');if(!win)return;
+    if(+win.style.zIndex!==front)win.style.zIndex=++front;
+    const head=e.target.closest('.fieldHead');
+    if(!head||e.target.closest('button')||e.button!==0||!e.isPrimary)return;
+    const r=win.getBoundingClientRect();
+    motion={win,id:e.pointerId,x:e.clientX-r.x,y:e.clientY-r.y};
+    head.setPointerCapture(e.pointerId);e.preventDefault();
+  };
+  root.onpointermove=e=>{
+    if(motion?.id!==e.pointerId)return;
+    const {win,x,y}=motion,clamp=v=>Math.max(0,Math.min(1,v));
+    const dx=innerWidth-win.offsetWidth,dy=innerHeight-win.offsetHeight;
+    const pos=[clamp((e.clientX-x)/(dx||1)),clamp((e.clientY-y)/(dy||1))];
+    if(!small())profile.pos['field'+win.dataset.window]=pos;
+    win.style.left=Math.round(Math.max(0,dx)*pos[0])+'px';win.style.top=Math.round(Math.max(0,dy)*pos[1])+'px';
+  };
+  root.addEventListener('lostpointercapture',e=>{if(motion?.id===e.pointerId){motion=null;device.write();}});
+  window.addEventListener('resize',()=>{hidePopup();if(small()&&windows.size>1)reset();else fit();});
+  root.ondragstart=e=>{
+    const b=e.target.closest('[draggable=true]');if(!b)return;
+    drag=b.dataset.stock?item(b):{skill:b.dataset.spell||b.dataset.current};
+    e.dataTransfer.setData('text/plain',drag.skill||drag.id);e.dataTransfer.effectAllowed='move';
+    root.classList.add('dragging');
+  };
+  const destination=e=>e.target.closest('[data-shelf],[data-bind],[data-wear-slot],#bar .combatKeys button,#pocketBar [data-belt]');
+  document.addEventListener('dragover',e=>{if(drag&&destination(e))e.preventDefault();});
+  function stopDrag(){drag=null;root.classList.remove('dragging');}
+  document.addEventListener('drop',e=>{
+    if(!drag)return;
+    const b=destination(e),d=b?.dataset,from=drag;stopDrag();
+    if(!b||!allow())return;
+    e.preventDefault();
+    if(from.skill){
+      const slot=d.bind!==undefined?+d.bind:fieldSlots[[...document.querySelectorAll('#bar .combatKeys button')].indexOf(b)];
+      if(slot!==undefined)act({op:'assign',id:from.skill,slot});return;
+    }
+    if(d.belt!==undefined&&!from.out&&useable(from.id)){if(bind(+d.belt,from.id))tell('已放入道具快捷列');return;}
+    if(d.wearSlot){
+      if(from.out)return tell('先從倉庫取出裝備');
+      if(fieldGear(from.id)?.slot!==d.wearSlot)return tell('請拖到對應部位');
+      return act({...from,op:'wear'});
+    }
+    if(d.shelf!==undefined&&Boolean(+d.shelf)!==from.out)return act({...from,op:'transfer',all:true});
+  });
+  document.addEventListener('dragend',stopDrag);
+  window.addEventListener('blur',()=>{hidePopup();stopDrag();});
+  return {intercept,tick,reset,fit,toggle};
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -47722,6 +48196,7 @@ let supplyAction=null,allocation=null,reviewPlan=null,fitting=null,gearPanel=nul
 // 只記本次選單的來源與捲動位置，不寫進角色存檔。
 const parents=[];
 const device=readDevice(trial);
+view.configure(device.profile.effects);
 const canConfigure=()=>!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!state.dead&&!state.travel&&!save.retired&&
   state.hero.career.stage==='play'&&!playerGuide()&&!story.open&&!friends?.busy&&!cloud?.locked&&!plaza.busy()&&!cityUI.busy()&&!el('accountDialog').open&&
   (!page||page==='pause'||softWindow(page));
@@ -47741,8 +48216,17 @@ const desk=gameWindows(device,{
   }
 });
 const deck=actionDeck(device,{
-  hero:()=>state.hero,available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>toggleMenu('pause'),act:usePocket,
+  hero:()=>state.hero,available:beltReady,configurable:canConfigure,menu:toggleMenu,showPause:()=>display('pause'),act:usePocket,
   page:()=>page,close:dismissPage,clear:controls.clear,play:sound.play,refreshPosition:desk.fit
+});
+const fieldUI=fieldPanels(device,{
+  read:()=>here(),write:saveHere,play:sound.play,note:ui.note,
+  allow:()=>!page && !cabinVisit && canConfigure(),
+  ready:()=>{
+    if(checkDeadline()||timeStop(activeState().hero)||coop?.busy&&!coop.active)return false;
+    coop?.syncHero();return true;
+  },
+  detail:name=>display(name),quick:usePocket,bind:deck.bindItem
 });
 function usePocket(id){
   if(!beltReady()||checkDeadline())return;
@@ -47766,10 +48250,11 @@ function usePocket(id){
   if(msg)sound.play('bank');
   ui.note(msg||provisionReason(state,cmd)||'未使用');
 }
-function syncDeck(now){
+function syncDeck(now,point){
   const visible=!page&&!state.dead&&!state.travel&&!match&&!lab&&!coop?.raid&&!coop?.down&&!coop?.panelOpen&&!story.open&&!friends?.busy&&
     !cloud?.locked&&!cityUI.busy()&&!plaza.busy()&&state.hero.career.stage==='play'&&!cabinVisit;
   deck.tick(state.hero,visible,now);desk.tick(visible,now,state.hero);
+  fieldUI.tick(visible,now,point.x);
 }
 const quick=el('quickMenu'),scrollMemory=new Map();
 let resumeStation=false;
@@ -48136,6 +48621,7 @@ function display(name,message='',review=null,draft=null) {
   else if(!quick.hidden && page)scrollMemory.set(page,el('content').scrollTop);
   if(!name) {bagSize='one';bagView={};study.phase='';study.note=null;}
   if(page==='zero' && name!=='zero') zeroUI.reset();
+  if(name)fieldUI.reset();
   const soft=!match && !lab && !state.dead && !state.travel && softWindow(page) && softWindow(name) && !openingLock();
   if(page!==name){
     el('featureTip').classList.remove('wantHelp');
@@ -48229,6 +48715,7 @@ function toggleMenu(name) {
     return;
   }
   if(name==='pause' && page) return dismissPage();
+  if(!page && !guide && (name==='pause'||missionCue()?.page!==name) && fieldUI.intercept(name))return;
   if(!state.dead && !state.travel && page!=='arrival') {
     parents.length=0;
     display(page===name?'':name);
@@ -48384,8 +48871,9 @@ modal.addEventListener('click',event=>{
     const slot=event.target.closest('.bagSlot');
     if(slot && !event.defaultPrevented){
       const choice=slot.dataset.act,size=event.shiftKey?'all':bagSize;
-      if(choice?.startsWith('meal-')){if(event.detail>1)return;}
-      else return desk.useSlot(event,slot,()=>{if(choice)moveBag(choice,size);});
+      if(choice?.startsWith('meal-')){
+        if(event.detail)return desk.useSlot(event,slot,()=>slot.click());
+      }else return desk.useSlot(event,slot,()=>{if(choice)moveBag(choice,size);});
     }
   }
   const size=event.target.closest('.bagSizes [data-size]');
@@ -48992,7 +49480,9 @@ function emit(kind,message,x,y,cue,number) {
   sound.play(shrineSoundCue(actor,kind)??bloodCue(kind,casting?actor.career.fx:null,scene?.moon));
   if(kind==='bloodBeat') return;
   if((kind==='hit'||kind==='critical') && performance.now()-lastImpact>105){
-    lastImpact=performance.now();sound.play(kind==='hit'?'impactUI':'critUI');
+    lastImpact=performance.now();
+    const level=strikeLevel(kind,number);
+    sound.play(level===3?'critUI':level===2?'heavyUI':'impactUI');
   }
   view.effect(kind==='bloodSnap'?'break':kind,x,y,cue,number);
   if(kind!=='jump' && kind!=='swing' && kind!=='note') dirty=true;
@@ -49302,7 +49792,7 @@ function renderTogether(frameData,delta,now){
   const travelers=plaza.travelers?.size?new Map(plaza.travelers):null;
   if(travelers)for(const player of frameData.roster)travelers.delete(player.id);
   const point=view.draw(t,time,delta,1,null,null,travelers,false,cabinVisit,null,match?null:frameData.allies);
-  ui.update(t,point,null,null,null,true);syncDeck(now);
+  ui.update(t,point,null,null,null,true);syncDeck(now,point);
   if(!coop.raid){
     if(page==='zero')zeroUI.frame(delta);
     if(coop.guest && scene.hero.guild?.level===4 && !scene.hero.guild.to)state.elevator.guildChat=true;
@@ -49352,7 +49842,7 @@ function frame(now) {
   legionUI.sync();
   if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
   syncGod();cityUI.sync();plaza.sync(dt);
-  ui.update(activeState(),point,lock,mission,host,introView.skip());syncDeck(now);
+  ui.update(activeState(),point,lock,mission,host,introView.skip());syncDeck(now,point);
   introView.update(guide,!!(page || story.open || match || walkingTo));
   for(const [marker,pos,q] of [[approachButton,point.post,guide],[hostButton,point.host,host]]) {
     marker.hidden=!pos || !!page || story.open;
@@ -49439,6 +49929,7 @@ const backgroundBusy=bindWorldFocus({
   }
 });
 requestAnimationFrame(frame);
+if(courseDemo && state.floor.n===6 && params.get('panel')==='field')requestAnimationFrame(()=>fieldUI.intercept('inventory'));
 if(courseDemo && state.floor.n===6 && params.get('panel')==='keys')requestAnimationFrame(()=>deck.open());
 }
 

@@ -3,7 +3,7 @@ import { rect, textAt } from './paint.js';
 import { starSample } from '../src/starport-actors.js';
 
 // 同一入口多人重疊時只錯開畫面站位，不移動玩家本人或變更交易距離。
-export function drawTravelers(c,p,t,cam,w,tracks){
+export function drawTravelers(c,p,t,cam,w,tracks,alpha=1){
   if(!tracks?.size)return;
   const now=performance.now(),occupied=[p],badges=[];
   for(const track of tracks.values()){
@@ -23,6 +23,11 @@ export function drawTravelers(c,p,t,cam,w,tracks){
       rect(c,x-12,y-1,24,2,'#57f3d9');
     }
     hero(c,actor,t,false,walk,moving?1:0);
+    if(actor.swing && alpha){
+      c.save();c.translate(x,y-22);c.scale(actor.dir||1,1);
+      c.globalAlpha*=alpha;c.strokeStyle='#96efff';c.lineWidth=2;
+      c.beginPath();c.ellipse(25,0,23,16,-.28,-1.5,1.15);c.stroke();c.restore();
+    }
     const center=Math.min(cam+w-56,Math.max(cam+56,x));
     let top=Math.max(15,y-83);
     while(top>45 && badges.some(b=>Math.abs(b.x-center)<110 && Math.abs(b.top-top)<30))top-=31;

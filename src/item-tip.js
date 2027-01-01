@@ -82,6 +82,10 @@ export function bindItemTips(modal,extraAction){
     tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';
     tip.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+'px';
   }
+  modal.addEventListener('contextmenu',e=>{
+    const slot=e.target.closest('.bagSlot');
+    if(slot){e.preventDefault();show(slot,true);}
+  });
   modal.addEventListener('pointerdown',e=>{
     if(tip.contains(e.target))return;
     touch=e.pointerType==='touch'?e.target.closest('.bagSlot'):null;
