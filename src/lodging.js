@@ -51,7 +51,7 @@ function lodgingOperation(s,cmd,trial){
     v.rooms[i].ids=v.rooms[i].ids.filter(n=>n!==id);
     return '已安葬 · 床位空出';
   }
-  if(op==='day' && trial && careCount(h)){
+  if(op==='day' && trial && careCount(h) && !Object.values(v.people).some(p=>p.rebel)){
     const events=advanceLodging(h,careDay);
     return '試演快轉一天 · '+([...new Set(events.map(e=>e.result))].join('、') || '配餐完成');
   }

@@ -50,11 +50,20 @@ function berthRoom(c,i,t,night){
 }
 export function drawQuarters(canvas,s,people,t) {
   if(!canvas)return;
-  const c=canvas.getContext('2d'),{hour}=calendarAt(s),night=hour<6 || hour>=21;
+  const c=canvas.getContext('2d');
+  if(canvas.dataset.closed==='yes'){
+    rect(c,0,0,200,194,'#030609');
+    quartersHatch(c,t,100,126);
+    return;
+  }
+  paintCabinLife(c,s,people[0],t,canvas.dataset);
+}
+export function paintCabinLife(c,s,p,t,speaker={}){
+  const {hour}=calendarAt(s),night=hour<6 || hour>=21;
   {
-    const p=people[0],i=p?p.index%3:0;
+    const i=p?p.index%3:0;
     c.save();berthRoom(c,i,t,night);
-    const talk=p && Number(canvas.dataset.speaker)===p.id && t<Number(canvas.dataset.until);
+    const talk=p && Number(speaker.speaker)===p.id && t<Number(speaker.until);
     if(p?.lost){
       rect(c,27,116,51,25,'#202c42');rect(c,32,113,7,22,'#e8d8ae');
       glow(c,35,109,23,'#fdd17285');rect(c,33,105,4,7,'#ffe59b');
@@ -89,10 +98,28 @@ export function drawQuarters(canvas,s,people,t) {
   }
 }
 
+export function privateCabin(c,x,y,t,approved,width){
+  c.save();
+  rect(c,x-width/2,y-155,width,155,'#010203');
+  rect(c,x-width/2+2,y-154,width-4,2,approved?'#6bdab6':'#42382f');
+  quartersHatch(c,t,x,y);
+  if(approved){
+    glow(c,x,y-28,60,'#6df4b554');
+    for(const side of [-1,1]){
+      const dx=side*(43+(t*14)%12);
+      line(c,x+dx,y-38,x+dx-side*7,y-31,'#91efc6',3);
+      line(c,x+dx,y-24,x+dx-side*7,y-31,'#91efc6',3);
+    }
+  }else{
+    rect(c,x-5,y-29,10,11,'#e7bf83');rect(c,x-3,y-27,6,9,'#261c1b');
+    rect(c,x-8,y-23,16,12,'#f6cc8a');rect(c,x-1,y-20,3,6,'#332331');
+  }
+  c.restore();
+}
 export function drawRebel(c,a,person,t){
-  const wait=a.at<rebelHit,escape=a.at>rebelHit+.24;
+  const wait=a.at<rebelHit,escape=a.at>rebelHit+.4;
   const dash=Math.max(0,Math.min(1,(a.at-rebelHit+.22)/.22));
-  const run=escape?(a.at-rebelHit-.24)/(rebelEnd-rebelHit-.24):0;
+  const run=escape?(a.at-rebelHit-.4)/(rebelEnd-rebelHit-.4):0;
   const x=a.x-a.dir*(68-48*dash)+(214-a.x+20*a.dir)*run;
   c.save();
   if(wait){
@@ -103,12 +130,23 @@ export function drawRebel(c,a,person,t){
   const kind=Math.max(0,person.kind);
   glow(c,x,a.y-26,47,'#f33b2966');
   hero(c,{x,y:a.y,dir:escape?1:a.dir,wear:{},look:{suit:frontierRealms[kind].suit},color:person.index%3,grounded:true,swing:dash && !escape?.18:0},t,false,Math.sin(18*t),escape || dash?1:0);
+  if(!escape){
+    c.save();c.translate(x,a.y-24);c.scale(a.dir,1);
+    c.rotate(wait?-1.4+dash*1.55:.22);
+    line(c,6,0,43,0,'#5e1521',8);line(c,10,-1,43,-1,'#ffedce',4);
+    line(c,13,-7,13,7,'#ff8e46',4);c.restore();
+  }
+  if(a.result && !a.damage && a.at<rebelHit+.92){
+    const py=a.y-102-23*(a.at-rebelHit);
+    rect(c,a.x-37,py-11,74,22,'#470d1c');
+    textAt(c,a.result,a.x,py,14,'#ffe0bc');
+  }
   if(!wait && !escape){
     c.beginPath();c.arc(x,a.y-29,40,a.dir>0?-1.1:2,a.dir>0?.65:3.85);
     c.strokeStyle='#ff985d';c.lineWidth=5;c.stroke();
   }
   if(escape){rect(c,x-21,a.y-32,15,21,'#a05d41');rect(c,x-22,a.y-29,17,4,'#f3bc69');}
   rect(c,x-49,a.y-91,98,21,'#611c26');
-  textAt(c,escape?'搶奪逃離':wait?'造反！跳開':'突襲',x,a.y-80,13,'#ffedc9');
+  textAt(c,escape?'搶奪逃離':wait?(a.at<rebelHit-.55?'造反！鎖定':'快跳開！'):'突襲',x,a.y-80,13,'#ffedc9');
   c.restore();
 }

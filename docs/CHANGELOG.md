@@ -4,6 +4,7 @@
 
 | 日期（台灣） | 版本 | 內容 | 狀態 |
 |---|---|---|---|
+| 2027-01-01 | v0.106.0 | 接續 [80e83ae](https://github.com/alfonso9527/SurvivalWorld/commit/80e83aeb3edb190d90ff55518ff4227197c09da0)，先備份 v0.105.0。入住遮黑，敲門獲准後走入才可見。修正突襲可被快轉跳過及噬血者無條件免傷，新增受擊紀錄。 | 建置、1,388 項測試、隔離資料庫與 Chromium 桌機及手機尺寸模擬。部署見該次提交。 |
 | 2027-01-01 | v0.105.0 | 接續 [1da7905](https://github.com/alfonso9527/SurvivalWorld/commit/1da7905c7ae083c0f30c7ab8fb7f5c242a812456)，先備份 v0.104.0。擴建艙手動入住，一艙一人。實玩每小時結算共用餐水與忠誠，缺糧缺水可能造反突襲、搶物逃走或死亡。 | 本機建置、1,383 項測試、隔離資料庫與 Chromium 桌機及手機模擬。CI 和 Pages 見該次提交。 |
 | 2027-01-01 | v0.104.0 | 接續 [ed78faf](https://github.com/alfonso9527/SurvivalWorld/commit/ed78faf1fd5df992098ff6ef1886d20a29088513)，先備份 v0.103.0。土地與養殖場可搬移、跨層交換。新增居民生活艙、日夜活動、交談和下班。 | 本機建置、1,374 項測試、內測資料庫、Chromium 桌機及手機模擬通過。CI 和 Pages 見該次提交。 |
 | 2027-01-01 | v0.103.0 | 接續 [744cf0b](https://github.com/alfonso9527/SurvivalWorld/commit/744cf0b99c89b59fd49c80e87916d1c26c9e4c86)，先備份 v0.102.0。暫停、戰鬥、配招、天賦、角色、地圖、生活選單和十章任務加入圖示與預覽。 | 本機建置、1,367 項測試、內測資料庫、Chromium 桌機及手機模擬通過。CI 和 Pages 見該次提交。 |

@@ -3,7 +3,7 @@ import { frontierRealms } from './horizon-data.js';
 import { campAction, campDuties, canVisitPost } from './outpost.js';
 import { uiGlyph } from '../assets/interface-icons.js';
 
-import { stolenGoods } from './uprising.js';
+import { rebelReceipt } from './uprising.js';
 import { widths } from './building.js';
 import { addedBay } from './farm-bays.js';
 import { provisionAmount } from './lodging.js';
@@ -67,7 +67,7 @@ function residentPicker(s,room,start,action){
     (count>9?'<div class="quick">'+action('berth-pick-'+Math.max(0,start-9),'上一頁',start===0)+
       action('berth-pick-'+(start+9),'下一頁',start+9>=count)+'</div>':'');
 }
-function residentCard(p,station,action,clock){
+function residentCard(p,station,action,clock,insideRoom){
   if(p.lost)return '<article class="bereaved"><b>'+p.name+'</b><strong>'+p.lost+'</strong>'+action('berth-bury-'+p.id,'安葬')+'</article>';
   const c=p.care,urgent=c.rebel || residentNeeds(c);
   const minutes=Math.ceil((c.due-clock)/60);
@@ -81,7 +81,7 @@ function residentCard(p,station,action,clock){
   const danger=c.water || c.food?'<strong>'+(c.food?'飢餓 ':'')+(c.water?'缺水 ':'')+' · '+Math.min(c.food?residentRules.food-c.food:Infinity,c.water?residentRules.water-c.water:Infinity)+' 天後死亡</strong>':'';
   const controls=c.rebel?'<strong>回電梯跳開紅區！對方會搶物逃跑</strong>':
     p.duty?(p.deck===undefined || station?'<details><summary>安排下班</summary>'+action('berth-rest-'+p.id,'停止值班並回艙')+'</details>':''):
-    action('berth-talk-'+p.id,uiGlyph('heart')+' 聊聊');
+    insideRoom?action('berth-talk-'+p.id,uiGlyph('heart')+' 聊聊'):'<small>私人艙房</small>';
   return '<article'+(urgent?' class="berthRisk"':'')+'><b>'+p.name+'</b><small>'+p.job+'</small><span class="'+(urgent?'danger':p.duty?'':'atBerth')+'">'+status+'</span>'+
     needs+'<span class="berthTrust">'+uiGlyph('heart')+' 忠誠 '+c.loyalty+'</span>'+danger+meal+controls+'</article>';
 }
@@ -101,14 +101,17 @@ export function quartersPanel(s,selection,action,itemStamp=uiGlyph) {
   const room=Math.min(end,selection?.room??selection??0),r=v.rooms[room],list=quartersRoster(h,room);
   const n=careCount(h),waiting=survivingResidents(h)-n,station=frontierUnlocked(s);
   const picker=selection?.pick!==undefined;
+  const visit=selection?.visit,guest=visit?.room===room && visit.id===list[0]?.id && visit.key===r?.key;
+  const insideRoom=guest && visit.entered,closed=list.length && !list[0].lost && !insideRoom;
+  const knock=closed && !list[0].care.rebel?action('berth-knock',guest?'回電梯走入':'敲門'):'';
   const nav=end?'<div class="quick">'+action('berth-prev','‹',!room)+action('berth-next','›',room===end)+'</div>':'';
   return '<section id="quarters" data-room="'+room+'"><div class="berthTitle"><b>'+uiGlyph('door')+(r?' '+roomLabel(r.key):' 選一間擴建艙')+'</b>'+nav+
     '<span>待入住 '+waiting+' 人</span></div>'+
     (!r?openDoors(s,v,action):'')+
-    (v.lastEscape?'<small>上次逃離 · '+frontierPerson(h,v.lastEscape.id).name+' · '+stolenGoods(v.lastEscape)+'</small>':'')+
-    (r?'<div class="berthSuite"><canvas id="berthScene" width="200" height="194" aria-label="居民生活區"></canvas>':'')+
+    (v.lastEscape?'<small>上次逃離 · '+frontierPerson(h,v.lastEscape.id).name+' · '+rebelReceipt(v.lastEscape)+'</small>':'')+
+    (r?'<div class="berthSuite"><div class="berthWindow"><canvas id="berthScene" data-closed="'+(closed?'yes':'no')+'" width="200" height="194" aria-label="'+(closed?'艙門緊閉':'居民生活區')+'"></canvas>'+knock+'</div>':'')+
     (picker?'<div>'+residentPicker(s,room,selection.pick,action)+'</div></div>':
-      (r?'<div class="berthCards">'+list.map(p=>residentCard(p,station,action,v.clock)).join('')+
+      (r?'<div class="berthCards">'+list.map(p=>residentCard(p,station,action,v.clock,insideRoom)).join('')+
         (list.length<berthLimit?action('berth-pick-0','＋ 搬入<small>'+list.length+' / '+berthLimit+' 床</small>',survivingResidents(h)<=list.filter(p=>!p.lost).length,'berthVacant'):'')+'</div></div>':'')+
       residentStores(s,v,n,action,itemStamp)+(r?openDoors(s,v,action):'')+
       '<p id="berthChat" role="status">'+(n?'每日每人 1 罐頭、1 飲用水 · 先扣電梯箱，再扣背包':'每艙限住一人。選擇搬入後才開始用餐。')+'</p>'+

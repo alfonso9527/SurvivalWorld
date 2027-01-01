@@ -1,7 +1,11 @@
+import { bloodDefense } from './blood-state.js';
 import { inside } from './physics.js';
 import { frontierPerson } from './horizon.js';
 import { rebelEnd, rebelHit, rebelRange, roomOf } from './resident-care.js';
 
+export function rebelReceipt(e){
+  return (e.result?(e.damage?'生命 −'+Math.ceil(e.damage):e.result)+' · ':'')+stolenGoods(e);
+}
 export function stolenGoods(e){
   return [e.food?'罐頭 ×1':'',e.water?'水 ×1':'',e.gear?'零件 ×1':''].filter(Boolean).join('、') || '沒有物資損失';
 }
@@ -19,14 +23,22 @@ export function advanceUprising(s,dt,emit){
     return true;
   }
   const prev=a.at;
+  // 先跟進，再鎖定紅區，最後半秒仍可閃避。跨越判定幀不會追著瞬移。
+  if(prev<rebelHit-.55 && inside(p) && p.grounded && Math.abs(p.y-a.y)<38){
+    const reach=Math.min(dt,.1,rebelHit-.55-prev)*100;
+    a.x+=Math.max(-reach,Math.min(reach,p.x-a.x));
+  }
   a.at+=dt;
   if(prev<rebelHit && a.at>=rebelHit){
-    const hit=inside(p) && Math.abs(p.x-a.x)<=rebelRange && Math.abs(p.y-a.y)<38 && !p.hurt && !p.blood && !p.career.ward;
-    const loss=hit?Math.min(p.hp-1,Math.ceil(p.max*.15)):0;
+    const hit=inside(p) && Math.abs(p.x-a.x)<=rebelRange && Math.abs(p.y-a.y)<38;
+    let loss=hit && !p.hurt && !p.career.ward?Math.max(0,Math.min(p.hp-1,Math.ceil(p.max*.15))):0;
+    if(p.blood && loss)loss=bloodDefense(p,loss,emit);
+    a.damage=loss;
+    a.result=loss>0?'命中':!hit?'閃避':p.hp<=1?'保留生命':'抵擋';
     if(loss>0){
-      p.hp-=loss;p.hurt=.45;
-      emit('hurt','居民突襲 · 生命 −'+loss,p.x,p.y-24,null,{amount:loss,source:'hurt'});
-    }else emit('note','避開突襲',p.x,p.y-30);
+      p.hp=Math.max(1,p.hp-loss);p.hurt=.72;
+      emit('hurt','居民突襲 · 生命 −'+Math.ceil(loss),p.x,p.y-24,null,{amount:loss,source:'hurt'});
+    }else emit('note',a.result+' · 居民突襲',p.x,p.y-30);
   }
   if(a.at<rebelEnd)return prev<rebelHit && a.at>=rebelHit;
   const id=a.id,name=frontierPerson(h,id).name;
@@ -38,8 +50,9 @@ export function advanceUprising(s,dt,emit){
   };
   const food=take('food'),water=take('water'),gear=food || water?0:take('gear');
   const e=v.lastEscape={id,food,water,gear};
+  if(a.result)Object.assign(e,{result:a.result,damage:a.damage});
   v.rooms[roomOf(v,id)].ids=[];
   delete v.people[id];delete v.uprising;v.fallen[id]='逃離';
-  emit('note',name+' 逃離電梯 · '+stolenGoods(e),p.x,p.y-25);
+  emit('note',name+' 逃離 · '+rebelReceipt(e),p.x,p.y-25);
   return true;
 }

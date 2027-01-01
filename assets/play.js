@@ -3139,7 +3139,7 @@ const signalRoutes={
 
 
 const riftHint='短按跳躍可小跳，長按跳得高，下鍵穿平台，普攻可稍早按。12 樓起部分世界能按 E 進雙塔裂隙，點亮兩塔、消滅精英、找右上隱星，再進星門打王。拾取星印後到角色裝備頁強化、鑑定或分解。';
-const campHint='空手回電梯按 T，在擴建艙開生活艙門，選居民搬入。每天補充罐頭和飲用水，吃飽喝足能提高忠誠。一艙一人，實玩一小時算一天。挨餓缺水會死亡，低忠誠者可能造反，攻擊後搶物逃走。進星燈家園安床後可安排居民值班。12 樓起留意主街光柱，按 G 查回聲，回艙選救人或研究。集滿四種殘頁後用二級導航到失落天文台，8 秒內接收星圖。星門可直接秒殺首領。'+raidDamageHint+'深層閃避後有 4 秒反擊增傷，正式首勝點亮圖鑑星印。七職試打能選首領與套裝，點開成績看各來源傷害。'+signalLesson+zeroHint+riftHint;
+const campHint='空手回電梯按 T，在擴建艙開生活艙門，選居民搬入。每天補充罐頭和飲用水，吃飽喝足能提高忠誠。一艙一人，實玩一小時算一天。挨餓缺水會死亡，低忠誠者可能造反。等紅區停下再跳，對方攻擊後會搶物逃走。進星燈家園安床後可安排居民值班。12 樓起留意主街光柱，按 G 查回聲，回艙選救人或研究。集滿四種殘頁後用二級導航到失落天文台，8 秒內接收星圖。星門可直接秒殺首領。'+raidDamageHint+'深層閃避後有 4 秒反擊增傷，正式首勝點亮圖鑑星印。七職試打能選首領與套裝，點開成績看各來源傷害。'+signalLesson+zeroHint+riftHint;
 
 
 // 暫定試玩值。各敵的留矢分開計，由命中或萬箭歸宗累積。射日每輪最多引爆十二組。
@@ -3224,7 +3224,7 @@ const errandStories=[
   {title:'診所沒有的房間',name:'遠舟',role:'探險家',x:302,look:6,coat:'#337468',hair:'#594637',color:'#a6eeab',
     ask:'先看看地圖。第一道牆前是世界支線，牆後才是診所。診所裡藏著接收器，能讓你預先看見隱藏規則。',
     goal:'進入地下診所找出暗格。回艙啟用偵測，在地圖標記訊號，再到街角天線校準。',
-    end:'收到了！「星燈商街，等待最後一班電梯。」每間擴建艙只住一人。記得把食物和水送進生活艙，別讓居民餓死或造反搶物資。世界階級只會上下差一階，高階物資更多。想回舊樓層，回艙關門後到電梯管理選「回訪樓層」。倒數不會停，世界崩塌前記得回去。你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','pin','map']},
+    end:'收到了！「星燈商街，等待最後一班電梯。」一個擴建艙住一人。黑色的艙房要先敲門，等人家說請進再走進去。記得把食物和水送進生活艙，別讓居民餓死或造反搶物資。世界階級只會上下差一階，高階物資更多。想回舊樓層，回艙關門後到電梯管理選「回訪樓層」。倒數不會停，世界崩塌前記得回去。你看，塔門前還有人在揮手。',coins:3,flags:['signal','radar','pin','map']},
   {title:'劍鞘上的星星',name:'鐵叔',role:'流浪鐵匠',x:286,look:3,coat:'#995537',hair:'#453749',color:'#ffcc63',
     ask:'搜救隊的劍鞘上都刻了一顆星。一隻怪物叼走了隊員的短劍，我得知道他還活著。',
     goal:'擊倒標記獵物。看見鋼鋒短劍落地，走近按 Z 或點「撿取」，再到裝備頁穿上。自動穿戴也算，已佩戴可直接核對。'+bladeHint,
@@ -5682,7 +5682,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.105.0';
+const VERSION = '0.106.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -7850,6 +7850,10 @@ function validLodging(h,plan){
        p.due<=v.clock || p.due>Math.ceil(v.clock)+careDay)return false;
   }
   const a=v.uprising,e=v.lastEscape;
+  for(const event of [a,e])if(event && (event.result!==undefined || event.damage!==undefined)){
+    if(!['命中','閃避','保留生命','抵擋'].includes(event.result) || !Number.isFinite(event.damage) ||
+       event.damage<0 || (event.result==='命中')!==(event.damage>0))return false;
+  }
   if(a!==undefined && (!a || !registeredResident(h,a.id) || !v.people[a.id]?.rebel ||
       ![a.x,a.y,a.at].every(Number.isFinite) || a.at<0 || a.at>=rebelEnd || ![-1,1].includes(a.dir)))return false;
   if(e!==undefined && (!e || !registeredResident(h,e.id) || v.fallen[e.id]!=='逃離' ||
@@ -20893,6 +20897,50 @@ function createHorizon(s,cloud,root,write,nav){
 
 
 
+
+// 訪客許可只留在當次遊玩畫面，與居民、艙號綁定，不寫入存檔。
+const hatchX=bay=>98-bay*BAY;
+function visitRefusal(s,room){
+  if(!canVisitPost(s))return '空手回電梯才能敲門';
+  const h=s.home,r=h.lodging?.rooms[room],id=r?.ids[0],care=h.lodging?.people[id];
+  if(!care)return '沒有人應門';
+  if(care.rebel)return '門內傳來砸門聲！';
+  if(h.frontier?.staff.some(a=>a.person===id) || h.outpost?.crew.some(a=>a.id===id))return '正在值班，請先安排下班';
+  if(care.food || care.water)return '「能先幫我補點'+(care.water?'水':'食物')+'嗎？」';
+  return '';
+}
+function knockCabin(s,room){
+  const refused=visitRefusal(s,room);
+  if(refused)return {message:refused};
+  const r=s.home.lodging.rooms[room],id=r.ids[0],[deck,bay]=r.key.split(':').map(Number);
+  const visit={room,id,key:r.key,x:hatchX(bay),y:BASE-DECK*deck,from:s.hero.x,startY:s.hero.y,entered:false};
+  return {visit,message:frontierPerson(s.home,id).name+'「請進！」 '+visitHint(s.hero,visit)};
+}
+function visitHint(p,v){
+  if(v.entered)return '交談';
+  if(p.y>v.y+5)return '↑ 上樓進門';
+  if(p.y<=v.y-DECK)return '↓ 下樓進門';
+  return Math.abs(p.x-v.x)<12?'走一步進門':p.x<v.x?'向右進門 →':'← 向左進門';
+}
+function stepCabinVisit(s,v){
+  if(!v)return null;
+  const r=s.home.lodging?.rooms[v.room],p=s.hero;
+  if(r?.key!==v.key || r.ids[0]!==v.id || visitRefusal(s,v.room) || s.home.lodging.uprising)return null;
+  const dx=Math.abs(p.x-v.x),dy=v.y-p.y;
+  if(v.entered)return dx<BAY/2 && dy>=-1 && dy<DECK?v:null;
+  // 站在門口時獲准仍須移動，走過其他樓層或跳過艙門不會揭開房間。
+  if(p.grounded && dy>=-1 && dy<DECK && dx<54 &&
+     (Math.abs(p.x-v.from)>=4 || Math.abs(p.y-v.startY)>=DECK/2))return {...v,entered:true};
+  return v;
+}
+
+
+
+
+
+function rebelReceipt(e){
+  return (e.result?(e.damage?'生命 −'+Math.ceil(e.damage):e.result)+' · ':'')+stolenGoods(e);
+}
 function stolenGoods(e){
   return [e.food?'罐頭 ×1':'',e.water?'水 ×1':'',e.gear?'零件 ×1':''].filter(Boolean).join('、') || '沒有物資損失';
 }
@@ -20910,14 +20958,22 @@ function advanceUprising(s,dt,emit){
     return true;
   }
   const prev=a.at;
+  // 先跟進，再鎖定紅區，最後半秒仍可閃避。跨越判定幀不會追著瞬移。
+  if(prev<rebelHit-.55 && inside(p) && p.grounded && Math.abs(p.y-a.y)<38){
+    const reach=Math.min(dt,.1,rebelHit-.55-prev)*100;
+    a.x+=Math.max(-reach,Math.min(reach,p.x-a.x));
+  }
   a.at+=dt;
   if(prev<rebelHit && a.at>=rebelHit){
-    const hit=inside(p) && Math.abs(p.x-a.x)<=rebelRange && Math.abs(p.y-a.y)<38 && !p.hurt && !p.blood && !p.career.ward;
-    const loss=hit?Math.min(p.hp-1,Math.ceil(p.max*.15)):0;
+    const hit=inside(p) && Math.abs(p.x-a.x)<=rebelRange && Math.abs(p.y-a.y)<38;
+    let loss=hit && !p.hurt && !p.career.ward?Math.max(0,Math.min(p.hp-1,Math.ceil(p.max*.15))):0;
+    if(p.blood && loss)loss=bloodDefense(p,loss,emit);
+    a.damage=loss;
+    a.result=loss>0?'命中':!hit?'閃避':p.hp<=1?'保留生命':'抵擋';
     if(loss>0){
-      p.hp-=loss;p.hurt=.45;
-      emit('hurt','居民突襲 · 生命 −'+loss,p.x,p.y-24,null,{amount:loss,source:'hurt'});
-    }else emit('note','避開突襲',p.x,p.y-30);
+      p.hp=Math.max(1,p.hp-loss);p.hurt=.72;
+      emit('hurt','居民突襲 · 生命 −'+Math.ceil(loss),p.x,p.y-24,null,{amount:loss,source:'hurt'});
+    }else emit('note',a.result+' · 居民突襲',p.x,p.y-30);
   }
   if(a.at<rebelEnd)return prev<rebelHit && a.at>=rebelHit;
   const id=a.id,name=frontierPerson(h,id).name;
@@ -20929,9 +20985,10 @@ function advanceUprising(s,dt,emit){
   };
   const food=take('food'),water=take('water'),gear=food || water?0:take('gear');
   const e=v.lastEscape={id,food,water,gear};
+  if(a.result)Object.assign(e,{result:a.result,damage:a.damage});
   v.rooms[roomOf(v,id)].ids=[];
   delete v.people[id];delete v.uprising;v.fallen[id]='逃離';
-  emit('note',name+' 逃離電梯 · '+stolenGoods(e),p.x,p.y-25);
+  emit('note',name+' 逃離 · '+rebelReceipt(e),p.x,p.y-25);
   return true;
 }
 
@@ -20987,7 +21044,7 @@ function lodgingOperation(s,cmd,trial){
     v.rooms[i].ids=v.rooms[i].ids.filter(n=>n!==id);
     return '已安葬 · 床位空出';
   }
-  if(op==='day' && trial && careCount(h)){
+  if(op==='day' && trial && careCount(h) && !Object.values(v.people).some(p=>p.rebel)){
     const events=advanceLodging(h,careDay);
     return '試演快轉一天 · '+([...new Set(events.map(e=>e.result))].join('、') || '配餐完成');
   }
@@ -24022,7 +24079,7 @@ function residentPicker(s,room,start,action){
     (count>9?'<div class="quick">'+action('berth-pick-'+Math.max(0,start-9),'上一頁',start===0)+
       action('berth-pick-'+(start+9),'下一頁',start+9>=count)+'</div>':'');
 }
-function residentCard(p,station,action,clock){
+function residentCard(p,station,action,clock,insideRoom){
   if(p.lost)return '<article class="bereaved"><b>'+p.name+'</b><strong>'+p.lost+'</strong>'+action('berth-bury-'+p.id,'安葬')+'</article>';
   const c=p.care,urgent=c.rebel || residentNeeds(c);
   const minutes=Math.ceil((c.due-clock)/60);
@@ -24036,7 +24093,7 @@ function residentCard(p,station,action,clock){
   const danger=c.water || c.food?'<strong>'+(c.food?'飢餓 ':'')+(c.water?'缺水 ':'')+' · '+Math.min(c.food?residentRules.food-c.food:Infinity,c.water?residentRules.water-c.water:Infinity)+' 天後死亡</strong>':'';
   const controls=c.rebel?'<strong>回電梯跳開紅區！對方會搶物逃跑</strong>':
     p.duty?(p.deck===undefined || station?'<details><summary>安排下班</summary>'+action('berth-rest-'+p.id,'停止值班並回艙')+'</details>':''):
-    action('berth-talk-'+p.id,uiGlyph('heart')+' 聊聊');
+    insideRoom?action('berth-talk-'+p.id,uiGlyph('heart')+' 聊聊'):'<small>私人艙房</small>';
   return '<article'+(urgent?' class="berthRisk"':'')+'><b>'+p.name+'</b><small>'+p.job+'</small><span class="'+(urgent?'danger':p.duty?'':'atBerth')+'">'+status+'</span>'+
     needs+'<span class="berthTrust">'+uiGlyph('heart')+' 忠誠 '+c.loyalty+'</span>'+danger+meal+controls+'</article>';
 }
@@ -24056,14 +24113,17 @@ function quartersPanel(s,selection,action,itemStamp=uiGlyph) {
   const room=Math.min(end,selection?.room??selection??0),r=v.rooms[room],list=quartersRoster(h,room);
   const n=careCount(h),waiting=survivingResidents(h)-n,station=frontierUnlocked(s);
   const picker=selection?.pick!==undefined;
+  const visit=selection?.visit,guest=visit?.room===room && visit.id===list[0]?.id && visit.key===r?.key;
+  const insideRoom=guest && visit.entered,closed=list.length && !list[0].lost && !insideRoom;
+  const knock=closed && !list[0].care.rebel?action('berth-knock',guest?'回電梯走入':'敲門'):'';
   const nav=end?'<div class="quick">'+action('berth-prev','‹',!room)+action('berth-next','›',room===end)+'</div>':'';
   return '<section id="quarters" data-room="'+room+'"><div class="berthTitle"><b>'+uiGlyph('door')+(r?' '+roomLabel(r.key):' 選一間擴建艙')+'</b>'+nav+
     '<span>待入住 '+waiting+' 人</span></div>'+
     (!r?openDoors(s,v,action):'')+
-    (v.lastEscape?'<small>上次逃離 · '+frontierPerson(h,v.lastEscape.id).name+' · '+stolenGoods(v.lastEscape)+'</small>':'')+
-    (r?'<div class="berthSuite"><canvas id="berthScene" width="200" height="194" aria-label="居民生活區"></canvas>':'')+
+    (v.lastEscape?'<small>上次逃離 · '+frontierPerson(h,v.lastEscape.id).name+' · '+rebelReceipt(v.lastEscape)+'</small>':'')+
+    (r?'<div class="berthSuite"><div class="berthWindow"><canvas id="berthScene" data-closed="'+(closed?'yes':'no')+'" width="200" height="194" aria-label="'+(closed?'艙門緊閉':'居民生活區')+'"></canvas>'+knock+'</div>':'')+
     (picker?'<div>'+residentPicker(s,room,selection.pick,action)+'</div></div>':
-      (r?'<div class="berthCards">'+list.map(p=>residentCard(p,station,action,v.clock)).join('')+
+      (r?'<div class="berthCards">'+list.map(p=>residentCard(p,station,action,v.clock,insideRoom)).join('')+
         (list.length<berthLimit?action('berth-pick-0','＋ 搬入<small>'+list.length+' / '+berthLimit+' 床</small>',survivingResidents(h)<=list.filter(p=>!p.lost).length,'berthVacant'):'')+'</div></div>':'')+
       residentStores(s,v,n,action,itemStamp)+(r?openDoors(s,v,action):'')+
       '<p id="berthChat" role="status">'+(n?'每日每人 1 罐頭、1 飲用水 · 先扣電梯箱，再扣背包':'每艙限住一人。選擇搬入後才開始用餐。')+'</p>'+
@@ -24124,11 +24184,20 @@ function berthRoom(c,i,t,night){
 }
 function drawQuarters(canvas,s,people,t) {
   if(!canvas)return;
-  const c=canvas.getContext('2d'),{hour}=calendarAt(s),night=hour<6 || hour>=21;
+  const c=canvas.getContext('2d');
+  if(canvas.dataset.closed==='yes'){
+    rect(c,0,0,200,194,'#030609');
+    quartersHatch(c,t,100,126);
+    return;
+  }
+  paintCabinLife(c,s,people[0],t,canvas.dataset);
+}
+function paintCabinLife(c,s,p,t,speaker={}){
+  const {hour}=calendarAt(s),night=hour<6 || hour>=21;
   {
-    const p=people[0],i=p?p.index%3:0;
+    const i=p?p.index%3:0;
     c.save();berthRoom(c,i,t,night);
-    const talk=p && Number(canvas.dataset.speaker)===p.id && t<Number(canvas.dataset.until);
+    const talk=p && Number(speaker.speaker)===p.id && t<Number(speaker.until);
     if(p?.lost){
       rect(c,27,116,51,25,'#202c42');rect(c,32,113,7,22,'#e8d8ae');
       glow(c,35,109,23,'#fdd17285');rect(c,33,105,4,7,'#ffe59b');
@@ -24163,10 +24232,28 @@ function drawQuarters(canvas,s,people,t) {
   }
 }
 
+function privateCabin(c,x,y,t,approved,width){
+  c.save();
+  rect(c,x-width/2,y-155,width,155,'#010203');
+  rect(c,x-width/2+2,y-154,width-4,2,approved?'#6bdab6':'#42382f');
+  quartersHatch(c,t,x,y);
+  if(approved){
+    glow(c,x,y-28,60,'#6df4b554');
+    for(const side of [-1,1]){
+      const dx=side*(43+(t*14)%12);
+      line(c,x+dx,y-38,x+dx-side*7,y-31,'#91efc6',3);
+      line(c,x+dx,y-24,x+dx-side*7,y-31,'#91efc6',3);
+    }
+  }else{
+    rect(c,x-5,y-29,10,11,'#e7bf83');rect(c,x-3,y-27,6,9,'#261c1b');
+    rect(c,x-8,y-23,16,12,'#f6cc8a');rect(c,x-1,y-20,3,6,'#332331');
+  }
+  c.restore();
+}
 function drawRebel(c,a,person,t){
-  const wait=a.at<rebelHit,escape=a.at>rebelHit+.24;
+  const wait=a.at<rebelHit,escape=a.at>rebelHit+.4;
   const dash=Math.max(0,Math.min(1,(a.at-rebelHit+.22)/.22));
-  const run=escape?(a.at-rebelHit-.24)/(rebelEnd-rebelHit-.24):0;
+  const run=escape?(a.at-rebelHit-.4)/(rebelEnd-rebelHit-.4):0;
   const x=a.x-a.dir*(68-48*dash)+(214-a.x+20*a.dir)*run;
   c.save();
   if(wait){
@@ -24177,13 +24264,24 @@ function drawRebel(c,a,person,t){
   const kind=Math.max(0,person.kind);
   glow(c,x,a.y-26,47,'#f33b2966');
   hero(c,{x,y:a.y,dir:escape?1:a.dir,wear:{},look:{suit:frontierRealms[kind].suit},color:person.index%3,grounded:true,swing:dash && !escape?.18:0},t,false,Math.sin(18*t),escape || dash?1:0);
+  if(!escape){
+    c.save();c.translate(x,a.y-24);c.scale(a.dir,1);
+    c.rotate(wait?-1.4+dash*1.55:.22);
+    line(c,6,0,43,0,'#5e1521',8);line(c,10,-1,43,-1,'#ffedce',4);
+    line(c,13,-7,13,7,'#ff8e46',4);c.restore();
+  }
+  if(a.result && !a.damage && a.at<rebelHit+.92){
+    const py=a.y-102-23*(a.at-rebelHit);
+    rect(c,a.x-37,py-11,74,22,'#470d1c');
+    textAt(c,a.result,a.x,py,14,'#ffe0bc');
+  }
   if(!wait && !escape){
     c.beginPath();c.arc(x,a.y-29,40,a.dir>0?-1.1:2,a.dir>0?.65:3.85);
     c.strokeStyle='#ff985d';c.lineWidth=5;c.stroke();
   }
   if(escape){rect(c,x-21,a.y-32,15,21,'#a05d41');rect(c,x-22,a.y-29,17,4,'#f3bc69');}
   rect(c,x-49,a.y-91,98,21,'#611c26');
-  textAt(c,escape?'搶奪逃離':wait?'造反！跳開':'突襲',x,a.y-80,13,'#ffedc9');
+  textAt(c,escape?'搶奪逃離':wait?(a.at<rebelHit-.55?'造反！鎖定':'快跳開！'):'突襲',x,a.y-80,13,'#ffedc9');
   c.restore();
 }
 
@@ -25981,7 +26079,7 @@ const floorCourses=[
   ]},
   {n:8,title:'讀懂世界訊號',intro:guideMeet.rules[0],steps:[
     visitLesson('rules','判讀地圖與危害','map','點小地圖看本層規則。世界 0～9 階，最多比出發角色高或低一階。越高階額外物資越多。街區、建築、怪群、事件、最低停留及崩塌時間分別生成。第 30 秒新增臨時規則，75 秒換一條，120 秒解除。世界可能連續或永不崩塌。末日區按 E 啟動補給站，解析隱藏規則。留意感染、核污染、低溫、洪水和熱浪。'),
-    visitLesson('navigation','帶回樣本再研發','shelter','生活艙一艙一人，實玩每小時消耗 1 罐頭、1 飲用水。低忠誠者造反時快跳開，當心物資被搶。從電梯管理進家園與導航。樣本回艙自動保存，研究資料可研發偵測器。按 T 選「回訪樓層」可回到安全層與尚未崩塌的原場景，驅動電力消耗 1 點。倒數會繼續，按 R 從最高層往前。解鎖指定穿越後，補充導航電力再選曾到訪的世界。到訪四種一般世界後用二級導航前往星蝕密庫，限時依序碰星盤。11 樓起隨機換樓可能遇見無人豐收站，灌溉再採收。'+campHint+'按 G 開啟旅途圖鑑，查看星印、回聲與歷代紀錄。'),
+    visitLesson('navigation','帶回樣本再研發','shelter','生活艙一艙一人。先敲門，答應後走進去才看得到房內。實玩每小時消耗 1 罐頭、1 飲用水。低忠誠者造反時快跳開，當心物資被搶。從電梯管理進家園與導航。樣本回艙自動保存，研究資料可研發偵測器。按 T 選「回訪樓層」可回到安全層與尚未崩塌的原場景，驅動電力消耗 1 點。倒數會繼續，按 R 從最高層往前。解鎖指定穿越後，補充導航電力再選曾到訪的世界。到訪四種一般世界後用二級導航前往星蝕密庫，限時依序碰星盤。11 樓起隨機換樓可能遇見無人豐收站，灌溉再採收。'+campHint+'按 G 開啟旅途圖鑑，查看星印、回聲與歷代紀錄。'),
     visitLesson('signals','訪客、支線與寶庫','map','第一道牆前的支線可按 E 或點提示進入，從中央離開。超市搜貨架、冷鏈除霜、暮光點燈交易、都市清屍救人、核污染穿防護服、極寒生火融冰、洪水連按跳躍換氣、沙漠取泉水開祭壇。暴風雪和沙塵暴時可躲進室內。接收器顯示距電梯門的里程。在地圖選對里程，到主街天線按 E 校準。看地圖上的訊號，站穩按 E 互動。流浪商人可交易，倖存者要護送，研究員可交付研究紀錄。路障用攻擊拆除。擊倒晶冠守衛才可開寶庫，留意出口封閉時間。'),
     caseLesson('boss','晶冠王的前搖','先看退路再挑戰。遇到俯衝或鑽地先離開落點。晶冠王的橘色震波要跳過，紫色劍影要繞背。半血後當心晶牢。',1,'用跳躍避開地面攻擊，落地後再找機會反擊。')
   ]},
@@ -26194,7 +26292,7 @@ function noteAction(s,t) {
     case 'fusion':return show(questHas(p,'amber')?'將兩份不同的樣本配對。':'找出可用配方。預覽不會消耗天賦，正式融合會。','[data-act^="review-fuse-"]');
     case 'clinic':return show('先核對樓層和剩餘時間。若可報名，預覽守衛任務後可以返回。',act('review-join'));
     case 'rules':return show('對照本層階級、支線、公開與隱藏規則，再確認防護。','.station');
-    case 'navigation':return cabin('搬家不重設忠誠和飢渴。'+campHint+(c.radar?'偵測已啟用。選「回訪樓層」回到原場景，已崩塌的樓層無法回訪。':'將接收器帶回艙內，選研發啟用偵測器。'));
+    case 'navigation':return cabin('敲門獲准後走入生活艙，離開要再敲門。搬家不重設忠誠和飢渴。'+campHint+(c.radar?'偵測已啟用。選「回訪樓層」回到原場景，已崩塌的樓層無法回訪。':'將接收器帶回艙內，選研發啟用偵測器。'));
     case 'signals':return show('對照入口里程。地下診所進門後向右找接收器，向左留意微光。','.station');
     case 'gear':
       if(p.commission!==9 && !p.owned.blade && !p.wear.blade)return show('點鋼鋒短劍旁的「查看配方」，回艙安置工作台後可製作並穿戴。',act('gear-make-blade'));
@@ -40970,6 +41068,7 @@ function drawTravelers(c,p,t,cam,w,tracks){
 
 
 
+
 function makeView(canvas,fixed=false) {
   const c=canvas.getContext('2d',{alpha:false});
   let aimMap;
@@ -41033,10 +41132,10 @@ function makeView(canvas,fixed=false) {
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   let droneX,droneY;
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
-    const doors=[];
+    const doors=[],curtains=[];
     if(streetWorld!==f.world || streetLit!==lit) {
       streetLit=lit;
       streetWorld=f.world;
@@ -41117,9 +41216,15 @@ function makeView(canvas,fixed=false) {
       const hatch=rooms?.length && !s.duel && !p.guild && f.room===-1?(level,bay,y)=>{
         const index=rooms.findIndex(r=>r.key===level+':'+bay);
         if(index<0)return;
-        const x=98-bay*BAY;
-        quartersHatch(c,t,x,y);
-        if(canVisitPost(s))doors.push({x:hudX(x),y:hudY(y-92),index});
+        const x=hatchX(bay),id=rooms[index].ids[0],care=s.home.lodging.people[id];
+        const guest=visit?.room===index && visit.id===id && visit.key===rooms[index].key;
+        if(care && guest && visit.entered){
+          c.save();c.translate(x-BAY/2,y-141);c.scale(BAY/200,.865);
+          paintCabinLife(c,s,{...frontierPerson(s.home,id),id,care},t);
+          c.restore();
+        }else if(care)curtains.push({x,y,guest});
+        else quartersHatch(c,t,x,y);
+        if(canVisitPost(s))doors.push({x:hudX(x),y:hudY(y-113),index,closed:!!care});
       }:null;
       extension(c,s.elevator,cam,w,farm,lit,hatch);
       gate(c,f,s.elevator,t,lit);
@@ -41164,6 +41269,7 @@ function makeView(canvas,fixed=false) {
       if(f.started && !f.tutorial && !f.arena && fieldCargo(o) && !o.searched && Object.hasOwn(searchKinds,o.type))
         searchIcon(c,o.x,y-GOODS[o.type].h-12,t);
     }
+    for(const door of curtains)privateCabin(c,door.x,door.y,t,door.guest,BAY);
     if(!lit && a===f && !s.duel && !p.guild && cam<GATE) {
       rect(c,cam,-lift,GATE-cam+10,BASE+lift,'#020b1bc9');
     }
@@ -45132,6 +45238,7 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -45301,15 +45408,18 @@ function syncStory() {
   story.close();
   return false;
 }
+let cabinVisit=null;
 let residentsInView=[],doorRoom=0,nextCareBadge=0;
 const hatchButtons=[el('quartersDoor')];
-const careTrial=horizonDemo && ['quarters','care','door'].includes(params.get('panel'));
+const careTrial=horizonDemo && ['quarters','care','door','thirst'].includes(params.get('panel'));
 if(careTrial){
   Object.assign(state.home,{food:12,water:12});
   if(params.get('panel')!=='care'){
     changeLodging(state,'open-1',()=>true);
-    changeLodging(state,'move-1-0',()=>true);
-    state.hero.x=-64;
+    const visitDemo=params.get('panel')==='door';
+    changeLodging(state,visitDemo?'move-2-0':'move-1-0',()=>true);
+    if(params.get('panel')==='thirst')state.home.lodging.people[1].loyalty=100;
+    state.hero.x=visitDemo?38:-64;
   }
 }
 let farmPreview=null,spiritDemo=null,contractRequest='';
@@ -45381,6 +45491,10 @@ function refreshPanel(...args) {
     el('heading').textContent='亡靈殿堂';root.innerHTML=legionUI.render();
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
+  if(page==='quarters'){
+    cabinVisit=stepCabinVisit(state,cabinVisit);
+    args[2]={...(typeof args[2]==='object'?args[2]:{room:args[2]??doorRoom}),visit:cabinVisit};
+  }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:page==='inventory'?bagView:args[2]);
   el('introOptions').hidden=true;
   if(page==='arrival'){
@@ -45439,7 +45553,7 @@ function refreshPanel(...args) {
     doorRoom=Number(el('quarters').dataset.room);
     residentsInView=quartersRoster(state.home,doorRoom);
     if(careTrial){
-      el('quarters').insertAdjacentHTML('afterbegin','<div class="quick careTrial"><small>試演不存檔</small><button class="do" data-act="berth-day"'+(careCount(state.home)?'':' disabled')+'>快轉一天 ›</button></div>');
+      el('quarters').insertAdjacentHTML('afterbegin','<div class="quick careTrial"><small>試演不存檔</small><button class="do" data-act="berth-day"'+(careCount(state.home) && !Object.values(state.home.lodging.people).some(p=>p.rebel)?'':' disabled')+'>快轉一天 ›</button></div>');
     }
     el('confirm').textContent=parents.length?'返回':'回電梯';
   }
@@ -45923,7 +46037,13 @@ modal.addEventListener('click',event=>{
     if(op==='prev' || op==='next')return refreshPanel(page,'',Math.min(lastQuarters(state.home),Math.max(0,room+(op==='next'?1:-1))));
     if(op==='pick')return refreshPanel(page,'',{room,pick:id});
     if(op==='close')return refreshPanel(page,'',room);
+    if(op==='knock'){
+      const reply=knockCabin(state,room);
+      if(!reply.visit)return refreshPanel(page,reply.message,room);
+      cabinVisit=reply.visit;display('');ui.note(reply.message);return;
+    }
     if(op==='talk'){
+      if(!cabinVisit?.entered || cabinVisit.room!==room || cabinVisit.id!==id)return;
       const greeting=greetResident(residentsInView.find(p=>p.id===id));
       if(!greeting)return;
       el('berthChat').textContent=greeting;
@@ -45934,6 +46054,9 @@ modal.addEventListener('click',event=>{
     const input=op==='create'?'open-'+el('berthBay')?.valueAsNumber:cmd.slice(6);
     const before=state.home;
     const result=changeLodging(state,input,save.write,careTrial);
+    if(op==='day' && state.home!==before && Object.values(state.home.lodging.people).some(p=>p.rebel)){
+      display('');return;
+    }
     const dest=state.home!==before && input.startsWith('open-')?lastQuarters(state.home):room;
     refreshPanel(page,result || '請檢查艙號、床位與補給數量。',dest);
     if(op!=='stock')el('content').scrollTop=0;
@@ -46671,7 +46794,12 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused());
+  if(cabinVisit){
+    const prior=cabinVisit;
+    cabinVisit=match?null:stepCabinVisit(state,cabinVisit);
+    if(cabinVisit?.entered && !prior.entered)ui.note('進入生活艙 · 點艙門交談');
+  }
+  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused(),cabinVisit);
   story.render(now);
   audition?.update(now);
   trialBar?.sync?.();
@@ -46697,12 +46825,22 @@ function frame(now) {
     const hatch=hatchButtons[i];
     hatch.hidden=!door || door.x<3 || door.x>97 || door.y<8 || door.y>93;
     if(hatch.hidden)continue;
-    hatch.style.left=door.x+'%';hatch.style.top=door.y+'%';
-    if(hatch.dataset.room!==String(door.index)){
+    hatch.style.left='clamp(54px,'+door.x+'%,100% - 54px)';hatch.style.top=door.y+'%';
+    const guest=cabinVisit?.room===door.index;
+    const label=guest?visitHint(state.hero,cabinVisit):door.closed?'敲門':'生活艙 '+(door.index+1)+' ›';
+    if(hatch.dataset.room!==String(door.index) || hatch.textContent!==label){
       hatch.dataset.room=door.index;
-      hatch.textContent='生活艙 '+(door.index+1)+' ›';
-      hatch.setAttribute('aria-label','進入生活艙 '+(door.index+1));
-      hatch.onclick=()=>{doorRoom=door.index;toggleMenu('quarters');};
+      hatch.textContent=label;
+      hatch.setAttribute('aria-label','生活艙 '+(door.index+1)+' · '+label);
+      hatch.onclick=()=>{
+        doorRoom=door.index;
+        if(door.closed && !guest && !page && !terminal.busy && !cloud?.locked){
+          const reply=knockCabin(state,doorRoom);
+          if(reply.visit){cabinVisit=reply.visit;ui.note(reply.message);return;}
+          return display('quarters',reply.message);
+        }
+        toggleMenu('quarters');
+      };
     }
   }
   const button=el('resumeCourse'),action=el('questAction');
@@ -46748,7 +46886,7 @@ else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，
 else if(farmDemo && params.get('panel')==='farm') display('farm');
 else if(farmDemo && params.get('panel')==='build') display('build');
 else if(careTrial && params.get('panel')!=='door') display('quarters');
-else if(horizonDemo && params.get('panel')==='door') ui.note('點擴建艙的生活艙門拜訪居民');
+else if(horizonDemo && params.get('panel')==='door') ui.note('點左側黑色艙門敲門，獲准後向左走進門');
 else if(horizonDemo) display('horizon');
 else if(returnDemo) display('stops');
 else if(riftDemo) {

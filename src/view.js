@@ -54,7 +54,8 @@ import { guideDrone } from '../assets/navigation.js';
 import { guidePoint, companionPose } from './navigation.js';
 import { farmPainter } from '../assets/farm-scene.js';
 import { frontierPerson } from './horizon.js';
-import { quartersHatch, drawRebel } from '../assets/quarters.js';
+import { hatchX } from './cabin-visit.js';
+import { quartersHatch, drawRebel, privateCabin, paintCabinLife } from '../assets/quarters.js';
 import { canVisitPost } from './outpost.js';
 import { makeFarmScene } from './farm-scene.js';
 import { drawFarm } from '../assets/farm.js';
@@ -152,10 +153,10 @@ export function makeView(canvas,fixed=false) {
   function sync(s) { motion.sync(s,canvas.width);enemies.sync(s);spirits.sync(s); }
   function advance(s) { motion.advance(s,canvas.width);enemies.advance(s);spirits.advance(s); }
   let droneX,droneY;
-  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false) {
+  function draw(s,t,dt,alpha=1,guide=null,host=null,travelers=null,teaching=false,visit=null) {
     const f=s.floor, w=canvas.width;
     const lit=!!gridPower(s.elevator);
-    const doors=[];
+    const doors=[],curtains=[];
     if(streetWorld!==f.world || streetLit!==lit) {
       streetLit=lit;
       streetWorld=f.world;
@@ -236,9 +237,15 @@ export function makeView(canvas,fixed=false) {
       const hatch=rooms?.length && !s.duel && !p.guild && f.room===-1?(level,bay,y)=>{
         const index=rooms.findIndex(r=>r.key===level+':'+bay);
         if(index<0)return;
-        const x=98-bay*BAY;
-        quartersHatch(c,t,x,y);
-        if(canVisitPost(s))doors.push({x:hudX(x),y:hudY(y-92),index});
+        const x=hatchX(bay),id=rooms[index].ids[0],care=s.home.lodging.people[id];
+        const guest=visit?.room===index && visit.id===id && visit.key===rooms[index].key;
+        if(care && guest && visit.entered){
+          c.save();c.translate(x-BAY/2,y-141);c.scale(BAY/200,.865);
+          paintCabinLife(c,s,{...frontierPerson(s.home,id),id,care},t);
+          c.restore();
+        }else if(care)curtains.push({x,y,guest});
+        else quartersHatch(c,t,x,y);
+        if(canVisitPost(s))doors.push({x:hudX(x),y:hudY(y-113),index,closed:!!care});
       }:null;
       extension(c,s.elevator,cam,w,farm,lit,hatch);
       gate(c,f,s.elevator,t,lit);
@@ -283,6 +290,7 @@ export function makeView(canvas,fixed=false) {
       if(f.started && !f.tutorial && !f.arena && fieldCargo(o) && !o.searched && Object.hasOwn(searchKinds,o.type))
         searchIcon(c,o.x,y-GOODS[o.type].h-12,t);
     }
+    for(const door of curtains)privateCabin(c,door.x,door.y,t,door.guest,BAY);
     if(!lit && a===f && !s.duel && !p.guild && cam<GATE) {
       rect(c,cam,-lift,GATE-cam+10,BASE+lift,'#020b1bc9');
     }

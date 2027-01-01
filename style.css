@@ -3339,7 +3339,9 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 #berthScene{display:block;width:100%;image-rendering:pixelated;border-radius:8px;border:1px solid #b68e64}
 .berthSuite{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:.6em;margin:.5em 0}
 .berthSuite:has(.berthPick){display:block}
-.berthSuite:has(.berthPick) #berthScene{display:none}
+.berthSuite:has(.berthPick) .berthWindow{display:none}
+.berthWindow{position:relative}
+.berthWindow .do{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);min-width:78%;padding:.5em .25em;border:1px solid #f1b975;background:#392915;color:#ffe5ab}
 .berthCards{display:grid;text-align:center}
 .berthCards article{justify-content:center}
 .berthCards .berthVacant{min-height:100px}

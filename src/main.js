@@ -7,6 +7,7 @@ import { graveField } from './legion-battle.js';
 import { horizonTrial } from './horizon-trial.js';
 import { createHorizon } from './horizon-ui.js';
 import { advanceLodging, careAlert, careCount } from './resident-care.js';
+import { knockCabin, stepCabinVisit, visitHint } from './cabin-visit.js';
 import { advanceUprising } from './uprising.js';
 import { changeLodging } from './lodging.js';
 import { frontierPerson, frontierUnlocked } from './horizon.js';
@@ -323,15 +324,18 @@ function syncStory() {
   story.close();
   return false;
 }
+let cabinVisit=null;
 let residentsInView=[],doorRoom=0,nextCareBadge=0;
 const hatchButtons=[el('quartersDoor')];
-const careTrial=horizonDemo && ['quarters','care','door'].includes(params.get('panel'));
+const careTrial=horizonDemo && ['quarters','care','door','thirst'].includes(params.get('panel'));
 if(careTrial){
   Object.assign(state.home,{food:12,water:12});
   if(params.get('panel')!=='care'){
     changeLodging(state,'open-1',()=>true);
-    changeLodging(state,'move-1-0',()=>true);
-    state.hero.x=-64;
+    const visitDemo=params.get('panel')==='door';
+    changeLodging(state,visitDemo?'move-2-0':'move-1-0',()=>true);
+    if(params.get('panel')==='thirst')state.home.lodging.people[1].loyalty=100;
+    state.hero.x=visitDemo?38:-64;
   }
 }
 let farmPreview=null,spiritDemo=null,contractRequest='';
@@ -403,6 +407,10 @@ function refreshPanel(...args) {
     el('heading').textContent='亡靈殿堂';root.innerHTML=legionUI.render();
     el('confirm').hidden=false;el('confirm').textContent='返回戰場';return;
   }
+  if(page==='quarters'){
+    cabinVisit=stepCabinVisit(state,cabinVisit);
+    args[2]={...(typeof args[2]==='object'?args[2]:{room:args[2]??doorRoom}),visit:cabinVisit};
+  }
   panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:page==='inventory'?bagView:args[2]);
   el('introOptions').hidden=true;
   if(page==='arrival'){
@@ -461,7 +469,7 @@ function refreshPanel(...args) {
     doorRoom=Number(el('quarters').dataset.room);
     residentsInView=quartersRoster(state.home,doorRoom);
     if(careTrial){
-      el('quarters').insertAdjacentHTML('afterbegin','<div class="quick careTrial"><small>試演不存檔</small><button class="do" data-act="berth-day"'+(careCount(state.home)?'':' disabled')+'>快轉一天 ›</button></div>');
+      el('quarters').insertAdjacentHTML('afterbegin','<div class="quick careTrial"><small>試演不存檔</small><button class="do" data-act="berth-day"'+(careCount(state.home) && !Object.values(state.home.lodging.people).some(p=>p.rebel)?'':' disabled')+'>快轉一天 ›</button></div>');
     }
     el('confirm').textContent=parents.length?'返回':'回電梯';
   }
@@ -945,7 +953,13 @@ modal.addEventListener('click',event=>{
     if(op==='prev' || op==='next')return refreshPanel(page,'',Math.min(lastQuarters(state.home),Math.max(0,room+(op==='next'?1:-1))));
     if(op==='pick')return refreshPanel(page,'',{room,pick:id});
     if(op==='close')return refreshPanel(page,'',room);
+    if(op==='knock'){
+      const reply=knockCabin(state,room);
+      if(!reply.visit)return refreshPanel(page,reply.message,room);
+      cabinVisit=reply.visit;display('');ui.note(reply.message);return;
+    }
     if(op==='talk'){
+      if(!cabinVisit?.entered || cabinVisit.room!==room || cabinVisit.id!==id)return;
       const greeting=greetResident(residentsInView.find(p=>p.id===id));
       if(!greeting)return;
       el('berthChat').textContent=greeting;
@@ -956,6 +970,9 @@ modal.addEventListener('click',event=>{
     const input=op==='create'?'open-'+el('berthBay')?.valueAsNumber:cmd.slice(6);
     const before=state.home;
     const result=changeLodging(state,input,save.write,careTrial);
+    if(op==='day' && state.home!==before && Object.values(state.home.lodging.people).some(p=>p.rebel)){
+      display('');return;
+    }
     const dest=state.home!==before && input.startsWith('open-')?lastQuarters(state.home):room;
     refreshPanel(page,result || '請檢查艙號、床位與補給數量。',dest);
     if(op!=='stock')el('content').scrollTop=0;
@@ -1693,7 +1710,12 @@ function frame(now) {
   cloud?.checkpoint(state);
   const lock=playerGuide(),mission=lock?null:missionCue(),guide=lock??mission;
   const host=availableHost(guide);
-  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused());
+  if(cabinVisit){
+    const prior=cabinVisit;
+    cabinVisit=match?null:stepCabinVisit(state,cabinVisit);
+    if(cabinVisit?.entered && !prior.entered)ui.note('進入生活艙 · 點艙門交談');
+  }
+  const point=view.draw(activeState(),time,!live && (page || story.open)?0:dt,tick/STEP,guide,host,sharedAdam?.tracks??plaza.travelers,introView.focused(),cabinVisit);
   story.render(now);
   audition?.update(now);
   trialBar?.sync?.();
@@ -1719,12 +1741,22 @@ function frame(now) {
     const hatch=hatchButtons[i];
     hatch.hidden=!door || door.x<3 || door.x>97 || door.y<8 || door.y>93;
     if(hatch.hidden)continue;
-    hatch.style.left=door.x+'%';hatch.style.top=door.y+'%';
-    if(hatch.dataset.room!==String(door.index)){
+    hatch.style.left='clamp(54px,'+door.x+'%,100% - 54px)';hatch.style.top=door.y+'%';
+    const guest=cabinVisit?.room===door.index;
+    const label=guest?visitHint(state.hero,cabinVisit):door.closed?'敲門':'生活艙 '+(door.index+1)+' ›';
+    if(hatch.dataset.room!==String(door.index) || hatch.textContent!==label){
       hatch.dataset.room=door.index;
-      hatch.textContent='生活艙 '+(door.index+1)+' ›';
-      hatch.setAttribute('aria-label','進入生活艙 '+(door.index+1));
-      hatch.onclick=()=>{doorRoom=door.index;toggleMenu('quarters');};
+      hatch.textContent=label;
+      hatch.setAttribute('aria-label','生活艙 '+(door.index+1)+' · '+label);
+      hatch.onclick=()=>{
+        doorRoom=door.index;
+        if(door.closed && !guest && !page && !terminal.busy && !cloud?.locked){
+          const reply=knockCabin(state,doorRoom);
+          if(reply.visit){cabinVisit=reply.visit;ui.note(reply.message);return;}
+          return display('quarters',reply.message);
+        }
+        toggleMenu('quarters');
+      };
     }
   }
   const button=el('resumeCourse'),action=el('questAction');
@@ -1770,7 +1802,7 @@ else if(emergencyDemo) display('domestic','獨立試演 · 先用兩劑解毒，
 else if(farmDemo && params.get('panel')==='farm') display('farm');
 else if(farmDemo && params.get('panel')==='build') display('build');
 else if(careTrial && params.get('panel')!=='door') display('quarters');
-else if(horizonDemo && params.get('panel')==='door') ui.note('點擴建艙的生活艙門拜訪居民');
+else if(horizonDemo && params.get('panel')==='door') ui.note('點左側黑色艙門敲門，獲准後向左走進門');
 else if(horizonDemo) display('horizon');
 else if(returnDemo) display('stops');
 else if(riftDemo) {

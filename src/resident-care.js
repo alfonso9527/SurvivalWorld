@@ -110,6 +110,10 @@ export function validLodging(h,plan){
        p.due<=v.clock || p.due>Math.ceil(v.clock)+careDay)return false;
   }
   const a=v.uprising,e=v.lastEscape;
+  for(const event of [a,e])if(event && (event.result!==undefined || event.damage!==undefined)){
+    if(!['命中','閃避','保留生命','抵擋'].includes(event.result) || !Number.isFinite(event.damage) ||
+       event.damage<0 || (event.result==='命中')!==(event.damage>0))return false;
+  }
   if(a!==undefined && (!a || !registeredResident(h,a.id) || !v.people[a.id]?.rebel ||
       ![a.x,a.y,a.at].every(Number.isFinite) || a.at<0 || a.at>=rebelEnd || ![-1,1].includes(a.dir)))return false;
   if(e!==undefined && (!e || !registeredResident(h,e.id) || v.fallen[e.id]!=='逃離' ||
