@@ -3413,7 +3413,11 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
 }
 
 /* 好友共闖沿用遊戲本體的快捷鍵與觸控區。 */
-.inCoop :is(#radar,#tools,#hint,.quarterPortal,#approach,#questHost,#questAction,#resumeCourse,#guideAside,#residentAlert,#godBar,#necroBar,#pactRideBar,#fieldCoach,#signalBadge,#dock,#menuButton,#giftButton,#dockToggle,[data-menu]:not([data-key],.status,#needs)){display:none!important}
+.inCoop :is(#fieldCoach,#approach,#questHost,#questAction,#guideAside){display:none!important}
+.inCoop header:has(#coopPanel section:not([hidden])){z-index:43}
+#radar #coopPanel{position:relative;inset:auto;width:100%;grid-column:1;justify-self:end}
+#radar #coopPanel section{max-height:min(65dvh,100dvh - 93px)}
+.inCoop.inRealm :is(#radar,#tools,#hint,.quarterPortal,#approach,#questHost,#questAction,#resumeCourse,#guideAside,#residentAlert,#godBar,#necroBar,#pactRideBar,#fieldCoach,#signalBadge,#dock,#menuButton,#giftButton,#dockToggle,[data-menu]:not([data-key],.status,#needs)){display:none!important}
 #coopPanel{position:absolute;z-index:42;top:max(env(safe-area-inset-top),12px);right:12px;width:min(315px,36vw);pointer-events:none;font-size:14px;color:#eef8ff;text-align:right}
 #coopPanel [hidden],#coopPanel[hidden]{display:none!important}
 #coopPanel button{pointer-events:auto;border:1px solid #558a98;border-radius:8px;background:#142e3ff5;color:#dcf8fc;padding:7px 11px;font-weight:700;font-size:inherit;min-height:34px;line-height:1.2;touch-action:manipulation;cursor:pointer}
@@ -3436,5 +3440,5 @@ dialog.betaSheet.mailCompose[open]{width:min(610px,94vw)}
  .inCoop #clock{display:none}
 }
 .inCoop.inRealm #realmHUD{max-width:51vw;left:2%;transform:none;box-sizing:border-box;pointer-events:none}
-.inCoop :is(.status,#needs){pointer-events:none}
+.inCoop.inRealm :is(.status,#needs){pointer-events:none}
 .inCoop #coopPanel [data-co=panel]{white-space:nowrap}

@@ -14,7 +14,7 @@ export function adamCountdown(until,now=Date.now()) {
   const seconds=Math.max(0,Math.ceil((until-now)/1000));
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 }
-export function setupMetro(s,params,demo,write,blocked,stop,note) {
+export function setupMetro(s,params,demo,write,blocked,stop,note,visit=null) {
   const bar=document.createElement('aside'),modal=document.createElement('dialog');
   const {mode,job,march}=metroSelection(params);
   const shared=adamSessions.get(s);
@@ -98,7 +98,7 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     go.className='metroGo';modal.append(go);
   }
   function gate() {
-    if(!atPort(s.hero) || !show('外界之門 · 末日都市')) return;
+    if(!atPort(visit?.hero()??s.hero) || !show('外界之門 · 末日都市')) return;
     const b=s.elevator.metropolis;
     if(!b) {
       para('尚未記錄座標','metroTip');
@@ -113,11 +113,13 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
       updateBoard=()=>metroPut(banner,shared.status || (b.until?'全服亞當 · 距重生 '+leftUntil(b):'全服亞當 · '+metroNum(b.hp)+' HP'));
       updateBoard();
     }else if(b.until) showCountdown(b);
+    if(visit?.active())para(visit.message(),'metroTip');
     para('選擇本角色去過的街區。往右深入，往左撤離。回程信標引導 3～8 秒，受傷中斷。');
     const grid=document.createElement('div');grid.className='metroGrid';
     metroNames.forEach((name,i)=>{
       const open=i<=(s.hero.metroChart??0);
       const target=button((i===0?'安全':i===10?'核心':i+' 環')+'　'+(open?name:'未探索'),()=>{
+        if(visit?.active()){if(visit.enter(i))close();return;}
         const copy=structuredClone(s);
         if(!metroRoute(copy,i)) return;
         if(!write(copy)) {para('儲存失敗，仍在公會。');return;}
@@ -197,9 +199,9 @@ export function setupMetro(s,params,demo,write,blocked,stop,note) {
     if(z) {z.active=true;s.elevator.metropolis.last=Date.now();}
     document.getElementById('screen').focus();
   };
-  exit.onclick=()=>{if(atPort(s.hero)) gate();else if(!blocked()) metroRecall(s);};
+  exit.onclick=()=>{if(atPort(visit?.hero()??s.hero)) gate();else if(!blocked()) metroRecall(s);};
   const sync=()=>{
-    const z=metroZone(s.floor),port=atPort(s.hero),p=s.hero,b=s.elevator.metropolis;
+    const z=metroZone(s.floor),port=atPort(visit?.hero()??s.hero),p=s.hero,b=s.elevator.metropolis;
     const hidden=blocked() || s.dead || (!z && !port && !demo);
     if(bar.hidden!==!!hidden) {bar.hidden=!!hidden;document.body.classList.toggle('metroActive',!hidden);}
     if(hidden) {if(modal.open) close();return;}

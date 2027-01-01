@@ -37,7 +37,7 @@ export function setupFriends(s,api,blocked,stop,note,coop){
     badge.textContent=String(book.people.reduce((sum,p)=>sum+(p.status==='incoming'?1:p.unread),0)||'');
     if(!d.open || peer)return;
     q('.frTop strong').textContent='好友 · 我的編號 #'+book.me;
-    if(coop)q('[data-f=host]').disabled=!book.allow;
+    if(coop){q('.frCoop').hidden=coop.busy;q('[data-f=host]').disabled=coop.busy || !book.allow;}
     q('[data-f=allow]').textContent=book.allow?'● 已開放好友來訪':'○ 不開放來訪';
     q('[data-f=allow]').setAttribute('aria-pressed',String(book.allow));
     const root=q('.frPeople');root.replaceChildren();
@@ -54,8 +54,8 @@ export function setupFriends(s,api,blocked,stop,note,coop){
         }else{
           if(friend){
             rowButton(row,'chat','私聊'+(p.unread?' · '+p.unread:''),p.id);
-            if(coop && book.worlds?.includes(p.id))rowButton(row,'join','一起闖關',p.id);
-            rowButton(row,'visit',p.open?'傳送':'未開放',p.id,!p.open);
+            if(coop && !coop.busy && book.worlds?.includes(p.id))rowButton(row,'join','一起闖關',p.id);
+            if(!coop?.busy)rowButton(row,'visit',p.open?'傳送':'未開放',p.id,!p.open);
           }else if(incoming)rowButton(row,'accept','接受',p.id);
           rowButton(row,friend?'confirm':'remove',friend?'解除':incoming?'婉拒':'取消邀請',p.id);
         }
@@ -95,7 +95,7 @@ export function setupFriends(s,api,blocked,stop,note,coop){
       if(!peer){
         const r=await call('list',{pose:canTeleport(s)?starPose(s.hero):null});
         if(epoch!==version)return;
-        if(coop && d.open){
+        if(coop && !coop.active && d.open){
           const state=await api.request('coop_list',{});
           if(epoch!==version)return;
           r.worlds=state.worlds??[];
@@ -160,7 +160,7 @@ export function setupFriends(s,api,blocked,stop,note,coop){
   d.onclick=e=>{
     const b=e.target.closest('button[data-f]');if(!b)return;
     const op=b.dataset.f;
-    if(writing && coop?.busy)return;
+    if(coop?.busy && ['host','join','visit'].includes(op))return;
     if(op==='close' || op==='return')return d.close();
     if(writing)return;
     if(op==='back')return display();

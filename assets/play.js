@@ -2519,7 +2519,7 @@ const portDistricts=[
   {name:'月潮碼頭',sign:'月潮商行',color:'#8ad7ff',shade:'#3657ac',vendor:'汐音',goods:'gem',ai:['白鯨','小燼'],job:['死靈君王','請神使']},
   {name:'觀星塔院',sign:'銀河貨棧',color:'#dfa7ff',shade:'#76499a',vendor:'夜衡',goods:'gem',ai:['半夏','南星'],job:['召喚師','請神使']}
 ];
-const portHint='內測點好友，從真人名單或輸入旅人編號送邀請。接受後可以私聊，空手回電梯可傳送至開放來訪的好友家。要同玩，主人點「開放共闖」，好友點「一起闖關」。最多四人，物資各拿一份。切換分頁不會暫停，主人要保持遊戲開啟。倒地 30 秒內靠近按 E 救援。全員空手回艙才能換樓。在公會三樓中央星門，全員確認就能一起打裝備。公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯、單人世界、支線和副本都能聊。按 Enter 或點「＋」展開。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。買入送到隨身背包，賣出與換物使用電梯箱。請神使可穿戴已取得的 0～9 階裝備。';
+const portHint='內測點好友，從真人名單或輸入旅人編號送邀請。接受後可以私聊，空手回電梯可傳送至開放來訪的好友家。要同玩，主人點「開放共闖」，好友點「一起闖關」。最多四人，物資各拿一份。切換分頁不會暫停，主人要保持遊戲開啟。副本外按 B 開背包、C 看角色、V 配技能，Esc 開多人選單。操作主人電梯請點「共闖」。倒地 30 秒內靠近按 E 救援。全員空手回艙才能換樓。在公會三樓中央星門，全員確認就能一起打裝備。公會三樓右端上四樓星港市集，進場自動開啟聊天大廳。內測各安全層共用四樓。星港和病毒原點切換分頁或開選單都不會暫停，挑戰亞當時仍會受傷。真人聊天會顯示公開暱稱和固定旅人編號，可在「雲端帳號」改名，名單可查看所在區，回到電梯、單人世界、支線和副本都能聊。按 Enter 或點「＋」展開。斷線會自動重連，等顯示在線人數再發言。切到人機才可詢價，單機只開放人機。走近攤主或人機按 E，也可點聊天裡的交易，輸入「收木材 2」或「賣晶石 1」詢價。買入送到隨身背包，賣出與換物使用電梯箱。請神使可穿戴已取得的 0～9 階裝備。';
 const atPort=p=>p.guild?.level===4 && !p.guild.to;
 const portStart=i=>portGate+portSpan*i;
 const portRight=portStart(portDistricts.length)-42;
@@ -5697,7 +5697,7 @@ function advanceWorld(f,dt) {
 
 
 // 以下數值只供原型測試。世界座標以角色腳底、物件底邊中心為準。
-const VERSION = '0.108.1';
+const VERSION = '0.109.0';
 const BASE = 264;
 const GATE = 211;
 const LENGTH = 1610;
@@ -9077,7 +9077,7 @@ const workshopMade=item=>!!item?.crafted || item?.id==='工坊-壁爐' || /^工�
 function salvage(s) {
   const p=s.hero;
   if(!p.carry || isSupplyCase(p.carry) || s.dead || s.travel) return false;
-  const k=p.carry.type,made=workshopMade(p.carry);
+  const k=p.carry.type,made=workshopMade(p.carry),wood=p.wood,gear=p.gear;
   p.carry=null;
   if(k==='box'||k==='shelf'||GOODS[k].wood) p.wood++;
   else p.gear++;
@@ -9087,6 +9087,7 @@ function salvage(s) {
     p.gear+=talentStat(p,'gear');
     if(p.career.job===4) p.gear++;
   }
+  coopGain(p,'wood',p.wood-wood);coopGain(p,'gear',p.gear-gear);
   deposit(s);
   return true;
 }
@@ -21977,7 +21978,7 @@ function partnerDetail(p,o){
   return speed+' · 生命 '+mountVitality(p,o)+' · 攻擊 '+beastStrikePower(p,o)+' · 防禦 '+o.guard+'%<br>'+o.tip+
     '<details><summary>招式 '+o.skills.length+' · 被動 '+o.traits.length+'</summary>自動施放　'+o.skills.join('、')+'<br>被動　'+o.traits.join('、')+'</details>';
 }
-function setupPartners(s,root,write,notify,leave,initial=0){
+function setupPartners(s,root,write,notify,leave,initial=0,location=()=>s,warp=null){
   let group=initial,confirm='',targets=[];
   function draw(){
     const p=s.hero,b=p.partners??newPartners(),money=coinBalance(s.home),pet=petOf(p,group),active=mountOf(p);
@@ -21999,7 +22000,7 @@ function setupPartners(s,root,write,notify,leave,initial=0){
     root.innerHTML='<div class="partnerWrap"><div class="palHead"><b>電梯幣 '+money.toLocaleString('zh-TW')+'</b><span>寵物 '+b.slots.filter(Boolean).length+'/3　坐騎 '+(active?.name??'未裝備')+'</span></div>'+
       '<nav class="palNav primary">'+partnerGroups.map((v,g)=>palButton('group-'+g,v+(g<3?'寵物':'坐騎'),g===group)).join('')+'</nav>'+
       '<small>'+(group<3?'每類各帶一隻':'所有坐騎都能騎，限帶一隻')+' · 試玩價 · 角色永久死亡會失去所有夥伴</small>'+
-      (tools?.html??(group===4 && active?.ports?portalTools(s,active):''))+
+      (tools?.html??(group===4 && active?.ports?portalTools(location(),active):''))+
       (group>=3?'<div class="palCard palRevive"><b>坐騎復活卡 × '+b.cards+'</b><small>'+mountCardPrice+' 幣／張</small><aside>'+
       (confirm==='card'?palButton('buy-card','確認扣款',true)+palButton('cancel','取消'):palButton('ask-card','購買',false,money<mountCardPrice))+'</aside>'+
       (confirm==='card'?orderControls('pal-buy-card','坐騎復活卡數量',purchaseQuote(s.home,b.cards,mountCardPrice)):'')+'</div>':'')+
@@ -22044,8 +22045,9 @@ function setupPartners(s,root,write,notify,leave,initial=0){
     else if(op==='ask')confirm=key;
     else if(op==='warp'){
       const val=Number(root.querySelector(key==='world'?'[data-world]':'[data-point]')?.value??0);
-      const reason=warpBlock(s,key,val);
+      const reason=warpBlock(location(),key,val);
       if(reason)return notify(reason);
+      if(warp)return warp(key,val);
       if(warpMount(s,key,val,write))return leave();
       return notify('傳送失敗，未計冷卻');
     }else if(op==='send'){
@@ -31271,7 +31273,7 @@ function adamCountdown(until,now=Date.now()) {
   const seconds=Math.max(0,Math.ceil((until-now)/1000));
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 }
-function setupMetro(s,params,demo,write,blocked,stop,note) {
+function setupMetro(s,params,demo,write,blocked,stop,note,visit=null) {
   const bar=document.createElement('aside'),modal=document.createElement('dialog');
   const {mode,job,march}=metroSelection(params);
   const shared=adamSessions.get(s);
@@ -31355,7 +31357,7 @@ function setupMetro(s,params,demo,write,blocked,stop,note) {
     go.className='metroGo';modal.append(go);
   }
   function gate() {
-    if(!atPort(s.hero) || !show('外界之門 · 末日都市')) return;
+    if(!atPort(visit?.hero()??s.hero) || !show('外界之門 · 末日都市')) return;
     const b=s.elevator.metropolis;
     if(!b) {
       para('尚未記錄座標','metroTip');
@@ -31370,11 +31372,13 @@ function setupMetro(s,params,demo,write,blocked,stop,note) {
       updateBoard=()=>metroPut(banner,shared.status || (b.until?'全服亞當 · 距重生 '+leftUntil(b):'全服亞當 · '+metroNum(b.hp)+' HP'));
       updateBoard();
     }else if(b.until) showCountdown(b);
+    if(visit?.active())para(visit.message(),'metroTip');
     para('選擇本角色去過的街區。往右深入，往左撤離。回程信標引導 3～8 秒，受傷中斷。');
     const grid=document.createElement('div');grid.className='metroGrid';
     metroNames.forEach((name,i)=>{
       const open=i<=(s.hero.metroChart??0);
       const target=button((i===0?'安全':i===10?'核心':i+' 環')+'　'+(open?name:'未探索'),()=>{
+        if(visit?.active()){if(visit.enter(i))close();return;}
         const copy=structuredClone(s);
         if(!metroRoute(copy,i)) return;
         if(!write(copy)) {para('儲存失敗，仍在公會。');return;}
@@ -31454,9 +31458,9 @@ function setupMetro(s,params,demo,write,blocked,stop,note) {
     if(z) {z.active=true;s.elevator.metropolis.last=Date.now();}
     document.getElementById('screen').focus();
   };
-  exit.onclick=()=>{if(atPort(s.hero)) gate();else if(!blocked()) metroRecall(s);};
+  exit.onclick=()=>{if(atPort(visit?.hero()??s.hero)) gate();else if(!blocked()) metroRecall(s);};
   const sync=()=>{
-    const z=metroZone(s.floor),port=atPort(s.hero),p=s.hero,b=s.elevator.metropolis;
+    const z=metroZone(s.floor),port=atPort(visit?.hero()??s.hero),p=s.hero,b=s.elevator.metropolis;
     const hidden=blocked() || s.dead || (!z && !port && !demo);
     if(bar.hidden!==!!hidden) {bar.hidden=!!hidden;document.body.classList.toggle('metroActive',!hidden);}
     if(hidden) {if(modal.open) close();return;}
@@ -31500,93 +31504,6 @@ function setupMetro(s,params,demo,write,blocked,stop,note) {
     metroPut(line,port?b?'座標已記錄':'未解鎖 · 查看條件':soul?(autoPact(s.elevator)?'練習 · 必定回應':'每次 '+adamRateText(adamRate(soul))+' · 原地呼喊'):core?row?row.out?'契約成功 · 已出征':'契約成功 · 待命':b.lastHit?'尾刀 · '+b.lastHit+'　查看戰報':'查看戰報':z?'街道兩端按 E · 點此查看討伐':'已回到電梯 · 查看討伐');
   };
   return {sync,gate,busy:()=>modal.open||waiting,modal:()=>modal.open};
-}
-
-// 背景分頁沒有穩定的畫面更新。Worker 只負責喚醒，世界與按鍵一律在主執行緒處理。
-function coopClock(advance,away){
-  let worker=null,timer=null,last=0,closed=false,hidden=false;
-  function stop(){
-    worker?.terminate();worker=null;
-    if(timer!==null)clearInterval(timer);
-    timer=null;
-  }
-  function pump(){
-    if(closed || !hidden || !document.hidden)return;
-    const now=performance.now(),dt=(now-last)/1000;
-    if(dt<=0)return;
-    last=now;
-    // 裝置休眠後不可用最後一個按鍵推演整段離線時間。
-    advance(Math.min(1,dt),now);
-  }
-  function fallback(){
-    stop();
-    if(!closed && hidden)timer=setInterval(pump,50);
-  }
-  function start(){
-    if(!advance)return;
-    let url;
-    try{
-      url=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'}));
-      const source=worker=new Worker(url);
-      source.onmessage=()=>{if(source===worker)pump();};
-      source.onerror=()=>{if(source===worker)fallback();};
-    }catch{fallback();}
-    finally{if(url)URL.revokeObjectURL(url);}
-  }
-  function change(){
-    if(closed || hidden===document.hidden)return;
-    hidden=document.hidden;
-    stop();last=performance.now();
-    away(hidden);
-    if(hidden)start();
-  }
-  function close(){
-    closed=true;stop();
-    document.removeEventListener('visibilitychange',change);
-    window.removeEventListener('pagehide',close);
-  }
-  document.addEventListener('visibilitychange',change);
-  window.addEventListener('pagehide',close);
-  change();
-  return {pump,close};
-}
-
-
-
-
-
-const canTeleport=s=>canVisitPost(s) && !s.home.lodging?.uprising && !Object.values(s.home.lodging?.people??{}).some(o=>o.rebel);
-function friendRoom(c){
-  if(!c || !Number.isSafeInteger(c.tier) || !Array.isArray(c.decks) || !c.decks.every(Number.isSafeInteger) ||
-     !validLayout(widths(c),c.tier+1) || !Array.isArray(c.closed) || !Array.isArray(c.items) ||
-     !c.closed.every(k=>typeof k==='string' && /^\d+:\d+$/.test(k)) ||
-     !c.items.every(o=>o && Object.hasOwn(GOODS,o.type) && Number.isFinite(o.x) && Number.isFinite(o.rise)))throw Error('layout');
-  return {cabin:c,deck:0,x:110,y:BASE,dir:-1,grounded:true,vx:0,axis:0,goal:null,tracks:new Map()};
-}
-function walkFriendRoom(w,dt,floor=0){
-  if(floor){
-    w.deck=Math.max(0,Math.min(w.cabin.decks.length,w.deck+floor));
-    w.goal=null;w.y=BASE-DECK*w.deck;
-  }
-  const before=w.x,dx=w.axis*190*dt;
-  const move=dx || (w.goal==null?0:Math.min(190*dt,Math.max(-190*dt,w.goal-before)));
-  w.x=Math.max(deckLeft(w.cabin,w.deck)+22,Math.min(199,before+move));
-  if(dx || w.x===w.goal)w.goal=null;
-  w.vx=dt?(w.x-before)/dt:0;
-  if(w.vx)w.dir=Math.sign(w.vx);
-}
-function friendTracks(old,rows,now){
-  const next=new Map();
-  for(const [num,name,pose,style] of rows){
-    if(!Array.isArray(pose) || !Array.isArray(style))continue;
-    const [x,y,dir,grounded,moving]=pose;
-    if(!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || x>200 || y>BASE)continue;
-    const to={x,y,dir:dir<0?-1:1,grounded:!!grounded,moving:!!moving};
-    const previous=old.get(num),sample=previous?starSample(previous,now):to;
-    const from=Math.abs(y-sample.y)>100 || Math.abs(x-sample.x)>2*BAY?to:sample;
-    next.set(num,{num,label:starName(num,name),role:'好友',doll:starDoll(0,1,style),from,to,start:now,duration:510});
-  }
-  return next;
 }
 
 // 每款各有一扇窗景、一種掛飾與兩種實體家具配置。價格均為暫定試玩值。
@@ -32759,6 +32676,188 @@ function storage(getStore,notify) {
 
 
 
+// 訪客的選單用自己的正式存檔。僅送出變更的欄位，不傳電梯、歷史、好友或郵件。
+const profileKeys=['rank','xp','wear','owned','raidGear','sigils','color','look','traits','talent','attributes','max',
+  'career','pack','legion','blood','bow','swordplay','assassin','divine','partners','health','condition','needs','keep','kits',...RESOURCES];
+const runtimeKeys=['pack','legion','blood','bow','swordplay','assassin','divine','partners'];
+const profileSnapshot=p=>Object.fromEntries(profileKeys.map(k=>[k,JSON.stringify(p[k])]));
+function coopEdits(p){
+  let before=profileSnapshot(p),life=p.hp,seq=0;
+  const pending=[];
+  function reset(p){before=profileSnapshot(p);life=p.hp;}
+  function changed(p){
+    const after=profileSnapshot(p),fields={};
+    for(const key of profileKeys)if(before[key]!==after[key])fields[key]=after[key]===undefined?null:JSON.parse(after[key]);
+    const heal=p.hp-life;
+    if(heal || Object.keys(fields).length)pending.push({seq:++seq,fields,heal});
+    before=after;life=p.hp;
+  }
+  function accept(ack){
+    while(pending.length && pending[0].seq<=ack)pending.shift();
+  }
+  return {changed,reset,accept,get next(){return pending[0];},get seq(){return seq;}};
+}
+
+// 變更只作用於送出者的分身。驗證裝備、技能、搭配與存檔格式，保留戰場位置、傷害與計時。
+function applyCoopEdit(a,edit){
+  if(!a.guest || a.end || a.down || a.battle || !edit || !Number.isSafeInteger(edit.seq) ||
+    edit.seq<=(a.editSeq??0) || !Number.isFinite(edit.heal) || !edit.fields || typeof edit.fields!=='object')return false;
+  const p=a.s.hero,next={...p};
+  try{
+    for(const [key,value] of Object.entries(edit.fields)){
+      if(!profileKeys.includes(key))return false;
+      if(value===null)delete next[key];
+      else next[key]=structuredClone(value);
+    }
+    if(next.career?.stage!=='play' || next.career.job!==p.career.job || next.career.branch!==p.career.branch)return false;
+    if(next.rank>999 || next.rank<p.rank || next.max<=0 || !Number.isFinite(next.max))return false;
+    if(next.career!==p.career)for(const k of ['timers','ward','sprint','fx','flash'])next.career[k]=p.career[k];
+    if(next.partners && next.partners!==p.partners){
+      next.partners.freight=p.partners?.freight??[];next.partners.delivery=p.partners?.delivery??0;
+    }
+    next.hp=Math.max(1,Math.min(next.max,p.hp+edit.heal));
+    const check=start(()=>.5);
+    check.hero={...next,guild:undefined,carry:null,salvage:undefined};
+    check.home.wardrobe.owned=Object.values(next.look).filter(Boolean);
+    if(!validMailSave({version:25,state:check}))return false;
+    for(const key of Object.keys(edit.fields)){
+      if(next[key]===undefined)delete p[key];else p[key]=next[key];
+    }
+    p.hp=next.hp;a.editSeq=edit.seq;
+    return true;
+  }catch{return false;}
+}
+
+// 讓職業面板跟得上場上的消耗、召喚和騎乘。角色的背包和獎勵仍只由個人交易或累計收據寫入。
+function refreshCoopHero(s,view){
+  if(!view || view.id!==s.hero.id || view.career?.job!==s.hero.career.job || s.dead)return;
+  const p=s.hero,next={...p};
+  try{
+    for(const k of runtimeKeys)if(p[k] && view[k]){
+      next[k]=structuredClone(view[k]);
+      if(k==='partners')Object.assign(next[k],{freight:p[k].freight,delivery:p[k].delivery});
+    }
+    next.career={...p.career,timers:{...view.career.timers}};
+    if(validMailSave({version:25,state:{...s,hero:next}}))Object.assign(p,next);
+  }catch{}
+}
+
+// 在好友樓層交易時借用現場位置、商店與市場限額。存檔保留自己原本的位置與地圖。
+const poseKeys=['x','y','vx','vy','dir','grounded','guild','carry'];
+function coopLocation(s,scene){
+  if(!scene || scene===s)return s;
+  const hero={...s.hero};
+  for(const k of poseKeys)hero[k]=scene.hero[k];
+  const floor={...scene.floor},stamp=s.coopMarkets?.[scene.host+'-'+floor.n];
+  if(stamp){
+    floor.market=stamp.market;floor.registered=stamp.registered;
+  }else{delete floor.market;delete floor.registered;}
+  return {...s,hero,floor,travel:scene.travel};
+}
+function saveCoopLocation(s,scene,next,write){
+  if(!scene || scene===s)return write(next);
+  const hero={...next.hero};
+  for(const k of poseKeys)hero[k]=s.hero[k];
+  const update={...s,hero,home:next.home,elevator:next.elevator};
+  if(next.floor.market || next.floor.registered){
+    const key=scene.host+'-'+scene.floor.n;
+    update.coopMarkets={...s.coopMarkets,[key]:{market:next.floor.market,registered:next.floor.registered}};
+  }
+  if(!write(update))return false;
+  Object.assign(s,update);
+  return true;
+}
+
+// 背景分頁沒有穩定的畫面更新。Worker 只負責喚醒，世界與按鍵一律在主執行緒處理。
+function coopClock(advance,away){
+  let worker=null,timer=null,last=0,closed=false,hidden=false;
+  function stop(){
+    worker?.terminate();worker=null;
+    if(timer!==null)clearInterval(timer);
+    timer=null;
+  }
+  function pump(){
+    if(closed || !hidden || !document.hidden)return;
+    const now=performance.now(),dt=(now-last)/1000;
+    if(dt<=0)return;
+    last=now;
+    // 裝置休眠後不可用最後一個按鍵推演整段離線時間。
+    advance(Math.min(1,dt),now);
+  }
+  function fallback(){
+    stop();
+    if(!closed && hidden)timer=setInterval(pump,50);
+  }
+  function start(){
+    if(!advance)return;
+    let url;
+    try{
+      url=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'}));
+      const source=worker=new Worker(url);
+      source.onmessage=()=>{if(source===worker)pump();};
+      source.onerror=()=>{if(source===worker)fallback();};
+    }catch{fallback();}
+    finally{if(url)URL.revokeObjectURL(url);}
+  }
+  function change(){
+    if(closed || hidden===document.hidden)return;
+    hidden=document.hidden;
+    stop();last=performance.now();
+    away(hidden);
+    if(hidden)start();
+  }
+  function close(){
+    closed=true;stop();
+    document.removeEventListener('visibilitychange',change);
+    window.removeEventListener('pagehide',close);
+  }
+  document.addEventListener('visibilitychange',change);
+  window.addEventListener('pagehide',close);
+  change();
+  return {pump,close};
+}
+
+
+
+
+
+const canTeleport=s=>canVisitPost(s) && !s.home.lodging?.uprising && !Object.values(s.home.lodging?.people??{}).some(o=>o.rebel);
+function friendRoom(c){
+  if(!c || !Number.isSafeInteger(c.tier) || !Array.isArray(c.decks) || !c.decks.every(Number.isSafeInteger) ||
+     !validLayout(widths(c),c.tier+1) || !Array.isArray(c.closed) || !Array.isArray(c.items) ||
+     !c.closed.every(k=>typeof k==='string' && /^\d+:\d+$/.test(k)) ||
+     !c.items.every(o=>o && Object.hasOwn(GOODS,o.type) && Number.isFinite(o.x) && Number.isFinite(o.rise)))throw Error('layout');
+  return {cabin:c,deck:0,x:110,y:BASE,dir:-1,grounded:true,vx:0,axis:0,goal:null,tracks:new Map()};
+}
+function walkFriendRoom(w,dt,floor=0){
+  if(floor){
+    w.deck=Math.max(0,Math.min(w.cabin.decks.length,w.deck+floor));
+    w.goal=null;w.y=BASE-DECK*w.deck;
+  }
+  const before=w.x,dx=w.axis*190*dt;
+  const move=dx || (w.goal==null?0:Math.min(190*dt,Math.max(-190*dt,w.goal-before)));
+  w.x=Math.max(deckLeft(w.cabin,w.deck)+22,Math.min(199,before+move));
+  if(dx || w.x===w.goal)w.goal=null;
+  w.vx=dt?(w.x-before)/dt:0;
+  if(w.vx)w.dir=Math.sign(w.vx);
+}
+function friendTracks(old,rows,now){
+  const next=new Map();
+  for(const [num,name,pose,style] of rows){
+    if(!Array.isArray(pose) || !Array.isArray(style))continue;
+    const [x,y,dir,grounded,moving]=pose;
+    if(!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || x>200 || y>BASE)continue;
+    const to={x,y,dir:dir<0?-1:1,grounded:!!grounded,moving:!!moving};
+    const previous=old.get(num),sample=previous?starSample(previous,now):to;
+    const from=Math.abs(y-sample.y)>100 || Math.abs(x-sample.x)>2*BAY?to:sample;
+    next.set(num,{num,label:starName(num,name),role:'好友',doll:starDoll(0,1,style),from,to,start:now,duration:510});
+  }
+  return next;
+}
+
+
+
+
 
 
 
@@ -33040,6 +33139,9 @@ function useDevice(s,cmd,write,onlyType) {
 
 
 
+
+
+
 const coopRights={device:'使用家具',meal:'使用餐水',build:'安置庫存家具',move:'移動家具',remove:'收納家具',farm:'種植與養殖',npc:'補給居民',stock:'提取物資',drive:'換樓'};
 const coopHome=a=>!a.down && !a.end && !a.battle && !a.s.hero.guild && a.room===-1 && inside(a.s.hero);
 const coopActor=a=>a.battle?.hero??a.s.hero;
@@ -33106,7 +33208,7 @@ function coopUse(world,a,id){
   if(coopPrivate(s,{x,rise}))return '';
   return arrange(b,kind==='build'?'packed':'room',i,x,rise)?'已安置':'';
 }
-function coopWorld(s,me,emit){
+function coopWorld(s,me,emit,write=()=>true){
   const team=[];
   const world={state:s,team,raid:null,vote:null,done:false,add,remove,run,call,report};
   function add(info,send){
@@ -33139,7 +33241,7 @@ function coopWorld(s,me,emit){
     if(world.vote)world.vote=null;
   }
   function report(a){
-    return {ticket:a.ticket,avatar:a.s.hero.id,seq:++a.seq,goods:{...a.goods},spent:{...a.spent},hp:a.s.hero.hp,
+    return {ticket:a.ticket,avatar:a.s.hero.id,instance:a.instance,edits:a.editSeq,seq:++a.seq,goods:{...a.goods},spent:{...a.spent},hp:a.s.hero.hp,
       needs:{...a.s.hero.needs},down:a.down,death:a.death,end:a.end};
   }
   function gain(from,key,n){
@@ -33200,12 +33302,20 @@ function coopWorld(s,me,emit){
       }
       return;
     }
-    if(id==='next'){
+    const visit=/^revisit:([1-9]\d*)$/.exec(id);
+    if(id==='next' || visit){
       if(a!==host && !a.rights.drive)return a.emit('note','未獲換樓權限');
       if(team.some(b=>!coopHome(b) || !b.ready || b.s.hero.carry))return a.emit('note','等全員空手返回電梯再換樓');
+      if(visit){
+        if(!revisitFloor(s,Number(visit[1]),write))a.emit('note','無法回訪，請確認主人電梯的樓層與電力');
+        return;
+      }
       world.depart=true;return;
     }
-    if(id==='search'){a.search=true;return;}
+    if(/^warp:(point|home):-?\d+$/.test(id)){a.site=id;return;}
+    if(id==='salvage' || id==='pack' || id==='recall' || id==='search' || /^site:(break|relax|rest|rain)$/.test(id)){
+      a.site=id.replace(/^site:/,'');return;
+    }
     a.emit('note',coopUse(world,a,id)||'無法操作，請檢查權限、庫存及位置');
   }
   function run(inputs,now=Date.now()){
@@ -33258,9 +33368,9 @@ function coopWorld(s,me,emit){
           const inLift=inCabin(t);
           if(a.guest && inLift)i.moveItem=false;
           if(a.guest && i.moveItem && !p.carry && !fieldCargo(nearestItem(t)))i.moveItem=false;
+          if(i.door && shopAtHero(t)){i.door=false;a.emit('inspect');}
           if(i.door && guildTarget(t)?.raid){i.door=false;if(a.guest)a.emit('note','已抵達星門，等待主人選階');else world.select=true;}
-          if(i.door && guildTarget(t)?.to===4){a.emit('note','離開共闖後可進入全服星港');i.door=false;}
-          if(i.door && a.guest && !p.guild && a.room===-1 && p.x<235 && f.open)i.door=false;
+          if(i.door && a.guest && !p.guild && a.room===-1 && p.x<235 && f.open && active.some(b=>b!==a && !coopHome(b))){i.door=false;a.emit('note','先等隊友回到電梯');}
           if(i.door && !a.guest && f.open && !p.guild && a.room===-1 && p.x<235 && active.some(b=>b.guest && !coopHome(b))){
             i.door=false;emit('note','先等隊友回到電梯');
           }
@@ -33271,10 +33381,26 @@ function coopWorld(s,me,emit){
               .sort((u,v)=>Math.abs(u.s.hero.x-m.x)-Math.abs(v.s.hero.x-m.x))[0]?.s};
           if(host.down && a.guest)group.guest=advanced.size>0;
           coopActors.set(p,group);
-          if(a.search){
-            a.search=false;
-            const o=contextTarget(t);
-            if(o && !o.cabin && !o.done)a.emit('bank',searchFurniture(t,o.o,o.fixed,Math.random));
+          if(a.site){
+            const cmd=a.site;a.site='';
+            if(cmd==='salvage' || cmd==='pack'){
+              const ok=fieldCargo(p.carry) && (cmd==='pack'?pack(t):salvage(t));
+              a.emit('note',ok?(cmd==='pack'?'已收納':'已拆解家具並回收材料'):'請檢查搬運物及位置');
+            }else if(cmd.startsWith('warp:')){
+              const [,kind,value]=cmd.split(':');
+              // 回程傳送會複製地圖，隊伍仍留在同一份世界。
+              const actor={...t};
+              const ok=warpMount(actor,kind,Number(value),()=>true);
+              if(ok){f.room=actor.floor.room;t.home=actor.home;}
+              a.emit('note',ok?'傳送完成':'請確認位置、搬運及傳送冷卻');
+            }else if(cmd==='recall'){
+              a.emit('note',recall(t)?'已返回電梯':recallReason(t));
+            }else{
+              const o=contextTarget(t);
+              const allowed=o && (!o.cabin || !a.guest || a.rights.device && !coopPrivate(s,o.o));
+              const msg=allowed && performContext(o.cabin?{...t,home:s.home}:t,cmd,Math.random);
+              a.emit(msg?'bank':'note',msg || '請確認位置、使用權限與物資');
+            }
           }
           step(t,i,STEP,a.emit);
           if(inCabin(t) && fieldCargo(p.carry) && !isSupplyCase(p.carry))pack(t);
@@ -33344,7 +33470,6 @@ function coopPicture(w,a,options=false){
   if(!a.guest)return meta;
   // 不傳航誌、家園倉庫、私人艙、好友與聊天資料。畫面只包含這一層。
   const hero={...t.hero};
-  if(hero.legion)hero.legion={...hero.legion,rows:hero.legion.rows.filter(o=>o.out).slice(0,96)};
   const floor={...f,room};
   if(f.rooms.length)floor.rooms=f.rooms.map((r,i)=>i===room?r:{name:r.name,stair:r.stair,kind:r.kind,left:r.left,right:r.right,sites:r.sites});
   const lodging={rooms:closed.map((key,i)=>({key,ids:[i+1]})),people:Object.fromEntries(closed.map((_,i)=>[i+1,{}]))};
@@ -33415,6 +33540,11 @@ function coopPanel(s,command,clear){
     const list=meta?.roster??[],vote=meta?.vote,isHost=!!w;
     if(!seen){seen=true;document.getElementById('game').classList.add('inCoop');}
     const boss=(w?.raid?.scene??meta?.scene)?.duel?.raid;
+    const parent=document.getElementById(boss?'game':'radar');
+    if(el.parentElement!==parent){
+      if(boss)parent.append(el);
+      else parent.querySelector('nav').after(el);
+    }
     const danger=list.find(a=>a.down);
     const text=message || (danger?danger.label+' · '+Math.max(0,Math.ceil((danger.down-Date.now())/1000))+' 秒內救援':vote?'等待確認 '+vote.yes.length+' / '+list.length:!meta?'正在連線…':'');
     if(text!==status){q('.teamAlert').textContent=status=text;}
@@ -33467,7 +33597,8 @@ function coopPanel(s,command,clear){
       line('電梯操作');
       for(const [key,label] of meta.options)btn(key,label);
     }
-    line('E 開門／救援 · F 搬運 · X 搜索');
+    if(!boss)line('B 背包 · C 角色 · V 技能 · Esc 多人選單');
+    line('E 開門／救援 · F 搬運 · X 互動');
     line('倒地 30 秒內救回 30% 生命。全隊倒地立即死亡，主人死亡會結束共闖。');
     btn('exit',isHost?'結束共闖':'回自己電梯');
   }
@@ -33494,8 +33625,9 @@ function coopPanel(s,command,clear){
 
 
 
+
 const coopStorage='survivalworld:coop:1';
-function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
+function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,blocked=()=>false){
   if(!api?.wire)return null;
   const panel=coopPanel(s,command,controls.clear);
   let background=null,session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
@@ -33507,6 +33639,10 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
       if(session)sessionStorage.setItem(coopStorage,JSON.stringify({ticket:session.ticket,avatar:s.hero.id}));
       else sessionStorage.removeItem(coopStorage);
     }catch{}
+  }
+  function syncHero(){
+    if(!guest || guest.edits.next || !meta?.scene || meta.scene.duel || meta.down)return;
+    refreshCoopHero(s,meta.scene.hero);guest.edits.reset(s.hero);
   }
   function stop(text){
     clearInterval(timer);background?.close();background=null;
@@ -33542,6 +33678,9 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
   function linkPlayer(info){
     const notes=[];
     const a=w.add(info,(kind,text,x,y,cue,num)=>{
+      if(['inspect','contract','promotion','portTrade','metroGate'].includes(kind)){
+        a.action={id:(a.eventId=(a.eventId??0)+1),kind,value:text};return;
+      }
       if(text)notes.push(String(text).slice(0,150));
       if(num && ['hit','critical','hurt'].includes(kind))a.fx=[kind,x,y,Math.round(num.amount)];
     });
@@ -33553,7 +33692,11 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
       // 計時器被節流時，先用舊方向結算到按鍵改變的瞬間。
       background?.pump();
       if(!w || a.end || leaving)return;
+      if(a.instance!==m.instance){a.editSeq=0;a.rejected=0;}
       a.serial=m.serial;a.instance=m.instance;
+      if(m.edit && !w.raid && !a.down && m.edit.seq>a.editSeq && Number.isSafeInteger(m.edit.seq)){
+        if(!applyCoopEdit(a,m.edit)){a.rejected=m.edit.seq;a.editSeq=m.edit.seq;}
+      }
       if(!a.ready && w.raid)return;
       a.away=!!m.away;
       if(a.away){a.keys={};a.held={};a.reset=true;return;}
@@ -33565,7 +33708,7 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     });
   }
   function clientView(r){
-    const local={reset:true,keys:{},serial:0,instance:crypto.randomUUID(),last:0};
+    const local={edits:coopEdits(s.hero),retry:0,reset:true,keys:{},serial:0,instance:crypto.randomUUID(),last:0};
     local.pipe=api.wire(r.ticket,false,m=>{
       if(guest!==local || !m)return;
       try{
@@ -33577,6 +33720,14 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
         else local.blend=null;
         local.pos={x:fresh.x,y:fresh.y};
         meta=next;order=m.seq;local.reset=false;remoteAt=performance.now();
+        if(m.ack?.instance===local.instance && local.edits.next && m.ack.seq>=local.edits.next.seq){
+          if(m.ack.rejected===local.edits.next.seq)say('個人設定已儲存，請重新加入以套用到共闖角色');
+          local.edits.accept(m.ack.seq);local.retry=0;
+        }
+        if(m.action && m.action.id!==local.action){
+          local.action=m.action.id;
+          if(['inspect','contract','promotion','portTrade','metroGate'].includes(m.action.kind))emit(m.action.kind,m.action.value);
+        }
         if(m.note)emit('note',String(m.note).slice(0,150));
         if(m.fx)emit(m.fx[0],'',m.fx[1],m.fx[2],null,{amount:m.fx[3],source:'hero'});
       }catch{local.reset=true;}
@@ -33586,7 +33737,13 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
   function sync(r){
     online=performance.now();delay=r.delay??0;
     if(!w){
-      if(r.receipt && !receiveCoop(s,session.ticket,r.receipt,save.write))say('同步未完成，正在重試');
+      if(r.receipt){
+        const stale=guest.edits.seq && (r.receipt.instance!==guest.instance || (r.receipt.edits??0)<guest.edits.seq);
+        const receipt=stale?{...r.receipt,hp:undefined,needs:undefined}:r.receipt;
+        if(!receiveCoop(s,session.ticket,receipt,save.write))say('同步未完成，正在重試');
+        guest.edits.reset(s.hero);
+        if(!stale)syncHero();
+      }
       if(r.receipt?.death || s.dead)leaving=true;
     }
     if(r.result!=='ok')return stop('共闖已結束 · 已返回自己電梯');
@@ -33637,8 +33794,8 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
         if(op==='resume' && r.result==='closed' && r.receipt)receiveCoop(s,args.ticket,r.receipt,save.write);
         return ({closed:'主人未開放共闖或已離線',full:'這座電梯已滿 4 人',busy:'請先回電梯，或等待上一場連線逾時'})[r.result]??'暫時無法加入';
       }
-      session={ticket:r.ticket,me:r.me};remoteAt=performance.now();remember();controls.clear();
-      if(r.me===r.host)w=coopWorld(s,r,emit);
+      session={ticket:r.ticket,me:r.me,host:r.host};remoteAt=performance.now();remember();controls.clear();
+      if(r.me===r.host)w=coopWorld(s,r,emit,save.write);
       else guest=clientView(r);
       sync(r);
       beat=performance.now();
@@ -33667,10 +33824,14 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     return {...scene,home:{...s.home,...scene.home},calendarStart:s.calendarStart};
   }
   function sendKeys(now){
-    const k=panel.open?{}:controls.poll(),sig=JSON.stringify(heldCoop(k));
+    const idle=panel.open || blocked();
+    const k=idle?{axis:0,attack:false,down:false,jumpHeld:false,heldArts:0}:controls.poll(),sig=JSON.stringify(heldCoop(k));
+    if(idle)guest.keys={};
+    const edit=now>=guest.retry?guest.edits.next:undefined;
     Object.assign(guest.keys,k);
-    if(now<guest.last+(guest.reset?350:55) || !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
-    if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
+    if(now<guest.last+(guest.reset?350:55) || !edit && !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
+    if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,edit,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
+      if(edit)guest.retry=now+450;
       guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
     }
   }
@@ -33693,7 +33854,7 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
             if(a.cmd){w.call(a,a.cmd);a.cmd='';}
           }
           w.run(a=>{
-            if(!a.guest)return hidden || panel.open?{}:controls.poll();
+            if(!a.guest)return hidden || panel.open || blocked()?{}:controls.poll();
             if(a.away || now-a.lag>1300){a.keys={};return {};}
             const keys={...a.held,...a.keys};a.keys={};return keys;
           });
@@ -33706,7 +33867,9 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
           if(!a.ready || a.away || a.end || now-a.lag>5000)continue;
           const packet=a.encode(coopPicture(w,a,a.options),a.reset);
           packet.note=a.notes.at(-1);packet.fx=a.fx;
-          if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;}
+          if(a.editSeq)packet.ack={instance:a.instance,seq:a.editSeq,rejected:a.rejected};
+          packet.action=a.action;
+          if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;a.action=null;}
           else a.reset=true;
         }
       }
@@ -33726,10 +33889,10 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     const status=leaving?'正在結算…':age>=7?'連線中斷 · 保留 '+Math.ceil(60-age)+' 秒':now<until?message:
       guest && now-remoteAt>4000?'等候主人同步…':'';
     panel.sync(meta,w,session.me,status);
-    return {scene:w?w.raid?.scene??s:drawGuest(now),allies:meta?.allies??[]};
+    return {scene:w?w.raid?.scene??s:drawGuest(now),allies:meta?.allies??[],roster:meta?.roster??[]};
   }
   window.addEventListener('keydown',e=>{
-    if(!session || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
+    if(!session || blocked() || !w?.raid && !meta?.scene?.duel || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
     const p=w?.team[0]?.battle?.hero??(w?s.hero:meta?.scene?.hero);
     if(!p)return;
     const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[e.code];
@@ -33742,7 +33905,14 @@ function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     void open('resume',{ticket:previous.ticket}).then(msg=>{if(msg){remember();emit('note',msg);onExit();}});
     return true;
   }
-  return {open,frame,command,resume,get busy(){return !!session || opening;},get active(){return !!session;}};
+  return {open,frame,command,resume,syncHero,
+    changed(next){if(guest && next.hero.id===s.hero.id && !next.dead)guest.edits.changed(next.hero);},
+    get scene(){return guest && meta?.scene?{...meta.scene,host:session.host}:null;},
+    get guest(){return !!guest;},
+    get panelOpen(){return panel.open;},
+    get raid(){return !!(w?.raid || meta?.scene?.duel?.raid);},
+    get down(){return !!(w?.team[0]?.down || meta?.down);},
+    get busy(){return !!session || opening;},get active(){return !!session;}};
 }
 
 
@@ -33857,7 +34027,7 @@ function setupFriends(s,api,blocked,stop,note,coop){
     badge.textContent=String(book.people.reduce((sum,p)=>sum+(p.status==='incoming'?1:p.unread),0)||'');
     if(!d.open || peer)return;
     q('.frTop strong').textContent='好友 · 我的編號 #'+book.me;
-    if(coop)q('[data-f=host]').disabled=!book.allow;
+    if(coop){q('.frCoop').hidden=coop.busy;q('[data-f=host]').disabled=coop.busy || !book.allow;}
     q('[data-f=allow]').textContent=book.allow?'● 已開放好友來訪':'○ 不開放來訪';
     q('[data-f=allow]').setAttribute('aria-pressed',String(book.allow));
     const root=q('.frPeople');root.replaceChildren();
@@ -33874,8 +34044,8 @@ function setupFriends(s,api,blocked,stop,note,coop){
         }else{
           if(friend){
             rowButton(row,'chat','私聊'+(p.unread?' · '+p.unread:''),p.id);
-            if(coop && book.worlds?.includes(p.id))rowButton(row,'join','一起闖關',p.id);
-            rowButton(row,'visit',p.open?'傳送':'未開放',p.id,!p.open);
+            if(coop && !coop.busy && book.worlds?.includes(p.id))rowButton(row,'join','一起闖關',p.id);
+            if(!coop?.busy)rowButton(row,'visit',p.open?'傳送':'未開放',p.id,!p.open);
           }else if(incoming)rowButton(row,'accept','接受',p.id);
           rowButton(row,friend?'confirm':'remove',friend?'解除':incoming?'婉拒':'取消邀請',p.id);
         }
@@ -33915,7 +34085,7 @@ function setupFriends(s,api,blocked,stop,note,coop){
       if(!peer){
         const r=await call('list',{pose:canTeleport(s)?starPose(s.hero):null});
         if(epoch!==version)return;
-        if(coop && d.open){
+        if(coop && !coop.active && d.open){
           const state=await api.request('coop_list',{});
           if(epoch!==version)return;
           r.worlds=state.worlds??[];
@@ -33980,7 +34150,7 @@ function setupFriends(s,api,blocked,stop,note,coop){
   d.onclick=e=>{
     const b=e.target.closest('button[data-f]');if(!b)return;
     const op=b.dataset.f;
-    if(writing && coop?.busy)return;
+    if(coop?.busy && ['host','join','visit'].includes(op))return;
     if(op==='close' || op==='return')return d.close();
     if(writing)return;
     if(op==='back')return display();
@@ -34419,7 +34589,7 @@ function setupDeal(s,write,report,stop) {
     for(const [a,b] of portSpares(s.hero)) choice.add(new Option(a.name+' → '+b.name,a.id+'/'+b.id));
     refresh();modal.showModal();
   }
-  return {open,close,busy:()=>modal.open};
+  return {open,close,busy:()=>modal.open,locate(next){s=next;}};
 }
 
 
@@ -34439,7 +34609,7 @@ function chatLocation(s,connected) {
   return !s.travel && !p.guild && (metroZone(s.floor) || s.floor.room===-1 && inside(p))?'radio':'';
 }
 
-function setupPlaza(s,write,stop,blocked,note,cloud=null) {
+function setupPlaza(s,write,stop,blocked,note,cloud=null,location=()=>s) {
   const box=document.createElement('aside');
   box.id='portChat';box.hidden=true;
   box.setAttribute('aria-label','星港聊天大廳');
@@ -34469,6 +34639,7 @@ function setupPlaza(s,write,stop,blocked,note,cloud=null) {
   expand.onclick=()=>view(mode==='large'?'chat':'large');
   fold.onclick=()=>view(mode==='mini'?'chat':'mini');
   function trade(id,source,action,count) {
+    s=location();deal.locate(s);
     if(!blocked() && portReady(s)) deal.open(id,source,action,count);
   }
   function post({who,text,op,qty,self}) {
@@ -34522,6 +34693,7 @@ function setupPlaza(s,write,stop,blocked,note,cloud=null) {
     return room;
   }
   function sync(dt) {
+    s=location();deal.locate(s);
     const room=presence(),hub=room==='port';
     if(!room) {
       if(conversation) {
@@ -46546,6 +46718,10 @@ function betaSession(api,p,remote,changePassword) {
 
 
 
+
+
+
+
 // 公開站與離線檔都由入口決定何時啟動。下載本體不會自行讀檔或重複註冊遊戲迴圈。
 const gameRuntime={startAdventure,paintBetaCity,openBetaPassword,
   launchBeta:(api,host,welcome,onFailure)=>launchBeta(api,host,welcome,cloud=>{
@@ -46652,16 +46828,34 @@ if(lab) {
 const demoTier=state.hero.legion || state.hero.blood || state.hero.assassin || state.hero.bow || state.hero.swordplay?summonLevel(state.hero.rank).tier:state.hero.pack?.tier;
 const activeState=()=>match?.battle??state;
 const syncWorldMenu=worldMenu(document.querySelector('header [data-menu="pause"]'));
-const liveWorld=()=>sharedWorld(state,cloud,match);
 let friends=null,coop=null;
+const liveWorld=()=>coop?.active?!coop.raid&&!match:sharedWorld(state,cloud,match);
+const writePersonal=save.write;
+save.write=next=>{
+  if(!writePersonal(next))return false;
+  coop?.changed(next);
+  return true;
+};
+const here=()=>coopLocation(state,coop?.scene);
+const saveHere=next=>saveCoopLocation(state,coop?.scene,next,save.write);
+function menuState(name){
+  if(match || !coop?.scene)return activeState();
+  if(name==='inspect' && shopAtHero(here()))return here();
+  if(name==='inventory' || name==='inspect' || name==='map')return {...here(),elevator:coop.scene.elevator};
+  if(name==='promotion' || name==='verdict')return here();
+  return state;
+}
+function overlayOpen(){
+  return !!(page || story.open || friends?.busy || cloud?.locked || el('accountDialog').open || plaza.busy() || cityUI.busy());
+}
 let page='', tick=0, time=0, prev=0, dirty=true;
 const controls=input(toggleMenu,key=>{
-  if(coop?.active)return !cloud?.locked;
+  if(coop?.active)return !overlayOpen() && !coop.down && !coop.panelOpen && !(cabinVisit && !cabinVisit.entered);
   if(page || friends?.busy || story.open || state.dead || state.travel) return false;
   const guide=playerGuide();
   return !guide || key===guide.control;
 },sound,key=>{
-  if(coop?.active)return false;
+  if(coop?.raid)return false;
   if(key!=='fifth' || !prayerSlot(activeState().hero,4))return false;
   if(!godBlocked()){
     sound.unlock();
@@ -46676,6 +46870,7 @@ const introView=setupFirstSteps(state,courseEnabled,!!trial);
 if(courseEnabled) restoreErrand(state);
 // 首趟保留單一步驟鎖定。其後只追蹤目標，戰鬥、急救、撤離都可以照常操作。
 function openingLock() {
+  if(coop?.active)return null;
   const first=openingGuide(state);
   // 略過教學只取消起步帶路。已接委託保留交件，緊急撤回仍優先。
   if(first?.step && introView.skip() && !(first.step===6 && state.hero.commission===1))return null;
@@ -46687,7 +46882,7 @@ function playerGuide() {
   return fieldErrand(state,first)??first;
 }
 function missionCue() {
-  return courseEnabled && !match && !openingGuide(state) && el('storage').hidden?fieldErrand(state,null):null;
+  return !coop?.active && courseEnabled && !match && !openingGuide(state) && el('storage').hidden?fieldErrand(state,null):null;
 }
 const story=setupStory(state,()=>{
   persist();
@@ -46745,6 +46940,7 @@ const terminal=createHorizon(state,cloud,el('content'),save.write,{
   open:openSubpage,close:()=>display(''),sound:()=>sound.play('bank'),
   say:text=>{el('feedback').textContent=text;},
   revisit(n){
+    if(coop?.active){display('');coop.command('revisit:'+n);return;}
     if(!revisitFloor(state,n,save.write)){el('feedback').textContent='無法出發，請確認電力與存檔。';return;}
     display('');emit('leave','回訪 '+n+'F');
   }
@@ -46806,7 +47002,7 @@ function refreshPanel(...args) {
     cabinVisit=stepCabinVisit(state,cabinVisit);
     args[2]={...(typeof args[2]==='object'?args[2]:{room:args[2]??doorRoom}),visit:cabinVisit};
   }
-  panel(activeState(),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:page==='inventory'?bagView:args[2]);
+  panel(menuState(page),special?'pause':args[0],args[1],skills?selectedSkillTier:page==='course'?study:page==='attributes'?allocation:page==='outpost'?postSlot:page==='signal'?signalDemo:page==='craft'?assembly:page==='inventory'?bagView:args[2]);
   el('introOptions').hidden=true;
   if(page==='arrival'){
     if(introView.skip() && root.querySelector('.tripBrief p') && state.hero.career.stage==='ready')root.querySelector('.tripBrief p').textContent='搬回家具、擊倒練習怪，關門換樓就能選職。';
@@ -46818,7 +47014,9 @@ function refreshPanel(...args) {
     }
   }
   if(liveWorld()){
-    el('editionText').textContent='多人世界 · '+(state.hero.guild?'星港持續連線':'戰鬥中仍會受傷');
+    el('editionText').textContent=coop?.active?
+      (coop.guest?'好友世界 · 個人選單 · 不會暫停':'好友共闖 · 不會暫停'):'多人世界 · '+(state.hero.guild?'星港持續連線':'戰鬥中仍會受傷');
+    if(coop?.guest && page==='home')el('editionText').textContent='自己的電梯 · 主人電梯請按「共闖」';
     if(page==='pause'){
       el('heading').textContent='多人選單 · 不會暫停';
       el('confirm').textContent='返回遊戲';
@@ -46868,7 +47066,7 @@ function refreshPanel(...args) {
     }
     el('confirm').textContent=parents.length?'返回':'回電梯';
   }
-  if(page==='inspect') setupCardOrder(state,root);
+  if(page==='inspect') setupCardOrder(here(),root);
   if(page==='aid' || page==='domestic')bindOrders(root,(_,n)=>antidoteQuote(state,n));
   if(page==='domestic' || page==='inspect') drawDevices(el('content'));
   if(page==='craft') paintAssembly(root);
@@ -46879,7 +47077,7 @@ function refreshPanel(...args) {
   }
   if(page==='inspect') drawForgeShelf(el('content'));
   if(special) {
-    const [heading,body,ok]=lab && inRaid?labPanel(lab,!!match):inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set'),match?.battle.duel??raidChoice):promotionPanel(state,page,page==='promotion'?demoTier:verdict,promotionDemo);
+    const [heading,body,ok]=lab && inRaid?labPanel(lab,!!match):inRaid?raidPanel(state,page,raidReport,raidDemo,params.get('set'),match?.battle.duel??raidChoice):promotionPanel(here(),page,page==='promotion'?demoTier:verdict,promotionDemo);
     el('heading').textContent=heading;el('content').innerHTML=body;
     if(page==='duelPause' && inRaid && !lab && !match.battle.duel.result) root.insertAdjacentHTML('afterbegin',incensePanel(match.battle.hero));
     if(page==='raid' && el('raidPreview')) paintRaidPreview(el('raidPreview'),Number(el('raidPreview').dataset.tier??raidTier(state.hero)));
@@ -46942,7 +47140,7 @@ function refreshPanel(...args) {
     followNote();
   }
   introView.panel(page);
-  paintVisuals(root,activeState(),page==='map'?missionCue():null,avatar);
+  paintVisuals(root,menuState(page),page==='map'?missionCue():null,avatar);
 }
 function followNote() {
   if(study.note && parents.at(-1)?.page==='course' && noteAction(state,study.note)?.page===page)
@@ -47073,6 +47271,10 @@ function dismissPage() {
 }
 
 function display(name,message='',review=null,draft=null) {
+  if(name && !page && coop?.active && !match && !coop.raid){
+    coop.syncHero();
+    if(coop.panelOpen)coop.command('panel');
+  }
   if(lab && !match && (!name || name==='raid')) {
     name='raid';parents.length=0;selectedSkillTier=null;
   }
@@ -47104,7 +47306,13 @@ function display(name,message='',review=null,draft=null) {
     if(page==='shop' || page==='materials') supplyAction=setupSupplyShop(state,page,el('content'),save.write,()=>sound.play('bank'));
     if(page==='studio') supplyAction=setupStudio(state,el('content'),save.write,()=>sound.play('bank'));
     if(page==='fashion') fitting=setupFashion(state,save.write,()=>sound.play('bank'));
-    if(page==='partners')partnerAction=setupPartners(state,el('content'),save.write,ui.note,()=>{display('');ui.note('傳送完成');},partnerGroup);
+    if(page==='partners')partnerAction=setupPartners(state,el('content'),save.write,ui.note,()=>{display('');ui.note('傳送完成');},partnerGroup,here,coop?.active?(key,val)=>{
+      if(key==='world'){
+        if(window.confirm(worldSwitchMessage()))enterCity(val,true);
+        return;
+      }
+      display('');coop.command('warp:'+key+':'+val);
+    }:null);
     if(page==='broker')tradeAction=setupBroker(state,el('content'),save.write,ui.note);
     if(page==='gear') gearPanel=setupEquipment(state,save.write,()=>sound.play('bank'));
     if(page==='build') setupEditor(state,persist,view.farmLayout,save.write);
@@ -47120,7 +47328,9 @@ function display(name,message='',review=null,draft=null) {
   }
 }
 function toggleMenu(name) {
-  if(coop?.busy){coop.command(name==='inspect'?'search':'panel');return;}
+  if(coop?.busy && !coop.active)return;
+  if(coop?.raid || coop?.down){coop.command('panel');return;}
+  if(coop?.panelOpen){coop.command('panel');if(name==='pause')return;}
   if(terminal.busy || cloud?.locked || friends?.busy)return;
   if(name==='residents'){
     if(!canVisitPost(state))return ui.note('空手回電梯管理居民');
@@ -47155,8 +47365,8 @@ function toggleMenu(name) {
     return ui.note(msg || '先回到艙內手搖復電');
   }
   if(name==='inspect') {
-    if(!page && guildTarget(state)) return controls.tap('door');
-    if(!shopAtHero(state) && !contextTarget(state)) return;
+    if(!page && guildTarget(here())) return controls.tap('door');
+    if(!shopAtHero(here()) && !contextTarget(menuState('inspect'))) return;
   }
   const guide=playerGuide();
   if(guide?.phase && name!=='pause') {
@@ -47644,6 +47854,7 @@ modal.addEventListener('click',event=>{
   if(page==='character' && cmd==='recreate') return display('recreate');
   if(page==='recreate') {
     if(cmd!=='recreate-confirm' || event.detail>1) return;
+    if(coop?.active)return display('character','請先在「共闖」結算離隊，再更換角色。');
     const next=prepareRecreation(state);
     if(!next) return display('character','目前無法重新創角，已保留原角色。');
     if(!save.write(next)) return display('character','存檔失敗，已保留原角色。請檢查儲存空間或其他分頁。');
@@ -47672,12 +47883,13 @@ modal.addEventListener('click',event=>{
   }
   if(page==='stops' && cmd.startsWith('revisit-')) {
     const n=Number(cmd.slice(8));
+    if(coop?.active){display('');coop.command('revisit:'+n);return;}
     if(!revisitFloor(state,n,save.write)) return refreshPanel(page,'未能出發，請確認樓層與存檔。');
     display('');emit('leave','回訪 '+n+'F');return;
   }
   if(cmd.startsWith('haven-')) {
     if(page!=='inspect' || event.detail>1) return;
-    const message=havenAction(state,cmd.slice(6),save.write,orderAmount(el('content'),cmd));
+    const message=havenAction(here(),cmd.slice(6),saveHere,orderAmount(el('content'),cmd));
     if(message) sound.play('bank');
     return refreshPanel(page,message || '服務未完成，原有進度已保留。');
   }
@@ -47689,6 +47901,7 @@ modal.addEventListener('click',event=>{
   }
   if(cmd.startsWith('care-')) {
     if(!['domestic','inspect'].includes(page) || event.detail>1) return;
+    if(coop?.guest && page==='inspect'){display('');coop.command('device:'+cmd.slice(5));return;}
     const target=page==='inspect'?contextTarget(state):null;
     if(page==='inspect' && !target?.cabin) return;
     const scroll=el('content').scrollTop;
@@ -47703,12 +47916,13 @@ modal.addEventListener('click',event=>{
   if(cmd.startsWith('site-')) {
     if(page!=='inspect' || event.detail>1) return;
     if(cmd==='site-lift') {
-      const target=contextTarget(state);
-      if(!target || target.fixed || nearestItem(state)!==target.o) return;
+      const spot=menuState('inspect'),target=contextTarget(spot);
+      if(!target || target.fixed || nearestItem(spot)!==target.o) return;
       display('');controls.tap('moveItem');
       return;
     }
     if(cmd==='site-confirm') return refreshPanel(page,'拆解後無法還原。',true);
+    if(coop?.active){display('');coop.command(cmd==='site-search'?'search':'site:'+cmd.slice(5));return;}
     const message=contextAction(state,cmd.slice(5),save.write);
     if(!message) return refreshPanel(page,'無法執行，已保留物資與進度。');
     sound.play('bank');
@@ -47805,6 +48019,8 @@ modal.addEventListener('click',event=>{
     return refreshPanel(page,'刀術精進');
   }
   const prior=state.hero.talent.seq;
+  if(coop?.active && (cmd==='salvage' || cmd==='pack') && coop.scene?.hero.carry){display('');coop.command(cmd);return;}
+  if(cmd==='recall' && coop?.active){display('');coop.command('recall');return;}
   const message=menuCommand(state,cmd);
   if(!message) return;
   sound.play('bank');
@@ -47813,7 +48029,7 @@ modal.addEventListener('click',event=>{
   else refreshPanel(page,message+(state.hero.talent.seq>prior && state.hero.talent.log[0]?.startsWith('發現融合')?' · 發現天賦融合':''));
 });
 function startBattle(raidStart) {
-  match=raidStart?beginRaid(state,lab?{tier:lab.room,deep:lab.deep}:raidChoice,lab?undefined:save.write):beginPromotion(state);
+  match=raidStart?beginRaid(state,lab?{tier:lab.room,deep:lab.deep}:raidChoice,lab?undefined:save.write):beginPromotion(here());
   if(!match && raidStart && raidChoice.useCard) return ui.note('體驗未開始，未扣卡。請確認持有數與存檔狀態。');
   if(!match) return display('');
   if(lab) {
@@ -47850,7 +48066,9 @@ function finishBattle(result) {
     if(result==='picked') result=loot?'won':'failed';
     raidReport={tier:d.tier,star:d.star,useCard:d.useCard,xp:d.xp,ticks:d.ticks,hits:d.hits,dodges:d.dodges,result,loot};
   } else if(result==='won') {
-    verdict=settlePromotion(state,match,save.write)?'settled':'failed';
+    const site=here();
+    if(coop?.guest && match.origin.id===site.hero.id)match.origin=site.hero;
+    verdict=settlePromotion(site,match,saveHere)?'settled':'failed';
     if(verdict==='settled') sound.play('arrive');
   }
   match=null;tick=0;contractRequest='';
@@ -47890,6 +48108,7 @@ window.addEventListener('pagehide',()=>{if(!cloud?.suspended) persist();});
 let hallRequest='';
 function emit(kind,message,x,y,cue,number) {
   if(coop?.active && document.hidden)return;
+  if(kind==='inspect'){hallRequest=kind;return;}
   if(kind==='metroGate') {cityUI.gate();return;}
   if(kind==='portTrade') {plaza.trade(message,'street');return;}
   if(kind==='promotion' || kind==='raid') {
@@ -47922,21 +48141,46 @@ function restartTrial(choice) {
   persist();
 }
 const sharedAdam=!trial && cloud?.starport?connectAdam(state,cloud.starport,emit):null;
+// 全服都市由自己的帳號連線。切換前先結算好友世界，不能把街區寫進共用樓層。
+let cityTransfer=null;
+const worldSwitchMessage=()=>coop.guest?'進入全服都市會結算並離開好友共闖。':'進入全服都市會結算並結束共闖，隊友會回到自己的電梯。';
+function enterCity(index,mount=false){
+  const guest=coop.guest;
+  const route=next=>{
+    if(mount)return warpMount(next,'world',index,()=>true);
+    if(guest)next.hero.partners??=newPartners();
+    return metroRoute(next,index,Date.now(),guest);
+  };
+  if(!route(structuredClone(state))){ui.note('請確認是否已記錄都市座標及街區');return false;}
+  const avatar=state.hero.id;
+  cityTransfer=()=>{
+    if(state.dead || state.hero.id!==avatar)return;
+    const next=structuredClone(state);
+    if(!route(next) || !save.write(next)){ui.note('傳送未完成，保留原樓層');return;}
+    Object.assign(state,next);view.sync(state);ui.note('已抵達末日都市');
+  };
+  display('');coop.command('exit');return true;
+}
 const cityUI=setupMetro(state,params,adamDemo,save.write,
   ()=>!!(page || match || story.open || el('accountDialog').open || save.retired),
-  ()=>{controls.clear();walkingTo=null;},message=>ui.note(message));
+  ()=>{controls.clear();walkingTo=null;},message=>ui.note(message),
+  {hero:()=>coop?.scene?.hero,active:()=>coop?.active,message:worldSwitchMessage,enter:enterCity});
 const multiplayerAPI=trial?null:cloud?.starport;
-coop=setupCoop(state,multiplayerAPI,controls,save,emit,()=>{
+coop=setupCoop(state,multiplayerAPI,controls,{write:writePersonal},emit,()=>{
+  if(match)finishBattle('leave');
+  if(page)display('');
+  hallRequest=contractRequest='';
+  const transfer=cityTransfer;cityTransfer=null;transfer?.();
   tick=0;walkingTo=null;el("realmHUD").hidden=true;el("game").classList.remove("inRealm");view.sync(state);
   if(state.dead)display('dead');
-},()=>save.retired || !!cloud?.suspended);
+},()=>save.retired || !!cloud?.suspended,()=>!!match || overlayOpen());
 friends=setupFriends(state,multiplayerAPI,
   ()=>!!(page || story.open || save.retired || match || state.travel || cloud?.locked || state.home.lodging?.uprising || cityUI.modal() || playerGuide()),
   ()=>{controls.clear();walkingTo=null;},msg=>ui.note(msg),coop);
-const plaza=setupPlaza(state,save.write,()=>{controls.clear();walkingTo=null;},
-  ()=>!!(page || friends?.busy || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),friends?{...cloud.starport,addFriend:friends.open}:cloud?.starport);
+const plaza=setupPlaza(state,saveHere,()=>{controls.clear();walkingTo=null;},
+  ()=>!!(coop?.raid || page || friends?.busy || story.open || el('accountDialog').open || save.retired || cityUI.modal()),message=>ui.note(message),friends?{...cloud.starport,addFriend:friends.open}:cloud?.starport,here);
 function godBlocked(){
-  return !!(coop?.busy || page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
+  return !!(coop?.raid || coop?.down || friends?.busy || page || story.open || state.dead || state.travel || state.hero.career.stage!=='play' ||
     match?.battle.duel.result || el('accountDialog').open);
 }
 function godCommand(cmd){
@@ -47948,8 +48192,8 @@ function godCommand(cmd){
   sound.play('arrive');
 }
 const syncGod=setupGodBar(el('godBar'),activeState,godBlocked,!!lab,godCommand);
-const legionUI=setupLegion({activeState,menu:()=>page,display,refresh:text=>refreshPanel(page,text),
-  write:save.write,blocked:()=>coop?.busy || story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
+const legionUI=setupLegion({activeState:()=>coop?.guest && !match?{...here(),hero:state.hero}:activeState(),menu:()=>page,display,refresh:text=>refreshPanel(page,text),
+  write:next=>save.write(coop?.guest?{...state,hero:next.hero}:next),blocked:()=>coop?.raid || coop?.down || friends?.busy || story.open || state.dead || state.travel || !!playerGuide() || !!cloud?.locked || !!save.retired,note:text=>ui.note(text)});
 const zeroUI=setupZero(state,()=>page==='zero' && !save.retired,save.write,zeroDemo,el,sound);
 const trialBar=horizonDemo || adamDemo || portDemo || riftDemo || zeroDemo || signalDemo || outpostDemo?{retry:()=>location.reload()}:reaperDemo?setupReaperTrial(demoTier,fullArmy,auraDemo):bloodDemo && state.hero.blood?setupBloodTrial(state,demoTier,bowFull,sound.unlock):shadowDemo && state.hero.assassin?setupAssassinTrial(demoTier,bowFull,chainDemo):bowDemo?setupBowTrial(demoTier??0,bowFull):swordDemo && state.hero.swordplay?setupSwordBar(demoTier,fullBlade,params.get('start')==='dojo'):shadowDemo || swordDemo || courseDemo?{retry:()=>location.reload()}:promotionDemo || raidDemo?null:returnDemo?setupReturnBar(state,display,()=>!match && !state.travel && !state.dead && !state.hero.guild):bazaarDemo?setupBazaarBar(state,()=>{
   raidChoice={};display('raid');
@@ -48113,12 +48357,99 @@ function runScene(dt,now,live,background){
     else if(!state.travel && !exploring(state.hero)) display('arrival');
   }
 }
+function syncHatches(point,lock){
+  const visibleDoors=page || lock || story.open || match || walkingTo || state.home.lodging?.uprising?[]:point.doors??[];
+  for(let i=0;i<Math.max(visibleDoors.length,hatchButtons.length);i++){
+    const door=visibleDoors[i];
+    if(!hatchButtons[i]){
+      const extra=hatchButtons[0].cloneNode(false);
+      extra.removeAttribute('id');el('scene').append(extra);hatchButtons.push(extra);
+    }
+    const hatch=hatchButtons[i];
+    hatch.hidden=!door || door.x<3 || door.x>97 || door.y<8 || door.y>93;
+    if(hatch.hidden)continue;
+    hatch.style.left='clamp(54px,'+door.x+'%,100% - 54px)';hatch.style.top=door.y+'%';
+    const guest=cabinVisit?.room===door.index;
+    hatch.disabled=!!guest && !cabinVisit.entered;
+    const label=guest?visitHint(state.hero,cabinVisit):door.closed?'敲門':'生活艙 '+(door.index+1)+' ›';
+    if(hatch.dataset.room!==String(door.index) || hatch.textContent!==label){
+      hatch.dataset.room=door.index;
+      hatch.textContent=label;
+      hatch.setAttribute('aria-label','生活艙 '+(door.index+1)+' · '+label);
+      hatch.onclick=()=>{
+        doorRoom=door.index;
+        if(door.closed && !guest && !page && !terminal.busy && !cloud?.locked){
+          const reply=knockCabin(state,doorRoom);
+          if(reply.visit){cabinVisit=reply.visit;ui.note(reply.message);return;}
+          return display('quarters',reply.message);
+        }
+        toggleMenu('quarters');
+      };
+    }
+  }
+}
+function renderPanels(now){
+  if(page==='horizon')terminal.draw(now/1000);
+  if(page==='signal') paintRadio(el('signalArt'),now/1000,state.hero);
+  if(page==='quarters')drawQuarters(el('berthScene'),state,residentsInView,now/1000);
+  if(page==='outpost') drawPost(el('postScene'),state,now/1000,postWalk);
+  if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
+  farmPreview?.(now/1000);
+  fitting?.draw(now/1000);
+  spiritDemo?.(now);
+}
+function renderTogether(frameData,delta,now){
+  const scene=frameData.scene;
+  if(page && (coop.raid || coop.down || scene.travel))display('');
+  if(match && (coop.raid || coop.down || scene.travel))finishBattle('leave');
+  if(match && !page){
+    tick+=delta;
+    while(tick>=STEP && match){
+      tick-=STEP;
+      const result=advancePromotion(match,controls.poll(),emit);
+      if(result){finishBattle(result);break;}
+      if(contractRequest)break;
+    }
+  }
+  if(!page && !coop.down && !coop.raid){
+    if(hallRequest==='promotion' || hallRequest==='inspect'){const name=hallRequest;hallRequest='';display(name);}
+    else if(contractRequest){
+      if(contractRequest==='summon')contractRequest='';
+      display('contract','',{plan:contractRequest});
+    }
+  }
+  const t=match?.battle??scene;
+  el('realmHUD').hidden=!t.duel;
+  el('game').classList.toggle('inRealm',!!t.duel);
+  if(t.duel?.raid){el('realmHUD').classList.add('raidHUD');refreshRaid({battle:t});}
+  else if(match)refreshRealm(match);
+  if(cabinVisit && !page && !coop.guest)cabinVisit=stepCabinVisit(state,cabinVisit,delta);
+  time+=delta;view.advance(t);
+  // 星港名單和共闖可能包含相同的玩家。已畫出完整角色的隊友不再畫第二個分身。
+  const travelers=plaza.travelers?.size?new Map(plaza.travelers):null;
+  if(travelers)for(const player of frameData.roster)travelers.delete(player.id);
+  const point=view.draw(t,time,delta,1,null,null,travelers,false,cabinVisit,null,match?null:frameData.allies);
+  ui.update(t,point,null,null,null,true);
+  if(!coop.raid){
+    if(page==='zero')zeroUI.frame(delta);
+    if(coop.guest && scene.hero.guild?.level===4 && !scene.hero.guild.to)state.elevator.guildChat=true;
+    legionUI.sync();syncGod();cityUI.sync();plaza.sync(delta);
+    syncHatches(point,coop.guest);
+    if(page==='legion')courtPreview(document.querySelector('.royalSeat canvas'),activeState().hero,now/1000);
+    refreshCalendar(state,el,Date.now());
+    refreshHealth(state,el,Date.now(),!!page,false);
+    syncFrontierHud(state,el('horizonKey'),!!match);
+    signalBadge(el('signalBadge'),state,page || match);
+    renderPanels(now);
+  }
+  cloud?.checkpoint(state);
+}
 function frame(now) {
   if(save.retired) return;
   const live=liveWorld();
   syncWorldMenu(live);
   if(cloud?.locked)controls.clear();
-  if(!coop?.busy)friends?.sync(now);
+  if(!coop?.raid)friends?.sync(now);
   if(cloud?.suspended || cloud?.locked && !live || backgroundBusy()) {
     prev=now;requestAnimationFrame(frame);return;
   }
@@ -48126,15 +48457,7 @@ function frame(now) {
     const delta=Math.max(0,Math.min(.1,(now-prev)/1000));prev=now;
     try{
       const frameData=coop.frame(delta,now);
-      if(frameData){
-        const t=frameData.scene;
-        el("realmHUD").hidden=!t.duel;
-        el("game").classList.toggle("inRealm",!!t.duel);
-        if(t.duel){el("realmHUD").classList.add("raidHUD");refreshRaid({battle:t});}
-        time+=delta;view.advance(t);
-        const point=view.draw(t,time,delta,1,null,null,null,false,null,null,frameData.allies);
-        ui.update(t,point,null,null,null,true);cloud?.checkpoint(state);
-      }
+      if(frameData)renderTogether(frameData,delta,now);
     }catch(e){console.error(e);ui.note('連線異常，正在返回');coop.command('exit');}
     requestAnimationFrame(frame);return;
   }
@@ -48165,35 +48488,7 @@ function frame(now) {
     const label=(q.close?'互動 · ':'走近並互動 · ')+q.destination;
     if(marker.title!==label) {marker.title=label;marker.setAttribute('aria-label',label);}
   }
-  const visibleDoors=page || lock || story.open || match || walkingTo || state.home.lodging?.uprising?[]:point.doors??[];
-  for(let i=0;i<Math.max(visibleDoors.length,hatchButtons.length);i++){
-    const door=visibleDoors[i];
-    if(!hatchButtons[i]){
-      const extra=hatchButtons[0].cloneNode(false);
-      extra.removeAttribute('id');el('scene').append(extra);hatchButtons.push(extra);
-    }
-    const hatch=hatchButtons[i];
-    hatch.hidden=!door || door.x<3 || door.x>97 || door.y<8 || door.y>93;
-    if(hatch.hidden)continue;
-    hatch.style.left='clamp(54px,'+door.x+'%,100% - 54px)';hatch.style.top=door.y+'%';
-    const guest=cabinVisit?.room===door.index;
-    hatch.disabled=!!guest && !cabinVisit.entered;
-    const label=guest?visitHint(state.hero,cabinVisit):door.closed?'敲門':'生活艙 '+(door.index+1)+' ›';
-    if(hatch.dataset.room!==String(door.index) || hatch.textContent!==label){
-      hatch.dataset.room=door.index;
-      hatch.textContent=label;
-      hatch.setAttribute('aria-label','生活艙 '+(door.index+1)+' · '+label);
-      hatch.onclick=()=>{
-        doorRoom=door.index;
-        if(door.closed && !guest && !page && !terminal.busy && !cloud?.locked){
-          const reply=knockCabin(state,doorRoom);
-          if(reply.visit){cabinVisit=reply.visit;ui.note(reply.message);return;}
-          return display('quarters',reply.message);
-        }
-        toggleMenu('quarters');
-      };
-    }
-  }
+  syncHatches(point,lock);
   const button=el('resumeCourse'),action=el('questAction');
   button.hidden=!!(lock || !courseEnabled || match || story.open || state.dead || state.travel ||
     state.hero.career.stage!=='play');
@@ -48214,14 +48509,7 @@ function frame(now) {
   else if(match) refreshRealm(match);
   signalBadge(el('signalBadge'),state,page || story.open || match || lock);
   syncFrontierHud(state,el('horizonKey'),!!(match || lock || story.open));
-  if(page==='horizon')terminal.draw(now/1000);
-  if(page==='signal') paintRadio(el('signalArt'),now/1000,state.hero);
-  if(page==='quarters')drawQuarters(el('berthScene'),state,residentsInView,now/1000);
-  if(page==='outpost') drawPost(el('postScene'),state,now/1000,postWalk);
-  if(page==='kitchen') drawHearth(el('fireplace').getContext('2d'),!!state.home.hearth,now/1000);
-  farmPreview?.(now/1000);
-  fitting?.draw(now/1000);
-  spiritDemo?.(now);
+  renderPanels(now);
   requestAnimationFrame(frame);
 }
 view.sync(state);

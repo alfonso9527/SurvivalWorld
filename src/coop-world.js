@@ -6,18 +6,21 @@ import { changePartner } from './partners.js';
 import { STEP, BASE, GOODS } from './data.js';
 import { inside } from './physics.js';
 import { inCabin, replenish } from './survival.js';
-import { start, step, coopDeath, nearestItem } from './game.js';
+import { warpMount } from './mount-travel.js';
+import { shopAtHero } from './haven.js';
+import { start, step, coopDeath, nearestItem, revisitFloor } from './game.js';
 import { coopActors, coopSupport } from './coop-hooks.js';
 import { creditCoop } from './coop-credit.js';
 import { enterCoopRaid, playCoopRaid } from './coop-raid.js';
 import { fieldCargo, arrange, putAway, footDeck } from './building.js';
 import { isSupplyCase } from './supplies.js';
-import { pack, MATERIALS } from './workshop.js';
+import { pack, salvage, MATERIALS } from './workshop.js';
 import { careOptions, useDevice } from './domestic.js';
 import { farmCommand } from './farm.js';
 import { farmKinds } from './farm-data.js';
 import { changeLodging } from './lodging.js';
-import { contextTarget, searchFurniture } from './living.js';
+import { recall, recallReason } from './expedition.js';
+import { contextTarget, performContext } from './living.js';
 import { guildTarget } from './guild.js';
 import { advanceLodging } from './resident-care.js';
 import { advanceUprising, counterRebel } from './uprising.js';
@@ -89,7 +92,7 @@ export function coopUse(world,a,id){
   if(coopPrivate(s,{x,rise}))return '';
   return arrange(b,kind==='build'?'packed':'room',i,x,rise)?'已安置':'';
 }
-export function coopWorld(s,me,emit){
+export function coopWorld(s,me,emit,write=()=>true){
   const team=[];
   const world={state:s,team,raid:null,vote:null,done:false,add,remove,run,call,report};
   function add(info,send){
@@ -122,7 +125,7 @@ export function coopWorld(s,me,emit){
     if(world.vote)world.vote=null;
   }
   function report(a){
-    return {ticket:a.ticket,avatar:a.s.hero.id,seq:++a.seq,goods:{...a.goods},spent:{...a.spent},hp:a.s.hero.hp,
+    return {ticket:a.ticket,avatar:a.s.hero.id,instance:a.instance,edits:a.editSeq,seq:++a.seq,goods:{...a.goods},spent:{...a.spent},hp:a.s.hero.hp,
       needs:{...a.s.hero.needs},down:a.down,death:a.death,end:a.end};
   }
   function gain(from,key,n){
@@ -183,12 +186,20 @@ export function coopWorld(s,me,emit){
       }
       return;
     }
-    if(id==='next'){
+    const visit=/^revisit:([1-9]\d*)$/.exec(id);
+    if(id==='next' || visit){
       if(a!==host && !a.rights.drive)return a.emit('note','未獲換樓權限');
       if(team.some(b=>!coopHome(b) || !b.ready || b.s.hero.carry))return a.emit('note','等全員空手返回電梯再換樓');
+      if(visit){
+        if(!revisitFloor(s,Number(visit[1]),write))a.emit('note','無法回訪，請確認主人電梯的樓層與電力');
+        return;
+      }
       world.depart=true;return;
     }
-    if(id==='search'){a.search=true;return;}
+    if(/^warp:(point|home):-?\d+$/.test(id)){a.site=id;return;}
+    if(id==='salvage' || id==='pack' || id==='recall' || id==='search' || /^site:(break|relax|rest|rain)$/.test(id)){
+      a.site=id.replace(/^site:/,'');return;
+    }
     a.emit('note',coopUse(world,a,id)||'無法操作，請檢查權限、庫存及位置');
   }
   function run(inputs,now=Date.now()){
@@ -241,9 +252,9 @@ export function coopWorld(s,me,emit){
           const inLift=inCabin(t);
           if(a.guest && inLift)i.moveItem=false;
           if(a.guest && i.moveItem && !p.carry && !fieldCargo(nearestItem(t)))i.moveItem=false;
+          if(i.door && shopAtHero(t)){i.door=false;a.emit('inspect');}
           if(i.door && guildTarget(t)?.raid){i.door=false;if(a.guest)a.emit('note','已抵達星門，等待主人選階');else world.select=true;}
-          if(i.door && guildTarget(t)?.to===4){a.emit('note','離開共闖後可進入全服星港');i.door=false;}
-          if(i.door && a.guest && !p.guild && a.room===-1 && p.x<235 && f.open)i.door=false;
+          if(i.door && a.guest && !p.guild && a.room===-1 && p.x<235 && f.open && active.some(b=>b!==a && !coopHome(b))){i.door=false;a.emit('note','先等隊友回到電梯');}
           if(i.door && !a.guest && f.open && !p.guild && a.room===-1 && p.x<235 && active.some(b=>b.guest && !coopHome(b))){
             i.door=false;emit('note','先等隊友回到電梯');
           }
@@ -254,10 +265,26 @@ export function coopWorld(s,me,emit){
               .sort((u,v)=>Math.abs(u.s.hero.x-m.x)-Math.abs(v.s.hero.x-m.x))[0]?.s};
           if(host.down && a.guest)group.guest=advanced.size>0;
           coopActors.set(p,group);
-          if(a.search){
-            a.search=false;
-            const o=contextTarget(t);
-            if(o && !o.cabin && !o.done)a.emit('bank',searchFurniture(t,o.o,o.fixed,Math.random));
+          if(a.site){
+            const cmd=a.site;a.site='';
+            if(cmd==='salvage' || cmd==='pack'){
+              const ok=fieldCargo(p.carry) && (cmd==='pack'?pack(t):salvage(t));
+              a.emit('note',ok?(cmd==='pack'?'已收納':'已拆解家具並回收材料'):'請檢查搬運物及位置');
+            }else if(cmd.startsWith('warp:')){
+              const [,kind,value]=cmd.split(':');
+              // 回程傳送會複製地圖，隊伍仍留在同一份世界。
+              const actor={...t};
+              const ok=warpMount(actor,kind,Number(value),()=>true);
+              if(ok){f.room=actor.floor.room;t.home=actor.home;}
+              a.emit('note',ok?'傳送完成':'請確認位置、搬運及傳送冷卻');
+            }else if(cmd==='recall'){
+              a.emit('note',recall(t)?'已返回電梯':recallReason(t));
+            }else{
+              const o=contextTarget(t);
+              const allowed=o && (!o.cabin || !a.guest || a.rights.device && !coopPrivate(s,o.o));
+              const msg=allowed && performContext(o.cabin?{...t,home:s.home}:t,cmd,Math.random);
+              a.emit(msg?'bank':'note',msg || '請確認位置、使用權限與物資');
+            }
           }
           step(t,i,STEP,a.emit);
           if(inCabin(t) && fieldCargo(p.carry) && !isSupplyCase(p.carry))pack(t);

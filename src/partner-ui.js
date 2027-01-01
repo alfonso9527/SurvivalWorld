@@ -50,7 +50,7 @@ function partnerDetail(p,o){
   return speed+' · 生命 '+mountVitality(p,o)+' · 攻擊 '+beastStrikePower(p,o)+' · 防禦 '+o.guard+'%<br>'+o.tip+
     '<details><summary>招式 '+o.skills.length+' · 被動 '+o.traits.length+'</summary>自動施放　'+o.skills.join('、')+'<br>被動　'+o.traits.join('、')+'</details>';
 }
-export function setupPartners(s,root,write,notify,leave,initial=0){
+export function setupPartners(s,root,write,notify,leave,initial=0,location=()=>s,warp=null){
   let group=initial,confirm='',targets=[];
   function draw(){
     const p=s.hero,b=p.partners??newPartners(),money=coinBalance(s.home),pet=petOf(p,group),active=mountOf(p);
@@ -72,7 +72,7 @@ export function setupPartners(s,root,write,notify,leave,initial=0){
     root.innerHTML='<div class="partnerWrap"><div class="palHead"><b>電梯幣 '+money.toLocaleString('zh-TW')+'</b><span>寵物 '+b.slots.filter(Boolean).length+'/3　坐騎 '+(active?.name??'未裝備')+'</span></div>'+
       '<nav class="palNav primary">'+partnerGroups.map((v,g)=>palButton('group-'+g,v+(g<3?'寵物':'坐騎'),g===group)).join('')+'</nav>'+
       '<small>'+(group<3?'每類各帶一隻':'所有坐騎都能騎，限帶一隻')+' · 試玩價 · 角色永久死亡會失去所有夥伴</small>'+
-      (tools?.html??(group===4 && active?.ports?portalTools(s,active):''))+
+      (tools?.html??(group===4 && active?.ports?portalTools(location(),active):''))+
       (group>=3?'<div class="palCard palRevive"><b>坐騎復活卡 × '+b.cards+'</b><small>'+mountCardPrice+' 幣／張</small><aside>'+
       (confirm==='card'?palButton('buy-card','確認扣款',true)+palButton('cancel','取消'):palButton('ask-card','購買',false,money<mountCardPrice))+'</aside>'+
       (confirm==='card'?orderControls('pal-buy-card','坐騎復活卡數量',purchaseQuote(s.home,b.cards,mountCardPrice)):'')+'</div>':'')+
@@ -117,8 +117,9 @@ export function setupPartners(s,root,write,notify,leave,initial=0){
     else if(op==='ask')confirm=key;
     else if(op==='warp'){
       const val=Number(root.querySelector(key==='world'?'[data-world]':'[data-point]')?.value??0);
-      const reason=warpBlock(s,key,val);
+      const reason=warpBlock(location(),key,val);
       if(reason)return notify(reason);
+      if(warp)return warp(key,val);
       if(warpMount(s,key,val,write))return leave();
       return notify('傳送失敗，未計冷卻');
     }else if(op==='send'){

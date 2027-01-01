@@ -72,7 +72,7 @@ export function contextTarget(s) {
   if(!cabin) for(const o of searchSpots(f)) consider(o,true);
   return best;
 }
-function performContext(s,cmd,random) {
+export function performContext(s,cmd,random) {
   const target=contextTarget(s);
   if(!target) return '';
   const {o,cabin,done,fixed}=target,{hero:p,home:h,floor:f}=s,a=area(f);

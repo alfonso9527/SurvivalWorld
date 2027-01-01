@@ -167,7 +167,7 @@ export const workshopMade=item=>!!item?.crafted || item?.id==='工坊-壁爐' ||
 export function salvage(s) {
   const p=s.hero;
   if(!p.carry || isSupplyCase(p.carry) || s.dead || s.travel) return false;
-  const k=p.carry.type,made=workshopMade(p.carry);
+  const k=p.carry.type,made=workshopMade(p.carry),wood=p.wood,gear=p.gear;
   p.carry=null;
   if(k==='box'||k==='shelf'||GOODS[k].wood) p.wood++;
   else p.gear++;
@@ -177,6 +177,7 @@ export function salvage(s) {
     p.gear+=talentStat(p,'gear');
     if(p.career.job===4) p.gear++;
   }
+  coopGain(p,'wood',p.wood-wood);coopGain(p,'gear',p.gear-gear);
   deposit(s);
   return true;
 }

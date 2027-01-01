@@ -37,7 +37,6 @@ export function coopPicture(w,a,options=false){
   if(!a.guest)return meta;
   // 不傳航誌、家園倉庫、私人艙、好友與聊天資料。畫面只包含這一層。
   const hero={...t.hero};
-  if(hero.legion)hero.legion={...hero.legion,rows:hero.legion.rows.filter(o=>o.out).slice(0,96)};
   const floor={...f,room};
   if(f.rooms.length)floor.rooms=f.rooms.map((r,i)=>i===room?r:{name:r.name,stair:r.stair,kind:r.kind,left:r.left,right:r.right,sites:r.sites});
   const lodging={rooms:closed.map((key,i)=>({key,ids:[i+1]})),people:Object.fromEntries(closed.map((_,i)=>[i+1,{}]))};

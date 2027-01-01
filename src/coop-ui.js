@@ -23,6 +23,11 @@ export function coopPanel(s,command,clear){
     const list=meta?.roster??[],vote=meta?.vote,isHost=!!w;
     if(!seen){seen=true;document.getElementById('game').classList.add('inCoop');}
     const boss=(w?.raid?.scene??meta?.scene)?.duel?.raid;
+    const parent=document.getElementById(boss?'game':'radar');
+    if(el.parentElement!==parent){
+      if(boss)parent.append(el);
+      else parent.querySelector('nav').after(el);
+    }
     const danger=list.find(a=>a.down);
     const text=message || (danger?danger.label+' · '+Math.max(0,Math.ceil((danger.down-Date.now())/1000))+' 秒內救援':vote?'等待確認 '+vote.yes.length+' / '+list.length:!meta?'正在連線…':'');
     if(text!==status){q('.teamAlert').textContent=status=text;}
@@ -75,7 +80,8 @@ export function coopPanel(s,command,clear){
       line('電梯操作');
       for(const [key,label] of meta.options)btn(key,label);
     }
-    line('E 開門／救援 · F 搬運 · X 搜索');
+    if(!boss)line('B 背包 · C 角色 · V 技能 · Esc 多人選單');
+    line('E 開門／救援 · F 搬運 · X 互動');
     line('倒地 30 秒內救回 30% 生命。全隊倒地立即死亡，主人死亡會結束共闖。');
     btn('exit',isHost?'結束共闖':'回自己電梯');
   }

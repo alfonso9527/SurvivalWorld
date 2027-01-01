@@ -1,3 +1,4 @@
+import { coopEdits, applyCoopEdit, refreshCoopHero } from './coop-profile.js';
 import { coopClock } from './coop-clock.js';
 import { coopDeath } from './game.js';
 import { STEP } from './data.js';
@@ -9,7 +10,7 @@ import { coopPanel } from './coop-ui.js';
 import { validMailSave } from './save.js';
 
 const coopStorage='survivalworld:coop:1';
-export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
+export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false,blocked=()=>false){
   if(!api?.wire)return null;
   const panel=coopPanel(s,command,controls.clear);
   let background=null,session=null,w=null,guest=null,opening=false,inflight=false,leaving=false,clock=0,beat=0,paint=0,lastSave=0;
@@ -21,6 +22,10 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
       if(session)sessionStorage.setItem(coopStorage,JSON.stringify({ticket:session.ticket,avatar:s.hero.id}));
       else sessionStorage.removeItem(coopStorage);
     }catch{}
+  }
+  function syncHero(){
+    if(!guest || guest.edits.next || !meta?.scene || meta.scene.duel || meta.down)return;
+    refreshCoopHero(s,meta.scene.hero);guest.edits.reset(s.hero);
   }
   function stop(text){
     clearInterval(timer);background?.close();background=null;
@@ -56,6 +61,9 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
   function linkPlayer(info){
     const notes=[];
     const a=w.add(info,(kind,text,x,y,cue,num)=>{
+      if(['inspect','contract','promotion','portTrade','metroGate'].includes(kind)){
+        a.action={id:(a.eventId=(a.eventId??0)+1),kind,value:text};return;
+      }
       if(text)notes.push(String(text).slice(0,150));
       if(num && ['hit','critical','hurt'].includes(kind))a.fx=[kind,x,y,Math.round(num.amount)];
     });
@@ -67,7 +75,11 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
       // 計時器被節流時，先用舊方向結算到按鍵改變的瞬間。
       background?.pump();
       if(!w || a.end || leaving)return;
+      if(a.instance!==m.instance){a.editSeq=0;a.rejected=0;}
       a.serial=m.serial;a.instance=m.instance;
+      if(m.edit && !w.raid && !a.down && m.edit.seq>a.editSeq && Number.isSafeInteger(m.edit.seq)){
+        if(!applyCoopEdit(a,m.edit)){a.rejected=m.edit.seq;a.editSeq=m.edit.seq;}
+      }
       if(!a.ready && w.raid)return;
       a.away=!!m.away;
       if(a.away){a.keys={};a.held={};a.reset=true;return;}
@@ -79,7 +91,7 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     });
   }
   function clientView(r){
-    const local={reset:true,keys:{},serial:0,instance:crypto.randomUUID(),last:0};
+    const local={edits:coopEdits(s.hero),retry:0,reset:true,keys:{},serial:0,instance:crypto.randomUUID(),last:0};
     local.pipe=api.wire(r.ticket,false,m=>{
       if(guest!==local || !m)return;
       try{
@@ -91,6 +103,14 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
         else local.blend=null;
         local.pos={x:fresh.x,y:fresh.y};
         meta=next;order=m.seq;local.reset=false;remoteAt=performance.now();
+        if(m.ack?.instance===local.instance && local.edits.next && m.ack.seq>=local.edits.next.seq){
+          if(m.ack.rejected===local.edits.next.seq)say('個人設定已儲存，請重新加入以套用到共闖角色');
+          local.edits.accept(m.ack.seq);local.retry=0;
+        }
+        if(m.action && m.action.id!==local.action){
+          local.action=m.action.id;
+          if(['inspect','contract','promotion','portTrade','metroGate'].includes(m.action.kind))emit(m.action.kind,m.action.value);
+        }
         if(m.note)emit('note',String(m.note).slice(0,150));
         if(m.fx)emit(m.fx[0],'',m.fx[1],m.fx[2],null,{amount:m.fx[3],source:'hero'});
       }catch{local.reset=true;}
@@ -100,7 +120,13 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
   function sync(r){
     online=performance.now();delay=r.delay??0;
     if(!w){
-      if(r.receipt && !receiveCoop(s,session.ticket,r.receipt,save.write))say('同步未完成，正在重試');
+      if(r.receipt){
+        const stale=guest.edits.seq && (r.receipt.instance!==guest.instance || (r.receipt.edits??0)<guest.edits.seq);
+        const receipt=stale?{...r.receipt,hp:undefined,needs:undefined}:r.receipt;
+        if(!receiveCoop(s,session.ticket,receipt,save.write))say('同步未完成，正在重試');
+        guest.edits.reset(s.hero);
+        if(!stale)syncHero();
+      }
       if(r.receipt?.death || s.dead)leaving=true;
     }
     if(r.result!=='ok')return stop('共闖已結束 · 已返回自己電梯');
@@ -151,8 +177,8 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
         if(op==='resume' && r.result==='closed' && r.receipt)receiveCoop(s,args.ticket,r.receipt,save.write);
         return ({closed:'主人未開放共闖或已離線',full:'這座電梯已滿 4 人',busy:'請先回電梯，或等待上一場連線逾時'})[r.result]??'暫時無法加入';
       }
-      session={ticket:r.ticket,me:r.me};remoteAt=performance.now();remember();controls.clear();
-      if(r.me===r.host)w=coopWorld(s,r,emit);
+      session={ticket:r.ticket,me:r.me,host:r.host};remoteAt=performance.now();remember();controls.clear();
+      if(r.me===r.host)w=coopWorld(s,r,emit,save.write);
       else guest=clientView(r);
       sync(r);
       beat=performance.now();
@@ -181,10 +207,14 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     return {...scene,home:{...s.home,...scene.home},calendarStart:s.calendarStart};
   }
   function sendKeys(now){
-    const k=panel.open?{}:controls.poll(),sig=JSON.stringify(heldCoop(k));
+    const idle=panel.open || blocked();
+    const k=idle?{axis:0,attack:false,down:false,jumpHeld:false,heldArts:0}:controls.poll(),sig=JSON.stringify(heldCoop(k));
+    if(idle)guest.keys={};
+    const edit=now>=guest.retry?guest.edits.next:undefined;
     Object.assign(guest.keys,k);
-    if(now<guest.last+(guest.reset?350:55) || !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
-    if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
+    if(now<guest.last+(guest.reset?350:55) || !edit && !guest.cmd && !guest.reset && now<guest.last+700 && guest.panel===panel.open && sig===guest.sig && !Object.keys(guest.keys).some(k=>!Object.hasOwn(heldCoop({}),k)))return;
+    if(guest.pipe.send({instance:guest.instance,serial:++guest.serial,edit,keys:guest.keys,reset:guest.reset,cmd:guest.cmd,panel:panel.open})){
+      if(edit)guest.retry=now+450;
       guest.cmd='';guest.keys={};guest.sig=sig;guest.last=now;guest.panel=panel.open;
     }
   }
@@ -207,7 +237,7 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
             if(a.cmd){w.call(a,a.cmd);a.cmd='';}
           }
           w.run(a=>{
-            if(!a.guest)return hidden || panel.open?{}:controls.poll();
+            if(!a.guest)return hidden || panel.open || blocked()?{}:controls.poll();
             if(a.away || now-a.lag>1300){a.keys={};return {};}
             const keys={...a.held,...a.keys};a.keys={};return keys;
           });
@@ -220,7 +250,9 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
           if(!a.ready || a.away || a.end || now-a.lag>5000)continue;
           const packet=a.encode(coopPicture(w,a,a.options),a.reset);
           packet.note=a.notes.at(-1);packet.fx=a.fx;
-          if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;}
+          if(a.editSeq)packet.ack={instance:a.instance,seq:a.editSeq,rejected:a.rejected};
+          packet.action=a.action;
+          if(a.pipe.send(packet)){a.reset=false;a.notes.length=0;a.fx=null;a.action=null;}
           else a.reset=true;
         }
       }
@@ -240,10 +272,10 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     const status=leaving?'正在結算…':age>=7?'連線中斷 · 保留 '+Math.ceil(60-age)+' 秒':now<until?message:
       guest && now-remoteAt>4000?'等候主人同步…':'';
     panel.sync(meta,w,session.me,status);
-    return {scene:w?w.raid?.scene??s:drawGuest(now),allies:meta?.allies??[]};
+    return {scene:w?w.raid?.scene??s:drawGuest(now),allies:meta?.allies??[],roster:meta?.roster??[]};
   }
   window.addEventListener('keydown',e=>{
-    if(!session || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
+    if(!session || blocked() || !w?.raid && !meta?.scene?.duel || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)return;
     const p=w?.team[0]?.battle?.hero??(w?s.hero:meta?.scene?.hero);
     if(!p)return;
     const k=(p.divine?{Digit6:'form-1',Digit7:'form-2',Digit8:'form-3',Digit9:'form-0'}:p.legion?{Digit2:'send',Digit3:'back',Digit5:'royal'}:p.pack?{Digit5:'saddle'}:{})[e.code];
@@ -256,5 +288,12 @@ export function setupCoop(s,api,controls,save,emit,onExit,suspended=()=>false){
     void open('resume',{ticket:previous.ticket}).then(msg=>{if(msg){remember();emit('note',msg);onExit();}});
     return true;
   }
-  return {open,frame,command,resume,get busy(){return !!session || opening;},get active(){return !!session;}};
+  return {open,frame,command,resume,syncHero,
+    changed(next){if(guest && next.hero.id===s.hero.id && !next.dead)guest.edits.changed(next.hero);},
+    get scene(){return guest && meta?.scene?{...meta.scene,host:session.host}:null;},
+    get guest(){return !!guest;},
+    get panelOpen(){return panel.open;},
+    get raid(){return !!(w?.raid || meta?.scene?.duel?.raid);},
+    get down(){return !!(w?.team[0]?.down || meta?.down);},
+    get busy(){return !!session || opening;},get active(){return !!session;}};
 }

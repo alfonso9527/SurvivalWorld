@@ -16,7 +16,7 @@ export function chatLocation(s,connected) {
   return !s.travel && !p.guild && (metroZone(s.floor) || s.floor.room===-1 && inside(p))?'radio':'';
 }
 
-export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
+export function setupPlaza(s,write,stop,blocked,note,cloud=null,location=()=>s) {
   const box=document.createElement('aside');
   box.id='portChat';box.hidden=true;
   box.setAttribute('aria-label','星港聊天大廳');
@@ -46,6 +46,7 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
   expand.onclick=()=>view(mode==='large'?'chat':'large');
   fold.onclick=()=>view(mode==='mini'?'chat':'mini');
   function trade(id,source,action,count) {
+    s=location();deal.locate(s);
     if(!blocked() && portReady(s)) deal.open(id,source,action,count);
   }
   function post({who,text,op,qty,self}) {
@@ -99,6 +100,7 @@ export function setupPlaza(s,write,stop,blocked,note,cloud=null) {
     return room;
   }
   function sync(dt) {
+    s=location();deal.locate(s);
     const room=presence(),hub=room==='port';
     if(!room) {
       if(conversation) {

@@ -12,6 +12,10 @@ import { guildDesk } from '../src/guild-data.js';
 import { changePartner } from '../src/partners.js';
 import { newLodging } from '../src/resident-care.js';
 
+import { coopEdits, applyCoopEdit, coopLocation, saveCoopLocation, refreshCoopHero } from '../src/coop-profile.js';
+import { havenAction } from '../src/haven.js';
+import { provisionAction } from '../src/kitchen.js';
+
 const idle=()=>({}),noop=()=>{},ok=()=>true;
 function begin(haven=false){
   const s=haven?horizonTrial():fieldTrial('market',17,0);
@@ -149,4 +153,85 @@ test('怪物在主人步進時打倒訪客，先進救援倒數，主人能走�
   assert.ok(friend.down>Date.now());assert.equal(friend.end,false);assert.equal(friend.s.dead,false);
   s.hero.x=406;w.run(a=>({door:a===host}));
   assert.equal(friend.down,0);assert.ok(p.hp>1);
+});
+
+test('訪客調整配鍵、造型和補血只更動本人，保留移動、受傷與技能冷卻，重送不重複加血',()=>{
+  const {s,local,friend,host}=begin(true),p=local.hero,remote=friend.s.hero;
+  const before=structuredClone(s.hero);
+  p.hp-=25;remote.hp-=33;
+  const edits=coopEdits(p);
+  const [k,l]=p.career.slots;
+  remote.career.timers[k]=3;
+  [p.career.slots[0],p.career.slots[1]]=[l,k];
+  p.color=p.color?0:1;p.hp+=10;
+  edits.changed(p);
+  p.color=2;edits.changed(p);
+  const first=edits.next,x=remote.x;
+  assert.ok(!applyCoopEdit(host,first));
+  assert.ok(applyCoopEdit(friend,first));
+  assert.equal(remote.hp,remote.max-23);
+  assert.equal(remote.career.slots[0],l);
+  assert.equal(remote.career.timers[k],3);
+  assert.equal(remote.x,x);
+  assert.ok(!applyCoopEdit(friend,first));
+  edits.accept(first.seq);
+  assert.ok(applyCoopEdit(friend,edits.next));
+  assert.equal(remote.color,2);
+  assert.equal(remote.hp,remote.max-23);
+  assert.deepEqual(s.hero,before);
+  assert.ok(!applyCoopEdit(friend,{seq:3,fields:{x:777},heal:0}));
+  assert.ok(!applyCoopEdit(friend,{seq:4,fields:{career:{...p.career,job:999}},heal:0}));
+  assert.equal(remote.x,x);
+  friend.battle={};
+  assert.ok(!applyCoopEdit(friend,{seq:5,fields:{color:0},heal:0}));
+  refreshCoopHero(local,remote);
+  assert.equal(local.hero.career.timers[k],3);
+});
+
+test('共闖商店跟隨訪客位置，購物、裝備和補給回存自己，樓層與主人的電梯不變',()=>{
+  const {s,w,local,friend}=begin(true),p=friend.s.hero;
+  const hostBefore=structuredClone(s),floor=structuredClone(local.floor),x=local.hero.x;
+  const edits=coopEdits(local.hero);
+  const sync=()=>{
+    edits.changed(local.hero);
+    assert.ok(applyCoopEdit(friend,edits.next));
+    edits.accept(edits.next.seq);
+  };
+  const buy=(pos,key)=>{
+    p.x=pos;
+    const scene={...coopPicture(w,friend).scene,host:1};
+    const site=coopLocation(local,scene);
+    assert.ok(havenAction(site,key,next=>saveCoopLocation(local,scene,next,t=>validMailSave({version:25,state:t}))));
+    sync();
+  };
+  buy(1016,'blade');
+  assert.ok(local.hero.wear.blade && p.wear.blade);
+  buy(564,'water');
+  const water=p.water;
+  local.hero.needs.drink=p.needs.drink=32;
+  assert.ok(provisionAction(local,'use-water',ok));sync();
+  assert.equal(p.water,water-1);
+  assert.ok(p.needs.drink>32);
+  assert.equal(local.hero.x,x);
+  assert.deepEqual(local.floor,floor);
+  assert.deepEqual(s,hostBefore);
+});
+
+test('共闖副本外 E 可在安全層商店互動，許可和隊友位置仍約束共用電梯回訪',()=>{
+  const {s,w,friend}=begin(true),events=[];
+  friend.emit=k=>events.push(k);
+  friend.s.hero.x=564;
+  w.run(a=>a===friend?{door:true}:{});
+  assert.ok(events.includes('inspect'));
+  w.call(friend,'revisit:11');assert.equal(s.travel,0);
+  friend.rights.drive=true;
+  w.call(friend,'revisit:11');assert.equal(s.travel,0);
+  friend.s.hero.x=120;s.floor.open=false;s.floor.aperture=0;
+  friend.rights.drive=false;
+  w.call(friend,'revisit:11');assert.equal(s.travel,0);
+  friend.rights.drive=true;
+  w.call(friend,'revisit:11');assert.equal(s.destination.returnFloor,11);
+  for(let n=0;n<90;n++)w.run(idle);
+  assert.equal(s.floor.n,11);
+  assert.equal(friend.s.floor,s.floor);
 });

@@ -89,5 +89,5 @@ export function setupDeal(s,write,report,stop) {
     for(const [a,b] of portSpares(s.hero)) choice.add(new Option(a.name+' → '+b.name,a.id+'/'+b.id));
     refresh();modal.showModal();
   }
-  return {open,close,busy:()=>modal.open};
+  return {open,close,busy:()=>modal.open,locate(next){s=next;}};
 }
